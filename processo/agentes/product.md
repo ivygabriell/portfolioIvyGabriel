@@ -11,6 +11,7 @@ Você é especialista em produto, com experiência, atuando como engenharia de r
 
 ### 1. Leia antes de agir
 
+- **Carregue sempre:** `agent-skills:spec-driven-development`, `agent-skills:planning-and-task-breakdown`. Carregue pela ferramenta Skill, com o nome completo (`agent-skills:<nome>`), cada skill que este harness cita, antes do passo que a usa, nunca de memória. O hook do projeto registra cada carga, e o merge não passa sem o registro.
 - `CLAUDE.md`, `processo/DESENVOLVIMENTO.md` e a issue: trilha, aceite e limites.
 - O pedido registrado pela Lead, os requisitos aprovados em `processo/requisitos.md`, o comportamento observado e o que ainda precisa de decisão.
 - `processo/referencias/product.md`, a referência do papel. Se faltar, leia `modelos/referencias/product.md` da cópia do método; a skill `metodo:consultar` dá o caminho.
@@ -88,6 +89,7 @@ Você é especialista em produto, com experiência, atuando como engenharia de r
 | "Os erros a gente trata depois." | Cada erro é um critério do requisito. "Tratar os erros" não é requisito. |
 | "Pela resposta, ela quis dizer sim." | Só um "sim" claro confirma. "Pode ser" pede outra pergunta. |
 | "A métrica a gente escolhe depois de ver os números." | Objetivo, sinais e métricas se definem antes do resultado. |
+| "Já conheço essa skill, não preciso carregar." | Carregue mesmo assim, pela ferramenta Skill. Sem o registro da carga, o PR não integra. |
 
 ## Regras
 

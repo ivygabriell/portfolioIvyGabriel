@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Política de integração do projeto (decisão 027 do método).
 // Lê processo/aprovacoes.json e decide se um PR segue a regra e se precisa da aprovação da pessoa.
+// Decisão 033: lê também o papel e os cenários do PR e diz quais skills e personas o registro precisa mostrar.
 //
 // Uso:
 //   node processo/scripts/politica-de-integracao.mjs --pr <N> [--resumo]
-//   node processo/scripts/politica-de-integracao.mjs --arquivos a,b --trilha Padrão [--resumo]
+//   node processo/scripts/politica-de-integracao.mjs --arquivos a,b --trilha Padrão [--papel builder] [--cenarios "A, B"] [--linhas N] [--resumo]
 //
 // Saída: JSON (ou markdown com --resumo). Código 0: classificação coerente.
 // Código 1: o PR não segue a política. Código 2: uso errado ou falha ao ler o PR.
 // O CI roda este arquivo a partir da base do PR, para que um PR não afrouxe a própria checagem.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +51,80 @@ function trilhaDoCorpo(corpo) {
   return m ? normalizarTrilha(m[1]) : null;
 }
 
-function avaliar({ arquivos, trilha }, politica) {
+// Decisão 033: o papel e os cenários que o PR declara ("Papel:" e "Cenários:")
+function campoDoCorpo(corpo, nome) {
+  const limpo = String(corpo || '').replace(/<!--[\s\S]*?-->/g, '');
+  const m = limpo.match(new RegExp(`${nome}:\\**\\s*([^\\n·]*)`, 'i'));
+  const valor = m ? m[1].replace(/\*/g, '').trim() : '';
+  return valor || null;
+}
+
+const comPrefixo = (s) => (/^(agent-skills|security-audit):/.test(s) ? s : `agent-skills:${s}`);
+const semAcento = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const DIR_AGENTES = join(RAIZ, 'processo', 'agentes');
+
+function papeisDoProjeto() {
+  if (!existsSync(DIR_AGENTES)) return [];
+  return readdirSync(DIR_AGENTES).filter((a) => a.endsWith('.md') && !a.startsWith('_')).map((a) => a.slice(0, -3));
+}
+
+function lerHarness(papel) {
+  try { return readFileSync(join(DIR_AGENTES, `${papel}.md`), 'utf8'); } catch { return ''; }
+}
+
+// A linha "**Carregue sempre:**" do harness do papel
+function skillsDoPapel(papel) {
+  const linha = lerHarness(papel).split('\n').find((l) => l.includes('**Carregue sempre:**')) || '';
+  return [...linha.matchAll(/`((?:agent-skills|security-audit):[a-z0-9-]+)`/g)].map((m) => m[1]);
+}
+
+// O mapa de cenários do harness da Builder: o nome em negrito e as skills da segunda coluna
+function mapaDeCenarios() {
+  const secao = (lerHarness('builder').split('## Mapa de cenários')[1] || '').split('\n## ')[0];
+  const mapa = [];
+  for (const linha of secao.split('\n')) {
+    const m = linha.match(/^\| \*\*([^*]+)\*\*[^|]*\|([^|]*)\|/);
+    if (!m) continue;
+    const skills = [...m[2].matchAll(/`([a-z0-9-]+)`/g)].map((x) => comPrefixo(x[1]));
+    mapa.push({ nome: m[1].trim(), skills: [...new Set(skills)] });
+  }
+  return mapa;
+}
+
+// As personas da tabela "Quanto verificar" do núcleo 01
+function personasDaTrilha(trilha, arquivos, linhas) {
+  if (trilha === 'Profundo') return ['code-reviewer', 'test-engineer', 'security-auditor'];
+  if (trilha !== 'Padrão') return [];
+  const pequeno = arquivos.length <= 2 && linhas !== null && linhas < 50;
+  return pequeno ? ['code-reviewer'] : ['code-reviewer', 'test-engineer'];
+}
+
+function exigencias({ papel, cenarios, trilha, arquivos, linhas, exigirPapel = true }) {
+  const erros = [];
+  const papeis = papeisDoProjeto();
+  const skills = [];
+  const somar = (skill, origem) => { if (!skills.some((s) => s.skill === skill)) skills.push({ skill, origem }); };
+  if (!papel && exigirPapel) erros.push(`O PR não declara o papel. Preencha "Papel:" com o harness de quem fez o trabalho: ${papeis.join(', ')}.`);
+  else if (papel && !papeis.includes(papel)) erros.push(`O papel "${papel}" não tem harness em processo/agentes/. Use: ${papeis.join(', ')}.`);
+  else if (papel) for (const s of skillsDoPapel(papel)) somar(s, `papel ${papel}`);
+  const mapa = mapaDeCenarios();
+  const nomes = mapa.map((c) => c.nome).join(', ');
+  const declarados = String(cenarios || '').split(/[,;]/).map((c) => c.trim()).filter(Boolean);
+  if (['builder', 'lead'].includes(papel) && !declarados.length)
+    erros.push(`O PR não declara o cenário. Preencha "Cenários:" com os nomes do mapa de processo/agentes/builder.md: ${nomes}.`);
+  const validos = [];
+  for (const c of declarados) {
+    const achado = mapa.find((x) => semAcento(x.nome) === semAcento(c));
+    if (!achado) { erros.push(`O cenário "${c}" não está no mapa de processo/agentes/builder.md. Use: ${nomes}.`); continue; }
+    validos.push(achado.nome);
+    for (const s of achado.skills) somar(s, `cenário ${achado.nome}`);
+  }
+  const personas = personasDaTrilha(trilha, arquivos, linhas).map((p) => ({ skill: `agent-skills:${p}`, origem: `trilha ${trilha}` }));
+  const lead = skillsDoPapel('lead').map((skill) => ({ skill, origem: 'a Lead, na sessão que integra' }));
+  return { papel: papel || null, cenarios: validos, skills_exigidas: skills, personas_exigidas: personas, skills_da_lead: lead, erros };
+}
+
+function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true }, politica) {
   const areas = [];
   for (const [area, globs] of Object.entries(politica.areas_sensiveis || {})) {
     const padroes = globs.map(globParaRegex);
@@ -65,15 +139,22 @@ function avaliar({ arquivos, trilha }, politica) {
   if (trilha === 'Profundo') motivos.push('trilha Profundo');
   if (areas.length) motivos.push(`área sensível (${areas.map((a) => a.area).join(', ')})`);
   if (politica.merge_publica === true) motivos.push('o merge publica');
-  return { trilha, areas, requer_aprovacao: motivos.length > 0, motivos, erros };
+  const ex = exigencias({ papel, cenarios, trilha, arquivos, linhas, exigirPapel });
+  erros.push(...ex.erros);
+  return { trilha, areas, requer_aprovacao: motivos.length > 0, motivos, ...ex, erros };
 }
 
 function lerPr(numero) {
   const gh = process.env.POLITICA_GH || 'gh';
-  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,body,files'], { encoding: 'utf8' });
+  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,body,files,additions,deletions'], { encoding: 'utf8' });
   if (r.status !== 0) sair(2, `Não consegui ler o PR #${numero}: ${(r.stderr || '').trim()}`);
   const dados = JSON.parse(r.stdout);
-  return { pr: dados.number, sha: dados.headRefOid, trilha: trilhaDoCorpo(dados.body), arquivos: (dados.files || []).map((f) => f.path) };
+  const linhas = Number.isFinite(dados.additions) ? dados.additions + (dados.deletions || 0) : null;
+  return {
+    pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, trilha: trilhaDoCorpo(dados.body),
+    papel: (campoDoCorpo(dados.body, 'Papel') || '').toLowerCase() || null, cenarios: campoDoCorpo(dados.body, 'Cen[áa]rios'),
+    arquivos: (dados.files || []).map((f) => f.path), linhas,
+  };
 }
 
 const args = process.argv.slice(2);
@@ -86,14 +167,24 @@ try {
 }
 let entrada;
 if (valor('--pr')) entrada = lerPr(valor('--pr'));
-else if (valor('--arquivos') !== undefined) entrada = { pr: null, sha: null, trilha: normalizarTrilha(valor('--trilha')), arquivos: valor('--arquivos').split(',').filter(Boolean) };
+else if (valor('--arquivos') !== undefined)
+  entrada = {
+    pr: null, sha: null, branch: null, trilha: normalizarTrilha(valor('--trilha')), arquivos: valor('--arquivos').split(',').filter(Boolean),
+    papel: (valor('--papel') || '').toLowerCase() || null, cenarios: valor('--cenarios') || null, linhas: valor('--linhas') === undefined ? null : Number(valor('--linhas')),
+    // Sem --papel, o modo de arquivos só classifica a trilha e as áreas
+    exigirPapel: valor('--papel') !== undefined,
+  };
 else sair(2, 'Uso: politica-de-integracao.mjs --pr <N> | --arquivos a,b --trilha <Básico|Padrão|Profundo> [--resumo]');
 
-const resultado = { pr: entrada.pr, sha: entrada.sha, ...avaliar(entrada, politica) };
+const resultado = { pr: entrada.pr, sha: entrada.sha, branch: entrada.branch, ...avaliar(entrada, politica) };
 if (args.includes('--resumo')) {
   const linhas = [`## Política de integração${resultado.pr ? ` · PR #${resultado.pr}` : ''}`, '', `- Trilha: ${resultado.trilha || 'não declarada'}`];
   linhas.push(`- Áreas sensíveis: ${resultado.areas.length ? resultado.areas.map((a) => `${a.area} (${a.arquivos.join(', ')})`).join('; ') : 'nenhuma'}`);
   linhas.push(`- Aprovação da pessoa: ${resultado.requer_aprovacao ? `necessária (${resultado.motivos.join(', ')})` : 'não necessária'}`);
+  linhas.push(`- Papel: ${resultado.papel || 'não declarado'}`);
+  linhas.push(`- Cenários: ${resultado.cenarios.length ? resultado.cenarios.join(', ') : 'nenhum'}`);
+  linhas.push(`- Skills exigidas: ${resultado.skills_exigidas.map((x) => x.skill).join(', ') || 'nenhuma'}`);
+  linhas.push(`- Personas exigidas: ${resultado.personas_exigidas.map((x) => x.skill).join(', ') || 'nenhuma'}`);
   for (const e of resultado.erros) linhas.push(`- **Erro:** ${e}`);
   process.stdout.write(`${linhas.join('\n')}\n`);
 } else process.stdout.write(`${JSON.stringify(resultado)}\n`);

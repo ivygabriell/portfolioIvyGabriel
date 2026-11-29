@@ -4,7 +4,7 @@ description: estado, decisões e pendências do portfólio de dev de Ivy Gabriel
 type: project
 ---
 
-Estado (2026-11-28): projeto preparado com o método 18.0.0 (`/metodo:novo-projeto`). Repositório `github.com/ivygabriell/portfolioIvyGabriel`, branch principal `main`, ainda sem o primeiro commit. Fase 0 concluída (entendimento confirmado pela pessoa). Fase 2 em curso: requisitos aprovados em 2026-11-28 (`processo/requisitos.md`); próximo portão: identidade visual com o Designer. Comandos de teste e build: ainda não definidos (dependem da stack, que sai na spec).
+Estado (2026-11-29): projeto preparado com o método 18.0.0 (`/metodo:novo-projeto`) e atualizado para o 20.0.0 no PR #2. Repositório `github.com/ivygabriell/portfolioIvyGabriel`, branch principal `main`; PR #1 (requisitos) integrado. Fase 0 concluída (entendimento confirmado pela pessoa). Fase 2 em curso: requisitos aprovados em 2026-11-28 (`processo/requisitos.md`); próximo portão: identidade visual com o Designer. Comandos de teste e build: ainda não definidos (dependem da stack, que sai na spec).
 
 Trilha da entrega: **Profundo** (projeto novo), com as tarefas classificadas uma a uma no plano.
 
@@ -27,14 +27,19 @@ Fora do escopo da primeira versão: domínio próprio, blog, formulário de cont
 Pendências (em aberto):
 - ~~Aprovação dos requisitos~~: aprovados em 2026-11-28 (13 requisitos, R-01 a R-13). As 4 decisões em aberto foram respondidas em 2026-11-28: e-mail profissional definido (só no conteúdo do site), currículo em PDF entra, GitHub com gráfico de contribuições e últimas contribuições (R-09 e R-13), forma de apresentar o freelance fica para depois.
 - R-09 e R-13 tocam segredo (token do GitHub) e republicação diária: tarefas Profundas.
-- Autorização para o primeiro commit e o push da `main`; depois, CI e proteção da `main`.
+- Proteção da `main` no GitHub (ruleset: só PR, sem force push, checks obrigatórios). Ainda não ativada; a auditoria do PR #2 mostrou que é a única barreira que nenhuma sessão local contorna.
 - Material de conteúdo: lista de projetos, experiências, certificações.
 - Designer: referências visuais da pessoa e formatos (celular e desktop), depois identidade e telas no Penpot.
 - `processo/aprovacoes.json`: `merge_publica` deve virar `true` se a Vercel publicar a cada merge na `main`.
 - Confirmar na documentação oficial se a medição de cliques (R-10) é gratuita na Vercel.
 
+Aprendizados:
+- 2026-11-29, PR #2: o hook `registrar-aprovacao.mjs` registrou como aprovação da pessoa a frase de aprovação citada nos relatórios das personas, porque o relatório de um subagente chega à sessão da Lead como prompt (UserPromptSubmit). A Lead não usou essas aprovações e anulou o efeito com um commit novo (a aprovação vale por SHA). Ação: no pedido a cada persona, proibir citar a frase de aprovação; levar a correção do hook ao método na Fase 9.
+- O guarda local é trava contra engano, não fronteira de segurança (auditoria do PR #2): a proteção real é a da `main` no GitHub.
+
 Tarefas (issue · trilha · sessão · passagens · retrabalho · consumo):
-- (nenhuma ainda)
+- PR #1 · Básico · Lead · nenhuma · sem retrabalho · requisitos e memória.
+- PR #2 · Profundo · Lead + code-reviewer, test-engineer, security-auditor · nenhuma · um commit a mais para anular aprovações falsas · atualização do método para 20.0.0.
 
 **Why:** a próxima sessão precisa saber o que a pessoa decidiu sem refazer a entrevista.
 **How to apply:** ler antes de qualquer trabalho; atualizar ao fim de cada fase, numa branch.
