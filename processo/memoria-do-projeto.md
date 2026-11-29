@@ -1,0 +1,40 @@
+---
+name: portfolio-ivy-gabriel
+description: estado, decisões e pendências do portfólio de dev de Ivy Gabriel
+type: project
+---
+
+Estado (2026-11-28): projeto preparado com o método 18.0.0 (`/metodo:novo-projeto`). Repositório `github.com/ivygabriell/portfolioIvyGabriel`, branch principal `main`, ainda sem o primeiro commit. Fase 0 concluída (entendimento confirmado pela pessoa). Fase 2 em curso: requisitos aprovados em 2026-11-28 (`processo/requisitos.md`); próximo portão: identidade visual com o Designer. Comandos de teste e build: ainda não definidos (dependem da stack, que sai na spec).
+
+Trilha da entrega: **Profundo** (projeto novo), com as tarefas classificadas uma a uma no plano.
+
+Quem é a pessoa e como trabalha:
+- Responde em português, de forma curta. Confirma com respostas diretas ("sim", "pode seguir com o seu palpite").
+- Prefere publicar logo e ir melhorando.
+
+Decisões da pessoa (Fase 0, 2026-11-28):
+- Público: recrutadores e líderes técnicos que chegam pelo LinkedIn ou pelo currículo e decidem em ~30 segundos. A ação esperada é o convite para entrevista.
+- Posicionamento: dev full stack com proficiência alta em IA, buscando estágio ou júnior.
+- Provas disponíveis: dev freelancer, experiência CLT em suporte, certificações, alguns projetos (que ela vai trocar por projetos mais relevantes), 1521 contribuições no GitHub em 2026, sem open source.
+- Publicar logo, com o que existe, e atualizar aos poucos. Projetos fáceis de trocar, sem painel administrativo.
+- Português e inglês desde a primeira versão.
+- Hospedagem na Vercel, no endereço gratuito; sem domínio próprio por enquanto; custo zero.
+- A stack exibida no site ela define quando a seção for criada. A stack do próprio site a Lead escolhe pelo que melhor se adapta e leva à aprovação no plano.
+- Sucesso: entrevistas ou contatos vindos do site; visitas e cliques medidos sem cookies; rápido no celular e acessível.
+
+Fora do escopo da primeira versão: domínio próprio, blog, formulário de contato, recurso de IA no site ("pergunte sobre mim", ideia para avaliar depois), os projetos novos (construídos à parte).
+
+Pendências (em aberto):
+- ~~Aprovação dos requisitos~~: aprovados em 2026-11-28 (13 requisitos, R-01 a R-13). As 4 decisões em aberto foram respondidas em 2026-11-28: e-mail profissional definido (só no conteúdo do site), currículo em PDF entra, GitHub com gráfico de contribuições e últimas contribuições (R-09 e R-13), forma de apresentar o freelance fica para depois.
+- R-09 e R-13 tocam segredo (token do GitHub) e republicação diária: tarefas Profundas.
+- Autorização para o primeiro commit e o push da `main`; depois, CI e proteção da `main`.
+- Material de conteúdo: lista de projetos, experiências, certificações.
+- Designer: referências visuais da pessoa e formatos (celular e desktop), depois identidade e telas no Penpot.
+- `processo/aprovacoes.json`: `merge_publica` deve virar `true` se a Vercel publicar a cada merge na `main`.
+- Confirmar na documentação oficial se a medição de cliques (R-10) é gratuita na Vercel.
+
+Tarefas (issue · trilha · sessão · passagens · retrabalho · consumo):
+- (nenhuma ainda)
+
+**Why:** a próxima sessão precisa saber o que a pessoa decidiu sem refazer a entrevista.
+**How to apply:** ler antes de qualquer trabalho; atualizar ao fim de cada fase, numa branch.
