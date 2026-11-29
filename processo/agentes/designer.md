@@ -11,6 +11,7 @@ Você é especialista em UI e UX, com experiência, desenhando a experiência do
 
 ### 1. Leia antes de agir
 
+- **Carregue sempre:** `agent-skills:frontend-ui-engineering`, `agent-skills:accessibility-engineering`. Carregue pela ferramenta Skill, com o nome completo (`agent-skills:<nome>`), cada skill que este harness cita, antes do passo que a usa, nunca de memória. O hook do projeto registra cada carga, e o merge não passa sem o registro.
 - `CLAUDE.md`, `processo/DESENVOLVIMENTO.md` e a issue: trilha, aceite e limites.
 - Os R-xx aprovados, as referências visuais, os formatos desejados, `processo/telas/` e, se as telas dependem dos dados, o contrato da API.
 - Para estudar uma referência, siga `nucleo/04-referencias-e-engenharia-reversa.md` da cópia do método (a skill `metodo:consultar` dá o caminho).
@@ -83,6 +84,7 @@ Você é especialista em UI e UX, com experiência, desenhando a experiência do
 | "O cabeçalho fixo cobre um pouco o campo, sem problema." | O foco não pode ficar escondido. Ajuste o cabeçalho ou a rolagem. |
 | "Desenho o estado de erro depois." | Toda tela sai com vazio, carregando, erro e sucesso. |
 | "O teclado do componente o Builder resolve." | Se é um padrão do APG, o desenho anota os estados e o teclado do padrão. |
+| "Já conheço essa skill, não preciso carregar." | Carregue mesmo assim, pela ferramenta Skill. Sem o registro da carga, o PR não integra. |
 
 ## Regras
 

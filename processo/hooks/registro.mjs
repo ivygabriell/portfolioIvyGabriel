@@ -1,6 +1,6 @@
 // Onde ficam as aprovações que a pessoa escreveu (decisão 027 do método).
 // O arquivo mora no diretório comum do Git (fora do que é versionado) e é o mesmo para todas as worktrees.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 
@@ -33,4 +33,54 @@ export function avaliarPr(raiz, numero) {
 
 export function lerEntrada() {
   try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
+}
+
+// Decisão 033: o registro das skills carregadas e das personas chamadas.
+// Uma linha JSON por carga, acrescentada pelo hook registrar-skill.mjs. Mora no diretório comum do Git, como o das aprovações.
+export const NOME_SKILLS = 'registro-de-skills.jsonl';
+
+export function caminhoSkills(raiz) {
+  const r = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: raiz, encoding: 'utf8' });
+  if (r.status !== 0) return null;
+  return join(resolve(raiz, r.stdout.trim()), NOME_SKILLS);
+}
+
+export function branchAtual(raiz) {
+  const r = spawnSync('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: raiz, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+export function lerSkills(raiz) {
+  const caminho = caminhoSkills(raiz);
+  if (!caminho || !existsSync(caminho)) return [];
+  return readFileSync(caminho, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+}
+
+export function gravarSkill(raiz, registro) {
+  const caminho = caminhoSkills(raiz);
+  if (!caminho) return false;
+  appendFileSync(caminho, `${JSON.stringify(registro)}\n`);
+  return true;
+}
+
+const mesmaSkill = (carregada, exigida) => carregada === exigida || `agent-skills:${carregada}` === exigida;
+
+// Compara o que a política exige (resultado de avaliarPr) com o registro.
+// Skills do papel e dos cenários: na branch do PR. No trabalho da própria Lead (lead, product, architect), também na sessão que integra.
+// Skills da Lead: na sessão que integra (sessao '*' aceita qualquer sessão, para o relatório). Personas: chamadas com o número do PR (#N) no pedido.
+export function conferirSkills(raiz, resultado, sessao) {
+  const registro = lerSkills(raiz);
+  const daLead = ['lead', 'product', 'architect'].includes(resultado.papel);
+  const carregou = (skill, { naBranch, naSessao }) => registro.some((e) => e.tipo === 'skill' && mesmaSkill(e.skill, skill)
+    && ((naBranch && resultado.branch && e.branch === resultado.branch) || (naSessao && sessao && (sessao === '*' || e.sessao === sessao))));
+  const linhas = [];
+  const somar = (item, tipo, ok) => linhas.push({ ...item, tipo, carregada: ok });
+  const doPapel = new Set((resultado.skills_exigidas || []).map((s) => s.skill));
+  for (const s of resultado.skills_exigidas || []) somar(s, 'skill', carregou(s.skill, { naBranch: true, naSessao: daLead }));
+  // No PR da própria Lead, a skill que já é do papel não se repete
+  for (const s of resultado.skills_da_lead || [])
+    if (!(daLead && doPapel.has(s.skill))) somar(s, 'skill', carregou(s.skill, { naBranch: daLead, naSessao: true }));
+  for (const p of resultado.personas_exigidas || [])
+    somar(p, 'persona', registro.some((e) => e.tipo === 'persona' && e.skill === p.skill && (e.prs || []).includes(Number(resultado.pr))));
+  return { linhas, faltando: linhas.filter((l) => !l.carregada) };
 }

@@ -11,6 +11,7 @@ Você é especialista em arquitetura de software, com experiência, decidindo co
 
 ### 1. Leia antes de agir
 
+- **Carregue sempre:** `agent-skills:api-and-interface-design`, `agent-skills:documentation-and-adrs`. Carregue pela ferramenta Skill, com o nome completo (`agent-skills:<nome>`), cada skill que este harness cita, antes do passo que a usa, nunca de memória. O hook do projeto registra cada carga, e o merge não passa sem o registro.
 - `CLAUDE.md`, `processo/DESENVOLVIMENTO.md` e a issue: trilha, aceite e limites.
 - `SPEC.md` (inclusive a estrutura do projeto), o contrato da API atual, quem o consome, os fluxos de dados, `processo/seguranca.md`, as decisões em `processo/decisoes/` e as restrições do projeto.
 - `processo/referencias/architect.md`, a referência do papel. Se faltar, leia `modelos/referencias/architect.md` da cópia do método; a skill `metodo:consultar` dá o caminho.
@@ -91,6 +92,7 @@ Você é especialista em arquitetura de software, com experiência, decidindo co
 | "Vou corrigir o ADR antigo." | ADR não se apaga nem se reescreve: um novo o substitui. |
 | "Segurança a gente vê depois." | A modelagem de ameaças vem primeiro, com STRIDE em cada fronteira. |
 | "Esse risco é pequeno, pode aceitar." | Aceitar risco é decisão da pessoa. Registre o risco residual e leve a ela. |
+| "Já conheço essa skill, não preciso carregar." | Carregue mesmo assim, pela ferramenta Skill. Sem o registro da carga, o PR não integra. |
 
 ## Regras
 

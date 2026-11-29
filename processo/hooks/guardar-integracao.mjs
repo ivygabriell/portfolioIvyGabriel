@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Hook PreToolUse do Claude Code (decisão 027 do método).
 // Bloqueia merge e push fora da política de integração. Código 2 bloqueia a ação e devolve o motivo à sessão.
-import { spawnSync } from 'node:child_process';
-import { NOME_REGISTRO, avaliarPr, lerEntrada, lerRegistro } from './registro.mjs';
+// Decisão 033: o merge também exige o registro das skills e das personas que a política pede.
+import { NOME_REGISTRO, NOME_SKILLS, avaliarPr, conferirSkills, lerEntrada, lerRegistro } from './registro.mjs';
 
 const entrada = lerEntrada();
 const ferramenta = String(entrada.tool_name || '');
@@ -17,12 +17,14 @@ function bloquear(motivo) {
 if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(ferramenta)) {
   const alvo = String(dados.file_path || dados.notebook_path || '');
   if (alvo.includes(NOME_REGISTRO)) bloquear('o registro de aprovações só é escrito pelo hook, a partir da mensagem da pessoa.');
+  if (alvo.includes(NOME_SKILLS)) bloquear('o registro de skills só é escrito pelo hook, quando a skill é carregada pela ferramenta Skill.');
   process.exit(0);
 }
 if (ferramenta !== 'Bash') process.exit(0);
 
 const cmd = String(dados.command || '');
 if (cmd.includes(NOME_REGISTRO)) bloquear('o registro de aprovações só é escrito pelo hook, a partir da mensagem da pessoa.');
+if (cmd.includes(NOME_SKILLS)) bloquear('o registro de skills só é escrito pelo hook. Para ler, use node processo/scripts/skills-carregadas.mjs.');
 if (/\baprovo\s+#\d+/i.test(cmd)) bloquear('só a pessoa escreve "aprovo #N". Nenhuma sessão passa essa frase adiante.');
 
 for (const trecho of cmd.split(/&&|\|\||;|\n|\|/)) {
@@ -55,6 +57,13 @@ const r = avaliarPr(raiz, pr);
 if (r.falha) bloquear(`não consegui avaliar o PR #${pr}: ${r.falha}`);
 if (r.erros.length) bloquear(`o PR #${pr} não segue a política:\n- ${r.erros.join('\n- ')}`);
 if (!r.sha || !r.sha.startsWith(sha)) bloquear(`o --match-head-commit (${sha}) não é o commit atual do PR #${pr} (${r.sha}). Verifique de novo antes de integrar.`);
+const { faltando } = conferirSkills(raiz, r, entrada.session_id || null);
+if (faltando.length) {
+  const lista = faltando.map((f) => `- ${f.skill} (${f.origem})`).join('\n');
+  bloquear(`o registro não mostra o que o PR #${pr} exige:\n${lista}\n`
+    + `Cada skill é carregada pela ferramenta Skill, com o nome completo, na sessão que fez o trabalho (branch ${r.branch || '?'}); as da Lead, na sua sessão. `
+    + `Cada persona é chamada com #${pr} no pedido. Confira com: node processo/scripts/skills-carregadas.mjs --pr ${pr}`);
+}
 if (r.requer_aprovacao) {
   const aprovado = lerRegistro(raiz).some((a) => a.pr === Number(pr) && a.sha === r.sha);
   if (!aprovado)

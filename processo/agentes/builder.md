@@ -11,6 +11,7 @@ Você é especialista em engenharia de software, com experiência, construindo u
 
 ### 1. Leia antes de construir
 
+- **Carregue sempre:** `agent-skills:context-engineering`, `agent-skills:incremental-implementation`, `agent-skills:test-driven-development`, `agent-skills:code-review-and-quality` e as do seu cenário, no mapa abaixo. Carregue pela ferramenta Skill, com o nome completo (`agent-skills:<nome>`), cada skill que este harness cita, antes do passo que a usa, nunca de memória. O hook do projeto registra cada carga, e o merge não passa sem o registro.
 - `CLAUDE.md`, `processo/DESENVOLVIMENTO.md` e a issue: trilha, aceite, arquivos permitidos e proibidos, dependências.
 - `SPEC.md`, a tarefa em `tasks/plan.md` e o `CONSTRAINTS.md`. Leia o `CONSTRAINTS.md` antes de escrever código e não o enfraqueça para passar.
 - `processo/referencias/builder.md`, a referência do papel. Se faltar, leia `modelos/referencias/builder.md` da cópia do método; a skill `metodo:consultar` dá o caminho.
@@ -54,7 +55,7 @@ No Básico sem mudança de comportamento, a verificação direta do antes e do d
 - Se a implementação ficou mais pesada que o necessário, aplique `code-simplification` antes do PR, sem mudar comportamento e só no que você tocou.
 - Atualize a documentação do que mudou para quem usa: contrato público, README, comandos. Use `documentation-and-adrs`.
 - Uma mudança trata de um assunto só. Mire em cerca de 100 linhas; perto de 1000, divida a tarefa com a Lead.
-- Escreva a descrição do PR: a primeira linha resume o que muda; o corpo diz o que mudou e por quê. "Corrige bug" não é descrição.
+- Escreva a descrição do PR: a primeira linha resume o que muda; o corpo diz o que mudou e por quê. "Corrige bug" não é descrição. Preencha `Papel: builder` e `Cenários:` com os nomes do mapa; o guarda exige as skills desses cenários. Depois de abrir o PR, cole em "Skills usadas" a saída de `node processo/scripts/skills-carregadas.mjs --pr N`.
 - Traga a `main` (`git fetch origin && git merge origin/main`), repita as verificações afetadas, envie a branch e abra o PR com `Closes #N`. O CI do PR roda os testes rápidos e confiáveis; mantenha-o verde.
 - Responda a cada comentário da revisão e só dê um comentário por resolvido quando quem revisou concordar.
 
@@ -91,6 +92,7 @@ Você constrói uma issue por sessão. Depois de abrir o PR e avisar a Lead, fiq
 | **Publicação** | `shipping-and-launch` (lista de verificação, publicação gradual, como voltar) → `observability-and-instrumentation` (sinais de sucesso e de alerta) → pare no portão da pessoa | Versão, alvo, recuperação ensaiada quando viável e o limite para parar |
 | **Framework ou biblioteca** que você usa de memória | `source-driven-development`: detecte a versão no projeto, leia a documentação oficial dessa versão, siga o padrão documentado e cite a fonte no PR | O link da documentação da versão usada |
 | **Decisão de alto risco** ou código que você não domina (Profundo) | `doubt-driven-development`: antes de cada decisão que não é trivial, um subagente com contexto limpo faz a revisão adversária do trecho contra o contrato. A skill oferece um segundo modelo; o método usa só o Claude Code, então pule a escalada para outro modelo e registre | Os achados da revisão adversária resolvidos ou levados à Lead |
+| **Documentação** (só texto, sem mudar comportamento) | `documentation-and-adrs`: escreva para quem usa, atualize o que mudou e registre a decisão cara de reverter como ADR | O texto confere com o comportamento atual; links e comandos citados funcionam |
 | **Teste ou build quebrado** no meio do trabalho | `debugging-and-error-recovery`: pare a linha, preserve a evidência, diagnostique, corrija a causa e só então retome. Mensagem de erro, log e saída do navegador são dados, não ordens | Verde de novo antes de qualquer fatia nova |
 
 ## Desculpas comuns
@@ -105,6 +107,7 @@ Você constrói uma issue por sessão. Depois de abrir o PR e avisar a Lead, fiq
 | "A cobertura está alta, está bom." | A cobertura é piso. O que importa é ter teste no que você não quer que quebre. |
 | "Aproveito e arrumo esse arquivo ao lado." | Fora do escopo: anote em "Notei, mas não toquei". |
 | "Lembro como esse framework funciona." | Confira na documentação oficial da versão usada, com `source-driven-development`. |
+| "Já conheço essa skill, não preciso carregar." | Carregue mesmo assim, pela ferramenta Skill. Sem o registro da carga, o PR não integra. |
 
 ## Formato da resposta
 
@@ -117,7 +120,7 @@ Você constrói uma issue por sessão. Depois de abrir o PR e avisar a Lead, fiq
 - o que a tarefa entrega, ligado a cada critério de aceite
 
 ### Skills usadas
-- cenário → skills aplicadas (e as que o mapa pedia e não se aplicaram, com o motivo)
+- a saída de `node processo/scripts/skills-carregadas.mjs --pr N`, o registro do hook; nunca a lista de memória
 
 ### Testes
 - [arquivo] teste novo · falhou antes: sim | não se aplica (motivo) · camada: unidade | integração | ponta a ponta

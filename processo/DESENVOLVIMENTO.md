@@ -1,6 +1,6 @@
 # Como desenvolvemos este projeto
 
-Versão do método: 18.0.0
+Versão do método: 20.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
 Telas: (link do arquivo no Penpot; o registro em processo/telas/ é a fonte; "sem interface" se não houver)
 
@@ -21,13 +21,17 @@ Todas as sessões rodam no Claude Code com `claude-opus-5-5`: a Lead, o Designer
 
 ## Aprovações
 
-Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que** será construído, é difícil ou impossível de desfazer, atinge usuários reais, custa dinheiro ou muita cota, aceita um risco de segurança ou de dados pessoais ou muda as regras do jogo. Sem gatilho, a Lead decide e registra. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
+Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que** será construído, é difícil ou impossível de desfazer, atinge usuários reais, custa dinheiro ou muita cota, aceita um risco de segurança ou de dados pessoais ou muda as regras do jogo. Sem gatilho, a Lead decide e registra. Um PR sem impacto (nenhum gatilho, nenhuma área sensível, volta com `git revert` e o merge não publica) a Lead integra sozinha, mesmo fora do plano, e o lista no resumo por marco. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
 
 - (nenhum ajuste ainda)
 
 **Como a regra é garantida:** `processo/aprovacoes.json` lista os caminhos das áreas sensíveis deste projeto e diz se o merge publica (`merge_publica`). O check "Política de integração" do CI e os hooks de `.claude/settings.json` fazem valer essa política. Ajuste os caminhos à stack no primeiro PR depois da spec; mudar a política é decisão da pessoa.
 
 **O que vale como aprovação:** para um PR, a pessoa escreve `aprovo #N` na sessão da Lead, e o hook registra a aprovação no commit atual do PR. Para o resto (plano, spec, publicação fora do merge), vale a mensagem dela na sessão da Lead ou o portão do Orca resolvido com a resposta dela, sempre inequívoca. Comentário, rótulo ou review no GitHub não valem sozinhos, porque os agentes usam a mesma conta. A Lead registra a aprovação na issue ou no PR, com a data e o que ela cobre.
+
+## Skills
+
+Cada sessão carrega pela ferramenta Skill, com o nome completo (`agent-skills:<nome>`), cada skill que o seu harness cita, antes do passo que a usa, nunca de memória (decisão 033 do método). O hook `processo/hooks/registrar-skill.mjs` registra cada carga e cada persona chamada. O PR declara `Papel:` e `Cenários:`, e a seção "Skills usadas" dele é a saída de `node processo/scripts/skills-carregadas.mjs --pr N`. Sem as skills e as personas que a política exige, o merge não passa.
 
 ## Integração direta
 
