@@ -2,7 +2,7 @@
 
 Este arquivo é lido automaticamente por qualquer sessão do Claude Code aberta nesta pasta. Ele foi gerado pelo método de desenvolvimento; ajuste-o à medida que o projeto decidir.
 
-Versão do método: 20.0.0
+Versão do método: 20.0.1
 
 @processo/DESENVOLVIMENTO.md
 @processo/memoria-do-projeto.md

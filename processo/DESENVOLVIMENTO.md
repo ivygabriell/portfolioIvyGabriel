@@ -1,6 +1,6 @@
 # Como desenvolvemos este projeto
 
-Versão do método: 20.0.0
+Versão do método: 20.0.1
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
 Telas: (link do arquivo no Penpot; o registro em processo/telas/ é a fonte; "sem interface" se não houver)
 
