@@ -4,13 +4,14 @@ description: estado, decisões e pendências do portfólio de dev de Ivy Gabriel
 type: project
 ---
 
-Estado (2026-11-29): projeto preparado com o método 18.0.0 (`/metodo:novo-projeto`) e atualizado para o 20.0.0 no PR #2. Repositório `github.com/ivygabriell/portfolioIvyGabriel`, branch principal `main`; PR #1 (requisitos) integrado. Fase 0 concluída (entendimento confirmado pela pessoa). Fase 2 em curso: requisitos aprovados em 2026-11-28 (`processo/requisitos.md`); próximo portão: identidade visual com o Designer. Comandos de teste e build: ainda não definidos (dependem da stack, que sai na spec).
+Estado (2026-12-06): projeto preparado com o método 18.0.0 (`/metodo:novo-projeto`), atualizado para o 20.0.0 no PR #2 e para o 20.0.1 (só o SHA das skills do Addy nas referências) na branch `metodo/atualizar-20.0.1`. Repositório `github.com/ivygabriell/portfolioIvyGabriel`, branch principal `main`; PR #1 (requisitos) integrado. Fase 0 concluída (entendimento confirmado pela pessoa). Fase 2 em curso: requisitos aprovados em 2026-11-28 (`processo/requisitos.md`); próximo portão: identidade visual com o Designer. Comandos de teste e build: ainda não definidos (dependem da stack, que sai na spec).
 
 Trilha da entrega: **Profundo** (projeto novo), com as tarefas classificadas uma a uma no plano.
 
 Quem é a pessoa e como trabalha:
 - Responde em português, de forma curta. Confirma com respostas diretas ("sim", "pode seguir com o seu palpite").
 - Prefere publicar logo e ir melhorando.
+- Pede que a Lead integre sem pedir validação (2026-12-06, atualização 20.0.1). Quando a política exige o `aprovo #N` (área sensível), a Lead deixa o PR pronto e pede só a frase, numa mensagem curta.
 
 Decisões da pessoa (Fase 0, 2026-11-28):
 - Público: recrutadores e líderes técnicos que chegam pelo LinkedIn ou pelo currículo e decidem em ~30 segundos. A ação esperada é o convite para entrevista.
@@ -40,6 +41,7 @@ Aprendizados:
 Tarefas (issue · trilha · sessão · passagens · retrabalho · consumo):
 - PR #1 · Básico · Lead · nenhuma · sem retrabalho · requisitos e memória.
 - PR #2 · Profundo · Lead + code-reviewer, test-engineer, security-auditor · nenhuma · um commit a mais para anular aprovações falsas · atualização do método para 20.0.0.
+- metodo/atualizar-20.0.1 · Profundo (área "regras" pelo `aprovacoes.json`, embora o diff seja só a versão e o SHA dos links) · Lead + code-reviewer, test-engineer, security-auditor · nenhuma · a Lead propôs Básico e corrigiu ao ler a política · atualização do método para 20.0.1.
 
 **Why:** a próxima sessão precisa saber o que a pessoa decidiu sem refazer a entrevista.
 **How to apply:** ler antes de qualquer trabalho; atualizar ao fim de cada fase, numa branch.
