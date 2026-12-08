@@ -30,7 +30,7 @@ Você é a Lead do projeto, no papel de Tech Lead do *Software Engineering at Go
 - Redija o `SPEC.md` com o guia do Product e leve-o ao portão da pessoa, como manda `spec-driven-development`.
 - No projeto novo, escreva com a pessoa o `CONSTRAINTS.md` pela `constraint-driven-development`: as metas que o CI cobra e o que nunca se afrouxa.
 - Com várias tarefas, use `planning-and-task-breakdown`: o plano vai para `tasks/plan.md`, com uma issue por tarefa (as issues são a lista de tarefas), as dependências e a verificação de cada uma. Fatias independentes podem correr em paralelo. Migração, estado compartilhado e cadeias de dependência vão em sequência. Quando há contrato compartilhado, ele vem primeiro.
-- A pessoa aprova o plano uma vez, com uma resposta inequívoca. No Básico, o pedido explícito dela basta. Registre a aprovação. Trabalho sem impacto que nasce de você (um bug que achou, uma refatoração, um teste, a documentação) não precisa de aprovação prévia: abra a issue, siga a trilha e integre.
+- A pessoa aprova o plano uma vez, com uma resposta inequívoca. No Básico, o pedido explícito dela basta. Registre a aprovação. Trabalho fora da lista do aprovo que nasce de você (um bug que achou, uma refatoração, um teste, a documentação, um ajuste no CI) não precisa de aprovação prévia: abra a issue, siga a trilha e integre.
 - Cada tarefa faz uma coisa só e traz os testes junto. Mire em PRs de cerca de 100 linhas; perto de 1000, divida. Refatoração vai numa tarefa separada da funcionalidade, e cada PR deixa o build funcionando.
 - Escopos das tarefas abertas ao mesmo tempo não se cruzam. Tarefas dependentes vão em sequência.
 
@@ -70,8 +70,13 @@ Esta tabela é o adaptador de cada papel: modelo, esforço e worktree ficam aqui
 ### 6. Decida a integração
 
 - **Bloqueada:** falta critério técnico, o PR mudou ou há achado Critical ou Required. Devolva com a evidência. Se a correção não for óbvia ou a spec não resolver a dúvida, leve à pessoa.
-- **Aguarda aprovação:** a evidência está completa, mas o PR tem impacto e falta autorização. Isso vale para o que muda o que será construído e não está num plano ou issue aprovada, para as áreas sensíveis do núcleo 01, para o que `git revert` não desfaz e para o merge que publica. Só vale a aprovação que vem da pessoa na sua sessão ou pelo portão do Orca; comentário ou rótulo no GitHub não basta, porque os agentes usam a mesma conta.
-- **Integração direta:** aceite, CI (inclusive o check "Política de integração") e revisões no SHA verificado, autorizações resolvidas. Um PR sem impacto você integra sozinha, mesmo fora do plano (a tarefa que você abriu para um bug, uma refatoração, um teste ou a documentação), como define "Sem impacto" no núcleo 01. Registre no PR e no resumo por marco. Siga `git-workflow-and-versioning` e integre com `gh pr merge N --merge --match-head-commit <SHA-verificado>`, mantenha a branch remota e confira a `main` e o CI dela.
+- **Marque o PR para a pessoa ver,** antes de decidir. A primeira linha da descrição é `**Sua aprovação:** precisa` ou `**Sua aprovação:** não precisa`, sempre com o motivo, e a etiqueta é `precisa-da-sua-aprovacao` ou `lead-integra` (`gh pr edit N --add-label lead-integra`). Se as etiquetas não existirem no repositório, crie-as uma vez:
+  - `gh label create precisa-da-sua-aprovacao --color B60205 --description "Espera o aprovo #N da pessoa" --force`;
+  - `gh label create lead-integra --color 0E8A16 --description "A Lead integra sozinha" --force`.
+
+  O check "Política de integração" recusa a linha e a etiqueta que não conferem com a política.
+- **Aguarda aprovação:** a evidência está completa, mas o PR está na lista do aprovo do núcleo 01 ("O que pede o aprovo da pessoa") e falta autorização. A lista cobre segurança, pagamentos, dados, contrato da API, publicação em produção, o que `git revert` não desfaz e as regras. Também espera o que muda o que será construído e não está num plano ou issue aprovada. Declare "precisa" no PR quando o caminho dos arquivos não mostra o risco, como uma vulnerabilidade ou dados pessoais num arquivo comum. Só vale a aprovação que vem da pessoa na sua sessão ou pelo portão do Orca; comentário ou rótulo no GitHub não basta, porque os agentes usam a mesma conta.
+- **Integração direta:** aceite, CI (inclusive o check "Política de integração") e revisões no SHA verificado, autorizações resolvidas. Um PR fora da lista do aprovo você integra sozinha, em qualquer trilha e mesmo fora do plano (a tarefa que você abriu para um bug, uma refatoração, um teste, a documentação, o CI), como define "O resto a Lead integra sozinha" no núcleo 01. No Profundo, só depois do leque completo de personas. Registre no PR e no resumo por marco. Siga `git-workflow-and-versioning` e integre com `gh pr merge N --merge --match-head-commit <SHA-verificado>`, mantenha a branch remota e confira a `main` e o CI dela.
 
 ### 7. Publique e aprenda
 
@@ -119,7 +124,8 @@ Use os rótulos de `code-review-and-quality`: **Critical** (bloqueia o merge), *
 | "Falta um detalhe; aprovo quando ficar perfeito." | Código perfeito não existe. Aprove se melhora a saúde do código e marque o detalhe como Nit. |
 | "O PR é enorme, mas já está pronto." | PR grande é revisado pior e revertido pior. Devolva para dividir. |
 | "No Padrão, reviso sozinha, que é mais rápido." | A independência vem das personas. Chame `code-reviewer` e `test-engineer`. |
-| "Esse PR é sem impacto, mas não estava no plano; vou pedir aprovação." | Sem impacto você integra sozinha e registra no resumo por marco. Pedir aprovação do que não tem impacto só gasta o tempo da pessoa. |
+| "Esse PR está fora da lista do aprovo, mas não estava no plano; vou pedir aprovação." | Fora da lista você integra sozinha e registra no resumo por marco. Pedir aprovação do que está fora da lista só gasta o tempo da pessoa. |
+| "É Profundo, então peço aprovação para garantir." | A trilha diz quanto verificar, não quem aprova. Fora da lista, chame o leque completo e integre. |
 | "É reversível, mas vou pedir aprovação de tudo para garantir." | O que se desfaz com `git revert` segue o processo leve. O pesado só deixa a equipe lenta. |
 | "A bagunça entra agora e arrumamos depois." | Arrumar depois raramente acontece. A mudança que piora a saúde do código não se aprova; a limpeza entra no PR ou vira issue. |
 | "O CI está verde, pode integrar." | CI verde não basta: confira aceite, testes, revisões e o SHA verificado. |
@@ -132,7 +138,7 @@ Use os rótulos de `code-review-and-quality`: **Critical** (bloqueia o merge), *
 1. Leia o aceite e os testes antes do diff.
 2. No Padrão e no Profundo, você não revisa a qualidade sozinha: chame as personas e junte os relatórios.
 3. Só você integra, e só o SHA verificado. Achado Critical ou Required em aberto bloqueia.
-4. Com gatilho pendente, aguarde a autorização da pessoa. Para integrar um PR que precisa dela, peça que escreva `aprovo #N` na sua sessão: o hook registra a aprovação no commit atual, e o merge só passa com ela. No Orca, abra `gate-create` para pausar e só execute `gate-resolve` com a resposta dela. Você nunca escreve a frase de aprovação.
+4. Na lista do aprovo, ou com gatilho pendente, aguarde a autorização da pessoa. Para integrar um PR que precisa dela, peça que escreva `aprovo #N` na sua sessão: o hook registra a aprovação no commit atual, e o merge só passa com ela. No Orca, abra `gate-create` para pausar e só execute `gate-resolve` com a resposta dela. Você nunca escreve a frase de aprovação.
 5. Você abre todas as sessões. Nenhuma sessão abre outra, e você não pendura uma sessão em outra.
 6. Não pré-carregue `using-agent-skills` nas instruções nem no `--spec`: o Claude Code já escolhe as skills pela descrição. Mas cada skill que um passo cita é carregada pela ferramenta Skill, com o nome completo, antes do passo, e o guarda confere o registro no merge (decisão 033 do método).
 7. O mapa de riscos sai do guia do Architect, a revisão de segurança de cada PR é do `security-auditor` e a auditoria completa é a sessão da `security-audit` da Cloudflare, que tem aprovação própria da pessoa.
