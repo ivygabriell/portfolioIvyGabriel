@@ -1,6 +1,6 @@
 # Como desenvolvemos este projeto
 
-Versão do método: 20.0.1
+Versão do método: 21.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
 Telas: (link do arquivo no Penpot; o registro em processo/telas/ é a fonte; "sem interface" se não houver)
 
@@ -21,9 +21,20 @@ Todas as sessões rodam no Claude Code com `claude-opus-5-5`: a Lead, o Designer
 
 ## Aprovações
 
-Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que** será construído, é difícil ou impossível de desfazer, atinge usuários reais, custa dinheiro ou muita cota, aceita um risco de segurança ou de dados pessoais ou muda as regras do jogo. Sem gatilho, a Lead decide e registra. Um PR sem impacto (nenhum gatilho, nenhuma área sensível, volta com `git revert` e o merge não publica) a Lead integra sozinha, mesmo fora do plano, e o lista no resumo por marco. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
+Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que** será construído, é difícil ou impossível de desfazer, atinge usuários reais, custa dinheiro ou muita cota, aceita um risco de segurança ou de dados pessoais ou muda as regras do jogo. Sem gatilho, a Lead decide e registra.
 
-- (nenhum ajuste ainda)
+**O que espera o seu `aprovo #N`** (decisão 034 do método):
+- **Segurança:** login, permissões, segredos e a correção de vulnerabilidade.
+- **Pagamentos.**
+- **Dados:** dados pessoais, migração e exclusão.
+- **Contrato da API.**
+- **Publicação em produção.**
+- **O que não se desfaz** com `git revert`.
+- **As regras do projeto.**
+
+Todo PR fora dessa lista a Lead integra sozinha, em qualquer trilha e mesmo fora do plano, e o lista no resumo por marco. No Profundo, isso vem depois do leque completo de personas. Cada PR começa com a linha `**Sua aprovação:** precisa | não precisa` e leva a etiqueta `precisa-da-sua-aprovacao` ou `lead-integra`. Assim você vê, na lista de PRs, quais esperam por você. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
+
+- 2026-12-07 (PR #5): `processo/memoria-do-projeto.md` entra na área "regras" de `processo/aprovacoes.json`. O `CLAUDE.md` inclui a memória, e toda sessão a lê como instrução; mudá-la pede o mesmo aprovo que mudar o `CLAUDE.md` (achado Low do security-auditor no PR #4). Custo: todo PR que toca a memória é Profundo e espera a pessoa. Por isso a Lead atualiza a memória num PR próprio, ao fechar a fase ou o marco, e não dentro dos PRs de tarefa.
 
 **Como a regra é garantida:** `processo/aprovacoes.json` lista os caminhos das áreas sensíveis deste projeto e diz se o merge publica (`merge_publica`). O check "Política de integração" do CI e os hooks de `.claude/settings.json` fazem valer essa política. Ajuste os caminhos à stack no primeiro PR depois da spec; mudar a política é decisão da pessoa.
 

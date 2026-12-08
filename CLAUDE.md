@@ -2,7 +2,7 @@
 
 Este arquivo é lido automaticamente por qualquer sessão do Claude Code aberta nesta pasta. Ele foi gerado pelo método de desenvolvimento; ajuste-o à medida que o projeto decidir.
 
-Versão do método: 20.0.1
+Versão do método: 21.0.0
 
 @processo/DESENVOLVIMENTO.md
 @processo/memoria-do-projeto.md
@@ -24,7 +24,7 @@ Tudo o que é do processo (regras, requisitos, telas, harnesses, memória, scrip
 - **Método mais novo:** depois de atualizar o plugin, `/metodo:atualizar-projeto` compara a versão deste projeto com a do método e propõe a atualização numa branch.
 - **Requisitos e telas.** Cite os R-xx de `processo/requisitos.md` quando aplicáveis. Implemente as telas aprovadas e registradas em `processo/telas/`, que é a fonte do desenho. A Lead aprova ajustes básicos dentro da identidade e do fluxo aprovados. Se o desenho mudar, atualize o desenho e o registro em `processo/telas/` antes do código. Requisito ou tela nova passa pela pessoa.
 - **Bugs** seguem o "Ciclo de um bug" do método: issue com o formulário de bug, triagem da Lead, teste que falha por causa do bug antes da correção. Bug achado **fora do escopo** da tarefa vira issue nova; não cresça a tarefa.
-- **Política de integração.** Os hooks deste projeto (`.claude/settings.json`) e o check "Política de integração" fazem valer a regra de `processo/aprovacoes.json`: o merge só passa como `gh pr merge N --merge --match-head-commit <SHA>`, com a trilha coerente e, quando preciso, com a aprovação que a pessoa escreve como `aprovo #N`. Nenhuma sessão escreve essa frase nem mexe no registro de aprovações.
+- **Política de integração.** Os hooks deste projeto (`.claude/settings.json`) e o check "Política de integração" fazem valer a regra de `processo/aprovacoes.json`: o merge só passa como `gh pr merge N --merge --match-head-commit <SHA>`, com a trilha coerente, com a linha "Sua aprovação:" e a etiqueta (`precisa-da-sua-aprovacao` ou `lead-integra`) que conferem e, quando o PR está na lista do aprovo, com a aprovação que a pessoa escreve como `aprovo #N`. Nenhuma sessão escreve essa frase nem mexe no registro de aprovações.
 - **Integração direta.** Use os critérios do núcleo 01 e os gatilhos em `processo/DESENVOLVIMENTO.md`. A Lead integra e registra quando aceite, CI, revisão e autorizações estão completos. Se houver gatilho pendente para merge ou deploy, obtenha a autorização antes. Nunca use `push --force`.
 
 ## Quando duas instruções divergem
@@ -38,7 +38,7 @@ Vale, nesta ordem: a pessoa; este `CLAUDE.md` e o `processo/DESENVOLVIMENTO.md`;
 | `git-workflow-and-versioning`: apagar a branch depois do merge | A branch integrada fica no GitHub. Nunca use `--delete-branch`; o hook bloqueia. |
 | `planning-and-task-breakdown` e `/agent-skills:build`: escrever a lista em `tasks/todo.md` e marcar a tarefa feita nela | As issues do GitHub são a lista de tarefas, em vez do `tasks/todo.md`, como a própria skill manda quando o projeto usa um rastreador. O PR fecha a tarefa com `Closes #N`. |
 | `documentation-and-adrs`: o ADR em `docs/decisions/` quando o projeto não declara outro lugar | Os ADRs deste projeto ficam em `processo/decisoes/NNN-slug.md`, no modelo da skill (status, data, contexto, decisão, alternativas consideradas e consequências). |
-| `definition-of-done`: aprovação humana antes do merge | A aprovação do plano ou da issue cobre as tarefas dele. Um PR sem impacto a Lead integra sozinha (núcleo 01, "Sem impacto"); com área sensível, o que não se desfaz ou o merge que publica, vale o `aprovo #N`. |
+| `definition-of-done`: aprovação humana antes do merge | A aprovação do plano ou da issue cobre as tarefas dele. Um PR fora da lista do aprovo a Lead integra sozinha, em qualquer trilha (núcleo 01, "O resto a Lead integra sozinha"). Na lista vale o `aprovo #N`: segurança, pagamentos, dados, contrato da API, publicação em produção, o que não se desfaz e as regras. |
 | `/agent-skills:build auto`: rodar o plano inteiro numa sessão | Não se usa. Cada Builder roda `/agent-skills:build` para uma issue, numa sessão, com uma branch e um PR. A Lead abre a sessão da próxima issue. |
 | `constraint-driven-development`: acrescentar a linha do `CONSTRAINTS.md` no `AGENTS.md` e no `CLAUDE.md` | Só neste `CLAUDE.md`. Não crie `AGENTS.md`: o projeto usa só o Claude Code. |
 | `doubt-driven-development` e `code-review-and-quality`: pedir a segunda opinião de outro modelo | Pule a escalada para outro modelo e registre que pulou. A revisão independente vem das personas e de subagentes com contexto limpo. |

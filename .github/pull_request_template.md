@@ -1,3 +1,5 @@
+**Sua aprovação:** <!-- "precisa" ou "não precisa", com o motivo. Precisa: segurança, pagamentos, dados, contrato da API, publicação em produção, o que não se desfaz com git revert, as regras. Ponha a etiqueta igual: precisa-da-sua-aprovacao ou lead-integra. -->
+
 ## O que mudou
 <!-- Em uma ou duas frases, o que esta branch entrega. -->
 
