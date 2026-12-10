@@ -12,7 +12,7 @@ Metas de desempenho e acessibilidade não são requisitos: vão para o `CONSTRAI
 | R-02 | Site em português e inglês | alto | M | médio | 2 |
 | R-04 | Cadastrar ou trocar serviços e projetos por arquivo | alto | P | baixo | 3 |
 | R-14 | Vitrine de serviços | alto | M | baixo | 4 |
-| R-06 | Pedido de orçamento pelo WhatsApp ou por e-mail | alto | P | médio | 5 |
+| R-06 | Pedido de orçamento com qualificação inicial | alto | M | médio | 5 |
 | R-03 | Projetos como prova | alto | M | baixo | 6 |
 | R-07 | Prévia ao compartilhar o link | médio | P | baixo | 7 |
 | R-15 | Domínio próprio | alto | P | médio | 8 |
@@ -29,13 +29,13 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso entender logo se essa pessoa resolve o meu tipo de problema e como falar com ela." Da entrevista de 2026-12-09 (confirmado).
 - **História:** como dono ou gestor de um negócio, quero ver logo no topo quem é a Ivy, que tipo de problema ela resolve e como pedir um orçamento, para decidir se continuo lendo.
 - **Regras de negócio:**
-  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia), e o botão de pedir orçamento (R-06), sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia), e o botão de pedir orçamento, que abre o formulário do R-06, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
   - O topo leva também à vitrine de serviços (R-14) e aos projetos (R-03).
   - O texto do topo vem do arquivo de conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do WhatsApp ausente no conteúdo: o botão leva ao e-mail; sem os dois, o build falha, porque o site não pode ir ao ar sem forma de contato.
 - **Critérios de sucesso:**
   - [ ] Nome, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720.
-  - [ ] O botão de orçamento abre o WhatsApp com a mensagem pronta (R-06).
+  - [ ] O botão de orçamento abre o formulário do R-06.
   - [ ] A frase do topo não usa nome de tecnologia.
 - **Dependências:** R-02 e R-04 (podem nascer juntos na primeira tarefa).
 - **Telas:** página inicial, seção de apresentação.
@@ -52,7 +52,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
   - Cada idioma tem endereço próprio (por exemplo `/pt` e `/en`), para o link compartilhado abrir no idioma certo e os buscadores indexarem os dois.
   - Na primeira visita ao endereço raiz, o site abre no idioma do navegador: português quando o navegador está em português, inglês nos demais casos.
   - O seletor de idioma aparece em toda a página e mantém a pessoa na mesma seção ao trocar.
-  - Todo texto, inclusive o dos serviços e dos projetos, existe nos dois idiomas. A mensagem pronta do WhatsApp (R-06) segue o idioma da página. Nomes próprios e de tecnologias não se traduzem.
+  - Todo texto, inclusive o dos serviços e dos projetos, existe nos dois idiomas. O formulário e a mensagem do WhatsApp (R-06) seguem o idioma da página. Nomes próprios e de tecnologias não se traduzem.
 - **Casos de erro:**
   - Tradução faltando num item de conteúdo: o build falha e diz qual arquivo e qual campo faltam. O site nunca vai ao ar com um texto num idioma só.
   - Endereço de idioma inexistente (por exemplo `/es`): a pessoa cai na página do idioma padrão, sem erro.
@@ -96,7 +96,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **História:** como dono ou gestor de um negócio, quero ver os serviços que a Ivy oferece, cada um com o que é, para quem serve e um exemplo, para achar o que preciso e pedir orçamento daquele serviço.
 - **Regras de negócio:**
   - Cada serviço mostra o nome, o que é (1 ou 2 frases, sem jargão), para quem serve (o tipo de negócio ou de problema) e um exemplo, de preferência um projeto do R-03.
-  - Cada serviço tem o próprio botão de pedir orçamento, que leva ao WhatsApp com a mensagem pronta citando aquele serviço (R-06).
+  - Cada serviço tem o próprio botão de pedir orçamento, que abre o formulário do R-06 com aquele serviço já escolhido.
   - Os serviços seguem a ordem definida no conteúdo.
   - A primeira versão mostra de 3 a 6 serviços. Quais são, a pessoa define no conteúdo; o projeto aceita qualquer serviço, conforme a demanda do cliente.
   - O formato visual da vitrine é do Designer, com aprovação da pessoa.
@@ -105,7 +105,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
   - Nenhum serviço cadastrado: a seção e o item do menu somem, e o build avisa (não falha).
 - **Critérios de sucesso:**
   - [ ] Cada serviço mostra nome, o que é, para quem serve e o exemplo, quando houver, nos dois idiomas.
-  - [ ] O botão de cada serviço abre o WhatsApp com a mensagem que cita aquele serviço.
+  - [ ] O botão de cada serviço abre o formulário do R-06 com aquele serviço já escolhido.
   - [ ] A ordem segue a do conteúdo.
   - [ ] Sem serviços, a seção e o item do menu não aparecem.
 - **Dependências:** R-04, R-02 e R-06.
@@ -115,29 +115,43 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Prioridade proposta:** 4.
 - **Fora do escopo:** preço, pacotes, página própria por serviço e loja.
 
-## R-06 · Pedido de orçamento pelo WhatsApp ou por e-mail
+## R-06 · Pedido de orçamento com qualificação inicial
 
-- **Necessidade:** "quando gosto do que vi, quero falar com a Ivy sem esforço." Confirmado na entrevista de 2026-12-09: o sucesso é o pedido de orçamento.
-- **História:** como cliente, quero pedir um orçamento com um clique, já dizendo qual serviço me interessa, para começar a conversa sem ter de explicar tudo do zero.
+- **Necessidade:** "quando gosto do que vi, quero pedir um orçamento sem esforço", e, do lado da Ivy, "quero receber o pedido já filtrado, sabendo o que o cliente precisa." Confirmado em 2026-12-09: um formulário interativo faz a filtragem inicial do cliente e envia o pedido pelo WhatsApp (opção A).
+- **História:** como cliente, quero responder umas poucas perguntas simples e mandar o pedido pronto pelo WhatsApp, para começar a conversa sem ter de explicar tudo do zero. Como Ivy, quero receber cada pedido com o serviço, o tipo de negócio, a necessidade e o prazo, para priorizar e responder rápido.
 - **Regras de negócio:**
-  - O botão principal abre o WhatsApp da Ivy (link `wa.me`) com uma mensagem pronta no idioma da página. A mensagem cita o serviço quando o botão é de um serviço (R-14) e é genérica nos demais pontos.
-  - O número de WhatsApp aparece só como botão, nunca em texto na página, e fica só no arquivo de conteúdo do site, não nos documentos do processo.
-  - O e-mail profissional definido em 2026-11-28 é a segunda opção (link `mailto:` com assunto pronto), com um botão "copiar e-mail". O endereço também fica só no arquivo de conteúdo.
-  - O botão de orçamento aparece no topo (R-01), em cada serviço (R-14) e numa seção de contato no fim da página.
-  - Não há formulário: um formulário recebe entrada não confiável e dados pessoais de quem escreve, o que é área sensível do método e pede backend e proteção contra spam.
+  - O formulário é interativo: uma pergunta por passo, com indicação do progresso e opção de voltar. As perguntas propostas (a confirmar com a pessoa):
+    1. Qual serviço interessa (lista dos serviços do R-14, mais "ainda não sei").
+    2. O tipo e o porte do negócio (opções curtas, mais "outro").
+    3. O que precisa resolver (texto livre, curto).
+    4. Para quando (opções de prazo).
+    5. O nome de quem está pedindo.
+  - No fim, o formulário mostra o resumo e abre o WhatsApp da Ivy (link `wa.me`) com a mensagem montada a partir das respostas, no idioma da página. O cliente revisa e envia pelo próprio WhatsApp.
+  - Nada é enviado a servidor nem guardado: as respostas existem só no navegador de quem preenche, até virar a mensagem. Por isso não há backend, banco de dados nem tratamento de dados pessoais pelo site.
+  - O texto livre entra na mensagem codificado para URL. O site não o interpreta nem o mostra como HTML.
+  - O formulário abre pelo botão de orçamento do topo (R-01), pelo botão de cada serviço (R-14), com o serviço já escolhido, e pela seção de contato no fim da página.
+  - Alternativa sem WhatsApp: no fim, um botão envia o mesmo resumo por e-mail (`mailto:` com assunto e corpo prontos), e o e-mail profissional definido em 2026-11-28 aparece com o botão "copiar e-mail".
+  - O número de WhatsApp aparece só como destino do botão, nunca em texto na página, e fica só no arquivo de conteúdo do site, não nos documentos do processo. O mesmo vale para o e-mail.
+  - O formulário funciona com teclado e leitor de tela, e cada passo tem rótulo e mensagem de erro própria.
 - **Casos de erro:**
-  - Celular sem WhatsApp instalado ou computador: o link `wa.me` abre o WhatsApp Web ou a página do WhatsApp, e o e-mail continua visível como alternativa.
+  - Passo obrigatório sem resposta: o formulário não avança e diz o que falta, sem apagar o que já foi respondido.
+  - Texto livre longo demais: o formulário limita o tamanho (por exemplo 500 caracteres) e mostra quantos restam.
+  - Celular sem WhatsApp instalado ou computador: o link abre o WhatsApp Web ou a página do WhatsApp, e a alternativa por e-mail continua visível.
+  - JavaScript desligado: aparecem os links diretos do WhatsApp e do e-mail, sem o formulário.
   - Navegador sem permissão de área de transferência: o botão "copiar" mostra o e-mail selecionável e a mensagem "copie manualmente".
 - **Critérios de sucesso:**
-  - [ ] O botão do topo, o de cada serviço e o da seção de contato abrem o WhatsApp com a mensagem certa, no idioma da página.
+  - [ ] O formulário abre pelos três pontos (topo, serviço e contato); pelo serviço, ele já vem escolhido.
+  - [ ] Ao terminar, o WhatsApp abre com a mensagem contendo serviço, tipo de negócio, necessidade, prazo e nome, no idioma da página.
+  - [ ] Nenhuma requisição de rede leva as respostas a um servidor.
+  - [ ] Sem resposta num passo obrigatório, o formulário não avança e anuncia o erro a leitores de tela.
+  - [ ] O formulário inteiro pode ser preenchido só com o teclado.
   - [ ] O número não aparece em texto em nenhuma parte da página.
-  - [ ] "Copiar e-mail" copia o endereço e confirma com uma mensagem visível e anunciada a leitores de tela.
-- **Dependências:** R-02 e R-04.
-- **Telas:** botão de orçamento (topo, serviço e contato) e seção de contato, com os estados copiado e erro ao copiar.
-- **Peso:** valor alto (é a conversão); esforço P; risco médio (número e e-mail ficam públicos e recebem spam; o número é dado pessoal da pessoa, publicado por decisão dela).
-- **Premissas:** que a Ivy usa um número de WhatsApp para o trabalho. Confirmar qual número entra.
+- **Dependências:** R-02, R-04 e R-14 (a lista de serviços).
+- **Telas:** botão de orçamento (topo, serviço e contato); formulário em passos (cada passo, erro, resumo); seção de contato com o e-mail e os estados copiado e erro ao copiar.
+- **Peso:** valor alto (é a conversão e a filtragem do cliente); esforço M; risco médio (número e e-mail ficam públicos e recebem spam; o texto livre é entrada não confiável, mas fica só no navegador e vai codificado para o link).
+- **Premissas:** que a Ivy usa um número de WhatsApp para o trabalho; as perguntas e as opções de cada passo são as propostas acima até a pessoa ajustar.
 - **Prioridade proposta:** 5.
-- **Fora do escopo:** formulário de contato, agendamento e chat no site.
+- **Fora do escopo:** enviar o pedido a um servidor, e-mail automático, planilha ou CRM (opção B, que pode vir depois, como tarefa Profunda), agendamento e chat no site.
 
 ## R-03 · Projetos como prova
 
@@ -206,15 +220,16 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 ## R-10 · Medir visitas e pedidos de orçamento
 
 - **Necessidade:** "preciso saber se o site traz pedidos de orçamento." Confirmado em 2026-12-09: o sucesso são os pedidos de orçamento por mês.
-- **História:** como dona do site, quero ver quantas visitas o site teve e quantos cliques em pedir orçamento, por serviço, para saber se o site vende.
+- **História:** como dona do site, quero ver quantas visitas o site teve e quantos pedidos de orçamento o formulário gerou, por serviço, para saber se o site vende e onde o cliente desiste.
 - **Regras de negócio:**
   - A medição não usa cookies nem guarda dados pessoais de quem visita, e por isso dispensa o aviso de cookies.
-  - Mede visitas por idioma e cliques em orçamento pelo WhatsApp (separados por serviço e por posição: topo, serviço, contato) e no e-mail.
+  - Mede visitas por idioma e, no formulário do R-06: quantos começam (por posição: topo, serviço, contato), em que passo desistem e quantos terminam enviando pelo WhatsApp ou pelo e-mail, por serviço. Nunca mede o conteúdo das respostas.
   - Custo zero, se possível; se a ferramenta tiver custo, a escolha vai à pessoa na spec.
 - **Casos de erro:** visitante com bloqueador de anúncios: a medição não acontece e o site funciona igual.
 - **Critérios de sucesso:**
   - [ ] As visitas aparecem no painel da ferramenta escolhida em até 24 horas.
-  - [ ] Os cliques em orçamento aparecem separados por serviço e por posição.
+  - [ ] Inícios, desistências por passo e envios do formulário aparecem separados por serviço e por posição.
+  - [ ] Nenhuma resposta do formulário chega à ferramenta de medição.
   - [ ] Com o script de medição bloqueado, nenhuma função do site deixa de funcionar.
 - **Dependências:** R-06 e R-14.
 - **Telas:** sem interface.
@@ -245,7 +260,7 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 1. **Objetivo:** vender serviços; autoridade primeiro, a venda como consequência. A busca por emprego sai do site.
 2. **Cliente:** negócios pequenos e médios, não técnicos, por Instagram, WhatsApp ou indicação.
 3. **Serviços:** conforme a demanda do cliente, apresentados como catálogo; o formato se decide na interface.
-4. **Sucesso:** pedidos de orçamento por mês, pelo WhatsApp com mensagem pronta; o e-mail é a segunda opção.
+4. **Sucesso:** pedidos de orçamento por mês. Um formulário interativo faz a qualificação inicial do cliente e monta a mensagem que ele envia pelo WhatsApp; nada fica guardado em servidor; o e-mail é a alternativa.
 5. **Idiomas:** português e inglês desde a primeira versão.
 6. **Domínio próprio:** entra (custo anual). A hospedagem volta a ser avaliada na spec.
 7. **Prova:** projetos que a Ivy cria para compor o site; depoimentos e casos de cliente só quando forem reais.
