@@ -12,7 +12,7 @@ Metas de desempenho e acessibilidade não são requisitos: vão para o `CONSTRAI
 | R-02 | Site em português e inglês | alto | M | médio | 2 |
 | R-04 | Cadastrar ou trocar serviços e projetos por arquivo | alto | P | baixo | 3 |
 | R-14 | Vitrine de serviços | alto | M | baixo | 4 |
-| R-06 | Pedido de orçamento com qualificação inicial | alto | M | médio | 5 |
+| R-06 | Conversa de orçamento (interface de chat) | alto | M | médio | 5 |
 | R-03 | Projetos como prova | alto | M | baixo | 6 |
 | R-07 | Prévia ao compartilhar o link | médio | P | baixo | 7 |
 | R-15 | Domínio próprio | alto | P | médio | 8 |
@@ -29,13 +29,13 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso entender logo se essa pessoa resolve o meu tipo de problema e como falar com ela." Da entrevista de 2026-12-09 (confirmado).
 - **História:** como dono ou gestor de um negócio, quero ver logo no topo quem é a Ivy, que tipo de problema ela resolve e como pedir um orçamento, para decidir se continuo lendo.
 - **Regras de negócio:**
-  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia), e o botão de pedir orçamento, que abre o formulário do R-06, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia), e o botão de pedir orçamento, que abre a conversa do R-06, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
   - O topo leva também à vitrine de serviços (R-14) e aos projetos (R-03).
   - O texto do topo vem do arquivo de conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do WhatsApp ausente no conteúdo: o botão leva ao e-mail; sem os dois, o build falha, porque o site não pode ir ao ar sem forma de contato.
 - **Critérios de sucesso:**
   - [ ] Nome, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720.
-  - [ ] O botão de orçamento abre o formulário do R-06.
+  - [ ] O botão de orçamento abre a conversa do R-06.
   - [ ] A frase do topo não usa nome de tecnologia.
 - **Dependências:** R-02 e R-04 (podem nascer juntos na primeira tarefa).
 - **Telas:** página inicial, seção de apresentação.
@@ -52,7 +52,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
   - Cada idioma tem endereço próprio (por exemplo `/pt` e `/en`), para o link compartilhado abrir no idioma certo e os buscadores indexarem os dois.
   - Na primeira visita ao endereço raiz, o site abre no idioma do navegador: português quando o navegador está em português, inglês nos demais casos.
   - O seletor de idioma aparece em toda a página e mantém a pessoa na mesma seção ao trocar.
-  - Todo texto, inclusive o dos serviços e dos projetos, existe nos dois idiomas. O formulário e a mensagem do WhatsApp (R-06) seguem o idioma da página. Nomes próprios e de tecnologias não se traduzem.
+  - Todo texto, inclusive o dos serviços e dos projetos, existe nos dois idiomas. A conversa e a mensagem do WhatsApp (R-06) seguem o idioma da página. Nomes próprios e de tecnologias não se traduzem.
 - **Casos de erro:**
   - Tradução faltando num item de conteúdo: o build falha e diz qual arquivo e qual campo faltam. O site nunca vai ao ar com um texto num idioma só.
   - Endereço de idioma inexistente (por exemplo `/es`): a pessoa cai na página do idioma padrão, sem erro.
@@ -96,7 +96,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **História:** como dono ou gestor de um negócio, quero ver os serviços que a Ivy oferece, cada um com o que é, para quem serve e um exemplo, para achar o que preciso e pedir orçamento daquele serviço.
 - **Regras de negócio:**
   - Cada serviço mostra o nome, o que é (1 ou 2 frases, sem jargão), para quem serve (o tipo de negócio ou de problema) e um exemplo, de preferência um projeto do R-03.
-  - Cada serviço tem o próprio botão de pedir orçamento, que abre o formulário do R-06 com aquele serviço já escolhido.
+  - Cada serviço tem o próprio botão de pedir orçamento, que abre a conversa do R-06 com aquele serviço já escolhido.
   - Os serviços seguem a ordem definida no conteúdo.
   - A primeira versão mostra de 3 a 6 serviços. Quais são, a pessoa define no conteúdo; o projeto aceita qualquer serviço, conforme a demanda do cliente.
   - O formato visual da vitrine é do Designer, com aprovação da pessoa.
@@ -105,7 +105,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
   - Nenhum serviço cadastrado: a seção e o item do menu somem, e o build avisa (não falha).
 - **Critérios de sucesso:**
   - [ ] Cada serviço mostra nome, o que é, para quem serve e o exemplo, quando houver, nos dois idiomas.
-  - [ ] O botão de cada serviço abre o formulário do R-06 com aquele serviço já escolhido.
+  - [ ] O botão de cada serviço abre a conversa do R-06 com aquele serviço já escolhido.
   - [ ] A ordem segue a do conteúdo.
   - [ ] Sem serviços, a seção e o item do menu não aparecem.
 - **Dependências:** R-04, R-02 e R-06.
@@ -115,43 +115,45 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Prioridade proposta:** 4.
 - **Fora do escopo:** preço, pacotes, página própria por serviço e loja.
 
-## R-06 · Pedido de orçamento com qualificação inicial
+## R-06 · Conversa de orçamento (interface de chat)
 
-- **Necessidade:** "quando gosto do que vi, quero pedir um orçamento sem esforço", e, do lado da Ivy, "quero receber o pedido já filtrado, sabendo o que o cliente precisa." Confirmado em 2026-12-09: um formulário interativo faz a filtragem inicial do cliente e envia o pedido pelo WhatsApp (opção A).
-- **História:** como cliente, quero responder umas poucas perguntas simples e mandar o pedido pronto pelo WhatsApp, para começar a conversa sem ter de explicar tudo do zero. Como Ivy, quero receber cada pedido com o serviço, o tipo de negócio, a necessidade e o prazo, para priorizar e responder rápido.
+- **Necessidade:** "quando gosto do que vi, quero pedir um orçamento sem esforço", e, do lado da Ivy, "quero receber o pedido já filtrado, sabendo o que o cliente precisa." Confirmado em 2026-12-09: a qualificação inicial do cliente acontece numa conversa, no formato dos assistentes de IA de hoje. O assistente de IA é construído fora deste projeto; aqui se constrói a interface da conversa, que funciona em modo roteirizado até a IA ficar pronta.
+- **História:** como cliente, quero conversar com o site como converso com um assistente de IA, respondendo poucas perguntas, e mandar o pedido pronto pelo WhatsApp, para começar sem ter de explicar tudo do zero. Como Ivy, quero receber cada pedido com o serviço, o tipo de negócio, a necessidade e o prazo, para priorizar e responder rápido.
 - **Regras de negócio:**
-  - O formulário é interativo: uma pergunta por passo, com indicação do progresso e opção de voltar. As perguntas propostas (a confirmar com a pessoa):
-    1. Qual serviço interessa (lista dos serviços do R-14, mais "ainda não sei").
-    2. O tipo e o porte do negócio (opções curtas, mais "outro").
+  - **Interface de chat:** mensagens em balões (do assistente e do cliente), indicador de "digitando", campo de texto com botão de enviar, sugestões de resposta em botões (chips) quando a pergunta tem opções, rolagem automática até a última mensagem e um jeito de recomeçar a conversa. O visual segue a identidade do site, não copia marca, nome nem layout de outro produto.
+  - **Modo roteirizado (primeira versão):** o assistente faz, uma por vez, as perguntas propostas (a confirmar com a pessoa):
+    1. Qual serviço interessa (chips com os serviços do R-14, mais "ainda não sei").
+    2. O tipo e o porte do negócio (chips curtos, mais "outro").
     3. O que precisa resolver (texto livre, curto).
-    4. Para quando (opções de prazo).
+    4. Para quando (chips de prazo).
     5. O nome de quem está pedindo.
-  - No fim, o formulário mostra o resumo e abre o WhatsApp da Ivy (link `wa.me`) com a mensagem montada a partir das respostas, no idioma da página. O cliente revisa e envia pelo próprio WhatsApp.
-  - Nada é enviado a servidor nem guardado: as respostas existem só no navegador de quem preenche, até virar a mensagem. Por isso não há backend, banco de dados nem tratamento de dados pessoais pelo site.
-  - O texto livre entra na mensagem codificado para URL. O site não o interpreta nem o mostra como HTML.
-  - O formulário abre pelo botão de orçamento do topo (R-01), pelo botão de cada serviço (R-14), com o serviço já escolhido, e pela seção de contato no fim da página.
-  - Alternativa sem WhatsApp: no fim, um botão envia o mesmo resumo por e-mail (`mailto:` com assunto e corpo prontos), e o e-mail profissional definido em 2026-11-28 aparece com o botão "copiar e-mail".
+  - No fim, o assistente mostra o resumo e um botão que abre o WhatsApp da Ivy (link `wa.me`) com a mensagem montada a partir das respostas, no idioma da página. O cliente revisa e envia pelo próprio WhatsApp. Uma alternativa envia o mesmo resumo por e-mail (`mailto:` com assunto e corpo prontos), e o e-mail profissional definido em 2026-11-28 aparece com o botão "copiar e-mail".
+  - **Motor trocável:** a interface conversa com um "motor da conversa" atrás de uma fronteira única. Na primeira versão o motor é o roteiro, que roda no navegador. A IA, quando pronta, entra como outro motor, sem mudar a interface nem o caminho até o WhatsApp. O contrato entre a interface e a IA é definido e aprovado antes da ligação.
+  - **No modo roteirizado, nada sai do navegador:** sem servidor, sem banco e sem tratamento de dados pessoais pelo site. O texto livre entra na mensagem codificado para URL e aparece no balão como texto, nunca como HTML.
+  - A conversa abre pelo botão de orçamento do topo (R-01), pelo botão de cada serviço (R-14), com o serviço já escolhido, e pela seção de contato no fim da página.
   - O número de WhatsApp aparece só como destino do botão, nunca em texto na página, e fica só no arquivo de conteúdo do site, não nos documentos do processo. O mesmo vale para o e-mail.
-  - O formulário funciona com teclado e leitor de tela, e cada passo tem rótulo e mensagem de erro própria.
+  - Acessibilidade: a conversa funciona só com o teclado; as mensagens novas são anunciadas a leitores de tela; os chips são botões com rótulo; o foco volta ao campo de texto depois de cada envio.
 - **Casos de erro:**
-  - Passo obrigatório sem resposta: o formulário não avança e diz o que falta, sem apagar o que já foi respondido.
-  - Texto livre longo demais: o formulário limita o tamanho (por exemplo 500 caracteres) e mostra quantos restam.
+  - Resposta vazia num passo obrigatório: o assistente pede de novo, sem perder o que já foi respondido.
+  - Texto livre longo demais: o campo limita o tamanho (por exemplo 500 caracteres) e mostra quantos restam.
   - Celular sem WhatsApp instalado ou computador: o link abre o WhatsApp Web ou a página do WhatsApp, e a alternativa por e-mail continua visível.
-  - JavaScript desligado: aparecem os links diretos do WhatsApp e do e-mail, sem o formulário.
+  - JavaScript desligado: aparecem os links diretos do WhatsApp e do e-mail, sem a conversa.
   - Navegador sem permissão de área de transferência: o botão "copiar" mostra o e-mail selecionável e a mensagem "copie manualmente".
+  - (Para a ligação futura com a IA) motor indisponível ou lento: a interface cai para o roteiro, e o cliente não fica sem caminho até o WhatsApp.
 - **Critérios de sucesso:**
-  - [ ] O formulário abre pelos três pontos (topo, serviço e contato); pelo serviço, ele já vem escolhido.
-  - [ ] Ao terminar, o WhatsApp abre com a mensagem contendo serviço, tipo de negócio, necessidade, prazo e nome, no idioma da página.
-  - [ ] Nenhuma requisição de rede leva as respostas a um servidor.
-  - [ ] Sem resposta num passo obrigatório, o formulário não avança e anuncia o erro a leitores de tela.
-  - [ ] O formulário inteiro pode ser preenchido só com o teclado.
+  - [ ] A conversa abre pelos três pontos (topo, serviço e contato); pelo serviço, a primeira resposta já vem preenchida.
+  - [ ] A interface mostra balões, indicador de "digitando", chips de sugestão, campo de texto e recomeçar, no celular (360 px) e no desktop.
+  - [ ] Ao terminar o roteiro, o WhatsApp abre com a mensagem contendo serviço, tipo de negócio, necessidade, prazo e nome, no idioma da página.
+  - [ ] No modo roteirizado, nenhuma requisição de rede leva as respostas a um servidor.
+  - [ ] Trocar o motor da conversa não exige mudar os componentes da interface (provado por um teste com um motor falso).
+  - [ ] A conversa inteira pode ser feita só com o teclado, e um leitor de tela anuncia cada mensagem nova.
   - [ ] O número não aparece em texto em nenhuma parte da página.
 - **Dependências:** R-02, R-04 e R-14 (a lista de serviços).
-- **Telas:** botão de orçamento (topo, serviço e contato); formulário em passos (cada passo, erro, resumo); seção de contato com o e-mail e os estados copiado e erro ao copiar.
-- **Peso:** valor alto (é a conversão e a filtragem do cliente); esforço M; risco médio (número e e-mail ficam públicos e recebem spam; o texto livre é entrada não confiável, mas fica só no navegador e vai codificado para o link).
-- **Premissas:** que a Ivy usa um número de WhatsApp para o trabalho; as perguntas e as opções de cada passo são as propostas acima até a pessoa ajustar.
+- **Telas:** botão de orçamento (topo, serviço e contato); a conversa (abertura, pergunta com chips, pergunta com texto livre, "digitando", erro, resumo final); seção de contato com o e-mail e os estados copiado e erro ao copiar.
+- **Peso:** valor alto (é a conversão e a filtragem do cliente); esforço M; risco médio (número e e-mail públicos recebem spam; o texto livre é entrada não confiável, mas no modo roteirizado fica só no navegador).
+- **Premissas:** que a Ivy usa um número de WhatsApp para o trabalho; as perguntas e as opções são as propostas acima até a pessoa ajustar; o assistente de IA é construído e hospedado fora deste projeto.
 - **Prioridade proposta:** 5.
-- **Fora do escopo:** enviar o pedido a um servidor, e-mail automático, planilha ou CRM (opção B, que pode vir depois, como tarefa Profunda), agendamento e chat no site.
+- **Fora do escopo:** o assistente de IA em si (modelo, prompt, servidor), a ligação da interface com ele (tarefa futura e Profunda: contrato da API, dados pessoais e entrada não confiável chegando a um servidor, com o aprovo da pessoa), guardar conversas, CRM, agendamento e atendimento humano em tempo real.
 
 ## R-03 · Projetos como prova
 
@@ -220,16 +222,16 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 ## R-10 · Medir visitas e pedidos de orçamento
 
 - **Necessidade:** "preciso saber se o site traz pedidos de orçamento." Confirmado em 2026-12-09: o sucesso são os pedidos de orçamento por mês.
-- **História:** como dona do site, quero ver quantas visitas o site teve e quantos pedidos de orçamento o formulário gerou, por serviço, para saber se o site vende e onde o cliente desiste.
+- **História:** como dona do site, quero ver quantas visitas o site teve e quantos pedidos de orçamento a conversa gerou, por serviço, para saber se o site vende e onde o cliente desiste.
 - **Regras de negócio:**
   - A medição não usa cookies nem guarda dados pessoais de quem visita, e por isso dispensa o aviso de cookies.
-  - Mede visitas por idioma e, no formulário do R-06: quantos começam (por posição: topo, serviço, contato), em que passo desistem e quantos terminam enviando pelo WhatsApp ou pelo e-mail, por serviço. Nunca mede o conteúdo das respostas.
+  - Mede visitas por idioma e, na conversa do R-06: quantas começam (por posição: topo, serviço, contato), em que passo desistem e quantos terminam enviando pelo WhatsApp ou pelo e-mail, por serviço. Nunca mede o conteúdo das respostas.
   - Custo zero, se possível; se a ferramenta tiver custo, a escolha vai à pessoa na spec.
 - **Casos de erro:** visitante com bloqueador de anúncios: a medição não acontece e o site funciona igual.
 - **Critérios de sucesso:**
   - [ ] As visitas aparecem no painel da ferramenta escolhida em até 24 horas.
-  - [ ] Inícios, desistências por passo e envios do formulário aparecem separados por serviço e por posição.
-  - [ ] Nenhuma resposta do formulário chega à ferramenta de medição.
+  - [ ] Inícios, desistências por passo e envios da conversa aparecem separados por serviço e por posição.
+  - [ ] Nenhuma resposta da conversa chega à ferramenta de medição.
   - [ ] Com o script de medição bloqueado, nenhuma função do site deixa de funcionar.
 - **Dependências:** R-06 e R-14.
 - **Telas:** sem interface.
@@ -260,7 +262,8 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 1. **Objetivo:** vender serviços; autoridade primeiro, a venda como consequência. A busca por emprego sai do site.
 2. **Cliente:** negócios pequenos e médios, não técnicos, por Instagram, WhatsApp ou indicação.
 3. **Serviços:** conforme a demanda do cliente, apresentados como catálogo; o formato se decide na interface.
-4. **Sucesso:** pedidos de orçamento por mês. Um formulário interativo faz a qualificação inicial do cliente e monta a mensagem que ele envia pelo WhatsApp; nada fica guardado em servidor; o e-mail é a alternativa.
+4. **Sucesso:** pedidos de orçamento por mês. Uma conversa no formato dos assistentes de IA faz a qualificação inicial do cliente e monta a mensagem que ele envia pelo WhatsApp; o e-mail é a alternativa.
+8. **Conversa com IA:** o assistente de IA é construído fora deste projeto. Aqui se constrói só a interface do chat, em modo roteirizado (perguntas fixas, nada sai do navegador) até a IA ficar pronta. A ligação com a IA é uma tarefa futura e Profunda.
 5. **Idiomas:** português e inglês desde a primeira versão.
 6. **Domínio próprio:** entra (custo anual). A hospedagem volta a ser avaliada na spec.
 7. **Prova:** projetos que a Ivy cria para compor o site; depoimentos e casos de cliente só quando forem reais.
