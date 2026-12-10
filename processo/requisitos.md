@@ -1,6 +1,6 @@
 # Requisitos
 
-Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reescritos em 2026-12-09 para o posicionamento novo (vender serviços), a partir da declaração de intenção confirmada pela pessoa no mesmo dia; aguardam a aprovação dela (lista, pesos e ordem).** A versão anterior, voltada a conseguir entrevistas, foi aprovada em 2026-11-28 e está no histórico do Git (PR #1). A ordem abaixo é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
+Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reescritos em 2026-12-09 para o posicionamento novo (vender serviços), a partir da declaração de intenção confirmada pela pessoa no mesmo dia, e aprovados por ela em 2026-12-09 (lista, pesos e ordem), na sessão da Lead.** A versão anterior, voltada a conseguir entrevistas, foi aprovada em 2026-11-28 e está no histórico do Git (PR #1). A ordem abaixo é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
 
 Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como quem resolve problemas de negócio com software e, com isso, leva ao pedido de orçamento. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
 
@@ -40,7 +40,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Dependências:** R-02 e R-04 (podem nascer juntos na primeira tarefa).
 - **Telas:** página inicial, seção de apresentação.
 - **Peso:** valor alto (é o que o cliente vê primeiro); esforço P; risco baixo.
-- **Premissas:** que a Ivy aparece com o próprio nome, como pessoa, e não com o nome de um estúdio. Confirmar na identidade visual.
+- **Premissas:** nenhuma. A pessoa confirmou em 2026-12-09 que o site é pessoal: ela aparece com o próprio nome, não como estúdio.
 - **Prioridade proposta:** 1.
 - **Fora do escopo:** vídeo de apresentação.
 
@@ -111,7 +111,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Dependências:** R-04, R-02 e R-06.
 - **Telas:** página inicial, vitrine de serviços (com e sem exemplo).
 - **Peso:** valor alto (é onde o cliente se reconhece); esforço M; risco baixo.
-- **Premissas:** que não há preço publicado: o valor sai da conversa. Confirmar com a pessoa.
+- **Premissas:** nenhuma. Sem preço publicado, confirmado pela pessoa em 2026-12-09: o valor sai da conversa.
 - **Prioridade proposta:** 4.
 - **Fora do escopo:** preço, pacotes, página própria por serviço e loja.
 
@@ -254,7 +254,7 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 
 - **R-05 Experiência profissional, R-08 Certificações e R-12 Currículo para baixar:** eram provas para recrutador. A experiência e as certificações podem voltar como argumento de confiança dentro de outra seção, se a pessoa quiser.
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições do GitHub:** eram sinais de constância para líder técnico. Saem também o token do GitHub e a republicação diária, que eram as duas partes de área sensível.
-- **R-11 Habilidades e stack:** para o cliente não técnico, a tecnologia aparece dentro de cada projeto (R-03), em segundo plano. Proposta da Lead, a confirmar com a pessoa.
+- **R-11 Habilidades e stack:** para o cliente não técnico, a tecnologia aparece dentro de cada projeto (R-03), em segundo plano. Retirada confirmada pela pessoa em 2026-12-09.
 
 ## Decisões da pessoa
 
@@ -263,9 +263,10 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 2. **Cliente:** negócios pequenos e médios, não técnicos, por Instagram, WhatsApp ou indicação.
 3. **Serviços:** conforme a demanda do cliente, apresentados como catálogo; o formato se decide na interface.
 4. **Sucesso:** pedidos de orçamento por mês. Uma conversa no formato dos assistentes de IA faz a qualificação inicial do cliente e monta a mensagem que ele envia pelo WhatsApp; o e-mail é a alternativa.
-8. **Conversa com IA:** o assistente de IA é construído fora deste projeto. Aqui se constrói só a interface do chat, em modo roteirizado (perguntas fixas, nada sai do navegador) até a IA ficar pronta. A ligação com a IA é uma tarefa futura e Profunda.
 5. **Idiomas:** português e inglês desde a primeira versão.
 6. **Domínio próprio:** entra (custo anual). A hospedagem volta a ser avaliada na spec.
 7. **Prova:** projetos que a Ivy cria para compor o site; depoimentos e casos de cliente só quando forem reais.
+8. **Conversa com IA:** o assistente de IA é construído fora deste projeto. Aqui se constrói só a interface do chat, em modo roteirizado (perguntas fixas, nada sai do navegador) até a IA ficar pronta. A ligação com a IA é uma tarefa futura e Profunda.
+9. **Sem preço no site** e **site pessoal**, com o nome dela, não como estúdio. **R-11 (habilidades e stack) sai.**
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no arquivo de conteúdo (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
