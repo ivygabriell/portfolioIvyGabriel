@@ -1,313 +1,345 @@
 # Requisitos
 
-Fase 2 do método. Escritos pela Lead com o guia do Product, a partir do entendimento confirmado pela pessoa em 2026-11-28. **Situação: aprovados pela pessoa em 2026-11-28 (lista, pesos e ordem), na sessão da Lead.** A ordem é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
+Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reescritos em 2026-12-09 para o posicionamento novo (vender serviços), a partir da declaração de intenção confirmada pela pessoa no mesmo dia, e aprovados por ela em 2026-12-09 (lista, pesos e ordem), na sessão da Lead. No mesmo dia, depois da revisão das personas no PR #8, a pessoa decidiu quatro pontos (e-mail em texto, número fora do repositório, idioma padrão e aviso de privacidade, R-16) e a Lead ajustou ordem, esforço e critérios; a versão final é a aprovada no merge do PR #8.** A versão anterior, voltada a conseguir entrevistas, foi aprovada em 2026-11-28 e está no histórico do Git (PR #1). A ordem abaixo é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
 
-Quem usa o site: recrutadores e líderes técnicos que chegam pelo link do LinkedIn ou do currículo e decidem em cerca de 30 segundos. Quem mantém o site: a própria pessoa (Ivy), que troca projetos e textos com frequência.
+Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como quem resolve problemas de negócio com software e, com isso, leva ao pedido de orçamento. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
 
-Metas de desempenho e acessibilidade não são requisitos: vão para o `CONSTRAINTS.md`, que a Lead escreve com a pessoa na Fase 2.
+Metas de desempenho, acessibilidade e cabeçalhos de segurança não são requisitos: vão para o `CONSTRAINTS.md`, que a Lead escreve com a pessoa na Fase 2 (ver "Para a spec e o `CONSTRAINTS.md`", no fim).
 
-| ID | Requisito | Valor | Esforço | Risco | Prioridade proposta |
-|---|---|---|---|---|---|
-| R-01 | Apresentação em 30 segundos | alto | P | baixo | 1 |
-| R-02 | Site em português e inglês | alto | M | médio | 2 |
-| R-03 | Vitrine de projetos | alto | M | baixo | 3 |
-| R-04 | Cadastrar ou trocar um projeto por arquivo | alto | P | baixo | 4 |
-| R-05 | Experiência profissional | alto | P | baixo | 5 |
-| R-06 | Contato | alto | P | médio | 6 |
-| R-07 | Prévia ao compartilhar o link | médio | P | baixo | 7 |
-| R-08 | Certificações | médio | P | baixo | 8 |
-| R-09 | Gráfico de contribuições do GitHub | médio | M | médio | 9 |
-| R-13 | Últimas contribuições no GitHub | médio | P | médio | 10 |
-| R-10 | Medir visitas e cliques de contato | médio | P | médio | 11 |
-| R-11 | Habilidades e stack | médio | P | baixo | 12 (conteúdo definido depois) |
-| R-12 | Currículo para baixar | médio | P | baixo | 13 |
+**Como ler os critérios:** cada critério é marcado `[auto]` (vira teste automático da Builder) ou `[manual: quem]` (verificação feita por alguém, com registro na issue). Julgamentos de texto ("sem jargão", "não copia marca") são revisão de conteúdo da pessoa ou do Designer, não teste. Os testes usam conteúdo de fixture, com número e e-mail falsos: o número e o e-mail reais nunca aparecem em testes nem no log do CI.
 
-**Telas:** todos os requisitos ficam numa página única, com uma seção cada, nas versões celular e desktop. O desenho é do Designer e entra em `processo/telas/` depois de aprovado.
+| ID | Requisito | Valor | Esforço | Risco | Trilha esperada | Prioridade proposta |
+|---|---|---|---|---|---|---|
+| R-01 | Apresentação: quem é e que problema resolve | alto | P | baixo | Padrão | 1 |
+| R-02 | Site em português e inglês | alto | M | médio | Padrão | 2 |
+| R-04 | Cadastrar ou trocar serviços e projetos por arquivo | alto | P | baixo | Padrão | 3 |
+| R-06 | Conversa de orçamento (interface de chat) | alto | G (três tarefas) | médio | Profundo | 4 |
+| R-14 | Vitrine de serviços | alto | M | baixo | Padrão | 5 |
+| R-03 | Projetos como prova | alto | M | baixo | Padrão | 6 |
+| R-16 | Aviso de privacidade | alto | P | médio | Padrão | 7 |
+| R-07 | Prévia ao compartilhar o link | médio | P | baixo | Padrão | 8 |
+| R-15 | Domínio próprio | alto | P | médio | Profundo | 9 |
+| R-10 | Medir visitas e pedidos de orçamento | médio | P | médio | Profundo | 10 |
+
+Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 (ver o fim do documento). No plano, cada requisito com mais de três critérios vira mais de uma tarefa (guia do Product).
+
+**Telas:** os requisitos com interface ficam numa página única, com uma seção cada, nas versões celular e desktop, salvo se o Designer propuser outra organização e a pessoa aprovar. A conversa (R-06) abre como painel sobre a página. R-04, R-10 e R-15 não têm interface. O desenho é do Designer e entra em `processo/telas/` depois de aprovado.
 
 ---
 
-## R-01 · Apresentação em 30 segundos
+## R-01 · Apresentação: quem é e que problema resolve
 
-- **Necessidade:** "preciso entender em segundos quem é essa pessoa, o que ela faz e para que vaga serve, para decidir se continuo lendo." Veio da entrevista (confirmado).
-- **História:** como recrutador, quero ver logo no topo o nome, o posicionamento e o nível de vaga, para decidir em 30 segundos se a pessoa serve.
+- **Necessidade:** "preciso entender logo se essa pessoa resolve o meu tipo de problema e como falar com ela." Da entrevista de 2026-12-09 (confirmado).
+- **História:** como dono ou gestor de um negócio, quero ver logo no topo quem é a Ivy, que tipo de problema ela resolve e como pedir um orçamento, para decidir se continuo lendo.
 - **Regras de negócio:**
-  - O topo mostra o nome, o posicionamento ("full stack com foco em IA") e o nível buscado ("estágio ou júnior"), sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
-  - O topo traz atalhos visíveis para Contato (R-06), GitHub e LinkedIn.
+  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia; até 160 caracteres), e o botão de pedir orçamento, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
+  - O botão de orçamento é um link para a seção de contato (R-06), que o JavaScript transforma em abertura da conversa.
+  - O topo tem um menu de navegação com links para as seções que existem (serviços, projetos, contato). O link de uma seção vazia não aparece.
   - O texto do topo vem do arquivo de conteúdo (R-04), nos dois idiomas.
-- **Casos de erro:** link externo do GitHub ou do LinkedIn ausente no conteúdo: o atalho não aparece, e a página não quebra.
+- **Casos de erro:** seção de serviços ou de projetos vazia: o link do menu para ela some, e o resto continua.
 - **Critérios de sucesso:**
-  - [ ] Nome, posicionamento e nível de vaga visíveis sem rolar, em 360 × 640 e em 1280 × 720.
-  - [ ] Os atalhos de Contato, GitHub e LinkedIn funcionam e abrem o destino certo (os externos em nova aba).
-  - [ ] Sem o link do LinkedIn no conteúdo, o atalho some, e o resto continua igual.
-- **Dependências:** R-02 e R-04 para o conteúdo bilíngue (podem nascer juntos na primeira tarefa).
-- **Telas:** página inicial, seção de apresentação.
-- **Peso:** valor alto (é o que o recrutador vê primeiro); esforço P; risco baixo.
-- **Premissas:** que "full stack com foco em IA" é o texto certo. Confirmar com a pessoa na revisão do conteúdo.
-- **Prioridade proposta:** 1, porque é o que decide os 30 segundos.
-- **Fora do escopo:** animação elaborada e vídeo de apresentação.
+  - [ ] `[auto]` Nome, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720, nos dois idiomas.
+  - [ ] `[auto]` A frase do topo tem até 160 caracteres e nenhum termo da lista de termos técnicos do conteúdo (linguagem, framework ou ferramenta); `[manual: pessoa]` a frase foi aprovada na revisão de conteúdo.
+  - [ ] `[auto]` Com o conteúdo sem serviços ou sem projetos, o link do menu correspondente não aparece.
+  - [ ] `[auto]` O menu leva a cada seção existente.
+- **Dependências:** R-02 e R-04. A abertura da conversa pelo botão é critério do R-06.
+- **Telas:** página inicial, seção de apresentação e menu.
+- **Peso:** valor alto (é o que o cliente vê primeiro); esforço P; risco baixo.
+- **Premissas:** nenhuma. A pessoa confirmou em 2026-12-09 que o site é pessoal: ela aparece com o próprio nome, não como estúdio.
+- **Prioridade proposta:** 1.
+- **Fora do escopo:** vídeo de apresentação.
 
 ## R-02 · Site em português e inglês
 
-- **Necessidade:** "quero que recrutadores do Brasil e de fora leiam o site no idioma deles." Confirmado na entrevista.
-- **História:** como recrutador, quero ler o site no meu idioma e trocar de idioma com um clique, para entender o conteúdo sem tradutor.
+- **Necessidade:** "quero atender clientes do Brasil e de fora." Confirmado na entrevista de 2026-12-09 (a pessoa manteve os dois idiomas).
+- **História:** como cliente, quero ler o site no meu idioma e trocar de idioma com um clique, para entender o que a Ivy oferece sem tradutor.
 - **Regras de negócio:**
-  - Cada idioma tem endereço próprio (por exemplo `/pt` e `/en`), para o link compartilhado abrir no idioma certo e os buscadores indexarem os dois.
-  - Na primeira visita ao endereço raiz, o site abre no idioma do navegador: português quando o navegador está em português, inglês nos demais casos.
-  - O seletor de idioma aparece em toda a página e mantém a pessoa na mesma seção ao trocar.
-  - Todo texto, inclusive o dos projetos e das certificações, existe nos dois idiomas. Nomes próprios e de tecnologias não se traduzem.
+  - Cada idioma tem endereço próprio, `/pt` e `/en`, para o link compartilhado abrir no idioma certo e os buscadores indexarem os dois. O `<html lang>` é `pt-BR` ou `en`.
+  - Na raiz, o site abre no idioma do navegador: português quando o primeiro idioma preferido do navegador é qualquer variante de português (`pt`, `pt-BR`, `pt-PT`), inglês nos demais casos. Sem JavaScript e sem detecção possível, a raiz mostra links para os dois idiomas.
+  - O idioma padrão de reserva é o **português** (decisão da pessoa em 2026-12-09): um endereço de idioma inexistente (por exemplo `/es`) leva a `/pt`.
+  - Todo redirecionamento vai para um caminho fixo (`/pt` ou `/en`, mais uma seção conhecida), nunca para um destino montado a partir do endereço pedido.
+  - O seletor de idioma fica no cabeçalho e no rodapé e mantém a pessoa na mesma seção ao trocar. As âncoras das seções são iguais nos dois idiomas.
+  - Todo texto, inclusive o dos serviços, dos projetos, da conversa e do aviso de privacidade, existe nos dois idiomas. Nomes próprios e de tecnologias não se traduzem.
 - **Casos de erro:**
-  - Tradução faltando num item de conteúdo: o build falha e diz qual arquivo e qual campo faltam. O site nunca vai ao ar com um texto num idioma só.
-  - Endereço de idioma inexistente (por exemplo `/es`): a pessoa cai na página do idioma padrão, sem erro.
+  - Tradução faltando num item de conteúdo, em qualquer dos dois idiomas: o build falha e diz qual arquivo e qual campo faltam.
+  - Endereço de idioma inexistente: a pessoa vai para `/pt`, sem erro.
+  - Endereço malicioso (por exemplo `//evil.com` ou `/\evil.com`): a pessoa fica no próprio site.
 - **Critérios de sucesso:**
-  - [ ] `/pt` e `/en` mostram todo o conteúdo no idioma respectivo, sem nenhum texto do outro idioma.
-  - [ ] Um navegador em `pt-BR` que abre a raiz vai para `/pt`; um em `en-US` ou `fr-FR` vai para `/en`.
-  - [ ] Um item de conteúdo sem a versão em inglês faz o build falhar com a mensagem do arquivo e do campo.
-  - [ ] `/es` redireciona para o idioma padrão.
-- **Dependências:** nenhuma.
-- **Telas:** seletor de idioma na página inicial.
+  - [ ] `[auto]` Em `/en` não aparece nenhum texto do conteúdo e do dicionário em português (no texto visível e em `aria-label`, `alt` e `title`), e vice-versa, exceto os campos marcados como não traduzíveis.
+  - [ ] `[auto]` Um navegador com `pt-BR` ou `pt-PT` como primeiro idioma vai da raiz para `/pt`; um com `en-US` ou `fr-FR` vai para `/en`.
+  - [ ] `[auto]` Um item de conteúdo sem um dos idiomas faz o build falhar com a mensagem do arquivo e do campo.
+  - [ ] `[auto]` `/es` leva a `/pt`; `//evil.com` e `/\evil.com` não saem do site.
+  - [ ] `[auto]` Em `/pt#servicos`, trocar o idioma leva a `/en#servicos`, com a seção na tela.
+- **Dependências:** nenhuma. Se os redirecionamentos ficam na hospedagem ou no site, decide a spec; isso define se o teste roda local ou contra uma prévia.
+- **Telas:** seletor de idioma no cabeçalho e no rodapé.
 - **Peso:** valor alto (restrição da pessoa); esforço M (estrutura de rotas e de conteúdo); risco médio (o custo de manter dois idiomas cai sobre cada atualização, por isso a regra de build).
-- **Premissas:** que a pessoa vai escrever ela mesma o texto em inglês, ou revisar o que a Lead propuser. Confirmar na revisão do conteúdo.
+- **Premissas:** que a pessoa vai escrever ela mesma o texto em inglês, ou revisar o que a Lead propuser.
 - **Prioridade proposta:** 2. Fazer cedo, porque mudar a estrutura de idiomas depois custa caro.
-- **Fora do escopo:** terceiro idioma e tradução automática.
+- **Fora do escopo:** terceiro idioma, tradução automática e lembrar a escolha de idioma entre visitas.
 
-## R-03 · Vitrine de projetos
+## R-04 · Cadastrar ou trocar serviços e projetos por arquivo
 
-- **Necessidade:** "preciso ver provas de que a pessoa entrega, principalmente com IA." Confirmado na entrevista.
-- **História:** como líder técnico, quero ver cada projeto com o problema, o que a pessoa fez, a stack e os links, para julgar a capacidade dela.
+- **Necessidade:** "preciso acrescentar projetos e ajustar serviços com frequência, sem mexer no código das telas." Confirmado (publicar logo e ir melhorando; sem painel).
+- **História:** como dona do site, quero acrescentar, editar ou remover um serviço ou um projeto mexendo num único arquivo de conteúdo, para manter o site atualizado em minutos.
 - **Regras de negócio:**
-  - Cada projeto mostra título, resumo do problema (até 2 frases), o papel da pessoa, as tecnologias, se usa IA (com destaque visual) e os links para o repositório e para a demonstração.
-  - Projetos marcados como destaque aparecem primeiro. Os demais seguem do mais recente ao mais antigo.
-  - A primeira versão mostra de 2 a 6 projetos.
-- **Casos de erro:**
-  - Projeto sem demonstração: o botão de demo não aparece, e o do repositório continua.
-  - Projeto sem nenhum link: aparece sem botões, com o texto.
-  - Nenhum projeto cadastrado: a seção inteira some do site e do menu, sem deixar título vazio.
+  - Cada serviço e cada projeto é um arquivo de conteúdo, com os campos do R-14 ou do R-03 nos dois idiomas, no mesmo arquivo, e um identificador único.
+  - O mesmo mecanismo vale para os textos do topo (R-01), as perguntas do roteiro da conversa (R-06), o e-mail profissional e o aviso de privacidade (R-16). Trocar uma pergunta do roteiro não mexe no código.
+  - **O número de WhatsApp não fica no repositório** (decisão da pessoa em 2026-12-09): ele entra na hora de publicar, pela configuração da hospedagem, e o build o lê de lá.
+  - Acrescentar, editar ou remover um item não exige tocar em nenhum componente.
+  - O formato tem uma validação, e cada recusa faz o build falhar citando o arquivo e o campo:
+    - campo obrigatório faltando;
+    - link que não começa com `https://` (recusa `http:`, `javascript:` e links relativos);
+    - data fora do formato `AAAA-MM`;
+    - e-mail malformado;
+    - número de WhatsApp na configuração com algo além de dígitos;
+    - referência a um identificador que não existe (por exemplo, o exemplo de um serviço apontando para um projeto inexistente).
+  - Sem número de WhatsApp na configuração e sem e-mail no conteúdo, o build falha: o site não vai ao ar sem forma de contato.
+- **Casos de erro:** os da validação acima.
 - **Critérios de sucesso:**
-  - [ ] Cada projeto mostra título, resumo, papel, tecnologias e links presentes no conteúdo.
-  - [ ] Os projetos com IA têm o destaque visual definido nas telas.
-  - [ ] A ordem é: destaques primeiro, depois do mais recente ao mais antigo.
-  - [ ] Projeto sem demo não mostra botão de demo; com zero projetos, a seção e o item do menu não aparecem.
-- **Dependências:** R-04 (formato do conteúdo) e R-02.
-- **Telas:** página inicial, seção de projetos (com e sem demo, com e sem IA).
-- **Peso:** valor alto (é a prova principal); esforço M; risco baixo.
-- **Premissas:** que a primeira versão sai com 2 ou 3 projetos atuais, que depois serão trocados. Confirmar quando a pessoa enviar o material.
-- **Prioridade proposta:** 3.
-- **Fora do escopo:** página de detalhe por projeto, filtros e busca. Ficam para uma versão futura.
-
-## R-04 · Cadastrar ou trocar um projeto por arquivo
-
-- **Necessidade:** "preciso trocar projetos com frequência, sem mexer no código das telas." Confirmado (publicar logo e ir atualizando).
-- **História:** como dona do site, quero acrescentar, editar ou remover um projeto mexendo num único arquivo de conteúdo, para manter o portfólio atualizado em minutos.
-- **Regras de negócio:**
-  - Cada projeto é um arquivo de conteúdo, com os campos do R-03 nos dois idiomas, no mesmo arquivo.
-  - Acrescentar, editar ou remover um projeto não exige tocar em nenhum componente.
-  - O formato tem uma validação: campo obrigatório faltando, data inválida ou link malformado faz o build falhar com a mensagem do arquivo e do campo.
-  - O mesmo mecanismo vale para experiência (R-05), certificações (R-08), habilidades (R-11) e os textos do topo (R-01).
-- **Casos de erro:** arquivo com campo obrigatório faltando, link sem `https://` ou data fora do formato: o build falha e diz o quê e onde.
-- **Critérios de sucesso:**
-  - [ ] Um projeto novo aparece no site depois de acrescentar um arquivo e publicar, sem alterar outro arquivo.
-  - [ ] Remover o arquivo remove o projeto do site.
-  - [ ] Campo obrigatório faltando ou link inválido faz o build falhar com mensagem que cita o arquivo e o campo.
-  - [ ] Um guia curto no repositório explica como acrescentar um projeto.
-- **Dependências:** nenhuma (é a base de R-01, R-03, R-05, R-08 e R-11).
+  - [ ] `[auto]` Um projeto ou serviço novo aparece no site depois de acrescentar um arquivo e gerar o build, sem alterar outro arquivo; remover o arquivo remove o item.
+  - [ ] `[auto]` Cada regra da validação, com um caso de fixture, faz o build falhar com a mensagem que cita o arquivo e o campo.
+  - [ ] `[auto]` Sem WhatsApp e sem e-mail, o build falha.
+  - [ ] `[manual: pessoa]` Um guia curto no repositório explica como acrescentar um serviço e um projeto, e a pessoa acrescentou um item seguindo só o guia.
+- **Dependências:** nenhuma (é a base de R-01, R-03, R-06, R-14 e R-16).
 - **Telas:** sem interface.
-- **Peso:** valor alto (é o que permite "publicar logo e ir atualizando"); esforço P; risco baixo.
-- **Premissas:** que editar um arquivo no repositório é simples o bastante para a pessoa. "Sem painel administrativo" foi confirmado no entendimento; confirmar o formato na primeira troca real de projeto.
-- **Prioridade proposta:** 4, construído junto com R-03.
+- **Peso:** valor alto (é o que permite publicar logo e ir melhorando); esforço P; risco baixo.
+- **Premissas:** que editar um arquivo no repositório é simples o bastante para a pessoa. Confirmar na primeira troca real.
+- **Prioridade proposta:** 3, construído junto com o primeiro requisito que mostra conteúdo.
 - **Fora do escopo:** painel administrativo, banco de dados e CMS externo.
 
-## R-05 · Experiência profissional
+## R-06 · Conversa de orçamento (interface de chat)
 
-- **Necessidade:** "preciso ver se a pessoa já trabalhou como dev de verdade." Hipótese da Lead a partir do material (freelance e suporte CLT), aceita no entendimento.
-- **História:** como recrutador, quero ver a experiência como dev freelancer e a experiência em suporte, para avaliar a vivência profissional.
+- **Necessidade:** "quando gosto do que vi, quero pedir um orçamento sem esforço", e, do lado da Ivy, "quero receber o pedido já filtrado, sabendo o que o cliente precisa." Confirmado em 2026-12-09: a qualificação inicial do cliente acontece numa conversa, no formato dos assistentes de IA de hoje. O assistente de IA é construído fora deste projeto; aqui se constrói a interface da conversa, que funciona em modo roteirizado até a IA ficar pronta.
+- **História:** como cliente, quero conversar com o site como converso com um assistente de IA, respondendo poucas perguntas, e mandar o pedido pronto pelo WhatsApp, para começar sem ter de explicar tudo do zero. Como Ivy, quero receber cada pedido com o serviço, o tipo e o porte do negócio, a necessidade, o prazo e o nome, para priorizar e responder rápido.
 - **Regras de negócio:**
-  - Cada experiência mostra o papel, o tipo de vínculo (freelance, CLT), o período (mês e ano de início e de fim, ou "atual") e de 1 a 3 frases sobre o que a pessoa fez e o resultado.
-  - A experiência como dev vem antes da de suporte. Dentro de cada grupo, da mais recente à mais antiga.
-  - Como apresentar os trabalhos de freelance (nomes de clientes, nível de detalhe) fica para depois, por decisão da pessoa em 2026-11-28. A primeira versão cria a seção com a estrutura e o conteúdo que a pessoa fornecer; nome de cliente só entra com a autorização dele.
-- **Casos de erro:** experiência sem data de fim mostra "atual"; data de fim anterior à de início faz o build falhar.
+  - **Interface de chat:** mensagens em balões (do assistente e do cliente), indicador de "digitando", campo de texto com botão de enviar, sugestões de resposta em botões (chips) quando a pergunta tem opções, rolagem automática até a última mensagem e um jeito de recomeçar. O visual segue a identidade do site e não copia marca, nome nem layout de outro produto.
+  - **Painel:** a conversa abre como painel sobre a página. Enquanto aberta, o foco fica dentro dela; Escape fecha, e o foco volta ao botão que a abriu. Numa pergunta com chips, o foco vai para o primeiro chip; numa pergunta de texto, para o campo.
+  - **Modo roteirizado (primeira versão):** o assistente faz, uma por vez, as perguntas do roteiro, que vêm do conteúdo (R-04). Todas são obrigatórias; resposta só com espaços conta como vazia. As propostas, que valem até a pessoa ajustar:
+    1. Qual serviço interessa (chips com os serviços do R-14, mais "ainda não sei").
+    2. O tipo e o porte do negócio (chips curtos, mais "outro", com texto de até 80 caracteres).
+    3. O que precisa resolver (texto livre, até 500 caracteres).
+    4. Para quando (chips de prazo).
+    5. O nome de quem está pedindo (até 80 caracteres).
+  - **Limites:** os limites contam caracteres visíveis, sem partir emoji nem acento ao cortar. A mensagem final tem no máximo 1.500 caracteres.
+  - **Abertura:** a conversa abre pelo botão de orçamento do topo (R-01), pelo botão de cada serviço (R-14) e pela seção de contato. Pelo botão de um serviço, a pergunta 1 já aparece respondida com aquele serviço, e o cliente pode mudar. O serviço pré-escolhido é conferido contra os identificadores do conteúdo; um valor desconhecido é ignorado, nunca mostrado nem enviado.
+  - **Envio:** no fim, o assistente mostra o resumo e um botão que abre o WhatsApp da Ivy (`https://wa.me/<dígitos>?text=<mensagem>`) com a mensagem montada a partir das respostas, no idioma da página. O cliente revisa e envia pelo próprio WhatsApp. Uma alternativa abre o e-mail do cliente (`mailto:` com assunto e corpo prontos). Sem número de WhatsApp configurado, o resumo oferece só o e-mail.
+  - **Montagem segura:** uma função pura monta a mensagem e as duas URLs a partir das respostas; cada campo é codificado com `encodeURIComponent` (no `mailto:`, a quebra de linha vira `%0D%0A`). O destino (número e e-mail) vem da configuração e do conteúdo, nunca das respostas nem do motor.
+  - **Texto nunca como HTML:** o texto do cliente e o do motor aparecem nos balões e no resumo como texto literal.
+  - **O estado fica só na memória da página:** as respostas nunca entram na URL da página (query ou hash), no título, no `localStorage` nem no `sessionStorage`. Recomeçar ou fechar a página apaga tudo.
+  - **Nada sai antes do clique de envio:** no modo roteirizado, até o cliente clicar em enviar, nenhuma requisição leva as respostas. A única saída é a navegação para o `wa.me` ou o `mailto:` que o cliente dispara. O único dado ligado às respostas que vai à medição é o identificador do serviço do catálogo (R-10).
+  - **Aviso antes do envio:** perto do botão final, uma linha diz que a mensagem será aberta no WhatsApp (Meta) ou no e-mail do cliente, com link para o aviso de privacidade (R-16).
+  - **Contato:** a seção de contato no fim da página mostra o botão da conversa, o link direto do WhatsApp e o **e-mail profissional em texto**, com o botão "copiar e-mail" (decisão da pessoa em 2026-12-09). O número de WhatsApp nunca aparece em texto (nem em `aria-label`, `title` ou `alt`), só no `href` do link.
+  - **Sem JavaScript:** os botões de orçamento são links para a seção de contato, que funciona sem a conversa.
+  - **Motor trocável:** os componentes da interface recebem o "motor da conversa" por injeção e não importam o roteiro. O motor devolve passos estruturados (pergunta com chips, pergunta de texto, resumo) e, no fim, campos estruturados (`servico_id`, `tipo_porte`, `necessidade`, `prazo`, `nome`, com os tamanhos máximos acima); a interface valida os campos e monta a mensagem. Na primeira versão, o motor é o roteiro, que roda no navegador. A IA, quando pronta, entra como outro motor. Se o motor recusar ou passar de 8 segundos sem responder, a interface cai para o roteiro, e o cliente não fica sem caminho até o WhatsApp.
+  - **Acessibilidade:** a conversa funciona só com o teclado; o contêiner das mensagens tem `role="log"` e existe antes da primeira mensagem; as mensagens novas são anunciadas a leitores de tela, o "digitando" não; os chips são botões com rótulo; o foco volta ao campo de texto depois de cada envio; o "digitando" respeita `prefers-reduced-motion`, e o atraso é configurável para os testes.
+- **Casos de erro:**
+  - Resposta vazia: o assistente pede de novo, sem perder as respostas anteriores.
+  - Texto acima do limite: o campo para no limite e mostra quantos caracteres restam; o contador não é anunciado a cada tecla.
+  - Celular sem WhatsApp instalado ou computador: o link abre o WhatsApp Web ou a página do WhatsApp, e a alternativa por e-mail continua visível.
+  - JavaScript desligado: os botões levam à seção de contato, com o link do WhatsApp e o e-mail.
+  - Área de transferência negada: o botão "copiar" mostra o e-mail selecionável e a mensagem "copie manualmente".
+  - Motor recusa ou demora mais de 8 segundos: a interface cai para o roteiro.
+  - Serviço pré-escolhido desconhecido: é ignorado, e a pergunta 1 aparece sem resposta.
 - **Critérios de sucesso:**
-  - [ ] Cada experiência mostra papel, vínculo, período e descrição nos dois idiomas.
-  - [ ] Experiência de dev aparece antes da de suporte.
-  - [ ] Sem data de fim, aparece "atual" ("present" em inglês).
-- **Dependências:** R-04 e R-02.
-- **Telas:** página inicial, seção de experiência.
-- **Peso:** valor alto (o freelance é a prova mais forte hoje); esforço P; risco baixo.
-- **Premissas:** que a pessoa pode citar os trabalhos de freelance. A forma de apresentá-los é decidida depois.
+  - Tarefa (a), contato e caminho sem JavaScript:
+    - [ ] `[auto]` Sem JavaScript, os botões de orçamento levam à seção de contato, com o link do WhatsApp e o e-mail em texto.
+    - [ ] `[auto]` "Copiar e-mail" copia o endereço e confirma com uma mensagem anunciada a leitores de tela; com a permissão negada, aparece o e-mail selecionável com "copie manualmente".
+    - [ ] `[auto]` O número não aparece no texto visível nem em `aria-label`, `title` ou `alt`, só no `href` (testado com o número da fixture em vários formatos).
+  - Tarefa (b), interface e roteiro:
+    - [ ] `[auto]` A conversa abre pelos três pontos; pelo botão de um serviço, a pergunta 1 já vem respondida; um serviço desconhecido no link é ignorado.
+    - [ ] `[auto]` A interface mostra balões, "digitando", chips, campo de texto e recomeçar, em 360 px (sem rolagem horizontal) e no desktop; depois de recomeçar, nenhuma resposta anterior aparece.
+    - [ ] `[auto]` Resposta vazia, ou só com espaços, faz o assistente pedir de novo, e as respostas anteriores continuam no resumo; colar 600 caracteres deixa 500.
+    - [ ] `[auto]` A função de montagem gera uma URL do `wa.me` cujo parâmetro `text`, decodificado, é exatamente a mensagem montada, para textos com `& # ? + % =`, acentos, quebras de linha, emoji, `<img src=x onerror=…>` e 499 caracteres seguidos de um emoji; o `mailto:` também (assunto e corpo, sem destinatário extra injetado).
+    - [ ] `[auto]` Texto com HTML aparece literal nos balões e no resumo, sem criar elemento nenhum.
+    - [ ] `[auto]` Com textos sentinela no nome e na necessidade: até o clique de envio, nenhuma requisição, beacon ou WebSocket contém a sentinela (crua ou codificada), e a URL da página, o título e o armazenamento local nunca a contêm; controle positivo: a sentinela aparece no `text` do `wa.me`.
+    - [ ] `[auto]` A conversa inteira, da abertura ao botão do WhatsApp, é feita só com o teclado; o foco fica no painel, Escape fecha e devolve o foco ao botão que abriu; o axe-core não acusa violação em nenhum estado (abertura, chips, texto, erro, resumo).
+    - [ ] `[manual: Lead]` Um leitor de tela anuncia cada mensagem nova (VoiceOver no Safari do iOS e NVDA no Firefox), com registro na issue.
+  - Tarefa (c), fronteira do motor:
+    - [ ] `[auto]` Os componentes não importam o módulo do roteiro (regra de dependência no CI).
+    - [ ] `[auto]` A mesma suíte de testes de componente passa com o motor de roteiro e com um motor falso.
+    - [ ] `[auto]` Com o motor falso recusando ou demorando mais de 8 segundos, a interface cai para o roteiro e chega ao botão do WhatsApp; texto com HTML vindo do motor aparece literal.
+- **Dependências:** R-02 e R-04 (a lista de serviços vem do conteúdo).
+- **Telas:** botão de orçamento (topo, serviço e contato); a conversa (abertura, pergunta com chips, pergunta com texto livre, "digitando", erro, resumo final com o aviso); seção de contato com o e-mail e os estados copiado e erro ao copiar.
+- **Peso:** valor alto (é a conversão e a filtragem do cliente); esforço G, dividido em três tarefas no plano: (a) contato e caminho sem JavaScript, (b) interface e roteiro, (c) fronteira do motor; risco médio. **Trilha Profundo:** o texto do cliente é entrada não confiável que chega ao HTML e a URLs, e a fronteira do motor vira o contrato com a IA.
+- **Premissas:** que a Ivy usa um número de WhatsApp de trabalho (nunca o pessoal); o assistente de IA é construído e hospedado fora deste projeto.
+- **Prioridade proposta:** 4, antes da vitrine de serviços, que abre a conversa.
+- **Para o contrato futuro com a IA** (a fronteira desenhada agora já respeita): a chave da IA nunca chega ao navegador (a interface fala com um proxy próprio); CORS só para a origem do site; limites de taxa, de gasto, de tokens, de turnos e de tamanho, e verificação anti-robô antes da primeira chamada; prompt injection e saída do modelo tratadas como não confiáveis (sem ferramentas, sem segredos no prompt, saída como texto, links não clicáveis fora de uma lista permitida); o destino e a montagem da mensagem continuam na interface, a partir dos campos estruturados; retenção mínima, sem registrar o conteúdo em logs, retenção zero no provedor quando houver; recusa de assuntos fora do escopo e teste com prompts adversariais.
+- **Fora do escopo:** o assistente de IA em si (modelo, prompt, servidor), a ligação da interface com ele (tarefa futura e Profunda: contrato da API, dados pessoais e entrada não confiável chegando a um servidor, com a aprovação da pessoa), guardar conversas, CRM, agendamento e atendimento humano em tempo real.
+
+## R-14 · Vitrine de serviços
+
+- **Necessidade:** "preciso me reconhecer em algum serviço para saber que a Ivy resolve o meu problema." Da entrevista de 2026-12-09: a pessoa escolheu apresentar os serviços como catálogo (opção B), com o formato a definir na interface.
+- **História:** como dono ou gestor de um negócio, quero ver os serviços que a Ivy oferece, cada um com o que é, para quem serve e um exemplo, para achar o que preciso e pedir orçamento daquele serviço.
+- **Regras de negócio:**
+  - Cada serviço mostra o nome, o que é (até 240 caracteres, sem jargão), para quem serve (o tipo de negócio ou de problema) e, opcionalmente, um exemplo: a referência a um projeto do R-03, pelo identificador, mostrada como link para ele.
+  - Cada serviço tem o próprio botão de pedir orçamento, que abre a conversa do R-06 com aquele serviço já escolhido.
+  - Os serviços seguem a ordem definida no conteúdo. Não há preço (decisão da pessoa em 2026-12-09).
+  - A primeira versão mostra de 3 a 6 serviços; fora dessa faixa, o build avisa. Quais são, a pessoa define no conteúdo; o projeto aceita qualquer serviço, conforme a demanda do cliente.
+  - O formato visual da vitrine é do Designer, com aprovação da pessoa.
+- **Casos de erro:**
+  - Serviço sem exemplo: aparece sem o exemplo.
+  - Exemplo apontando para um projeto inexistente: o build falha (R-04).
+  - Nenhum serviço cadastrado: a seção e o item do menu somem, e o build avisa.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Cada serviço mostra nome, o que é, para quem serve e o exemplo, quando houver, nos dois idiomas; `[manual: pessoa]` o texto está sem jargão.
+  - [ ] `[auto]` O botão de cada serviço abre a conversa com aquele serviço já escolhido.
+  - [ ] `[auto]` A ordem segue a do conteúdo; com 2 ou 7 serviços, o build avisa.
+  - [ ] `[auto]` Sem serviços, a seção e o item do menu não aparecem, e o build avisa.
+- **Dependências:** R-04, R-02, R-06 e R-03 (para o exemplo).
+- **Telas:** página inicial, vitrine de serviços (com e sem exemplo).
+- **Peso:** valor alto (é onde o cliente se reconhece); esforço M; risco baixo.
+- **Premissas:** nenhuma.
 - **Prioridade proposta:** 5.
-- **Fora do escopo:** formação acadêmica detalhada (pode entrar numa linha da apresentação, se a pessoa quiser).
+- **Fora do escopo:** preço, pacotes, página própria por serviço e loja.
 
-## R-06 · Contato
+## R-03 · Projetos como prova
 
-- **Necessidade:** "quando gosto do perfil, preciso falar com a pessoa sem esforço." Confirmado (o objetivo é ser chamada para entrevista).
-- **História:** como recrutador, quero achar o contato em qualquer ponto da página, para convidar a pessoa para uma entrevista.
+- **Necessidade:** "preciso ver que a Ivy já resolveu problemas parecidos com o meu." Confirmado em 2026-12-09: hoje a autoridade vem dos projetos que a Ivy cria para compor o site.
+- **História:** como dono ou gestor de um negócio, quero ver projetos com o problema que resolvem, o que foi feito e o resultado, para confiar que a Ivy entrega.
 - **Regras de negócio:**
-  - A seção de contato traz LinkedIn, GitHub e o e-mail profissional que a pessoa definiu em 2026-11-28 (link `mailto:`), com um botão "copiar e-mail". O endereço fica só no arquivo de conteúdo do site, não nos documentos do processo.
-  - O atalho de contato do topo (R-01) leva a esta seção.
-  - A primeira versão não tem formulário: um formulário recebe entrada não confiável e dados pessoais de quem escreve, o que é área sensível do método e pede backend e proteção contra spam.
-- **Casos de erro:** navegador sem permissão de área de transferência: o botão "copiar" mostra o e-mail selecionável e a mensagem "copie manualmente".
+  - Cada projeto mostra título, o problema de negócio que resolve (até 240 caracteres, sem jargão), o que foi feito, o resultado ou o ganho esperado, uma imagem com texto alternativo nos dois idiomas e o link para ver funcionando, quando existir. As tecnologias aparecem em segundo plano.
+  - Cada projeto tem um tipo obrigatório: `proprio` (criado pela Ivy para demonstrar o serviço) ou `cliente`. O rótulo do tipo aparece no projeto. Projeto próprio nunca aparece como de cliente.
+  - Projeto de cliente com resultado, depoimento ou nome do cliente exige o registro da autorização (data e forma); sem ele, o build falha.
+  - A ordem é: destaques primeiro, depois do mais recente ao mais antigo; no empate, pelo título.
+  - A primeira versão mostra de 2 a 6 projetos; fora dessa faixa, o build avisa.
+- **Casos de erro:**
+  - Projeto sem link de demonstração: aparece sem o botão.
+  - Nenhum projeto cadastrado: a seção e o item do menu somem, sem título vazio.
 - **Critérios de sucesso:**
-  - [ ] LinkedIn, GitHub e e-mail abrem o destino certo.
-  - [ ] "Copiar e-mail" copia o endereço e confirma com uma mensagem visível e anunciada a leitores de tela.
-  - [ ] Sem a permissão da área de transferência, o e-mail aparece selecionável com a mensagem de copiar manualmente.
-- **Dependências:** R-02.
-- **Telas:** página inicial, seção de contato (com os estados copiado e erro ao copiar).
-- **Peso:** valor alto (é a conversão); esforço P; risco médio (o e-mail fica público e recebe spam).
-- **Premissas:** nenhuma; o e-mail profissional foi definido pela pessoa.
+  - [ ] `[auto]` Cada projeto mostra título, problema, o que foi feito, resultado, imagem com texto alternativo e o rótulo do tipo, nos dois idiomas; `[manual: pessoa]` o texto está sem jargão.
+  - [ ] `[auto]` Um projeto de cliente com resultado ou nome e sem o registro de autorização faz o build falhar.
+  - [ ] `[auto]` A ordem é: destaques primeiro, depois do mais recente ao mais antigo, com desempate pelo título.
+  - [ ] `[auto]` Projeto sem demonstração não mostra o botão; sem projetos, a seção e o item do menu não aparecem.
+- **Dependências:** R-04 e R-02.
+- **Telas:** página inicial, seção de projetos (próprio e de cliente, com e sem demonstração).
+- **Peso:** valor alto (é a prova principal); esforço M; risco baixo.
+- **Premissas:** que a primeira versão sai com os projetos que a Ivy tiver prontos; os novos são construídos à parte e entram pelo R-04.
 - **Prioridade proposta:** 6.
-- **Fora do escopo:** formulário de contato e agendamento.
+- **Fora do escopo:** página de detalhe por projeto (estudo de caso longo), filtros e busca. Ficam para uma versão futura.
+
+## R-16 · Aviso de privacidade
+
+- **Necessidade:** "quero saber o que acontece com o que eu escrevo na conversa." Decisão da pessoa em 2026-12-09: a conversa coleta nome, negócio e necessidade para a Ivy responder, e ela é a responsável por esses dados quando chegam ao WhatsApp e ao e-mail dela (LGPD).
+- **História:** como cliente, quero ler, em poucas linhas, quem recebe os meus dados, para quê e como pedir a exclusão, para confiar antes de mandar o pedido.
+- **Regras de negócio:**
+  - Um aviso curto, nos dois idiomas, diz: quem recebe os dados (a Ivy); para quê (responder o pedido de orçamento); por onde passam (o WhatsApp, da Meta, ou o e-mail do cliente); por quanto tempo a Ivy os guarda; como pedir a exclusão (pelo e-mail profissional); que o site não guarda as respostas; e que a medição não usa cookies e não recebe as respostas.
+  - O aviso fica no rodapé de toda página e é citado antes do botão de envio da conversa (R-06).
+  - O texto vem do conteúdo (R-04) e é aprovado pela pessoa. Quando a IA entrar, o aviso cresce (operador externo, transferência internacional, retenção e não uso para treino) na tarefa da ligação.
+- **Casos de erro:** aviso faltando num idioma: o build falha (R-02).
+- **Critérios de sucesso:**
+  - [ ] `[auto]` O link do aviso está no rodapé, nos dois idiomas, e no resumo final da conversa.
+  - [ ] `[manual: pessoa]` O texto cobre os sete pontos acima e foi aprovado por ela.
+- **Dependências:** R-02, R-04 e R-06.
+- **Telas:** rodapé e o aviso (seção ou página curta, a critério do Designer).
+- **Peso:** valor alto (confiança e obrigação legal); esforço P; risco médio (dados pessoais).
+- **Premissas:** que o prazo de guarda e a forma de exclusão são definidos pela pessoa. O texto não é parecer jurídico.
+- **Prioridade proposta:** 7, antes de o site ir ao ar.
+- **Fora do escopo:** banner de cookies (não há cookies) e termos de uso.
 
 ## R-07 · Prévia ao compartilhar o link
 
-- **Necessidade:** "quando o link aparece no LinkedIn ou numa mensagem, ele precisa parecer profissional." Hipótese da Lead, ligada ao canal confirmado (link no LinkedIn e no currículo).
-- **História:** como recrutador, quero ver nome, posicionamento e imagem na prévia do link, para reconhecer o portfólio antes de abrir.
+- **Necessidade:** "quando o link aparece no WhatsApp ou no Instagram, ele precisa parecer profissional." Ligada aos canais confirmados em 2026-12-09.
+- **História:** como cliente que recebeu o link, quero ver o nome, o que a Ivy faz e uma imagem na prévia, para confiar antes de abrir.
 - **Regras de negócio:**
-  - Cada idioma tem título, descrição e imagem de prévia próprios (Open Graph e Twitter Card).
-  - A página tem título e descrição para buscadores nos dois idiomas, e os dois idiomas se declaram como alternativos um do outro.
+  - Cada idioma tem título, descrição e imagem de prévia próprios (Open Graph e Twitter Card), com URLs absolutas montadas a partir do endereço do site na configuração (muda com o R-15).
+  - A imagem tem 1200 × 630 e até 300 KB, porque o WhatsApp costuma não mostrar imagens grandes.
+  - A página tem título e descrição para buscadores nos dois idiomas, e os dois idiomas se declaram como alternativos um do outro, com `x-default`.
 - **Casos de erro:** imagem de prévia ausente: a prévia sai só com título e descrição, sem imagem quebrada.
 - **Critérios de sucesso:**
-  - [ ] Um validador de Open Graph mostra título, descrição e imagem corretos para `/pt` e para `/en`.
-  - [ ] As duas páginas declaram uma à outra como versão em outro idioma.
-- **Dependências:** R-02.
-- **Telas:** imagem de prévia (1200 × 630), nos dois idiomas.
+  - [ ] `[auto]` O HTML gerado de `/pt` e `/en` tem `og:title`, `og:description`, `og:image` (URL absoluta `https`), `og:locale` e `twitter:card` certos; a imagem existe, mede 1200 × 630 e tem até 300 KB.
+  - [ ] `[auto]` As duas páginas declaram uma à outra (e `x-default`) com URLs absolutas.
+  - [ ] `[auto]` Sem imagem no conteúdo, não há `og:image`.
+  - [ ] `[manual: Lead]` Depois da publicação no domínio próprio, um validador de Open Graph e uma conversa do WhatsApp mostram a prévia certa.
+- **Dependências:** R-02; a conferência manual depende do R-15.
+- **Telas:** imagem de prévia, nos dois idiomas.
 - **Peso:** valor médio; esforço P; risco baixo.
-- **Premissas:** que o LinkedIn é o canal principal de compartilhamento. Confirmado na entrevista.
-- **Prioridade proposta:** 7, barato e visto antes de qualquer clique.
-- **Fora do escopo:** estratégia de SEO além do básico.
+- **Premissas:** nenhuma.
+- **Prioridade proposta:** 8, barato e visto antes de qualquer clique.
+- **Fora do escopo:** estratégia de SEO além do básico (SEO local pode entrar numa versão futura).
 
-## R-08 · Certificações
+## R-15 · Domínio próprio
 
-- **Necessidade:** "quero ver formação complementar, principalmente em IA." Confirmado (a pessoa tem certificações).
-- **História:** como recrutador, quero ver as certificações com o emissor e um link de verificação, para confiar nelas.
+- **Necessidade:** "um endereço próprio passa mais confiança a quem vai me contratar." Decisão da pessoa em 2026-12-09.
+- **História:** como cliente, quero acessar o site por um endereço com o nome da Ivy, para reconhecer que é profissional.
 - **Regras de negócio:**
-  - Cada certificação mostra nome, emissor, mês e ano e, quando existir, o link de verificação.
-  - As de IA aparecem primeiro; dentro de cada grupo, da mais recente à mais antiga.
-  - Com mais de 6 certificações, aparecem 6, e as outras abrem num "ver todas".
-- **Casos de erro:** certificação sem link de verificação: aparece sem o link, sem botão quebrado. Nenhuma certificação: a seção some.
+  - O site responde no domínio próprio, com HTTPS. O endereço com e sem `www` e o endereço gratuito da hospedagem, se existir, levam ao endereço principal, mantendo o caminho.
+  - O domínio tem custo anual. O nome, o registrador e a hospedagem são escolhidos na spec, com os preços, e aprovados pela pessoa. A pessoa registra o domínio na conta dela; nenhuma sessão compra nem configura conta.
+  - Segurança da conta e do DNS: autenticação em dois fatores no registrador e na hospedagem; trava de transferência e renovação automática; privacidade dos dados do titular, quando o registro permitir; nenhum registro DNS apontando para serviço desligado; como o domínio não terá e-mail, SPF `v=spf1 -all`, DMARC `p=reject` e MX nulo, para ninguém mandar e-mail em nome dele.
+  - HSTS só depois de o HTTPS estar estável; *preload* só com decisão explícita da pessoa.
+  - A configuração no painel do registrador e da hospedagem fica fora do repositório (fora dos hooks e do CI) e passa pelo portão da pessoa.
+- **Casos de erro:** certificado ainda não emitido: o site continua no endereço gratuito até o domínio estar pronto (sequência da publicação, no checklist de lançamento).
 - **Critérios de sucesso:**
-  - [ ] Cada certificação mostra nome, emissor e data, e o link quando houver.
-  - [ ] As de IA vêm primeiro.
-  - [ ] Com 7 ou mais, aparecem 6 e o "ver todas" mostra o resto.
-- **Dependências:** R-04 e R-02.
-- **Telas:** página inicial, seção de certificações (com até 6 e com o "ver todas").
-- **Peso:** valor médio; esforço P; risco baixo.
-- **Premissas:** que as certificações têm link de verificação. Confirmar quando a pessoa enviar a lista.
-- **Prioridade proposta:** 8.
-- **Fora do escopo:** imagem do certificado em tamanho cheio.
+  - [ ] `[manual: Lead, depois do deploy]` `https://<domínio>` responde com certificado válido; `www.<domínio>/en` e `<endereço gratuito>/en` respondem 301 ou 308 para `https://<domínio>/en`.
+  - [ ] `[manual: pessoa]` Dois fatores, trava de transferência e renovação automática ativos; SPF, DMARC e MX nulo publicados (conferidos com uma consulta de DNS pela Lead).
+- **Dependências:** a escolha da hospedagem (spec).
+- **Telas:** sem interface.
+- **Peso:** valor alto (confiança); esforço P; risco médio (custo recorrente, conta e DNS). **Trilha Profundo**, com a aprovação da pessoa.
+- **Premissas:** nenhuma.
+- **Prioridade proposta:** 9, quando o site estiver pronto para ir ao ar.
+- **Fora do escopo:** e-mail no domínio próprio (pode vir depois, e aí SPF, DMARC e MX mudam).
 
-## R-09 · Gráfico de contribuições do GitHub
+## R-10 · Medir visitas e pedidos de orçamento
 
-- **Necessidade:** "quero ver constância: a pessoa programa de verdade, com frequência." Confirmado (1521 contribuições em 2026; a pessoa pediu "a famosa tela de contribuições" em 2026-11-28).
-- **História:** como líder técnico, quero ver o gráfico de contribuições dos últimos 12 meses, com o total, para avaliar a constância.
-- **Regras de negócio:**
-  - O gráfico mostra os últimos 12 meses, um quadrado por dia, com a intensidade pela quantidade de contribuições, como no perfil do GitHub, nas cores da identidade aprovada.
-  - Acima do gráfico: o total de contribuições no período, a data da última atualização e o link para o perfil.
-  - Os dados são obtidos no build, nunca no navegador de quem visita. O site é republicado automaticamente pelo menos uma vez por dia, para o gráfico não envelhecer.
-  - No celular, o gráfico rola na horizontal e começa mostrando os meses mais recentes.
-  - Cada dia tem um texto para leitores de tela ("12 contribuições em 3 de novembro de 2026"), e o total aparece também em texto.
-- **Casos de erro:**
-  - A consulta ao GitHub falha no build: o site usa os últimos dados salvos, mostra a data deles, e o build não quebra.
-  - Nunca houve dados salvos: a seção mostra só o total salvo à mão no conteúdo e o link para o perfil.
-- **Critérios de sucesso:**
-  - [ ] O total e a distribuição por dia batem com o perfil do GitHub na data do build.
-  - [ ] Com a consulta indisponível, o build passa e o site mostra os últimos dados salvos com a data.
-  - [ ] No celular (360 px), o gráfico rola na horizontal, começa nos meses recentes e não quebra a largura da página.
-  - [ ] Um leitor de tela lê o total e a quantidade de cada dia.
-- **Dependências:** R-02.
-- **Telas:** página inicial, seção de atividade (com dados, com dados antigos e sem dados).
-- **Peso:** valor médio; esforço M; risco médio. Os dados do gráfico vêm da API GraphQL do GitHub, que exige um token guardado como segredo na Vercel, e a republicação diária mexe em CI e publicação. As duas coisas são áreas sensíveis: a tarefa será Profunda, e o Architect decide o caminho na spec.
-- **Premissas:** que as contribuições em repositórios privados aparecem no total, como no perfil. Depende da configuração do perfil; confirmar na spec.
-- **Prioridade proposta:** 9.
-- **Fora do escopo:** lista de repositórios e linguagens mais usadas.
-
-## R-13 · Últimas contribuições no GitHub
-
-- **Necessidade:** "quero ver no que a pessoa está trabalhando agora." Confirmado (a pessoa pediu "as últimas contribuições" em 2026-11-28).
-- **História:** como líder técnico, quero ver as contribuições públicas mais recentes, para saber em que a pessoa trabalha hoje.
-- **Regras de negócio:**
-  - Mostra as 5 contribuições públicas mais recentes: o tipo (commit, pull request, issue, repositório novo), o repositório, a data e o link.
-  - Só entra atividade pública. Nada de repositório privado.
-  - Os dados vêm no mesmo build e na mesma republicação diária do R-09.
-- **Casos de erro:**
-  - Consulta falha: usa a última lista salva, com a data, sem quebrar o build.
-  - Nenhuma atividade pública recente: a lista some, e o gráfico do R-09 continua.
-- **Critérios de sucesso:**
-  - [ ] As 5 contribuições mostradas são as 5 públicas mais recentes na data do build, com tipo, repositório, data e link.
-  - [ ] Nenhum repositório privado aparece.
-  - [ ] Com a consulta indisponível, o build passa e a última lista salva aparece com a data.
-- **Dependências:** R-09.
-- **Telas:** página inicial, seção de atividade, abaixo do gráfico.
-- **Peso:** valor médio; esforço P; risco médio (o mesmo do R-09).
-- **Premissas:** que as contribuições recentes são públicas o bastante para mostrar algo. Confirmar olhando o perfil.
-- **Prioridade proposta:** 10, logo depois do R-09.
-- **Fora do escopo:** atividade em tempo real.
-
-## R-10 · Medir visitas e cliques de contato
-
-- **Necessidade:** "preciso saber se o site está sendo visto e se leva ao contato." Confirmado (sinal de apoio aceito).
-- **História:** como dona do site, quero ver quantas visitas o site teve e quantos cliques em contato, LinkedIn e GitHub, para saber se o portfólio funciona.
+- **Necessidade:** "preciso saber se o site traz pedidos de orçamento e onde o cliente desiste." Confirmado em 2026-12-09.
+- **História:** como dona do site, quero ver quantas visitas o site teve, quantas conversas começaram, em que passo o cliente desiste e quantos clicaram em enviar, por serviço, para saber se o site vende.
 - **Regras de negócio:**
   - A medição não usa cookies nem guarda dados pessoais de quem visita, e por isso dispensa o aviso de cookies.
-  - Mede visitas por idioma e cliques em contato, e-mail, LinkedIn e GitHub.
-  - Custo zero.
-- **Casos de erro:** visitante com bloqueador de anúncios: a medição não acontece e o site funciona igual.
+  - Mede visitas por idioma e eventos da conversa com uma lista fechada de campos: `evento` (`inicio`, `passo`, `clique_envio`), `posicao` (`topo`, `servico`, `contato`), `servico_id` (identificador do catálogo, `nao_sei` ou `nenhum`), `passo` (1 a 5), `canal` (`whatsapp`, `email`) e `idioma`. Nenhum outro campo é aceito.
+  - Nunca envia o conteúdo das respostas nem a URL do `wa.me` ou do `mailto:`: a captura automática de links externos da ferramenta fica desligada, e o clique de envio é um evento próprio, sem a URL.
+  - "Clique em enviar" é o sinal medido. O pedido de orçamento recebido é contado pela Ivy no WhatsApp e no e-mail. A desistência por passo é um agregado (quantos chegaram ao passo N menos quantos chegaram ao N+1).
+  - Custo zero, se possível; se a ferramenta tiver custo, a escolha vai à pessoa na spec.
+- **Casos de erro:** visitante com bloqueador de anúncios, script que não carrega ou que lança erro: a medição não acontece, e o site funciona igual.
 - **Critérios de sucesso:**
-  - [ ] As visitas aparecem no painel da ferramenta escolhida em até 24 horas.
-  - [ ] Os cliques em contato, e-mail, LinkedIn e GitHub aparecem separados.
-  - [ ] Com o script de medição bloqueado, nenhuma função do site deixa de funcionar.
-- **Dependências:** R-06.
+  - [ ] `[auto]` A função de medição recusa qualquer campo fora da lista fechada.
+  - [ ] `[auto]` Com a ferramenta substituída por um registro falso e textos sentinela no nome, na necessidade e em "outro", nenhuma requisição registrada contém a sentinela (em nenhuma codificação), inclusive ao clicar no botão do WhatsApp; controle positivo: os eventos esperados foram registrados.
+  - [ ] `[auto]` Depois da conversa completa, não há cookie nem identificador de medição no armazenamento local.
+  - [ ] `[auto]` Com o script de medição bloqueado ou lançando erro, a suíte da conversa passa.
+  - [ ] `[manual: pessoa]` As visitas e os eventos aparecem no painel da ferramenta em até 24 horas, separados por serviço e por posição.
+- **Dependências:** R-06 e R-14.
 - **Telas:** sem interface.
-- **Peso:** valor médio; esforço P; risco médio (dados de visitantes e possível custo).
-- **Premissas:** que existe uma ferramenta gratuita que mede eventos de clique sem cookies. A Lead acredita que a medição de eventos personalizados da Vercel exige plano pago. Isso precisa ser confirmado na documentação oficial na spec; se for pago, a alternativa é outra ferramenta gratuita, ou medir só as visitas.
-- **Prioridade proposta:** 11, depois que o site já está no ar.
-- **Fora do escopo:** mapa de calor e gravação de sessão.
-
-## R-11 · Habilidades e stack
-
-- **Necessidade:** "quero ver rapidamente as tecnologias que a pessoa domina." Confirmado; o conteúdo será definido pela pessoa quando a seção for criada.
-- **História:** como recrutador, quero ver as tecnologias agrupadas (front, back, IA, ferramentas), para comparar com a vaga.
-- **Regras de negócio:**
-  - As habilidades vêm em grupos, e o grupo de IA aparece primeiro.
-  - Sem barras de porcentagem ou notas: só a lista, de preferência ligada aos projetos em que a tecnologia foi usada.
-- **Casos de erro:** nenhuma habilidade cadastrada: a seção some.
-- **Critérios de sucesso:**
-  - [ ] As habilidades aparecem agrupadas, com IA primeiro.
-  - [ ] Sem habilidades cadastradas, a seção e o item do menu não aparecem.
-- **Dependências:** R-04 e R-02.
-- **Telas:** página inicial, seção de habilidades.
-- **Peso:** valor médio; esforço P; risco baixo.
-- **Premissas:** nenhuma; o conteúdo é da pessoa.
-- **Prioridade proposta:** 12. A estrutura pode entrar antes, e o conteúdo quando a pessoa definir.
-- **Fora do escopo:** avaliação de nível por tecnologia.
-
-## R-12 · Currículo para baixar
-
-- **Necessidade:** "o processo seletivo pede o currículo em PDF." Proposto pela Lead e confirmado pela pessoa em 2026-11-28 (ela fornece os PDFs).
-- **História:** como recrutador, quero baixar o currículo em PDF no idioma da página, para anexar ao processo seletivo.
-- **Regras de negócio:**
-  - Um botão baixa o PDF do idioma da página.
-  - O PDF não traz telefone nem endereço, porque fica público.
-- **Casos de erro:** PDF de um idioma ausente: o botão não aparece nesse idioma.
-- **Critérios de sucesso:**
-  - [ ] O botão baixa o PDF do idioma certo.
-  - [ ] Sem o PDF do idioma, o botão não aparece.
-- **Dependências:** R-02.
-- **Telas:** botão na apresentação ou no contato.
-- **Peso:** valor médio; esforço P; risco baixo (dados pessoais no PDF, controlados pela regra acima).
-- **Premissas:** que a pessoa terá o PDF nos dois idiomas; sem um deles, vale o caso de erro.
-- **Prioridade proposta:** 13.
-- **Fora do escopo:** gerar o PDF a partir do conteúdo do site.
+- **Peso:** valor médio; esforço P; risco médio. **Trilha Profundo:** script de terceiro na página, dados de visitantes e possível custo.
+- **Premissas:** que existe uma ferramenta que mede eventos sem cookies a custo zero e permite desligar a captura de links externos. Confirmar na documentação oficial, na spec, junto com a escolha da hospedagem.
+- **Prioridade proposta:** 10, depois que o site já está no ar.
+- **Fora do escopo:** mapa de calor, gravação de sessão e contagem de vendas fechadas (fica com a pessoa).
 
 ---
 
 ## Objetivo, sinais e métricas
 
-- **Objetivo:** conseguir entrevistas para vagas de estágio ou júnior como dev full stack com foco em IA.
-- **Sinais:** recrutadores citam o site ou chamam a pessoa depois de vê-lo; pelo menos uma entrevista vem de uma candidatura com o link.
-- **Métricas:** visitas por idioma e cliques em contato (R-10); a contagem de entrevistas fica com a pessoa. Desempenho e acessibilidade viram metas no `CONSTRAINTS.md`.
+- **Objetivo:** construir a autoridade da Ivy como quem resolve problemas de negócio com software, para que negócios pequenos e médios peçam orçamento.
+- **Sinais:** clientes chegam dizendo que viram o site ou um projeto; pedidos de orçamento citam um serviço da vitrine.
+- **Métricas:** pedidos de orçamento recebidos por mês, contados pela Ivy no WhatsApp e no e-mail (a métrica de sucesso). De apoio: cliques em enviar por serviço e desistência por passo da conversa, e visitas por idioma (R-10). Orçamentos fechados ficam com a pessoa. Desempenho e acessibilidade viram metas no `CONSTRAINTS.md`.
 
-## Decisões da pessoa (2026-11-28)
+## Para a spec e o `CONSTRAINTS.md`
 
-1. **E-mail no site (R-06):** e-mail profissional definido; fica só no arquivo de conteúdo.
-2. **Currículo em PDF (R-12):** entra; a pessoa fornece os PDFs.
-3. **GitHub (R-09 e R-13):** gráfico de contribuições e últimas contribuições.
-4. **Freelance (R-05):** a forma de apresentar fica para depois; a seção é criada agora.
+Da revisão do security-auditor no PR #8, para virar meta verificável:
+- CSP restrita (sem `unsafe-inline` em `script-src`; `connect-src` só para a medição e, depois, para o proxy da IA), HSTS (R-15), `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin` e `frame-ancestors 'none'`.
+- Redirecionamentos só para caminhos fixos (R-02).
+- O número de WhatsApp entra pela configuração da hospedagem (R-04); a spec define o nome da variável e como o build falha sem ela.
+
+## Retirados em 2026-12-09
+
+A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e passa a vender serviços. Saem:
+
+- **R-05 Experiência profissional, R-08 Certificações e R-12 Currículo para baixar:** eram provas para recrutador. A experiência e as certificações podem voltar como argumento de confiança dentro de outra seção, se a pessoa quiser.
+- **R-09 Gráfico de contribuições e R-13 Últimas contribuições do GitHub:** eram sinais de constância para líder técnico. Saem também o token do GitHub e a republicação diária, que eram as duas partes de área sensível.
+- **R-11 Habilidades e stack:** para o cliente não técnico, a tecnologia aparece dentro de cada projeto (R-03), em segundo plano. Retirada confirmada pela pessoa em 2026-12-09.
+
+## Decisões da pessoa
+
+**2026-12-09 (mudança de posicionamento):**
+1. **Objetivo:** vender serviços; autoridade primeiro, a venda como consequência. A busca por emprego sai do site.
+2. **Cliente:** negócios pequenos e médios, não técnicos, por Instagram, WhatsApp ou indicação.
+3. **Serviços:** conforme a demanda do cliente, apresentados como catálogo; o formato se decide na interface.
+4. **Sucesso:** pedidos de orçamento por mês. Uma conversa no formato dos assistentes de IA faz a qualificação inicial do cliente e monta a mensagem que ele envia pelo WhatsApp; o e-mail é a alternativa.
+5. **Idiomas:** português e inglês desde a primeira versão.
+6. **Domínio próprio:** entra (custo anual). A hospedagem volta a ser avaliada na spec.
+7. **Prova:** projetos que a Ivy cria para compor o site; depoimentos e casos de cliente só quando forem reais.
+8. **Conversa com IA:** o assistente de IA é construído fora deste projeto. Aqui se constrói só a interface do chat, em modo roteirizado (perguntas fixas, nada sai do navegador antes do envio) até a IA ficar pronta. A ligação com a IA é uma tarefa futura e Profunda.
+9. **Sem preço no site** e **site pessoal**, com o nome dela, não como estúdio. **R-11 (habilidades e stack) sai.**
+10. **E-mail profissional em texto** na seção de contato, com "copiar e-mail".
+11. **Número de WhatsApp fora do repositório:** entra pela configuração da publicação, para não ficar no histórico público do Git.
+12. **Idioma padrão de reserva:** português.
+13. **Aviso de privacidade (R-16):** entra.
+
+**2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
