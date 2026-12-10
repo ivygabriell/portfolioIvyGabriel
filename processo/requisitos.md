@@ -2,7 +2,7 @@
 
 Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reescritos em 2026-12-09 para o posicionamento novo (vender serviços), a partir da declaração de intenção confirmada pela pessoa no mesmo dia, e aprovados por ela em 2026-12-09 (lista, pesos e ordem), na sessão da Lead. No mesmo dia, depois da revisão das personas no PR #8, a pessoa decidiu quatro pontos (e-mail em texto, número fora do repositório, idioma padrão e aviso de privacidade, R-16) e a Lead ajustou ordem, esforço e critérios; a versão final é a aprovada no merge do PR #8.** A versão anterior, voltada a conseguir entrevistas, foi aprovada em 2026-11-28 e está no histórico do Git (PR #1). A ordem abaixo é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
 
-Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como quem resolve problemas de negócio com software e, com isso, leva ao pedido de orçamento. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
+Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como Engenheiro de Software que resolve problemas de negócio com software, em serviços variados (sistemas, automações, integrações, aplicativos, dados, IA e também sites), e, com isso, leva ao pedido de orçamento. O site não se apresenta como de quem só faz sites. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
 
 Metas de desempenho, acessibilidade e cabeçalhos de segurança não são requisitos: vão para o `CONSTRAINTS.md`, que a Lead escreve com a pessoa na Fase 2 (ver "Para a spec e o `CONSTRAINTS.md`", no fim).
 
@@ -32,13 +32,13 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso entender logo se essa pessoa resolve o meu tipo de problema e como falar com ela." Da entrevista de 2026-12-09 (confirmado).
 - **História:** como dono ou gestor de um negócio, quero ver logo no topo quem é a Ivy, que tipo de problema ela resolve e como pedir um orçamento, para decidir se continuo lendo.
 - **Regras de negócio:**
-  - O topo mostra o nome, uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia; até 160 caracteres), e o botão de pedir orçamento, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, o título profissional "Engenheiro de Software" (nos dois idiomas), uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia; até 160 caracteres), e o botão de pedir orçamento, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
   - O botão de orçamento é um link para a seção de contato (R-06), que o JavaScript transforma em abertura da conversa.
   - O topo tem um menu de navegação com links para as seções que existem (serviços, projetos, contato). O link de uma seção vazia não aparece.
   - O texto do topo vem do arquivo de conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** seção de serviços ou de projetos vazia: o link do menu para ela some, e o resto continua.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nome, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720, nos dois idiomas.
+  - [ ] `[auto]` Nome, título profissional, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720, nos dois idiomas.
   - [ ] `[auto]` A frase do topo tem até 160 caracteres e nenhum termo da lista de termos técnicos do conteúdo (linguagem, framework ou ferramenta); `[manual: pessoa]` a frase foi aprovada na revisão de conteúdo.
   - [ ] `[auto]` Com o conteúdo sem serviços ou sem projetos, o link do menu correspondente não aparece.
   - [ ] `[auto]` O menu leva a cada seção existente.
@@ -341,5 +341,8 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 11. **Número de WhatsApp fora do repositório:** entra pela configuração da publicação, para não ficar no histórico público do Git.
 12. **Idioma padrão de reserva:** português.
 13. **Aviso de privacidade (R-16):** entra.
+
+**2026-12-10:**
+14. **Posicionamento como Engenheiro de Software** (termo dela), com serviços variados de software; sites são só um deles. O site não se apresenta como de web designer.
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
