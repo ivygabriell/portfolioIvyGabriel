@@ -2,7 +2,7 @@
 
 Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reescritos em 2026-12-09 para o posicionamento novo (vender serviços), a partir da declaração de intenção confirmada pela pessoa no mesmo dia, e aprovados por ela em 2026-12-09 (lista, pesos e ordem), na sessão da Lead. No mesmo dia, depois da revisão das personas no PR #8, a pessoa decidiu quatro pontos (e-mail em texto, número fora do repositório, idioma padrão e aviso de privacidade, R-16) e a Lead ajustou ordem, esforço e critérios; a versão final é a aprovada no merge do PR #8.** A versão anterior, voltada a conseguir entrevistas, foi aprovada em 2026-11-28 e está no histórico do Git (PR #1). A ordem abaixo é a de construção; a ordem e o desenho das seções na página são do Designer, com aprovação da pessoa.
 
-Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como Engenheiro de Software que resolve problemas de negócio com software, em serviços variados (sistemas, automações, integrações, aplicativos, dados, IA e também sites), e, com isso, leva ao pedido de orçamento. O site não se apresenta como de quem só faz sites. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
+Quem usa o site: donos e gestores de negócios pequenos e médios, não técnicos, que chegam por Instagram, WhatsApp ou indicação. O site constrói a autoridade da Ivy como Software Engineer que resolve problemas de negócio com software, em serviços variados (sistemas, automações, integrações, aplicativos, dados, IA e também sites), e, com isso, leva ao pedido de orçamento. O site não se apresenta como de quem só faz sites. Quem mantém o site: a própria Ivy, que acrescenta serviços e projetos com frequência.
 
 Metas de desempenho, acessibilidade e cabeçalhos de segurança não são requisitos: vão para o `CONSTRAINTS.md`, que a Lead escreve com a pessoa na Fase 2 (ver "Para a spec e o `CONSTRAINTS.md`", no fim).
 
@@ -16,14 +16,25 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança não são requis
 | R-06 | Conversa de orçamento (interface de chat) | alto | G (três tarefas) | médio | Profundo | 4 |
 | R-14 | Vitrine de serviços | alto | M | baixo | Padrão | 5 |
 | R-03 | Projetos como prova | alto | M | baixo | Padrão | 6 |
-| R-16 | Aviso de privacidade | alto | P | médio | Padrão | 7 |
-| R-07 | Prévia ao compartilhar o link | médio | P | baixo | Padrão | 8 |
-| R-15 | Domínio próprio | alto | P | médio | Profundo | 9 |
-| R-10 | Medir visitas e pedidos de orçamento | médio | P | médio | Profundo | 10 |
+| R-17 | Para quem eu trabalho | médio | P | baixo | Padrão | 7 |
+| R-18 | Como eu trabalho | médio | P | baixo | Padrão | 8 |
+| R-19 | Sobre mim | médio | P | baixo | Padrão | 9 |
+| R-16 | Aviso de privacidade | alto | P | médio | Padrão | 10 |
+| R-07 | Prévia ao compartilhar o link | médio | P | baixo | Padrão | 11 |
+| R-15 | Domínio próprio | alto | P | médio | Profundo | 12 |
+| R-10 | Medir visitas e pedidos de orçamento | médio | P | médio | Profundo | 13 |
 
 Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 (ver o fim do documento). No plano, cada requisito com mais de três critérios vira mais de uma tarefa (guia do Product).
 
 **Telas:** os requisitos com interface ficam numa página única, com uma seção cada, nas versões celular e desktop, salvo se o Designer propuser outra organização e a pessoa aprovar. A conversa (R-06) abre como painel sobre a página. R-04, R-10 e R-15 não têm interface. O desenho é do Designer e entra em `processo/telas/` depois de aprovado.
+
+**Ordem da página aprovada pela pessoa em 2026-12-10:** topo (R-01) · para quem eu trabalho (R-17) · serviços (R-14) · projetos (R-03) · como eu trabalho (R-18) · sobre mim (R-19) · vamos conversar (R-06) · rodapé (R-16 e R-02).
+
+**Pouco texto, mídia forte (decisão da pessoa em 2026-12-10):** cada seção tem um título curto e, no máximo, uma linha de apoio; o peso fica nas imagens, nas animações e nos vídeos. Limites que valem em toda seção:
+- O botão de orçamento aparece e responde antes de qualquer mídia pesada.
+- Vídeo é curto, em loop, sem som, carrega só quando entra na tela, tem imagem de capa e controle de pausar; com `prefers-reduced-motion`, fica parado na imagem de capa.
+- A informação que sai da tela continua no texto alternativo e nas legendas, para leitores de tela e buscadores.
+- As metas de peso e de velocidade no celular vão para o `CONSTRAINTS.md`.
 
 ---
 
@@ -32,14 +43,14 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso entender logo se essa pessoa resolve o meu tipo de problema e como falar com ela." Da entrevista de 2026-12-09 (confirmado).
 - **História:** como dono ou gestor de um negócio, quero ver logo no topo quem é a Ivy, que tipo de problema ela resolve e como pedir um orçamento, para decidir se continuo lendo.
 - **Regras de negócio:**
-  - O topo mostra o nome, o título profissional "Engenheiro de Software" (nos dois idiomas), uma frase sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia; até 160 caracteres), e o botão de pedir orçamento, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, o título profissional "Software Engineer" (igual nos dois idiomas, campo não traduzível), uma frase curta sobre o que a Ivy resolve para negócios, escrita para quem não é técnico (resultado, não tecnologia; até 60 caracteres, cerca de 8 palavras), a mídia do topo (vídeo ou imagem, a decidir no desenho) e o botão de pedir orçamento, sem precisar rolar a página, no celular (360 × 640) e no desktop (1280 × 720).
   - O botão de orçamento é um link para a seção de contato (R-06), que o JavaScript transforma em abertura da conversa.
-  - O topo tem um menu de navegação com links para as seções que existem (serviços, projetos, contato). O link de uma seção vazia não aparece.
+  - O topo tem um menu de navegação com links para as seções que existem (serviços, projetos, como trabalho, sobre, contato). O link de uma seção vazia não aparece.
   - O texto do topo vem do arquivo de conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** seção de serviços ou de projetos vazia: o link do menu para ela some, e o resto continua.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Nome, título profissional, frase do que resolve e botão de orçamento visíveis sem rolar, em 360 × 640 e em 1280 × 720, nos dois idiomas.
-  - [ ] `[auto]` A frase do topo tem até 160 caracteres e nenhum termo da lista de termos técnicos do conteúdo (linguagem, framework ou ferramenta); `[manual: pessoa]` a frase foi aprovada na revisão de conteúdo.
+  - [ ] `[auto]` A frase do topo tem até 60 caracteres e nenhum termo da lista de termos técnicos do conteúdo (linguagem, framework ou ferramenta); `[manual: pessoa]` a frase foi aprovada na revisão de conteúdo.
   - [ ] `[auto]` Com o conteúdo sem serviços ou sem projetos, o link do menu correspondente não aparece.
   - [ ] `[auto]` O menu leva a cada seção existente.
 - **Dependências:** R-02 e R-04. A abertura da conversa pelo botão é critério do R-06.
@@ -121,6 +132,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
     4. Para quando (chips de prazo).
     5. O nome de quem está pedindo (até 80 caracteres).
   - **Limites:** os limites contam caracteres visíveis, sem partir emoji nem acento ao cortar. A mensagem final tem no máximo 1.500 caracteres.
+  - **Movimento:** a abertura e o fechamento do painel, a entrada de cada mensagem, o "digitando" e o aparecimento dos chips têm animação, no padrão dos assistentes de IA de hoje (como o Claude), definida pelo Designer com gatilho, duração e curva, e sem copiar o produto de referência. Com `prefers-reduced-motion`, nada se move e tudo aparece pronto. A animação nunca atrasa o foco nem o anúncio das mensagens.
   - **Abertura:** a conversa abre pelo botão de orçamento do topo (R-01), pelo botão de cada serviço (R-14) e pela seção de contato. Pelo botão de um serviço, a pergunta 1 já aparece respondida com aquele serviço, e o cliente pode mudar. O serviço pré-escolhido é conferido contra os identificadores do conteúdo; um valor desconhecido é ignorado, nunca mostrado nem enviado.
   - **Envio:** no fim, o assistente mostra o resumo e um botão que abre o WhatsApp da Ivy (`https://wa.me/<dígitos>?text=<mensagem>`) com a mensagem montada a partir das respostas, no idioma da página. O cliente revisa e envia pelo próprio WhatsApp. Uma alternativa abre o e-mail do cliente (`mailto:` com assunto e corpo prontos). Sem número de WhatsApp configurado, o resumo oferece só o e-mail.
   - **Montagem segura:** uma função pura monta a mensagem e as duas URLs a partir das respostas; cada campo é codificado com `encodeURIComponent` (no `mailto:`, a quebra de linha vira `%0D%0A`). O destino (número e e-mail) vem da configuração e do conteúdo, nunca das respostas nem do motor.
@@ -171,7 +183,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso me reconhecer em algum serviço para saber que a Ivy resolve o meu problema." Da entrevista de 2026-12-09: a pessoa escolheu apresentar os serviços como catálogo (opção B), com o formato a definir na interface.
 - **História:** como dono ou gestor de um negócio, quero ver os serviços que a Ivy oferece, cada um com o que é, para quem serve e um exemplo, para achar o que preciso e pedir orçamento daquele serviço.
 - **Regras de negócio:**
-  - Cada serviço mostra o nome, o que é (até 240 caracteres, sem jargão), para quem serve (o tipo de negócio ou de problema) e, opcionalmente, um exemplo: a referência a um projeto do R-03, pelo identificador, mostrada como link para ele.
+  - Cada serviço mostra um ícone ou uma animação, o nome, o que é em uma linha (até 90 caracteres, sem jargão), para quem serve (o tipo de negócio ou de problema) e, opcionalmente, um exemplo: a referência a um projeto do R-03, pelo identificador, mostrada como link para ele.
   - Cada serviço tem o próprio botão de pedir orçamento, que abre a conversa do R-06 com aquele serviço já escolhido.
   - Os serviços seguem a ordem definida no conteúdo. Não há preço (decisão da pessoa em 2026-12-09).
   - A primeira versão mostra de 3 a 6 serviços; fora dessa faixa, o build avisa. Quais são, a pessoa define no conteúdo; o projeto aceita qualquer serviço, conforme a demanda do cliente.
@@ -197,7 +209,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Necessidade:** "preciso ver que a Ivy já resolveu problemas parecidos com o meu." Confirmado em 2026-12-09: hoje a autoridade vem dos projetos que a Ivy cria para compor o site.
 - **História:** como dono ou gestor de um negócio, quero ver projetos com o problema que resolvem, o que foi feito e o resultado, para confiar que a Ivy entrega.
 - **Regras de negócio:**
-  - Cada projeto mostra título, o problema de negócio que resolve (até 240 caracteres, sem jargão), o que foi feito, o resultado ou o ganho esperado, uma imagem com texto alternativo nos dois idiomas e o link para ver funcionando, quando existir. As tecnologias aparecem em segundo plano.
+  - Cada projeto mostra título, o problema de negócio que resolve (até 240 caracteres, sem jargão), o que foi feito, o resultado ou o ganho esperado (o problema e o resultado em uma linha cada na página), uma mídia (vídeo curto ou imagem, a decidir no desenho) com texto alternativo nos dois idiomas e o link para ver funcionando, quando existir. As tecnologias aparecem em segundo plano.
   - Cada projeto tem um tipo obrigatório: `proprio` (criado pela Ivy para demonstrar o serviço) ou `cliente`. O rótulo do tipo aparece no projeto. Projeto próprio nunca aparece como de cliente.
   - Projeto de cliente com resultado, depoimento ou nome do cliente exige o registro da autorização (data e forma); sem ele, o build falha.
   - A ordem é: destaques primeiro, depois do mais recente ao mais antigo; no empate, pelo título.
@@ -217,6 +229,62 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Prioridade proposta:** 6.
 - **Fora do escopo:** página de detalhe por projeto (estudo de caso longo), filtros e busca. Ficam para uma versão futura.
 
+## R-17 · Para quem eu trabalho
+
+- **Necessidade:** "quero ver num relance se a Ivy atende um negócio como o meu." Decisão da pessoa em 2026-12-10 (no lugar do "antes e depois", que ela recusou).
+- **História:** como dono ou gestor de um negócio, quero reconhecer o meu tipo de negócio logo depois do topo, para saber que estou no lugar certo.
+- **Regras de negócio:**
+  - Uma faixa animada mostra tipos de negócio atendidos (por exemplo clínicas, lojas, escritórios, restaurantes e prestadores de serviço), cada um com imagem e um nome curto.
+  - A lista vem do conteúdo (R-04), nos dois idiomas. É uma lista de tipos de negócio, nunca de clientes: nenhum nome ou logo de cliente aparece aqui.
+  - A faixa pausa no hover, no foco e num botão "pausar" (WCAG 2.2.2); com `prefers-reduced-motion`, fica parada e rola à mão.
+- **Casos de erro:** lista vazia: a seção some. Imagem ausente: o item aparece só com o nome.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` A faixa mostra os tipos do conteúdo, nos dois idiomas, com imagem e texto alternativo.
+  - [ ] `[auto]` A faixa para no hover, no foco e no botão "pausar"; com reduced-motion, não se move.
+  - [ ] `[auto]` Com a lista vazia, a seção não aparece.
+- **Dependências:** R-02 e R-04.
+- **Telas:** página inicial, faixa "para quem eu trabalho" (em movimento, pausada e com reduced-motion).
+- **Peso:** valor médio; esforço P; risco baixo.
+- **Premissas:** que as imagens sejam de banco de imagens com licença de uso ou próprias.
+- **Prioridade proposta:** 7.
+- **Fora do escopo:** página por segmento.
+
+## R-18 · Como eu trabalho
+
+- **Necessidade:** "tenho receio de contratar alguém de tecnologia sem saber como vai ser." Aprovado pela pessoa em 2026-12-10.
+- **História:** como dono ou gestor de um negócio, quero ver em poucos passos como o trabalho acontece, para contratar com segurança.
+- **Regras de negócio:**
+  - Quatro passos de uma palavra cada, com animação: conversa, proposta, construção, entrega. Uma linha curta de apoio por passo, no máximo.
+  - Os passos vêm do conteúdo (R-04), nos dois idiomas.
+- **Casos de erro:** nenhum próprio; o conteúdo segue a validação do R-04.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Os quatro passos aparecem na ordem do conteúdo, nos dois idiomas.
+  - [ ] `[auto]` Com reduced-motion, os passos aparecem prontos, sem animação.
+- **Dependências:** R-02 e R-04.
+- **Telas:** página inicial, seção "como eu trabalho".
+- **Peso:** valor médio; esforço P; risco baixo.
+- **Premissas:** nenhuma.
+- **Prioridade proposta:** 8.
+- **Fora do escopo:** prazos e preços por etapa.
+
+## R-19 · Sobre mim
+
+- **Necessidade:** "quero saber quem está por trás do trabalho antes de chamar." Aprovado pela pessoa em 2026-12-10.
+- **História:** como dono ou gestor de um negócio, quero ver quem é a Ivy, para confiar numa pessoa, não num anúncio.
+- **Regras de negócio:**
+  - Uma foto ou um vídeo da Ivy (o formato se decide no desenho) e uma frase curta, nos dois idiomas, vindos do conteúdo (R-04).
+  - O vídeo, se houver, segue a regra de mídia da página; se tiver fala, tem legenda nos dois idiomas.
+- **Casos de erro:** mídia ausente: a seção aparece só com a frase.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` A mídia e a frase aparecem nos dois idiomas, com texto alternativo; sem mídia, só a frase.
+  - [ ] `[manual: pessoa]` A foto ou o vídeo e a frase foram aprovados por ela.
+- **Dependências:** R-02 e R-04.
+- **Telas:** página inicial, seção "sobre mim" (com foto e com vídeo).
+- **Peso:** valor médio; esforço P; risco baixo.
+- **Premissas:** que a pessoa fornece a foto ou grava o vídeo.
+- **Prioridade proposta:** 9.
+- **Fora do escopo:** biografia longa e linha do tempo.
+
 ## R-16 · Aviso de privacidade
 
 - **Necessidade:** "quero saber o que acontece com o que eu escrevo na conversa." Decisão da pessoa em 2026-12-09: a conversa coleta nome, negócio e necessidade para a Ivy responder, e ela é a responsável por esses dados quando chegam ao WhatsApp e ao e-mail dela (LGPD).
@@ -233,7 +301,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Telas:** rodapé e o aviso (seção ou página curta, a critério do Designer).
 - **Peso:** valor alto (confiança e obrigação legal); esforço P; risco médio (dados pessoais).
 - **Premissas:** que o prazo de guarda e a forma de exclusão são definidos pela pessoa. O texto não é parecer jurídico.
-- **Prioridade proposta:** 7, antes de o site ir ao ar.
+- **Prioridade proposta:** 10, antes de o site ir ao ar.
 - **Fora do escopo:** banner de cookies (não há cookies) e termos de uso.
 
 ## R-07 · Prévia ao compartilhar o link
@@ -254,7 +322,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Telas:** imagem de prévia, nos dois idiomas.
 - **Peso:** valor médio; esforço P; risco baixo.
 - **Premissas:** nenhuma.
-- **Prioridade proposta:** 8, barato e visto antes de qualquer clique.
+- **Prioridade proposta:** 11, barato e visto antes de qualquer clique.
 - **Fora do escopo:** estratégia de SEO além do básico (SEO local pode entrar numa versão futura).
 
 ## R-15 · Domínio próprio
@@ -275,7 +343,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Telas:** sem interface.
 - **Peso:** valor alto (confiança); esforço P; risco médio (custo recorrente, conta e DNS). **Trilha Profundo**, com a aprovação da pessoa.
 - **Premissas:** nenhuma.
-- **Prioridade proposta:** 9, quando o site estiver pronto para ir ao ar.
+- **Prioridade proposta:** 12, quando o site estiver pronto para ir ao ar.
 - **Fora do escopo:** e-mail no domínio próprio (pode vir depois, e aí SPF, DMARC e MX mudam).
 
 ## R-10 · Medir visitas e pedidos de orçamento
@@ -299,7 +367,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Telas:** sem interface.
 - **Peso:** valor médio; esforço P; risco médio. **Trilha Profundo:** script de terceiro na página, dados de visitantes e possível custo.
 - **Premissas:** que existe uma ferramenta que mede eventos sem cookies a custo zero e permite desligar a captura de links externos. Confirmar na documentação oficial, na spec, junto com a escolha da hospedagem.
-- **Prioridade proposta:** 10, depois que o site já está no ar.
+- **Prioridade proposta:** 13, depois que o site já está no ar.
 - **Fora do escopo:** mapa de calor, gravação de sessão e contagem de vendas fechadas (fica com a pessoa).
 
 ---
@@ -343,6 +411,12 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 13. **Aviso de privacidade (R-16):** entra.
 
 **2026-12-10:**
-14. **Posicionamento como Engenheiro de Software** (termo dela), com serviços variados de software; sites são só um deles. O site não se apresenta como de web designer.
+14. **Posicionamento em engenharia de software, com serviços variados de software**; sites são só um deles. O site não se apresenta como de web designer.
+15. **Título "Software Engineer"**, igual nos dois idiomas (substitui "Engenheiro de Software", da mesma data).
+16. **Identidade da Direção B · Pista dupla**, do Designer (registro na issue #9).
+17. **Pouco texto, mídia forte:** imagens, animações e vídeo carregam a página; vídeo ou imagem no topo, nos projetos e no "sobre" se decide no desenho.
+18. **Seções e ordem da página** como acima; o "antes e depois" sai e entra "para quem eu trabalho" (R-17); entram "como eu trabalho" (R-18) e "sobre mim" (R-19).
+19. **Serviços da primeira versão:** sistemas sob medida; automação e integrações; aplicativos e sites; dados e IA.
+20. **Conversa:** interface de chat no padrão dos assistentes de IA (como o Claude), em modo roteirizado, com animações de abertura, fechamento e mensagens definidas pelo Designer; a IA não entra agora.
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
