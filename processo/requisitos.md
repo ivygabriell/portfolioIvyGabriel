@@ -36,6 +36,13 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - A informação que sai da tela continua no texto alternativo e nas legendas, para leitores de tela e buscadores.
 - As metas de peso e de velocidade no celular vão para o `CONSTRAINTS.md`.
 
+**Fugir do comum (decisão da pessoa em 2026-12-10):** o site não pode parecer feito a partir de um template, nem no desenho nem na construção.
+- Evita: topo com texto à esquerda e imagem à direita, grade de três cartões iguais, seções todas centralizadas com o mesmo ritmo, ícones genéricos em círculos, a sequência pronta de landing page e a estética genérica de IA (degradês, roxo).
+- Prefere: composição editorial e assimétrica, tipografia em escala extrema, quebras de grade e sobreposição, ritmo variado entre seções, transições que contam uma história ao rolar e microinterações com personalidade.
+- O que não se quebra: o botão de orçamento visível e claro, a leitura e a navegação óbvias para quem não é técnico, a WCAG 2.2 AA (teclado e `prefers-reduced-motion`) e o desempenho no celular.
+- Para o Designer: o contrato de cada tela diz o que a torna fora do comum e que padrão comum ela evita.
+- Para a Builder: a construção segue o desenho aprovado em `processo/telas/` à risca. Não troca uma composição do desenho por um componente pronto de biblioteca ou de template. Quando o desenho for difícil de construir, a Builder pergunta à Lead, sem simplificar por conta própria.
+
 ---
 
 ## R-01 · Apresentação: quem é e que problema resolve
@@ -413,10 +420,11 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 **2026-12-10:**
 14. **Posicionamento em engenharia de software, com serviços variados de software**; sites são só um deles. O site não se apresenta como de web designer.
 15. **Título "Software Engineer"**, igual nos dois idiomas (substitui "Engenheiro de Software", da mesma data).
-16. **Identidade da Direção B · Pista dupla**, do Designer (registro na issue #9).
+16. **Identidade da Direção B · Pista dupla**, do Designer, escolhida e depois aprovada pela pessoa no Penpot (registro na issue #9).
 17. **Pouco texto, mídia forte:** imagens, animações e vídeo carregam a página; vídeo ou imagem no topo, nos projetos e no "sobre" se decide no desenho.
 18. **Seções e ordem da página** como acima; o "antes e depois" sai e entra "para quem eu trabalho" (R-17); entram "como eu trabalho" (R-18) e "sobre mim" (R-19).
 19. **Serviços da primeira versão:** sistemas sob medida; automação e integrações; aplicativos e sites; dados e IA.
 20. **Conversa:** interface de chat no padrão dos assistentes de IA (como o Claude), em modo roteirizado, com animações de abertura, fechamento e mensagens definidas pelo Designer; a IA não entra agora.
+21. **Fugir do comum:** o site não pode parecer de template; vale para o desenho e para a construção (regra no topo do documento).
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
