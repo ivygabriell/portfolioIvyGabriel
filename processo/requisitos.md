@@ -36,6 +36,8 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - A informação que sai da tela continua no texto alternativo e nas legendas, para leitores de tela e buscadores.
 - As metas de peso e de velocidade no celular vão para o `CONSTRAINTS.md`.
 
+**Mobile-first (decisão da pessoa em 2026-12-10):** o celular é o formato principal, porque o cliente chega pelo Instagram e pelo WhatsApp. O desenho nasce em 360 px e só depois se amplia para tablet e desktop; a construção segue igual: estilos escritos para o celular, com `min-width` para telas maiores, e testes e metas de desempenho medidos primeiro no celular.
+
 **Fugir do comum (decisão da pessoa em 2026-12-10):** o site não pode parecer feito a partir de um template, nem no desenho nem na construção.
 - Evita: topo com texto à esquerda e imagem à direita, grade de três cartões iguais, seções todas centralizadas com o mesmo ritmo, ícones genéricos em círculos, a sequência pronta de landing page e a estética genérica de IA (degradês, roxo).
 - Prefere: composição editorial e assimétrica, tipografia em escala extrema, quebras de grade e sobreposição, ritmo variado entre seções, transições que contam uma história ao rolar e microinterações com personalidade.
@@ -426,5 +428,6 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 19. **Serviços da primeira versão:** sistemas sob medida; automação e integrações; aplicativos e sites; dados e IA.
 20. **Conversa:** interface de chat no padrão dos assistentes de IA (como o Claude), em modo roteirizado, com animações de abertura, fechamento e mensagens definidas pelo Designer; a IA não entra agora.
 21. **Fugir do comum:** o site não pode parecer de template; vale para o desenho e para a construção (regra no topo do documento).
+22. **Mobile-first** no desenho e na construção.
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
