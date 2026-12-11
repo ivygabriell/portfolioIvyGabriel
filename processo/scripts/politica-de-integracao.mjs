@@ -137,7 +137,7 @@ function exigencias({ papel, cenarios, trilha, arquivos, linhas, exigirPapel = t
   return { papel: papel || null, cenarios: validos, skills_exigidas: skills, personas_exigidas: personas, skills_da_lead: lead, erros };
 }
 
-function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, base = null }, politica) {
+function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, base = null, branch = null }, politica) {
   const areas = [];
   for (const [area, globs] of Object.entries(politica.areas_sensiveis || {})) {
     const padroes = globs.map(globParaRegex);
@@ -155,15 +155,22 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
   if (daPessoa.length) motivos.push(`área que pede a pessoa (${daPessoa.join(', ')})`);
   if (politica.merge_publica === true) motivos.push('o merge publica');
   // PR para a branch de produção publica o site: sempre pede a pessoa, qualquer que seja o arquivo.
-  if (base && (politica.bases_que_publicam || []).includes(base)) motivos.push(`o PR publica (base ${base})`);
+  const publica = Boolean(base) && (politica.bases_que_publicam || []).includes(base);
+  if (publica) {
+    motivos.push(`o PR publica (base ${base})`);
+    // Publicar atinge usuários reais: é Profundo (processo/DESENVOLVIMENTO.md, "Impacto da tarefa").
+    if (trilha && trilha !== 'Profundo') erros.push(`O PR publica (base ${base}) e declara ${trilha}. Publicação pede Profundo.`);
+    // Publicar é levar a main, já integrada e revisada, para a produção (SPEC.md, "Publicação e configuração").
+    if (branch && branch !== 'main') erros.push(`O PR publica (base ${base}) a partir de ${branch}. Só a main vai para a produção.`);
+  }
   const pelosArquivos = [...motivos];
   if (aprovacao === true) motivos.push('a Lead declara no PR que precisa');
   const requer = motivos.length > 0;
+  if (etiquetas && aprovacao === null)
+    erros.push('O PR não diz se precisa da sua aprovação. Comece a descrição com "**Sua aprovação:** precisa" ou "**Sua aprovação:** não precisa", com o motivo.');
+  if (aprovacao === false && pelosArquivos.length)
+    erros.push(`O PR diz "Sua aprovação: não precisa", mas ${pelosArquivos.join(' e ')}. Corrija para "precisa".`);
   if (etiquetas) {
-    if (aprovacao === null)
-      erros.push('O PR não diz se precisa da sua aprovação. Comece a descrição com "**Sua aprovação:** precisa" ou "**Sua aprovação:** não precisa", com o motivo.');
-    else if (aprovacao === false && pelosArquivos.length)
-      erros.push(`O PR diz "Sua aprovação: não precisa", mas ${pelosArquivos.join(' e ')}. Corrija para "precisa".`);
     const esperada = requer ? ETIQUETA_PESSOA : ETIQUETA_LEAD;
     const outra = requer ? ETIQUETA_LEAD : ETIQUETA_PESSOA;
     if (!etiquetas.includes(esperada) || etiquetas.includes(outra))
@@ -174,16 +181,28 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
   return { trilha, areas, requer_aprovacao: requer, motivos, aprovacao_declarada: aprovacao, etiquetas, ...ex, erros };
 }
 
+// Lista todos os arquivos do PR pela API REST, paginada, com o caminho antigo dos renomeados:
+// o `gh pr view --json files` para em 100 arquivos e não traz o caminho antigo (issue #6).
+// Falha fechada quando a lista não bate com o total que o GitHub informa.
+function arquivosDoPr(gh, numero, total) {
+  const r = spawnSync(gh, ['api', '--paginate', `repos/{owner}/{repo}/pulls/${numero}/files`, '--jq', '.[] | {f: .filename, p: .previous_filename}'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) sair(2, `Não consegui listar os arquivos do PR #${numero}: ${(r.stderr || '').trim()}`);
+  const itens = r.stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  if (!Number.isFinite(total) || itens.length !== total)
+    sair(2, `A lista de arquivos do PR #${numero} veio com ${itens.length} de ${total} arquivos. Não classifico um PR incompleto.`);
+  return [...new Set(itens.flatMap((i) => (i.p ? [i.f, i.p] : [i.f])))];
+}
+
 function lerPr(numero) {
   const gh = process.env.POLITICA_GH || 'gh';
-  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,baseRefName,body,files,additions,deletions,labels'], { encoding: 'utf8' });
+  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,baseRefName,body,changedFiles,additions,deletions,labels'], { encoding: 'utf8' });
   if (r.status !== 0) sair(2, `Não consegui ler o PR #${numero}: ${(r.stderr || '').trim()}`);
   const dados = JSON.parse(r.stdout);
   const linhas = Number.isFinite(dados.additions) ? dados.additions + (dados.deletions || 0) : null;
   return {
     pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, base: dados.baseRefName || null, trilha: trilhaDoCorpo(dados.body),
     papel: (campoDoCorpo(dados.body, 'Papel') || '').toLowerCase() || null, cenarios: campoDoCorpo(dados.body, 'Cen[áa]rios'),
-    arquivos: (dados.files || []).map((f) => f.path), linhas,
+    arquivos: arquivosDoPr(gh, dados.number, dados.changedFiles), linhas,
     aprovacao: aprovacaoDoCorpo(dados.body), etiquetas: (dados.labels || []).map((l) => l.name),
   };
 }
@@ -196,6 +215,8 @@ try {
 } catch (e) {
   sair(2, `Não consegui ler processo/aprovacoes.json: ${e.message}`);
 }
+if (valor('--aprovacao') !== undefined && !['sim', 'nao'].includes(valor('--aprovacao')))
+  sair(2, `--aprovacao aceita sim ou nao, não "${valor('--aprovacao')}".`);
 let entrada;
 if (valor('--pr')) entrada = lerPr(valor('--pr'));
 else if (valor('--arquivos') !== undefined)
@@ -206,12 +227,13 @@ else if (valor('--arquivos') !== undefined)
     exigirPapel: valor('--papel') !== undefined,
     base: valor('--base') || null,
     // --aprovacao sim|nao simula a linha "Sua aprovação:" do PR; --etiquetas a,b simula as etiquetas
-    aprovacao: valor('--aprovacao') === undefined ? null : valor('--aprovacao') === 'sim',
-    etiquetas: valor('--etiquetas') !== undefined ? valor('--etiquetas').split(',').filter(Boolean) : valor('--aprovacao') !== undefined ? [] : null,
+    aprovacao: { sim: true, nao: false }[valor('--aprovacao')] ?? null,
+    // Sem --etiquetas, o modo de arquivos não confere a etiqueta
+    etiquetas: valor('--etiquetas') !== undefined ? valor('--etiquetas').split(',').filter(Boolean) : null,
   };
 else sair(2, 'Uso: politica-de-integracao.mjs --pr <N> | --arquivos a,b --trilha <Básico|Padrão|Profundo> [--base <branch>] [--aprovacao sim|nao] [--etiquetas a,b] [--resumo]');
 
-const resultado = { pr: entrada.pr, sha: entrada.sha, branch: entrada.branch, ...avaliar(entrada, politica) };
+const resultado = { pr: entrada.pr, sha: entrada.sha, branch: entrada.branch, base: entrada.base ?? null, ...avaliar(entrada, politica) };
 if (args.includes('--resumo')) {
   const linhas = [`## Política de integração${resultado.pr ? ` · PR #${resultado.pr}` : ''}`, '', `- Trilha: ${resultado.trilha || 'não declarada'}`];
   if (entrada.base) linhas.push(`- Base: ${entrada.base}`);

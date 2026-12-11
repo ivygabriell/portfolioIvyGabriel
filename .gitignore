@@ -9,4 +9,5 @@ playwright-report/
 .wrangler/
 .env
 .env.*
+!.env.example
 .dev.vars

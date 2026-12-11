@@ -1,35 +1,92 @@
 // Testes da política de integração para a stack do site (T00, issue #19).
-// Rode com: node --test processo/scripts/
+// Rode com: node --test processo/scripts/politica-de-integracao.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mkdtempSync, writeFileSync, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'politica-de-integracao.mjs');
 
-function avaliar(arquivos, trilha, extra = []) {
-  const r = spawnSync(process.execPath, [SCRIPT, '--arquivos', arquivos.join(','), '--trilha', trilha, ...extra], { encoding: 'utf8' });
+function rodar(args, env = {}) {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
   assert.ok(r.status === 0 || r.status === 1, `saída inesperada ${r.status}: ${r.stderr}`);
-  return JSON.parse(r.stdout);
+  return { status: r.status, ...JSON.parse(r.stdout) };
+}
+
+const avaliar = (arquivos, trilha, extra = []) => rodar(['--arquivos', arquivos.join(','), '--trilha', trilha, ...extra]);
+
+// Um gh falso que devolve um PR fixo: exercita o caminho --pr, que é o do CI e do guarda local.
+function ghFalso(pr) {
+  const pasta = mkdtempSync(join(tmpdir(), 'gh-falso-'));
+  const dados = join(pasta, 'pr.json');
+  writeFileSync(dados, JSON.stringify(pr));
+  const gh = join(pasta, 'gh');
+  // `gh pr view` devolve o PR; `gh api .../files` devolve um arquivo por linha, como o --jq do script.
+  writeFileSync(gh, [
+    '#!/usr/bin/env node',
+    `const pr = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(dados)}, 'utf8'));`,
+    "if (process.argv[2] === 'api') process.stdout.write(pr.arquivos.map((a) => JSON.stringify(a)).join('\\n') + '\\n');",
+    'else process.stdout.write(JSON.stringify(pr));',
+  ].join('\n'));
+  chmodSync(gh, 0o755);
+  return gh;
+}
+
+function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', arquivos = [{ f: 'src/x.ts' }], total = arquivos.length }) {
+  return {
+    number: 999, headRefOid: 'a'.repeat(40), headRefName: head, baseRefName: base,
+    body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: Profundo. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n`,
+    changedFiles: total, arquivos, additions: 10, deletions: 0, labels: [{ name: etiqueta }],
+  };
 }
 
 const SUSTENTAM_AS_METAS = [
+  // a própria política e as regras
+  'processo/aprovacoes.json',
+  'processo/scripts/politica-de-integracao.mjs',
+  'processo/scripts/skills-carregadas.mjs',
+  '.github/workflows/politica.yml',
+  '.github/workflows/ci.yml',
+  '.github/actions/preparar/action.yml',
+  'CONSTRAINTS.md',
+  // publicação e cabeçalhos
   'public/_headers',
   'public/_redirects',
+  'wrangler.json',
   'wrangler.jsonc',
+  'wrangler.toml',
+  'wrangler.yaml',
+  // dependências
   'package.json',
-  '.github/workflows/ci.yml',
-  'eslint.config.js',
-  '.prettierignore',
+  'package-lock.json',
+  'apps/site/package.json',
+  '.npmrc',
+  // configuração das ferramentas
+  'astro.config.mjs',
+  'astro.config.ts',
   'tsconfig.json',
+  'tsconfig.app.json',
+  'eslint.config.js',
+  '.prettierrc.json',
+  'prettier.config.js',
+  '.prettierignore',
+  '.gitignore',
+  '.gitattributes',
+  '.github/CODEOWNERS',
+  '.github/dependabot.yml',
   'vitest.config.ts',
+  'vitest.workspace.ts',
+  'vite.config.ts',
   'playwright.config.ts',
   'lighthouserc.json',
-  'astro.config.mjs',
+  '.lighthouserc.json',
   '.gitleaks.toml',
   '.gitleaksignore',
   'osv-scanner.toml',
+  // scripts e testes de segurança
   'scripts/cobertura-do-diff.mjs',
   'tests/seguranca/cabecalhos.test.ts',
   '.claude/agents/qualquer.md',
@@ -44,24 +101,118 @@ for (const arquivo of SUSTENTAM_AS_METAS) {
   });
 }
 
-test('código do site, com base main, não pede a pessoa', () => {
-  const r = avaliar(['src/components/topo/Topo.astro'], 'Padrão', ['--base', 'main']);
-  assert.equal(r.requer_aprovacao, false);
-  assert.deepEqual(r.erros, []);
-});
+// Controles: caminhos parecidos que NÃO sustentam as metas. Pegam um glob largo demais.
+const FORA_DAS_REGRAS = [
+  'src/components/topo/Topo.astro',
+  'src/packages.json',
+  'src/scripts/rolagem.ts',
+  'apps/site/tsconfig.json',
+  'docs/CONSTRAINTS.md',
+  'tests/unit/montar-envio.test.ts',
+  'tests/seguranca-extra/a.ts',
+  'tests/e2e/conversa.spec.ts',
+];
 
-test('controle: um teste comum fora de tests/seguranca não pede a pessoa', () => {
-  const r = avaliar(['tests/unit/montar-envio.test.ts'], 'Padrão');
+for (const arquivo of FORA_DAS_REGRAS) {
+  test(`controle: ${arquivo} não pede a pessoa`, () => {
+    const r = avaliar([arquivo], 'Padrão', ['--base', 'main']);
+    assert.equal(r.requer_aprovacao, false, JSON.stringify(r.areas));
+    assert.deepEqual(r.erros, []);
+  });
+}
+
+test('sem --base, código do site não pede a pessoa', () => {
+  const r = avaliar(['src/index.ts'], 'Padrão');
   assert.equal(r.requer_aprovacao, false);
 });
 
 test('PR com base producao publica e pede a pessoa, mesmo só com código do site', () => {
-  const r = avaliar(['src/components/topo/Topo.astro'], 'Padrão', ['--base', 'producao']);
+  const r = avaliar(['src/components/topo/Topo.astro'], 'Profundo', ['--base', 'producao']);
   assert.equal(r.requer_aprovacao, true);
   assert.ok(r.motivos.some((m) => m.includes('publica')), JSON.stringify(r.motivos));
+  assert.deepEqual(r.erros, []);
+});
+
+test('PR com base producao que declara Padrão é recusado: publicação pede Profundo', () => {
+  const r = avaliar(['src/index.ts'], 'Padrão', ['--base', 'producao']);
+  assert.equal(r.status, 1);
+  assert.ok(r.erros.some((e) => e.includes('Publicação pede Profundo')), JSON.stringify(r.erros));
 });
 
 test('PR com base producao que declara "não precisa" é recusado', () => {
-  const r = avaliar(['src/index.ts'], 'Padrão', ['--base', 'producao', '--aprovacao', 'nao']);
+  const r = avaliar(['src/index.ts'], 'Profundo', ['--base', 'producao', '--aprovacao', 'nao']);
+  assert.equal(r.status, 1);
   assert.ok(r.erros.some((e) => e.includes('Corrija para "precisa"')), JSON.stringify(r.erros));
+});
+
+test('caminho feliz: base producao, "precisa" e a etiqueta certa passam sem erro', () => {
+  const r = avaliar(['src/index.ts'], 'Profundo', ['--base', 'producao', '--aprovacao', 'sim', '--etiquetas', 'precisa-da-sua-aprovacao']);
+  assert.equal(r.status, 0, JSON.stringify(r.erros));
+  assert.equal(r.requer_aprovacao, true);
+});
+
+test('o nome da base é comparado ao pé da letra (o GitHub devolve o nome exato)', () => {
+  for (const base of ['Producao', 'produção', 'producao-teste']) {
+    const r = avaliar(['src/index.ts'], 'Padrão', ['--base', base]);
+    assert.equal(r.requer_aprovacao, false, base);
+  }
+});
+
+test('--aprovacao com valor inválido sai com código 2', () => {
+  const r = spawnSync(process.execPath, [SCRIPT, '--arquivos', 'src/x.ts', '--trilha', 'Padrão', '--aprovacao', 'precisa'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+});
+
+test('--pr: a base producao vem do gh pr view e reprova o "não precisa"', () => {
+  const gh = ghFalso(prFalso({ base: 'producao', aprovacao: 'não precisa', etiqueta: 'lead-integra' }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.status, 1);
+  assert.equal(r.base, 'producao');
+  assert.equal(r.requer_aprovacao, true);
+  assert.ok(r.erros.some((e) => e.includes('Corrija para "precisa"')), JSON.stringify(r.erros));
+  assert.ok(r.erros.some((e) => e.includes('precisa-da-sua-aprovacao')), JSON.stringify(r.erros));
+});
+
+test('--pr: o mesmo PR com base main passa como "não precisa"', () => {
+  const gh = ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra' }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.status, 0, JSON.stringify(r.erros));
+  assert.equal(r.requer_aprovacao, false);
+});
+
+test('--pr: base producao a partir de uma branch que não é a main é recusado', () => {
+  const gh = ghFalso(prFalso({ base: 'producao', aprovacao: 'precisa', etiqueta: 'precisa-da-sua-aprovacao' }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.status, 1);
+  assert.ok(r.erros.some((e) => e.includes('Só a main vai para a produção')), JSON.stringify(r.erros));
+});
+
+test('--pr: caminho feliz da publicação, da main para a producao', () => {
+  const gh = ghFalso(prFalso({ base: 'producao', head: 'main', aprovacao: 'precisa', etiqueta: 'precisa-da-sua-aprovacao' }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.status, 0, JSON.stringify(r.erros));
+  assert.equal(r.requer_aprovacao, true);
+});
+
+test('--pr: um arquivo das metas renomeado para fora da área continua pedindo a pessoa', () => {
+  const arquivos = [{ f: 'tests/outros/cabecalhos.test.ts', p: 'tests/seguranca/cabecalhos.test.ts' }];
+  const gh = ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra', arquivos }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.requer_aprovacao, true);
+  assert.ok(r.erros.some((e) => e.includes('Corrija para "precisa"')), JSON.stringify(r.erros));
+});
+
+test('--pr: PR com mais de 100 arquivos é lido inteiro (o arquivo 150 conta)', () => {
+  const arquivos = Array.from({ length: 150 }, (_, i) => ({ f: `src/gerado/${i}.ts` }));
+  arquivos[149] = { f: 'public/_headers' };
+  const gh = ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra', arquivos }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.requer_aprovacao, true);
+});
+
+test('--pr: lista de arquivos incompleta falha fechada (código 2)', () => {
+  const gh = ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra', total: 5 }));
+  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '999'], { encoding: 'utf8', env: { ...process.env, POLITICA_GH: gh } });
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(r.stderr, /incompleto/);
 });

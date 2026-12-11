@@ -30,10 +30,13 @@ if (/\baprovo\s+#\d+/i.test(cmd)) bloquear('só a pessoa escreve "aprovo #N". Ne
 for (const trecho of cmd.split(/&&|\|\||;|\n|\|/)) {
   if (!/\bgit\s+push\b/.test(trecho)) continue;
   if (/(^|\s)(--force|--force-with-lease|-f)(=|\s|$)/.test(trecho)) bloquear('push --force só com a confirmação explícita da pessoa, e quem roda é ela.');
-  if (/\s(\+?\S*:)?(main|master)(\s|$)/.test(trecho.replace(/\bgit\s+push\b/, ''))) bloquear('nada vai direto para a main. Abra um PR.');
+  if (/\s(\+?\S*:)?(refs\/heads\/)?(main|master|producao)(\s|$)/.test(trecho.replace(/\bgit\s+push\b/, '')))
+    bloquear('nada vai direto para a main nem para a producao. Abra um PR.');
 }
 
 if (/\bgh\s+api\b[^;&|\n]*\/pulls\/\d+\/merge/.test(cmd)) bloquear('integre com gh pr merge N --merge --match-head-commit <SHA>, para a política conferir o PR.');
+if (/\bgh\s+api\s+graphql\b/.test(cmd) && /\b(mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/.test(cmd))
+  bloquear('integre com gh pr merge N --merge --match-head-commit <SHA>, para a política conferir o PR.');
 const merge = cmd.match(/\bgh\s+pr\s+merge\b([^;&|\n]*)/);
 if (!merge) process.exit(0);
 
