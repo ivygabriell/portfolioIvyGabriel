@@ -22,7 +22,7 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança não são requis
 | R-16 | Aviso de privacidade | alto | P | médio | Padrão | 10 |
 | R-07 | Prévia ao compartilhar o link | médio | P | baixo | Padrão | 11 |
 | R-15 | Domínio próprio | alto | P | médio | Profundo | 12 |
-| R-10 | Medir visitas e pedidos de orçamento | médio | P | médio | Profundo | 13 |
+| R-10 | Medir visitas | médio | P | baixo | Profundo | 13 |
 
 Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 (ver o fim do documento). No plano, cada requisito com mais de três critérios vira mais de uma tarefa (guia do Product).
 
@@ -147,7 +147,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
   - **Montagem segura:** uma função pura monta a mensagem e as duas URLs a partir das respostas; cada campo é codificado com `encodeURIComponent` (no `mailto:`, a quebra de linha vira `%0D%0A`). O destino (número e e-mail) vem da configuração e do conteúdo, nunca das respostas nem do motor.
   - **Texto nunca como HTML:** o texto do cliente e o do motor aparecem nos balões e no resumo como texto literal.
   - **O estado fica só na memória da página:** as respostas nunca entram na URL da página (query ou hash), no título, no `localStorage` nem no `sessionStorage`. Recomeçar ou fechar a página apaga tudo.
-  - **Nada sai antes do clique de envio:** no modo roteirizado, até o cliente clicar em enviar, nenhuma requisição leva as respostas. A única saída é a navegação para o `wa.me` ou o `mailto:` que o cliente dispara. O único dado ligado às respostas que vai à medição é o identificador do serviço do catálogo (R-10).
+  - **Nada sai antes do clique de envio:** no modo roteirizado, até o cliente clicar em enviar, nenhuma requisição leva as respostas. A única saída é a navegação para o `wa.me` ou o `mailto:` que o cliente dispara. Nenhum dado ligado às respostas vai à medição, que conta só visitas (R-10, decisão da pessoa em 2026-12-11).
   - **Aviso antes do envio:** perto do botão final, uma linha diz que a mensagem será aberta no WhatsApp (Meta) ou no e-mail do cliente, com link para o aviso de privacidade (R-16).
   - **Contato:** a seção de contato no fim da página mostra o botão da conversa, o link direto do WhatsApp e o **e-mail profissional em texto**, com o botão "copiar e-mail" (decisão da pessoa em 2026-12-09). O número de WhatsApp nunca aparece em texto (nem em `aria-label`, `title` ou `alt`), só no `href` do link.
   - **Sem JavaScript:** os botões de orçamento são links para a seção de contato, que funciona sem a conversa.
@@ -355,29 +355,28 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 - **Prioridade proposta:** 12, quando o site estiver pronto para ir ao ar.
 - **Fora do escopo:** e-mail no domínio próprio (pode vir depois, e aí SPF, DMARC e MX mudam).
 
-## R-10 · Medir visitas e pedidos de orçamento
+## R-10 · Medir visitas
 
-- **Necessidade:** "preciso saber se o site traz pedidos de orçamento e onde o cliente desiste." Confirmado em 2026-12-09.
-- **História:** como dona do site, quero ver quantas visitas o site teve, quantas conversas começaram, em que passo o cliente desiste e quantos clicaram em enviar, por serviço, para saber se o site vende.
+- **Necessidade:** "preciso saber se o site traz pedidos de orçamento." Confirmado em 2026-12-09. Em 2026-12-11, na spec, a pessoa escolheu medir **só as visitas**, sem eventos da conversa, com uma ferramenta gratuita. Os pedidos de orçamento continuam contados por ela no WhatsApp e no e-mail.
+- **História:** como dona do site, quero ver quantas visitas o site teve, por página e por idioma, para acompanhar o alcance ao lado dos pedidos que recebo.
 - **Regras de negócio:**
-  - A medição não usa cookies nem guarda dados pessoais de quem visita, e por isso dispensa o aviso de cookies.
-  - Mede visitas por idioma e eventos da conversa com uma lista fechada de campos: `evento` (`inicio`, `passo`, `clique_envio`), `posicao` (`topo`, `servico`, `contato`), `servico_id` (identificador do catálogo, `nao_sei` ou `nenhum`), `passo` (1 a 5), `canal` (`whatsapp`, `email`) e `idioma`. Nenhum outro campo é aceito.
-  - Nunca envia o conteúdo das respostas nem a URL do `wa.me` ou do `mailto:`: a captura automática de links externos da ferramenta fica desligada, e o clique de envio é um evento próprio, sem a URL.
-  - "Clique em enviar" é o sinal medido. O pedido de orçamento recebido é contado pela Ivy no WhatsApp e no e-mail. A desistência por passo é um agregado (quantos chegaram ao passo N menos quantos chegaram ao N+1).
-  - Custo zero, se possível; se a ferramenta tiver custo, a escolha vai à pessoa na spec.
+  - A ferramenta é o Cloudflare Web Analytics (gratuito, na mesma conta da hospedagem). A medição não usa cookies nem guarda dados pessoais de quem visita, e por isso dispensa o aviso de cookies.
+  - Mede visitas por página; o idioma sai do caminho (`/pt` ou `/en`).
+  - Nenhum evento da conversa é enviado: nem abertura, nem passo, nem clique em enviar, nem o conteúdo das respostas, nem a URL do `wa.me` ou do `mailto:`.
+  - O script da ferramenta entra só na produção, por um arquivo externo (sem script em linha), com o domínio dele na CSP; o identificador público do site vem da configuração da hospedagem.
 - **Casos de erro:** visitante com bloqueador de anúncios, script que não carrega ou que lança erro: a medição não acontece, e o site funciona igual.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` A função de medição recusa qualquer campo fora da lista fechada.
-  - [ ] `[auto]` Com a ferramenta substituída por um registro falso e textos sentinela no nome, na necessidade e em "outro", nenhuma requisição registrada contém a sentinela (em nenhuma codificação), inclusive ao clicar no botão do WhatsApp; controle positivo: os eventos esperados foram registrados.
+  - [ ] `[auto]` Com a conversa completa e o botão de envio clicado, nenhuma requisição vai a outro destino além dos arquivos do próprio site e do script da medição; nenhuma requisição contém os textos sentinela das respostas, em nenhuma codificação.
   - [ ] `[auto]` Depois da conversa completa, não há cookie nem identificador de medição no armazenamento local.
   - [ ] `[auto]` Com o script de medição bloqueado ou lançando erro, a suíte da conversa passa.
-  - [ ] `[manual: pessoa]` As visitas e os eventos aparecem no painel da ferramenta em até 24 horas, separados por serviço e por posição.
-- **Dependências:** R-06 e R-14.
+  - [ ] `[auto]` O script de medição aparece só no build de produção e nunca em linha.
+  - [ ] `[manual: pessoa]` As visitas aparecem no painel da Cloudflare em até 24 horas, por página.
+- **Dependências:** a hospedagem na Cloudflare (spec).
 - **Telas:** sem interface.
-- **Peso:** valor médio; esforço P; risco médio. **Trilha Profundo:** script de terceiro na página, dados de visitantes e possível custo.
-- **Premissas:** que existe uma ferramenta que mede eventos sem cookies a custo zero e permite desligar a captura de links externos. Confirmar na documentação oficial, na spec, junto com a escolha da hospedagem.
+- **Peso:** valor médio; esforço P; risco baixo (script de terceiro na página, sem dado da conversa). **Trilha Profundo:** script de terceiro e dados de visitantes.
+- **Premissas:** que o Cloudflare Web Analytics funciona sem cookies num site servido pelos Workers. Confirmar na documentação oficial na tarefa.
 - **Prioridade proposta:** 13, depois que o site já está no ar.
-- **Fora do escopo:** mapa de calor, gravação de sessão e contagem de vendas fechadas (fica com a pessoa).
+- **Fora do escopo:** eventos da conversa (abertura, passo, envio e desistência por passo): voltam como requisito novo se a pessoa quiser saber onde o cliente desiste; mapa de calor, gravação de sessão e contagem de vendas fechadas.
 
 ---
 
@@ -385,7 +384,7 @@ Retirados com a mudança de posicionamento: R-05, R-08, R-09, R-11, R-12 e R-13 
 
 - **Objetivo:** construir a autoridade da Ivy como quem resolve problemas de negócio com software, para que negócios pequenos e médios peçam orçamento.
 - **Sinais:** clientes chegam dizendo que viram o site ou um projeto; pedidos de orçamento citam um serviço da vitrine.
-- **Métricas:** pedidos de orçamento recebidos por mês, contados pela Ivy no WhatsApp e no e-mail (a métrica de sucesso). De apoio: cliques em enviar por serviço e desistência por passo da conversa, e visitas por idioma (R-10). Orçamentos fechados ficam com a pessoa. Desempenho e acessibilidade viram metas no `CONSTRAINTS.md`.
+- **Métricas:** pedidos de orçamento recebidos por mês, contados pela Ivy no WhatsApp e no e-mail (a métrica de sucesso). De apoio: visitas por página e por idioma (R-10). Orçamentos fechados ficam com a pessoa. Desempenho e acessibilidade viram metas no `CONSTRAINTS.md`.
 
 ## Para a spec e o `CONSTRAINTS.md`
 
@@ -429,5 +428,11 @@ A pessoa trocou o posicionamento por completo: o site deixa de buscar emprego e 
 20. **Conversa:** interface de chat no padrão dos assistentes de IA (como o Claude), em modo roteirizado, com animações de abertura, fechamento e mensagens definidas pelo Designer; a IA não entra agora.
 21. **Fugir do comum:** o site não pode parecer de template; vale para o desenho e para a construção (regra no topo do documento).
 22. **Mobile-first** no desenho e na construção.
+
+**2026-12-11 (spec):**
+23. **Hospedagem na Cloudflare** (Workers com arquivos estáticos, plano gratuito).
+24. **Domínio `ivygabriel.com`**, no Cloudflare Registrar, registrado pela pessoa.
+25. **Medição só de visitas**, com o Cloudflare Web Analytics, gratuito; os eventos da conversa saem do R-10.
+26. **Stack Astro com TypeScript**, proposta pela Lead.
 
 **2026-11-28 (versão anterior):** e-mail profissional definido e guardado só no conteúdo do site (continua valendo no R-06). As decisões sobre currículo, GitHub e freelance deixaram de valer com a retirada de R-05, R-09, R-12 e R-13.
