@@ -23,7 +23,7 @@ Este catálogo registra as telas que a pessoa aprovou em 2026-12-10, na sessão 
 
 **Ajustes aprovados pela Lead dentro da identidade:**
 - O token `tipo.display-extremo` (40 px no celular, 112 no desktop, entrelinha 0,95) e o primitivo `tamanho.112`.
-- No celular, quando o botão do topo sai da tela, um botão "pedir orçamento →" fica fixo como pílula no canto inferior direito (ver `R-14-servicos-celular.png`). Ele abre a mesma conversa e não cobre o conteúdo que precisa de toque: a página reserva espaço embaixo para ele.
+- No celular, quando o botão do topo sai da tela, um botão "pedir orçamento →" fica fixo como pílula no canto inferior direito (ver `R-14-servicos-celular.png`). Ele abre a mesma conversa. Regra para o código: o botão não pode cobrir um controle que precise de toque.
 - O cartão de serviço virou uma linha de índice, separada por fios, em vez de um cartão com caixa. A linha tem o número, o ícone de traço, o título, uma linha de texto, "para: …" e o próprio botão "pedir orçamento →".
 
 **Ajustes do Designer no registro:** ajustes de acabamento feitos ao exportar, sem mudar a composição.
@@ -101,7 +101,7 @@ O Penpot não mostra o movimento. As fichas da página "Identidade" e os tokens 
 | Token | Valor | Onde |
 |---|---|---|
 | `duracao.rapida` | 150 ms | hover de botão, link e chip |
-| `duracao.media` | 250 ms | abrir menu e painel |
+| `duracao.media` | 250 ms | abrir menu e troca de imagem |
 | `duracao.lenta` | 400 ms | seção entrando ao rolar |
 | `duracao.entrada` + `duracao.escalonamento` | 700 ms + 60 ms por palavra | título do topo entrando palavra por palavra |
 | `duracao.video-fade` | 400 ms | capa → vídeo |
