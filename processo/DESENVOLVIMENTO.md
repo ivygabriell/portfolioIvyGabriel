@@ -2,7 +2,7 @@
 
 Versão do método: 21.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
-Telas: (link do arquivo no Penpot; o registro em processo/telas/ é a fonte; "sem interface" se não houver)
+Telas: Penpot, arquivo "Site Ivy Gabriel" (https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d); o registro em processo/telas/ é a fonte
 
 Consulte o núcleo e os modelos pela skill `metodo:consultar`, do plugin `metodo`. Este documento registra o que vale neste projeto.
 
