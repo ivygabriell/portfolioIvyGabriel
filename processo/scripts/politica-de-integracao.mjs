@@ -7,7 +7,8 @@
 //
 // Uso:
 //   node processo/scripts/politica-de-integracao.mjs --pr <N> [--resumo]
-//   node processo/scripts/politica-de-integracao.mjs --arquivos a,b --trilha Padrão [--papel builder] [--cenarios "A, B"] [--linhas N] [--resumo]
+//   node processo/scripts/politica-de-integracao.mjs --arquivos a,b --trilha Padrão [--papel builder] [--cenarios "A, B"] [--linhas N] [--base producao] [--aprovacao sim|nao] [--etiquetas a,b] [--resumo]
+//   Testes: node --test processo/scripts/politica-de-integracao.test.mjs
 //
 // Saída: JSON (ou markdown com --resumo). Código 0: classificação coerente.
 // Código 1: o PR não segue a política. Código 2: uso errado ou falha ao ler o PR.
@@ -136,7 +137,7 @@ function exigencias({ papel, cenarios, trilha, arquivos, linhas, exigirPapel = t
   return { papel: papel || null, cenarios: validos, skills_exigidas: skills, personas_exigidas: personas, skills_da_lead: lead, erros };
 }
 
-function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null }, politica) {
+function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, base = null }, politica) {
   const areas = [];
   for (const [area, globs] of Object.entries(politica.areas_sensiveis || {})) {
     const padroes = globs.map(globParaRegex);
@@ -153,6 +154,8 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
   const motivos = [];
   if (daPessoa.length) motivos.push(`área que pede a pessoa (${daPessoa.join(', ')})`);
   if (politica.merge_publica === true) motivos.push('o merge publica');
+  // PR para a branch de produção publica o site: sempre pede a pessoa, qualquer que seja o arquivo.
+  if (base && (politica.bases_que_publicam || []).includes(base)) motivos.push(`o PR publica (base ${base})`);
   const pelosArquivos = [...motivos];
   if (aprovacao === true) motivos.push('a Lead declara no PR que precisa');
   const requer = motivos.length > 0;
@@ -173,12 +176,12 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
 
 function lerPr(numero) {
   const gh = process.env.POLITICA_GH || 'gh';
-  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,body,files,additions,deletions,labels'], { encoding: 'utf8' });
+  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,baseRefName,body,files,additions,deletions,labels'], { encoding: 'utf8' });
   if (r.status !== 0) sair(2, `Não consegui ler o PR #${numero}: ${(r.stderr || '').trim()}`);
   const dados = JSON.parse(r.stdout);
   const linhas = Number.isFinite(dados.additions) ? dados.additions + (dados.deletions || 0) : null;
   return {
-    pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, trilha: trilhaDoCorpo(dados.body),
+    pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, base: dados.baseRefName || null, trilha: trilhaDoCorpo(dados.body),
     papel: (campoDoCorpo(dados.body, 'Papel') || '').toLowerCase() || null, cenarios: campoDoCorpo(dados.body, 'Cen[áa]rios'),
     arquivos: (dados.files || []).map((f) => f.path), linhas,
     aprovacao: aprovacaoDoCorpo(dados.body), etiquetas: (dados.labels || []).map((l) => l.name),
@@ -201,12 +204,17 @@ else if (valor('--arquivos') !== undefined)
     papel: (valor('--papel') || '').toLowerCase() || null, cenarios: valor('--cenarios') || null, linhas: valor('--linhas') === undefined ? null : Number(valor('--linhas')),
     // Sem --papel, o modo de arquivos só classifica a trilha e as áreas
     exigirPapel: valor('--papel') !== undefined,
+    base: valor('--base') || null,
+    // --aprovacao sim|nao simula a linha "Sua aprovação:" do PR; --etiquetas a,b simula as etiquetas
+    aprovacao: valor('--aprovacao') === undefined ? null : valor('--aprovacao') === 'sim',
+    etiquetas: valor('--etiquetas') !== undefined ? valor('--etiquetas').split(',').filter(Boolean) : valor('--aprovacao') !== undefined ? [] : null,
   };
-else sair(2, 'Uso: politica-de-integracao.mjs --pr <N> | --arquivos a,b --trilha <Básico|Padrão|Profundo> [--resumo]');
+else sair(2, 'Uso: politica-de-integracao.mjs --pr <N> | --arquivos a,b --trilha <Básico|Padrão|Profundo> [--base <branch>] [--aprovacao sim|nao] [--etiquetas a,b] [--resumo]');
 
 const resultado = { pr: entrada.pr, sha: entrada.sha, branch: entrada.branch, ...avaliar(entrada, politica) };
 if (args.includes('--resumo')) {
   const linhas = [`## Política de integração${resultado.pr ? ` · PR #${resultado.pr}` : ''}`, '', `- Trilha: ${resultado.trilha || 'não declarada'}`];
+  if (entrada.base) linhas.push(`- Base: ${entrada.base}`);
   linhas.push(`- Áreas sensíveis: ${resultado.areas.length ? resultado.areas.map((a) => `${a.area} (${a.arquivos.join(', ')})`).join('; ') : 'nenhuma'}`);
   linhas.push(`- Sua aprovação: ${resultado.requer_aprovacao ? `**PRECISA** (${resultado.motivos.join(', ')})` : 'não precisa: a Lead integra'}`);
   linhas.push(`- Papel: ${resultado.papel || 'não declarado'}`);
