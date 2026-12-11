@@ -28,6 +28,7 @@ function ghFalso(pr) {
   writeFileSync(gh, [
     '#!/usr/bin/env node',
     `const pr = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(dados)}, 'utf8'));`,
+    "if (process.argv[2] === 'api' && !(process.argv.includes('--paginate') && process.argv.some((a) => a.endsWith('/pulls/999/files')))) process.exit(9);",
     "if (process.argv[2] === 'api') process.stdout.write(pr.arquivos.map((a) => JSON.stringify(a)).join('\\n') + '\\n');",
     'else process.stdout.write(JSON.stringify(pr));',
   ].join('\n'));
@@ -35,9 +36,9 @@ function ghFalso(pr) {
   return gh;
 }
 
-function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', arquivos = [{ f: 'src/x.ts' }], total = arquivos.length }) {
+function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false, arquivos = [{ f: 'src/x.ts' }], total = arquivos.length }) {
   return {
-    number: 999, headRefOid: 'a'.repeat(40), headRefName: head, baseRefName: base,
+    number: 999, headRefOid: 'a'.repeat(40), headRefName: head, baseRefName: base, isCrossRepository: fork,
     body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: Profundo. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n`,
     changedFiles: total, arquivos, additions: 10, deletions: 0, labels: [{ name: etiqueta }],
   };
@@ -215,4 +216,11 @@ test('--pr: lista de arquivos incompleta falha fechada (código 2)', () => {
   const r = spawnSync(process.execPath, [SCRIPT, '--pr', '999'], { encoding: 'utf8', env: { ...process.env, POLITICA_GH: gh } });
   assert.equal(r.status, 2, r.stdout);
   assert.match(r.stderr, /incompleto/);
+});
+
+test('--pr: a main de um fork não publica', () => {
+  const gh = ghFalso(prFalso({ base: 'producao', head: 'main', fork: true, aprovacao: 'precisa', etiqueta: 'precisa-da-sua-aprovacao' }));
+  const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
+  assert.equal(r.status, 1);
+  assert.ok(r.erros.some((e) => e.includes('Só a main deste repositório')), JSON.stringify(r.erros));
 });

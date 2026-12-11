@@ -137,7 +137,7 @@ function exigencias({ papel, cenarios, trilha, arquivos, linhas, exigirPapel = t
   return { papel: papel || null, cenarios: validos, skills_exigidas: skills, personas_exigidas: personas, skills_da_lead: lead, erros };
 }
 
-function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, base = null, branch = null }, politica) {
+function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, base = null, branch = null, deFork = false }, politica) {
   const areas = [];
   for (const [area, globs] of Object.entries(politica.areas_sensiveis || {})) {
     const padroes = globs.map(globParaRegex);
@@ -162,6 +162,7 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
     if (trilha && trilha !== 'Profundo') erros.push(`O PR publica (base ${base}) e declara ${trilha}. Publicação pede Profundo.`);
     // Publicar é levar a main, já integrada e revisada, para a produção (SPEC.md, "Publicação e configuração").
     if (branch && branch !== 'main') erros.push(`O PR publica (base ${base}) a partir de ${branch}. Só a main vai para a produção.`);
+    if (deFork) erros.push(`O PR publica (base ${base}) a partir de outro repositório. Só a main deste repositório vai para a produção.`);
   }
   const pelosArquivos = [...motivos];
   if (aprovacao === true) motivos.push('a Lead declara no PR que precisa');
@@ -195,12 +196,12 @@ function arquivosDoPr(gh, numero, total) {
 
 function lerPr(numero) {
   const gh = process.env.POLITICA_GH || 'gh';
-  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,baseRefName,body,changedFiles,additions,deletions,labels'], { encoding: 'utf8' });
+  const r = spawnSync(gh, ['pr', 'view', String(numero), '--json', 'number,headRefOid,headRefName,baseRefName,isCrossRepository,body,changedFiles,additions,deletions,labels'], { encoding: 'utf8' });
   if (r.status !== 0) sair(2, `Não consegui ler o PR #${numero}: ${(r.stderr || '').trim()}`);
   const dados = JSON.parse(r.stdout);
   const linhas = Number.isFinite(dados.additions) ? dados.additions + (dados.deletions || 0) : null;
   return {
-    pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, base: dados.baseRefName || null, trilha: trilhaDoCorpo(dados.body),
+    pr: dados.number, sha: dados.headRefOid, branch: dados.headRefName || null, base: dados.baseRefName || null, deFork: dados.isCrossRepository === true, trilha: trilhaDoCorpo(dados.body),
     papel: (campoDoCorpo(dados.body, 'Papel') || '').toLowerCase() || null, cenarios: campoDoCorpo(dados.body, 'Cen[áa]rios'),
     arquivos: arquivosDoPr(gh, dados.number, dados.changedFiles), linhas,
     aprovacao: aprovacaoDoCorpo(dados.body), etiquetas: (dados.labels || []).map((l) => l.name),
