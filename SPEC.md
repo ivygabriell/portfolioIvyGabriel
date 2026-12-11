@@ -112,7 +112,7 @@ export function montarEnvio(respostas: Respostas, destino: Destino, idioma: Idio
 - **Endereço do site:** `SITE_URL` em `astro.config`, público, usado nas URLs absolutas do R-07.
 - **Medição:** o Cloudflare Web Analytics, ativado pela pessoa no painel. O identificador público do site entra pela variável `CF_ANALYTICS_TOKEN`, só na produção; o domínio do script e o do envio entram na CSP (`script-src` e `connect-src`), também só na produção.
 - **Conta e DNS (R-15):** 2FA, bloqueio de transferência, DNSSEC, SPF `-all`, DMARC `reject` e MX nulo enquanto não houver e-mail no domínio; o HSTS entra depois de a pessoa confirmar que o HTTPS está estável. A pessoa faz essa configuração, com um roteiro escrito pela Lead.
-- O primeiro PR depois desta spec acrescenta `wrangler.jsonc` e `public/_headers` à área "infraestrutura" de `processo/aprovacoes.json` (mudança de regras, com a aprovação da pessoa).
+- O primeiro PR depois desta spec põe na área "regras" de `processo/aprovacoes.json` os arquivos que sustentam as metas, listados no `CONSTRAINTS.md` (`wrangler.jsonc`, `public/_headers`, a configuração das ferramentas, os workflows e os testes de segurança). É mudança de regras, com a aprovação da pessoa.
 
 ## Boundaries
 
@@ -125,7 +125,7 @@ export function montarEnvio(respostas: Respostas, destino: Destino, idioma: Idio
 - Todos os critérios `[auto]` dos requisitos desta versão passam no CI, e os `[manual]` estão registrados nas issues.
 - As telas construídas batem com as capturas de `processo/telas/` em 360 e 1280, conferidas pela Lead (e pelo Designer quando houver dúvida).
 - Zero violações do axe (WCAG 2.2 AA) em todas as páginas e estados.
-- As metas de desempenho do `CONSTRAINTS.md` passam no perfil de celular. Proposta para o `CONSTRAINTS.md`: LCP até 2,5 s, CLS até 0,1, INP até 200 ms e JavaScript da página inicial até 50 KB comprimido.
+- As metas de desempenho do `CONSTRAINTS.md` passam no perfil de celular. Os números estão no `CONSTRAINTS.md`: LCP até 2,5 s, CLS até 0,1, TBT até 200 ms no laboratório (o INP de visitas reais é acompanhado depois da publicação) e JavaScript da página inicial até 50 KB comprimido.
 - A CSP sem `unsafe-inline` em `script-src` e os cabeçalhos do R-15 estão no ar, conferidos por teste e na produção.
 - O site está no domínio escolhido, em `/pt` e `/en`, publicado por um PR da `main` para a `producao` com a aprovação da pessoa.
 
