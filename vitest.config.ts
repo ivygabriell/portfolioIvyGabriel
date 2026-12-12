@@ -9,8 +9,9 @@ export default getViteConfig({
     testTimeout: 20_000,
     coverage: {
       provider: 'v8',
-      // Contam os src/**/*.ts (CONSTRAINTS.md, "Cobertura"); arquivos sem teste entram com zero.
-      include: ['src/**/*.ts'],
+      // Contam os src/**/*.ts (CONSTRAINTS.md, "Cobertura") e também .tsx, .js e .mjs,
+      // os mesmos do scripts/cobertura-do-diff.mjs; arquivos sem teste entram com zero.
+      include: ['src/**/*.{ts,tsx,js,mjs}'],
       reporter: ['text-summary', 'lcov'],
       reportsDirectory: 'coverage',
     },

@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { EMAIL_DO_GIT_DE_TESTE } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/cobertura-do-diff.mjs');
 const repositorios: string[] = [];
@@ -26,7 +27,7 @@ function novoRepositorio(): string {
   repositorios.push(raiz);
   git(raiz, 'init', '-q', '-b', 'base');
   git(raiz, 'config', 'user.name', 'Teste');
-  git(raiz, 'config', 'user.email', 'teste@exemplo.test');
+  git(raiz, 'config', 'user.email', EMAIL_DO_GIT_DE_TESTE);
   escrever(raiz, 'src/base.ts', 'export const a = 1;\nexport const b = 2;\n');
   git(raiz, 'add', '-A');
   git(raiz, 'commit', '-qm', 'base');
@@ -49,6 +50,16 @@ function lcov(raiz: string, arquivos: Record<string, Array<[number, number]>>): 
     ].join('\n'),
   );
   escrever(raiz, 'coverage/lcov.info', `TN:\n${blocos.join('\n')}\n`);
+}
+
+// O lcov como o Vitest escreve: SF relativo à raiz do projeto.
+function lcovRelativo(raiz: string, arquivo: string, linhas: Array<[number, number]>): void {
+  const registro = [
+    `SF:${arquivo}`,
+    ...linhas.map(([linha, vezes]) => `DA:${linha},${vezes}`),
+    'end_of_record',
+  ];
+  escrever(raiz, 'coverage/lcov.info', `TN:\n${registro.join('\n')}\n`);
 }
 
 function rodar(raiz: string, ...args: string[]): { codigo: number | null; saida: string } {
@@ -211,7 +222,7 @@ describe('cobertura do diff', () => {
     const r = rodar(raiz, '--base', 'nao-existe');
 
     expect(r.codigo, r.saida).toBe(2);
-    expect(r.saida).toContain('base');
+    expect(r.saida).toContain('não existe');
   });
 
   it('falha quando o lcov não existe', () => {
@@ -223,5 +234,87 @@ describe('cobertura do diff', () => {
 
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('lcov');
+  });
+  it('lê o lcov com SF relativo, como o Vitest gera', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcovRelativo(raiz, 'src/novo.ts', [
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+      [5, 1],
+    ]);
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('5 de 5');
+  });
+
+  it('mede um arquivo com acento no nome', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/ação.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcovRelativo(raiz, 'src/ação.ts', [
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+      [5, 1],
+    ]);
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('5 de 5');
+  });
+
+  it.each(['src/novo.js', 'src/novo.mjs', 'src/novo.tsx'])(
+    'conta as linhas novas de %s',
+    (arquivo) => {
+      const raiz = novoRepositorio();
+      escrever(raiz, arquivo, 'export const a = 1;\nexport const b = 2;\n');
+      commitar(raiz);
+      lcovRelativo(raiz, arquivo, [
+        [1, 0],
+        [2, 0],
+      ]);
+
+      const r = rodar(raiz);
+
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain('0 de 2');
+    },
+  );
+
+  it('compara com o ponto em que a branch nasceu, não com a base de agora', () => {
+    const raiz = novoRepositorio();
+    git(raiz, 'switch', '-q', 'base');
+    escrever(raiz, 'src/velho.ts', CINCO_LINHAS);
+    commitar(raiz);
+    git(raiz, 'switch', '-qC', 'trabalho');
+    git(raiz, 'switch', '-q', 'base');
+    git(raiz, 'rm', '-q', 'src/velho.ts');
+    git(raiz, 'commit', '-qm', 'a base apaga o arquivo depois de a branch nascer');
+    git(raiz, 'switch', '-q', 'trabalho');
+    escrever(raiz, 'src/novo.ts', 'export const a = 1;\n');
+    commitar(raiz);
+    lcov(raiz, {
+      'src/velho.ts': [
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        [4, 0],
+        [5, 0],
+      ],
+      'src/novo.ts': [[1, 1]],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 de 1');
   });
 });

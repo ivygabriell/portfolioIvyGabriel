@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Cobertura das linhas novas (CONSTRAINTS.md, "Cobertura"): cruza o lcov do Vitest
 // com o git diff contra a base e exige pelo menos 80% das linhas novas mensuráveis
-// de src/**/*.ts cobertas. Mudar este script para uma meta passar vale como mudar
+// de src/ cobertas (.ts, .tsx, .js e .mjs). Mudar este script para uma meta passar vale como mudar
 // o CONSTRAINTS.md.
 //
 // Uso: node scripts/cobertura-do-diff.mjs [--base <ref>] [--lcov <arquivo>]
@@ -17,7 +17,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
 const MINIMO = 80;
-const ARQUIVOS_MEDIDOS = ':(glob)src/**/*.ts';
+const ARQUIVOS_MEDIDOS = ['ts', 'tsx', 'js', 'mjs'].map((ext) => `:(glob)src/**/*.${ext}`);
 
 class FalhaDeMedida extends Error {}
 
@@ -27,8 +27,12 @@ function opcao(nome, padrao) {
   return i >= 0 && args[i + 1] ? args[i + 1] : padrao;
 }
 
+// core.quotePath=false: caminhos com acento saem como são, e não entre aspas e em octal.
 function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 function conferirBase(base) {
@@ -51,7 +55,7 @@ function linhasNovas(base) {
     '--merge-base',
     base,
     '--',
-    ARQUIVOS_MEDIDOS,
+    ...ARQUIVOS_MEDIDOS,
   );
   let atual = null;
   for (const linha of diff.split('\n')) {
@@ -68,7 +72,7 @@ function linhasNovas(base) {
     }
   }
   // Arquivos novos que ainda não estão no Git contam inteiros (rodada local).
-  const foraDoGit = git('ls-files', '--others', '--exclude-standard', '--', ARQUIVOS_MEDIDOS)
+  const foraDoGit = git('ls-files', '--others', '--exclude-standard', '--', ...ARQUIVOS_MEDIDOS)
     .split('\n')
     .filter(Boolean);
   for (const arquivo of foraDoGit) {
@@ -154,7 +158,7 @@ try {
   const { mensuraveis, cobertas, descobertas } = medir(base, caminhoLcov);
   if (mensuraveis === 0) {
     console.log(
-      `Cobertura do diff contra ${base}: passa, porque nenhuma linha mensurável nova em src/**/*.ts.`,
+      `Cobertura do diff contra ${base}: passa, porque nenhuma linha mensurável nova em src/ (.ts, .tsx, .js, .mjs).`,
     );
     process.exit(0);
   }
