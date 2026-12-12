@@ -4,10 +4,11 @@
 # verificação incluídos).
 name: CI
 
-# Roda em todo push de qualquer branch: a branch é checada no GitHub antes de ir para a main.
+# Roda em todo push de qualquer branch, menos a de produção: a branch é checada no
+# GitHub antes de ir para a main.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!producao']
 
 permissions:
   contents: read
@@ -22,6 +23,8 @@ jobs:
     name: Testes, tipos e build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       # Histórico completo: a cobertura do diff e o gitleaks do histórico comparam com a base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,13 +38,20 @@ jobs:
           cache: npm
 
       # Os testes da política e dos hooks rodam a versão do PR, sem depender do npm;
-      # o check "Política de integração" roda a da base.
+      # o check "Política de integração" roda a da base. Zero testes falha.
       - name: Testes da política e dos hooks
-        run: node --test 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs'
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs' | tee "$RUNNER_TEMP/node-test.tap"
+          total=$(sed -n 's/^# tests \([0-9][0-9]*\)$/\1/p' "$RUNNER_TEMP/node-test.tap")
+          if [ -z "$total" ] || [ "$total" -eq 0 ]; then
+            echo "Nenhum teste da política e dos hooks rodou."
+            exit 1
+          fi
 
-      - name: Instalar as dependências
-        run: npm ci
-
+      # O gitleaks e a varredura do histórico vêm antes do npm ci: só usam módulos do
+      # Node, e nada instalado pelas dependências roda antes deles.
       - name: Instalar o gitleaks (versão e soma SHA-256 fixas)
         run: node scripts/instalar-gitleaks.mjs
 
@@ -55,12 +65,29 @@ jobs:
           echo "BASE_DO_DIFF=$base" >> "$GITHUB_ENV"
           echo "Base do diff: $base"
 
-      # Tipos, lint, formato, buscas do piso, segredos na árvore, unitários com a
-      # cobertura do diff e build (CONSTRAINTS.md, "Fim da tarefa").
+      # Segredos em todos os commits do PR, inclusive os já desfeitos e os de merge;
+      # intervalo vazio ou base ausente falham (CONSTRAINTS.md, "Segredos").
+      - name: Segredos no histórico
+        run: node scripts/segredos.mjs historico
+
+      # Sem os scripts de instalação das dependências.
+      - name: Instalar as dependências
+        run: npm ci --ignore-scripts
+
+      # Tipos, lint, formato, buscas do piso, segredos na árvore, unitários sem teste
+      # pulado e com a cobertura do diff, e build (CONSTRAINTS.md, "Fim da tarefa").
       - name: Metas do fim da tarefa
         run: npm run check:tarefa
 
-      # Segredos em todos os commits do PR, inclusive os já desfeitos; intervalo vazio
-      # ou base ausente falham (CONSTRAINTS.md, "Segredos").
-      - name: Segredos no histórico
-        run: node scripts/segredos.mjs historico
+      # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
+      # .gitleaks.toml, package.json) enquanto roda, nem criar um fora do .gitignore.
+      - name: Nenhum arquivo do repositório mudou
+        shell: bash
+        run: |
+          git diff --exit-code HEAD
+          sobra=$(git status --porcelain --untracked-files=all)
+          if [ -n "$sobra" ]; then
+            echo "Arquivos novos fora do .gitignore depois das verificações:"
+            echo "$sobra"
+            exit 1
+          fi
