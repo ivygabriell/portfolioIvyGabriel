@@ -1,0 +1,94 @@
+# Configuração do gitleaks (CONSTRAINTS.md, "Segredos"). Mudar este arquivo para
+# uma meta passar vale como mudar o CONSTRAINTS.md; entrada nova numa lista
+# permitida pede a aprovação da pessoa.
+# Formato: https://github.com/gitleaks/gitleaks#configuration
+
+title = "Site Ivy Gabriel"
+
+# As regras padrão do gitleaks (tokens, chaves de nuvem e afins) continuam valendo.
+[extend]
+useDefault = true
+
+# Telefone brasileiro, nos formatos (D = DDD, N = dígito; o DDD vai de 1 a 9):
+# - formatado, com separador antes dos últimos quatro dígitos: "(DD) 9NNNN-NNNN",
+#   "DD 9NNNN-NNNN", "+55 DD 9NNNN-NNNN", "(DD) 9NNNN - NNNN", com o travessão no
+#   lugar do hífen, e o fixo "(DD) NNNN-NNNN";
+# - com o DDD separado e o número inteiro: "DD 9NNNNNNNN", "(DD) 9NNNNNNNN",
+#   "+55 DD 9NNNNNNNN", "55 DD 9NNNNNNNN" e o fixo "(DD)NNNNNNNN";
+# - sem DDD: "9NNNN-NNNN", "9NNNN NNNN" e "9 NNNN-NNNN";
+# - só com dígitos: o celular "DD9NNNNNNNN" e o fixo "DDNNNNNNNN" (de 2 a 5 depois do
+#   DDD), com ou sem o 55 na frente. Um "." com dígito antes indica casa decimal e não
+#   acusa; a vírgula é separador (CSV) e acusa.
+# As mesmas expressões estão em scripts/regras-do-piso.mjs, e um teste compara as duas.
+# O prefixo reservado das fixtures usa o DDD 00 e não casa com nenhuma forma.
+[[rules]]
+id = "telefone-br"
+description = "Telefone brasileiro"
+regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[-–]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[-–]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)'''
+
+# Telefone no formato E.164, de qualquer país.
+[[rules]]
+id = "telefone-e164"
+description = "Telefone no formato E.164"
+regex = '''(\+[1-9][0-9]{7,14})(?:[^0-9]|$)'''
+secretGroup = 1
+keywords = ["+"]
+
+# Só nas fixtures, e só com o prefixo reservado +55 00.
+[[rules.allowlists]]
+description = "Número reservado das fixtures"
+condition = "AND"
+paths = ['''^tests/fixtures/''']
+regexTarget = "secret"
+regexes = ['''^\+5500[0-9]+$''']
+
+# Link do WhatsApp com número.
+[[rules]]
+id = "whatsapp-com-numero"
+description = "Link do WhatsApp com número"
+regex = '''(?:wa\.me/|whatsapp\.com/send/?\?phone=)\+?([0-9]{6,})'''
+secretGroup = 1
+keywords = ["wa.me", "whatsapp.com"]
+
+# Só nas fixtures, e só com o prefixo reservado 55 00.
+[[rules.allowlists]]
+description = "Número reservado das fixtures"
+condition = "AND"
+paths = ['''^tests/fixtures/''']
+regexTarget = "secret"
+regexes = ['''^5500[0-9]+$''']
+
+# E-mail fora da lista permitida: o domínio reservado das fixtures (.test e
+# example.com). Quantificadores limitados, para uma linha longa não levar segundos. O e-mail profissional entra aqui quando a pessoa o definir.
+[[rules]]
+id = "email-fora-da-lista"
+description = "E-mail fora da lista permitida"
+regex = '''([A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})'''
+secretGroup = 1
+keywords = ["@"]
+
+[[rules.allowlists]]
+description = "Domínios reservados das fixtures"
+regexTarget = "secret"
+regexes = ['''@(?:[A-Za-z0-9-]+\.)*test$''', '''@example\.com$''']
+
+# Nome de imagem em alta densidade ("logo@2x.png"), que não é e-mail.
+[[rules.allowlists]]
+description = "Nome de imagem em alta densidade"
+regexTarget = "secret"
+regexes = ['''@[0-9]+(?:\.[0-9]+)?x\.(?:png|jpe?g|webp|avif|gif|svg)$''']
+
+# Pastas geradas pelo build, pelos testes e pelas dependências; nenhuma vai ao Git.
+[[allowlists]]
+description = "Pastas geradas, fora do repositório"
+paths = [
+  '''^node_modules/''',
+  '''^dist/''',
+  '''^\.astro/''',
+  '''^coverage/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+  '''^\.lighthouseci/''',
+  '''^\.ferramentas/''',
+  '''^\.eslintcache$''',
+]

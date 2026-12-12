@@ -1,0 +1,114 @@
+// Regras comuns às buscas do piso e aos segredos (CONSTRAINTS.md, "Segredos" e piso).
+// Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
+//
+// - As expressões de contato são as mesmas do .gitleaks.toml; um teste compara o
+//   texto das duas, para não divergirem. Elas cobrem o que o gitleaks pula por
+//   padrão (.svg, o lockfile, certos .js, node_modules/ aninhado, o próprio
+//   .gitleaks.toml) e o histórico desses arquivos.
+// - Os caminhos gerados são os que o [[allowlists]] do .gitleaks.toml deixa de fora;
+//   outro teste confere que cada caminho de lá está coberto aqui.
+
+// Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, o +55 ou 55 na
+// frente, separador antes dos últimos quatro dígitos, inclusive " - " e o
+// travessão), com o DDD separado e o número inteiro, sem DDD (9NNNN-NNNN,
+// 9NNNN NNNN, 9 NNNN-NNNN) e só com dígitos (celular com o 9 ou fixo de 2 a 5).
+// Só com dígitos, um "." com dígito antes indica casa decimal e não acusa; a
+// vírgula é separador (CSV) e acusa.
+const TELEFONE_BR = String.raw`(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[-–]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[-–]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)`;
+
+const TELEFONE_E164 = String.raw`(\+[1-9][0-9]{7,14})(?:[^0-9]|$)`;
+
+const WHATSAPP = String.raw`(?:wa\.me/|whatsapp\.com/send/?\?phone=)\+?([0-9]{6,})`;
+
+// Quantificadores limitados: sem eles, uma linha longa leva segundos.
+const EMAIL = String.raw`([A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})`;
+
+const NAS_FIXTURES = /^tests\/fixtures\//;
+
+// id e fonte, como no .gitleaks.toml; permitido(valor, caminho) espelha as
+// [[rules.allowlists]] de cada regra.
+export const REGRAS_DE_CONTATO = [
+  { id: 'telefone-br', fonte: TELEFONE_BR, permitido: () => false },
+  {
+    id: 'telefone-e164',
+    fonte: TELEFONE_E164,
+    permitido: (valor, caminho) => NAS_FIXTURES.test(caminho) && /^\+5500[0-9]+$/.test(valor),
+  },
+  {
+    id: 'whatsapp-com-numero',
+    fonte: WHATSAPP,
+    permitido: (valor, caminho) => NAS_FIXTURES.test(caminho) && /^5500[0-9]+$/.test(valor),
+  },
+  {
+    id: 'email-fora-da-lista',
+    fonte: EMAIL,
+    marca: '@',
+    permitido: (valor) =>
+      /@(?:[A-Za-z0-9-]+\.)*test$/.test(valor) ||
+      /@example\.com$/.test(valor) ||
+      /@[0-9]+(?:\.[0-9]+)?x\.(?:png|jpe?g|webp|avif|gif|svg)$/.test(valor),
+  },
+].map((regra) => ({ ...regra, padrao: new RegExp(regra.fonte, 'g') }));
+
+// As regras de contato acionadas por uma linha do arquivo `caminho`, sem o valor.
+export function contatoNaLinha(caminho, linha) {
+  const acionadas = [];
+  for (const regra of REGRAS_DE_CONTATO) {
+    if (regra.marca && !linha.includes(regra.marca)) continue;
+    for (const achado of linha.matchAll(regra.padrao)) {
+      const valor = achado[1] ?? achado[0];
+      if (!regra.permitido(valor, caminho)) {
+        acionadas.push(regra.id);
+        break;
+      }
+    }
+  }
+  return acionadas;
+}
+
+// As pastas e os arquivos gerados que o .gitleaks.toml deixa de fora.
+export const GERADOS = [
+  'node_modules/',
+  'dist/',
+  '.astro/',
+  'coverage/',
+  'test-results/',
+  'playwright-report/',
+  '.lighthouseci/',
+  '.ferramentas/',
+  '.eslintcache',
+];
+
+export function ehGerado(caminho) {
+  if (/(^|\/)node_modules\//.test(caminho)) return true;
+  return GERADOS.some((gerado) =>
+    gerado.endsWith('/') ? caminho.startsWith(gerado) : caminho === gerado,
+  );
+}
+
+function nome(caminho) {
+  return caminho.slice(caminho.lastIndexOf('/') + 1);
+}
+
+function aninhado(caminho) {
+  return caminho.includes('/');
+}
+
+// Configurações que mudam uma verificação quando ficam numa subpasta: o ESLint, o
+// Prettier e o TypeScript as procuram a partir do arquivo, e o .gitattributes
+// aninhado esconde o diff ("-diff", "binary").
+const CONFIGURACAO =
+  /^(?:eslint\.config\..+|prettier\.config\..+|\.prettierrc.*|tsconfig.*\.json|\.npmrc|\.gitleaksignore|vitest\.config\..+|astro\.config\..+|\.gitattributes)$/;
+
+export function ehConfiguracaoAninhada(caminho) {
+  return aninhado(caminho) && CONFIGURACAO.test(nome(caminho));
+}
+
+// Caminhos que não podem aparecer nem no histórico do PR.
+export function motivoNoHistorico(caminho) {
+  if (ehGerado(caminho)) return 'pasta ou arquivo gerado, que o gitleaks não varre';
+  if (nome(caminho) === '.gitleaksignore') return 'entradas para o gitleaks ignorar';
+  if (nome(caminho) === '.gitattributes' && aninhado(caminho))
+    return '.gitattributes aninhado, que pode esconder o diff';
+  return null;
+}

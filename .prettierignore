@@ -1,0 +1,10 @@
+# O Prettier fica restrito ao código do site (CONSTRAINTS.md, piso).
+# Os caminhos do .gitignore já ficam de fora.
+processo/
+tasks/
+.github/
+CLAUDE.md
+CONSTRAINTS.md
+SPEC.md
+package-lock.json
+.claude/
