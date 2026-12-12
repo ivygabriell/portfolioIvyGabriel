@@ -54,8 +54,13 @@ const sintaxeProibida = [
     selector: 'CatchClause[body.body.length=0]',
     message: 'Piso do CONSTRAINTS.md: nenhum catch vazio; trate ou propague o erro.',
   },
+  // Com ou sem new, com a mensagem em string ou em template literal.
   {
-    selector: 'ThrowStatement > NewExpression[arguments.0.value=/not implemented/i]',
+    selector: 'ThrowStatement Literal[value=/not implemented/i]',
+    message: 'Piso do CONSTRAINTS.md: nenhum esboço no lugar da implementação.',
+  },
+  {
+    selector: 'ThrowStatement TemplateElement[value.raw=/not implemented/i]',
     message: 'Piso do CONSTRAINTS.md: nenhum esboço no lugar da implementação.',
   },
   {

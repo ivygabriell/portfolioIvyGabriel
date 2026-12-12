@@ -75,6 +75,19 @@ describe('piso: any, catch vazio e esboços', () => {
     expect(regras).toContain('no-restricted-syntax');
   });
 
+  it("recusa throw Error('Not implemented') sem new", async () => {
+    const codigo = "export function f(): number {\n  throw Error('Not implemented');\n}\n";
+    const regras = await regrasAcionadas(codigo, 'src/caso.ts');
+    expect(regras).toContain('no-restricted-syntax');
+  });
+
+  it('recusa o esboço com a mensagem em template literal', () => {
+    return regrasAcionadas(
+      'export function f(n: number): number {\n  throw new Error(`Not implemented: ${n}`);\n}\n',
+      'src/caso.ts',
+    ).then((regras) => expect(regras).toContain('no-restricted-syntax'));
+  });
+
   it('recusa TODO no lugar do código', async () => {
     const codigo = 'export function f(): number {\n  // TODO: calcular\n  return 0;\n}\n';
     const regras = await regrasAcionadas(codigo, 'src/caso.ts');

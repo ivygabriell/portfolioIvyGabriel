@@ -61,6 +61,12 @@ describe('texto como texto: APIs que interpretam HTML', () => {
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
   });
 
+  it('recusa Document.parseHTMLUnsafe', async () => {
+    const codigo =
+      'export function f(t: string): Document {\n  return Document.parseHTMLUnsafe(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
   it('recusa createContextualFragment', async () => {
     const codigo =
       'export function f(t: string): DocumentFragment {\n  return document.createRange().createContextualFragment(t);\n}\n';
