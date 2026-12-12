@@ -9,15 +9,19 @@ title = "Site Ivy Gabriel"
 [extend]
 useDefault = true
 
-# Celular ou fixo brasileiro, formatado ("(11) 98765-4321", "11 98765-4321",
-# "+55 11 98765-4321") ou só com dígitos e o 9 do celular ("11987654321",
-# "5511987654321"). O DDD começa de 1 a 9; o prefixo reservado das fixtures usa
-# o DDD 00, que não existe.
+# Celular ou fixo brasileiro. Os exemplos usam o DDD 20, que não existe:
+# - formatado, com separador antes dos últimos quatro dígitos: "(20) 98765-4321",
+#   "20 98765-4321", "+55 20 98765-4321";
+# - com o DDD separado e o celular inteiro: "20 987654321", "(20) 987654321",
+#   "+55 20 987654321", "55 20 987654321";
+# - celular sem DDD, com hífen: "98765-4321";
+# - só com dígitos e o 9 do celular: "20987654321", "5520987654321". Nesta forma,
+#   um "." ou "," logo antes indica casas decimais, e não acusa.
+# O prefixo reservado das fixtures usa o DDD 00 e não casa com nenhuma forma.
 [[rules]]
 id = "telefone-br"
 description = "Telefone brasileiro"
-regex = '''(?:^|[^0-9A-Za-z])((?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}[\s.-][0-9]{4}|(?:55)?[1-9][0-9]9[0-9]{8})(?:[^0-9A-Za-z]|$)'''
-secretGroup = 1
+regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}[\s.-][0-9]{4}|(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?|[1-9][0-9][\s.-])9[0-9]{8}|9[0-9]{4}-[0-9]{4})|(?:^|[^0-9A-Za-z.,])(?:55)?[1-9][0-9]9[0-9]{8})(?:[^0-9A-Za-z]|$)'''
 
 # Telefone no formato E.164, de qualquer país.
 [[rules]]
@@ -64,6 +68,12 @@ keywords = ["@"]
 description = "Domínios reservados das fixtures"
 regexTarget = "secret"
 regexes = ['''@(?:[A-Za-z0-9-]+\.)*test$''', '''@example\.com$''']
+
+# Nome de imagem em alta densidade ("logo@2x.png"), que não é e-mail.
+[[rules.allowlists]]
+description = "Nome de imagem em alta densidade"
+regexTarget = "secret"
+regexes = ['''@[0-9]+(?:\.[0-9]+)?x\.(?:png|jpe?g|webp|avif|gif|svg)$''']
 
 # Pastas geradas pelo build, pelos testes e pelas dependências; nenhuma vai ao Git.
 [[allowlists]]

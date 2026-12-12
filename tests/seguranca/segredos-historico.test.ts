@@ -1,15 +1,16 @@
 // Prova da linha "Segredos" no histórico do PR: o gitleaks varre os commits da base
-// até o HEAD, inclusive um segredo que entrou e saiu dentro do PR. Intervalo vazio
-// ou base ausente falham. Apagar ou enfraquecer este teste é mudança de regra.
+// até o HEAD, inclusive um segredo que entrou e saiu dentro do PR e um segredo que
+// só existe no commit de merge. Intervalo vazio, base ausente e .gitleaksignore
+// falham. Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { EMAIL_DO_GIT_DE_TESTE, TELEFONE_E164 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/segredos.mjs');
 const repositorios: string[] = [];
-const TELEFONE_E164 = ['+55', '11', '98765', '4321'].join('');
 
 function git(raiz: string, ...args: string[]): void {
   const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8' });
@@ -28,7 +29,7 @@ function novoRepositorio(): string {
   repositorios.push(raiz);
   git(raiz, 'init', '-q', '-b', 'base');
   git(raiz, 'config', 'user.name', 'Teste');
-  git(raiz, 'config', 'user.email', 'teste@exemplo.test');
+  git(raiz, 'config', 'user.email', EMAIL_DO_GIT_DE_TESTE);
   commitar(raiz, 'leia.txt', 'início\n');
   git(raiz, 'switch', '-qc', 'trabalho');
   return raiz;
@@ -50,6 +51,24 @@ describe('segredos no histórico do PR', () => {
   it('acha um telefone que entrou e saiu dentro do PR', () => {
     const raiz = novoRepositorio();
     commitar(raiz, 'contato.txt', `fone ${TELEFONE_E164}\n`);
+    commitar(raiz, 'contato.txt', 'fone removido\n');
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-e164');
+  });
+
+  it('acha um telefone que só existe no commit de merge e saiu depois', () => {
+    const raiz = novoRepositorio();
+    git(raiz, 'switch', '-qc', 'lateral', 'base');
+    commitar(raiz, 'lateral.txt', 'lado\n');
+    git(raiz, 'switch', '-q', 'trabalho');
+    commitar(raiz, 'trabalho.txt', 'trabalho\n');
+    git(raiz, 'merge', '-q', '--no-ff', '--no-commit', 'lateral');
+    writeFileSync(join(raiz, 'contato.txt'), `fone ${TELEFONE_E164}\n`);
+    git(raiz, 'add', '-A');
+    git(raiz, 'commit', '-qm', 'merge com o telefone');
     commitar(raiz, 'contato.txt', 'fone removido\n');
 
     const r = varrerHistorico(raiz, 'base');
@@ -84,6 +103,16 @@ describe('segredos no histórico do PR', () => {
     const r = varrerHistorico(raiz, 'origin/main');
 
     expect(r.codigo, r.saida).toBe(2);
-    expect(r.saida).toContain('base');
+    expect(r.saida).toContain('não existe');
+  });
+
+  it('falha quando o repositório tem um .gitleaksignore', () => {
+    const raiz = novoRepositorio();
+    commitar(raiz, '.gitleaksignore', 'abc:contato.txt:telefone-e164:1\n');
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('.gitleaksignore');
   });
 });

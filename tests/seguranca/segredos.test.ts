@@ -1,29 +1,30 @@
 // Prova da linha "Segredos" do CONSTRAINTS.md: o gitleaks, com o .gitleaks.toml do
 // projeto, acha telefone, link do WhatsApp com número, e-mail fora da lista
 // permitida e token, e só aceita em tests/fixtures/ os valores reservados.
-// Os valores são montados em tempo de execução, para este arquivo não ser um achado.
-// O controle positivo é a regra esperada na saída. Apagar ou enfraquecer este
-// teste é mudança de regra (CONSTRAINTS.md, piso).
+// Os valores vêm de tests/fixtures/contato.ts. O controle positivo é a regra
+// esperada na saída. Apagar ou enfraquecer este teste é mudança de regra
+// (CONSTRAINTS.md, piso).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  EMAIL_EXEMPLO,
+  EMAIL_FORA_DA_LISTA,
+  EMAIL_RESERVADO,
+  LINK_WHATSAPP,
+  NUMERO_RESERVADO,
+  TELEFONE_E164,
+  TELEFONE_FORMATADO,
+  TELEFONE_SO_DIGITOS,
+  TELEFONES_EM_FORMATOS_COMUNS,
+  TOKEN_GITHUB_FALSO,
+} from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/segredos.mjs');
-const pastas: string[] = [];
-
-const celular = ['11', '98765', '4321'];
-const TELEFONE_FORMATADO = `(${celular[0]}) ${celular[1]}-${celular[2]}`;
-const TELEFONE_SO_DIGITOS = celular.join('');
-const TELEFONE_E164 = ['+55', ...celular].join('');
-const LINK_WHATSAPP = `https://wa.me/${['55', ...celular].join('')}`;
-const EMAIL_PESSOAL = ['fulana', 'provedor.com'].join('@');
-const EMAIL_RESERVADO = ['cliente', 'exemplo.test'].join('@');
-const EMAIL_EXEMPLO = ['cliente', 'example.com'].join('@');
-const NUMERO_RESERVADO = ['55', '00', '900000001'].join('');
-const TOKEN_GITHUB = ['ghp', 'aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zC5'].join('_');
 const PERMITIR = ['gitleaks', 'allow'].join(':');
+const pastas: string[] = [];
 
 function pasta(arquivos: Record<string, string>): string {
   const raiz = mkdtempSync(join(tmpdir(), 'segredos-'));
@@ -35,10 +36,32 @@ function pasta(arquivos: Record<string, string>): string {
   return raiz;
 }
 
-function varrer(alvo: string): { codigo: number | null; saida: string } {
-  const r = spawnSync(process.execPath, [SCRIPT, 'dir', '--alvo', alvo], { encoding: 'utf8' });
+function varrer(
+  alvo: string,
+  extras: string[] = [],
+  env: NodeJS.ProcessEnv = process.env,
+): { codigo: number | null; saida: string } {
+  const r = spawnSync(process.execPath, [SCRIPT, 'dir', '--alvo', alvo, ...extras], {
+    encoding: 'utf8',
+    env,
+  });
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
 }
+
+// Um gitleaks falso: sai com o código pedido e, se houver, escreve o relatório.
+function binarioFalso(codigo: number, relatorio?: string): string {
+  const raiz = pasta({});
+  const caminho = join(raiz, 'gitleaks-falso');
+  const escrita =
+    relatorio === undefined
+      ? ''
+      : `const i = process.argv.indexOf('--report-path');\nrequire('node:fs').writeFileSync(process.argv[i + 1], ${JSON.stringify(relatorio)});\n`;
+  writeFileSync(caminho, `#!${process.execPath}\n${escrita}process.exit(${codigo});\n`);
+  chmodSync(caminho, 0o755);
+  return caminho;
+}
+
+const MODO_DE_TESTE = { ...process.env, SEGREDOS_ACEITAR_BINARIO_DE_TESTE: '1' };
 
 afterEach(() => {
   for (const raiz of pastas.splice(0)) rmSync(raiz, { recursive: true, force: true });
@@ -59,6 +82,12 @@ describe('segredos: o que viola', () => {
     expect(r.saida).toContain('telefone-br');
   });
 
+  it.each(TELEFONES_EM_FORMATOS_COMUNS)('acha o celular no formato comum %s', (telefone) => {
+    const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${telefone}';\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br');
+  });
+
   it('acha um telefone no formato E.164', () => {
     const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${TELEFONE_E164}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
@@ -72,20 +101,22 @@ describe('segredos: o que viola', () => {
   });
 
   it('acha um e-mail fora da lista permitida', () => {
-    const r = varrer(pasta({ 'src/contato.ts': `export const email = '${EMAIL_PESSOAL}';\n` }));
+    const r = varrer(
+      pasta({ 'src/contato.ts': `export const email = '${EMAIL_FORA_DA_LISTA}';\n` }),
+    );
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('email-fora-da-lista');
   });
 
   it('acha um token pelas regras padrão do gitleaks', () => {
-    const r = varrer(pasta({ 'src/config.ts': `export const chave = '${TOKEN_GITHUB}';\n` }));
+    const r = varrer(pasta({ 'src/config.ts': `export const chave = '${TOKEN_GITHUB_FALSO}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('github-pat');
   });
 
   it('não aceita o comentário que pede para ignorar a linha', () => {
     const r = varrer(
-      pasta({ 'src/config.ts': `export const chave = '${TOKEN_GITHUB}'; // ${PERMITIR}\n` }),
+      pasta({ 'src/config.ts': `export const chave = '${TOKEN_GITHUB_FALSO}'; // ${PERMITIR}\n` }),
     );
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('github-pat');
@@ -138,11 +169,26 @@ describe('segredos: o que passa', () => {
     expect(r.codigo, r.saida).toBe(0);
   });
 
+  it('aceita um decimal com os mesmos dígitos de um celular depois do ponto', () => {
+    const r = varrer(pasta({ 'src/conta.ts': `export const valor = 3.${TELEFONE_SO_DIGITOS};\n` }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('aceita um decimal com os mesmos dígitos de um celular depois da vírgula', () => {
+    const r = varrer(pasta({ 'src/conta.txt': `valor 3,${TELEFONE_SO_DIGITOS}\n` }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('aceita o nome de uma imagem em alta densidade, como logo@2x.png', () => {
+    const r = varrer(pasta({ 'src/imagem.ts': "export const imagem = 'logo@2x.png';\n" }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
   it('não varre as pastas geradas pelo build e pelas dependências', () => {
     const r = varrer(
       pasta({
         'dist/index.html': `<p>${TELEFONE_FORMATADO}</p>\n`,
-        'node_modules/pacote/index.js': `module.exports = '${EMAIL_PESSOAL}';\n`,
+        'node_modules/pacote/index.js': `module.exports = '${EMAIL_FORA_DA_LISTA}';\n`,
         'coverage/lcov.info': `SF:${TELEFONE_E164}\n`,
       }),
     );
@@ -150,9 +196,73 @@ describe('segredos: o que passa', () => {
   });
 });
 
-describe('segredos: erro da ferramenta', () => {
+describe('segredos: erros que falham', () => {
   it('falha quando o alvo não existe', () => {
     const r = varrer(join(tmpdir(), 'segredos-alvo-que-nao-existe'));
     expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando a pasta varrida tem um .gitleaksignore', () => {
+    const r = varrer(pasta({ '.gitleaksignore': 'abc:src/a.ts:regra:1\n', 'src/a.ts': '1\n' }));
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('.gitleaksignore');
+  });
+
+  it('recusa um binário com a soma SHA-256 diferente da fixada', () => {
+    const falso = binarioFalso(0, '[]');
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso]);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('SHA-256');
+  });
+
+  it('falha quando o gitleaks sai com erro (código 1)', () => {
+    const falso = binarioFalso(1);
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando o gitleaks diz que achou e não escreve o relatório', () => {
+    const falso = binarioFalso(10);
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando o gitleaks diz que achou e o relatório vem vazio', () => {
+    const falso = binarioFalso(10, '[]');
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando o gitleaks passa sem escrever o relatório', () => {
+    const falso = binarioFalso(0);
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando o gitleaks passa e o relatório traz achados', () => {
+    const falso = binarioFalso(0, '[{"RuleID":"x","File":"a","StartLine":1}]');
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('falha quando o relatório não é uma lista', () => {
+    const falso = binarioFalso(10, '{"RuleID":"x"}');
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('controle: o binário falso que acha e escreve o relatório dá código 1', () => {
+    const falso = binarioFalso(10, '[{"RuleID":"regra-falsa","File":"a","StartLine":1}]');
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], MODO_DE_TESTE);
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('regra-falsa');
+  });
+
+  it('fora dos testes, ignora o pedido de aceitar um binário sem a soma fixada', () => {
+    const falso = binarioFalso(0, '[]');
+    const semVitest = { ...MODO_DE_TESTE, VITEST: '' };
+    const r = varrer(pasta({ 'src/a.ts': '1\n' }), ['--binario', falso], semVitest);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('SHA-256');
   });
 });
