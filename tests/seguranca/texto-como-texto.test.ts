@@ -1,0 +1,143 @@
+// Prova da linha "Texto como texto" do CONSTRAINTS.md no ESLint: o texto do
+// cliente aparece sempre literal (R-06). Cada caso roda o ESLint com a
+// configuração do projeto. O controle positivo é a regra esperada no achado.
+// Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+const eslint = new ESLint({ cwd: process.cwd() });
+
+async function regrasAcionadas(codigo: string, arquivo: string): Promise<string[]> {
+  const [resultado] = await eslint.lintText(codigo, { filePath: arquivo });
+  return (resultado?.messages ?? []).map((m) => m.ruleId ?? `sem-regra: ${m.message}`);
+}
+
+describe('texto como texto: APIs que interpretam HTML', () => {
+  it('recusa atribuir innerHTML', async () => {
+    const codigo = 'export function f(el: Element, t: string): void {\n  el.innerHTML = t;\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa innerHTML com acesso por colchetes', async () => {
+    const codigo = "export function f(el: Element, t: string): void {\n  el['innerHTML'] = t;\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-syntax');
+  });
+
+  it('recusa innerHTML num objeto passado ao Object.assign', async () => {
+    const codigo =
+      'export function f(el: Element, t: string): void {\n  Object.assign(el, { innerHTML: t });\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-syntax');
+  });
+
+  it('recusa outerHTML', async () => {
+    const codigo = 'export function f(el: Element, t: string): void {\n  el.outerHTML = t;\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa insertAdjacentHTML', async () => {
+    const codigo =
+      "export function f(el: Element, t: string): void {\n  el.insertAdjacentHTML('beforeend', t);\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa document.write', async () => {
+    const codigo = 'export function f(t: string): void {\n  document.write(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa document.writeln', async () => {
+    const codigo = 'export function f(t: string): void {\n  document.writeln(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa window.document.write', async () => {
+    const codigo = 'export function f(t: string): void {\n  window.document.write(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-syntax');
+  });
+
+  it('recusa DOMParser.parseFromString', async () => {
+    const codigo =
+      "export function f(t: string): Document {\n  return new DOMParser().parseFromString(t, 'text/html');\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa Document.parseHTMLUnsafe', async () => {
+    const codigo =
+      'export function f(t: string): Document {\n  return Document.parseHTMLUnsafe(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa createContextualFragment', async () => {
+    const codigo =
+      'export function f(t: string): DocumentFragment {\n  return document.createRange().createContextualFragment(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa setHTMLUnsafe', async () => {
+    const codigo = 'export function f(el: Element, t: string): void {\n  el.setHTMLUnsafe(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it('recusa srcdoc', async () => {
+    const codigo =
+      'export function f(el: HTMLIFrameElement, t: string): void {\n  el.srcdoc = t;\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-properties');
+  });
+
+  it("recusa setAttribute('srcdoc')", async () => {
+    const codigo =
+      "export function f(el: Element, t: string): void {\n  el.setAttribute('srcdoc', t);\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-syntax');
+  });
+});
+
+describe('texto como texto: código montado a partir de texto', () => {
+  it('recusa new Function', async () => {
+    const codigo = 'export function f(t: string): unknown {\n  return new Function(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-new-func');
+  });
+
+  it('recusa eval', async () => {
+    const codigo = 'export function f(t: string): unknown {\n  return eval(t);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-eval');
+  });
+
+  it('recusa eval implícito no setTimeout', async () => {
+    const codigo = "export function f(): void {\n  setTimeout('alert(1)', 10);\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-implied-eval');
+  });
+});
+
+describe('texto como texto: componentes .astro', () => {
+  it('recusa set:html', async () => {
+    const codigo = "---\nconst t = '<b>x</b>';\n---\n\n<p set:html={t} />\n";
+    expect(await regrasAcionadas(codigo, 'src/pages/caso.astro')).toContain(
+      'astro/no-set-html-directive',
+    );
+  });
+
+  it('recusa innerHTML no <script> de um .astro', async () => {
+    const codigo =
+      '<p id="p"></p>\n<script>\n  const p = document.getElementById(\'p\');\n  if (p) p.innerHTML = location.hash;\n</script>\n';
+    expect(await regrasAcionadas(codigo, 'src/pages/caso.astro')).toContain(
+      'no-restricted-properties',
+    );
+  });
+});
+
+describe('texto como texto: casos limpos', () => {
+  it('aceita textContent', async () => {
+    const codigo = 'export function f(el: Element, t: string): void {\n  el.textContent = t;\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
+  });
+
+  it('aceita setTimeout com função', async () => {
+    const codigo = 'export function f(g: () => void): void {\n  setTimeout(g, 10);\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
+  });
+
+  it('aceita texto em expressão de um .astro', async () => {
+    const codigo = "---\nconst t = '<b>x</b>';\n---\n\n<p>{t}</p>\n";
+    expect(await regrasAcionadas(codigo, 'src/pages/caso.astro')).toEqual([]);
+  });
+});
