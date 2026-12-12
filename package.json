@@ -8,13 +8,16 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "test": "vitest run",
+    "check": "astro check && npm run check:lint && npm run check:formato",
     "check:tipos": "astro check",
     "check:lint": "eslint --cache --max-warnings 0 .",
     "check:formato": "prettier --check .",
-    "test": "vitest run",
+    "check:buscas": "node scripts/buscas-do-piso.mjs",
+    "check:segredos": "node scripts/instalar-gitleaks.mjs && node scripts/segredos.mjs dir",
     "check:cobertura": "vitest run --coverage && node scripts/cobertura-do-diff.mjs",
-    "ferramentas": "node scripts/instalar-gitleaks.mjs",
-    "check:segredos": "node scripts/segredos.mjs dir"
+    "check:tarefa": "npm run check:tipos && npm run check:lint && npm run check:formato && npm run check:buscas && npm run check:segredos && npm run check:cobertura && npm run build",
+    "ferramentas": "node scripts/instalar-gitleaks.mjs"
   },
   "dependencies": {
     "astro": "7.5.1"
@@ -22,6 +25,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "eslint": "10.17.0",
