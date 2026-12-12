@@ -117,6 +117,8 @@ export default defineConfig(
       ...vitest.configs.recommended.rules,
       'vitest/no-disabled-tests': 'error',
       'vitest/no-focused-tests': 'error',
+      // O Vitest aceita a mensagem de falha como segundo argumento do expect.
+      'vitest/valid-expect': ['error', { maxArgs: 2 }],
       'no-restricted-imports': [
         'error',
         {

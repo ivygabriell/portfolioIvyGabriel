@@ -1,0 +1,227 @@
+// Prova da linha "Cobertura" do CONSTRAINTS.md: pelo menos 80% das linhas novas
+// mensuráveis de src/**/*.ts. Cada caso monta um repositório Git temporário com
+// um lcov escrito à mão e roda o script como o check:tarefa e o CI rodam.
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const SCRIPT = resolve('scripts/cobertura-do-diff.mjs');
+const repositorios: string[] = [];
+
+function git(raiz: string, ...args: string[]): void {
+  const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+}
+
+function escrever(raiz: string, arquivo: string, conteudo: string): void {
+  mkdirSync(join(raiz, arquivo, '..'), { recursive: true });
+  writeFileSync(join(raiz, arquivo), conteudo);
+}
+
+// Repositório com src/base.ts na branch "base" e uma branch de trabalho por cima.
+function novoRepositorio(): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'cobertura-'));
+  repositorios.push(raiz);
+  git(raiz, 'init', '-q', '-b', 'base');
+  git(raiz, 'config', 'user.name', 'Teste');
+  git(raiz, 'config', 'user.email', 'teste@exemplo.test');
+  escrever(raiz, 'src/base.ts', 'export const a = 1;\nexport const b = 2;\n');
+  git(raiz, 'add', '-A');
+  git(raiz, 'commit', '-qm', 'base');
+  git(raiz, 'switch', '-qc', 'trabalho');
+  return raiz;
+}
+
+function commitar(raiz: string): void {
+  git(raiz, 'add', '-A');
+  git(raiz, 'commit', '-qm', 'mudança');
+}
+
+// Um registro lcov por arquivo: [linha, execuções].
+function lcov(raiz: string, arquivos: Record<string, Array<[number, number]>>): void {
+  const blocos = Object.entries(arquivos).map(([arquivo, linhas]) =>
+    [
+      `SF:${join(raiz, arquivo)}`,
+      ...linhas.map(([linha, vezes]) => `DA:${linha},${vezes}`),
+      'end_of_record',
+    ].join('\n'),
+  );
+  escrever(raiz, 'coverage/lcov.info', `TN:\n${blocos.join('\n')}\n`);
+}
+
+function rodar(raiz: string, ...args: string[]): { codigo: number | null; saida: string } {
+  const r = spawnSync(process.execPath, [SCRIPT, '--base', 'base', ...args], {
+    cwd: raiz,
+    encoding: 'utf8',
+  });
+  return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+}
+
+const CINCO_LINHAS =
+  'export function f(n: number): number {\n  const a = n + 1;\n  const b = a * 2;\n  const c = b - 3;\n  return c;\n}\n';
+
+afterEach(() => {
+  for (const raiz of repositorios.splice(0)) rmSync(raiz, { recursive: true, force: true });
+});
+
+describe('cobertura do diff', () => {
+  it('passa com exatamente 80% das linhas novas cobertas', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcov(raiz, {
+      'src/novo.ts': [
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [4, 1],
+        [5, 0],
+      ],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('4 de 5');
+  });
+
+  it('falha abaixo de 80% e lista as linhas sem cobertura', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcov(raiz, {
+      'src/novo.ts': [
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [4, 0],
+        [5, 0],
+      ],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('src/novo.ts: 4, 5');
+  });
+
+  it('conta só as linhas novas, não as antigas sem cobertura', () => {
+    const raiz = novoRepositorio();
+    escrever(
+      raiz,
+      'src/base.ts',
+      'export const a = 1;\nexport const b = 2;\nexport const c = 3;\n',
+    );
+    commitar(raiz);
+    lcov(raiz, {
+      'src/base.ts': [
+        [1, 0],
+        [2, 0],
+        [3, 1],
+      ],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 de 1');
+  });
+
+  it('passa com o motivo escrito quando o diff não tem linha mensurável nova', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'README.md', 'texto\n');
+    commitar(raiz);
+    lcov(raiz, {
+      'src/base.ts': [
+        [1, 0],
+        [2, 0],
+      ],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('nenhuma linha mensurável nova');
+  });
+
+  it('conta um arquivo novo ainda fora do Git', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    lcov(raiz, {
+      'src/novo.ts': [
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        [4, 0],
+        [5, 0],
+      ],
+    });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('0 de 5');
+  });
+
+  it('ignora um arquivo do diff fora de src/**/*.ts', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'scripts/x.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcov(raiz, {});
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('conta como zero linhas um arquivo só de tipos que falta no lcov', () => {
+    const raiz = novoRepositorio();
+    escrever(
+      raiz,
+      'src/tipos.ts',
+      'export type Idioma = "pt" | "en";\nexport interface X {\n  a: number;\n}\n',
+    );
+    commitar(raiz);
+    lcov(raiz, {});
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('nenhuma linha mensurável nova');
+  });
+
+  it('falha quando um arquivo do diff com linha executável falta no lcov', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcov(raiz, {});
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('src/novo.ts');
+  });
+
+  it('falha quando a base não existe', () => {
+    const raiz = novoRepositorio();
+    lcov(raiz, {});
+
+    const r = rodar(raiz, '--base', 'nao-existe');
+
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('base');
+  });
+
+  it('falha quando o lcov não existe', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    commitar(raiz);
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('lcov');
+  });
+});
