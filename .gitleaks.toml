@@ -1,0 +1,81 @@
+# Configuração do gitleaks (CONSTRAINTS.md, "Segredos"). Mudar este arquivo para
+# uma meta passar vale como mudar o CONSTRAINTS.md; entrada nova numa lista
+# permitida pede a aprovação da pessoa.
+# Formato: https://github.com/gitleaks/gitleaks#configuration
+
+title = "Site Ivy Gabriel"
+
+# As regras padrão do gitleaks (tokens, chaves de nuvem e afins) continuam valendo.
+[extend]
+useDefault = true
+
+# Celular ou fixo brasileiro, formatado ("(11) 98765-4321", "11 98765-4321",
+# "+55 11 98765-4321") ou só com dígitos e o 9 do celular ("11987654321",
+# "5511987654321"). O DDD começa de 1 a 9; o prefixo reservado das fixtures usa
+# o DDD 00, que não existe.
+[[rules]]
+id = "telefone-br"
+description = "Telefone brasileiro"
+regex = '''(?:^|[^0-9A-Za-z])((?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}[\s.-][0-9]{4}|(?:55)?[1-9][0-9]9[0-9]{8})(?:[^0-9A-Za-z]|$)'''
+secretGroup = 1
+
+# Telefone no formato E.164, de qualquer país.
+[[rules]]
+id = "telefone-e164"
+description = "Telefone no formato E.164"
+regex = '''(\+[1-9][0-9]{7,14})(?:[^0-9]|$)'''
+secretGroup = 1
+keywords = ["+"]
+
+# Só nas fixtures, e só com o prefixo reservado +55 00.
+[[rules.allowlists]]
+description = "Número reservado das fixtures"
+condition = "AND"
+paths = ['''^tests/fixtures/''']
+regexTarget = "secret"
+regexes = ['''^\+5500[0-9]+$''']
+
+# Link do WhatsApp com número.
+[[rules]]
+id = "whatsapp-com-numero"
+description = "Link do WhatsApp com número"
+regex = '''(?:wa\.me/|whatsapp\.com/send/?\?phone=)\+?([0-9]{6,})'''
+secretGroup = 1
+keywords = ["wa.me", "whatsapp.com"]
+
+# Só nas fixtures, e só com o prefixo reservado 55 00.
+[[rules.allowlists]]
+description = "Número reservado das fixtures"
+condition = "AND"
+paths = ['''^tests/fixtures/''']
+regexTarget = "secret"
+regexes = ['''^5500[0-9]+$''']
+
+# E-mail fora da lista permitida: o domínio reservado das fixtures (.test e
+# example.com). O e-mail profissional entra aqui quando a pessoa o definir.
+[[rules]]
+id = "email-fora-da-lista"
+description = "E-mail fora da lista permitida"
+regex = '''([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})'''
+secretGroup = 1
+keywords = ["@"]
+
+[[rules.allowlists]]
+description = "Domínios reservados das fixtures"
+regexTarget = "secret"
+regexes = ['''@(?:[A-Za-z0-9-]+\.)*test$''', '''@example\.com$''']
+
+# Pastas geradas pelo build, pelos testes e pelas dependências; nenhuma vai ao Git.
+[[allowlists]]
+description = "Pastas geradas, fora do repositório"
+paths = [
+  '''^node_modules/''',
+  '''^dist/''',
+  '''^\.astro/''',
+  '''^coverage/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+  '''^\.lighthouseci/''',
+  '''^\.ferramentas/''',
+  '''^\.eslintcache$''',
+]

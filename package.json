@@ -12,7 +12,9 @@
     "check:lint": "eslint --cache --max-warnings 0 .",
     "check:formato": "prettier --check .",
     "test": "vitest run",
-    "check:cobertura": "vitest run --coverage && node scripts/cobertura-do-diff.mjs"
+    "check:cobertura": "vitest run --coverage && node scripts/cobertura-do-diff.mjs",
+    "ferramentas": "node scripts/instalar-gitleaks.mjs",
+    "check:segredos": "node scripts/segredos.mjs dir"
   },
   "dependencies": {
     "astro": "7.5.1"
