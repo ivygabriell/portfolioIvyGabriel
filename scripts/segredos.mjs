@@ -27,10 +27,11 @@
 //     .gitleaksignore ou um .gitattributes aninhado;
 //   - as expressões de contato de scripts/regras-do-piso.mjs passam pelas linhas
 //     adicionadas, para cobrir os arquivos que o gitleaks pula por padrão.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { git, linhasAdicionadas, opcao } from './apoio.mjs';
 import { BINARIO, RAIZ, motivoParaRecusar } from './gitleaks-fixado.mjs';
 import { contatoNaLinha, motivoNoHistorico } from './regras-do-piso.mjs';
 
@@ -39,20 +40,6 @@ const CODIGO_ACHOU = 10;
 const DIFF_COMO_TEXTO = ['--text', '--no-textconv', '--no-ext-diff'];
 
 class Falha extends Error {}
-
-function opcao(nome, padrao) {
-  const args = process.argv.slice(3);
-  const i = args.lastIndexOf(nome);
-  return i >= 0 && args[i + 1] ? args[i + 1] : padrao;
-}
-
-function git(...args) {
-  return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    maxBuffer: 1024 * 1024 * 1024,
-  });
-}
 
 function binario() {
   const caminho = resolve(opcao('--binario', BINARIO));
@@ -180,29 +167,9 @@ function contatoNoHistorico(intervalo) {
     intervalo,
   );
   const achados = [];
-  let commit = null;
-  let arquivo = null;
-  let linha = 0;
-  for (const texto of log.split('\n')) {
-    if (texto.startsWith('commit ')) {
-      commit = texto.slice('commit '.length);
-      arquivo = null;
-      continue;
-    }
-    if (texto.startsWith('+++ ')) {
-      arquivo = texto === '+++ /dev/null' ? null : texto.slice('+++ b/'.length);
-      continue;
-    }
-    const trecho = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(texto);
-    if (trecho) {
-      linha = Number(trecho[1]);
-      continue;
-    }
-    if (!arquivo || !texto.startsWith('+')) continue;
-    for (const regra of contatoNaLinha(arquivo, texto.slice(1)))
+  for (const { commit, arquivo, linha, texto } of linhasAdicionadas(log))
+    for (const regra of contatoNaLinha(arquivo, texto))
       achados.push({ regra, arquivo, linha, commit });
-    linha += 1;
-  }
   return achados;
 }
 

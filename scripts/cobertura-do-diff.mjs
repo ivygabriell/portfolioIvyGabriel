@@ -14,10 +14,10 @@
 // Código 0: cobertura suficiente, ou nenhuma linha mensurável nova (com o motivo).
 // Código 1: cobertura abaixo do mínimo.
 // Código 2: não deu para medir (base ou lcov ausentes, arquivo do diff fora do lcov).
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { git, linhasAdicionadas, opcao } from './apoio.mjs';
 
 const MINIMO = 80;
 const EXTENSOES = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'];
@@ -32,20 +32,6 @@ function carregarTypescript() {
 }
 
 class FalhaDeMedida extends Error {}
-
-function opcao(nome, padrao) {
-  const args = process.argv.slice(2);
-  const i = args.lastIndexOf(nome);
-  return i >= 0 && args[i + 1] ? args[i + 1] : padrao;
-}
-
-// core.quotePath=false: caminhos com acento saem como são, e não entre aspas e em octal.
-function git(...args) {
-  return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
 
 function conferirBase(base) {
   try {
@@ -71,19 +57,9 @@ function linhasNovas(base) {
     '--',
     ...ARQUIVOS_MEDIDOS,
   );
-  let atual = null;
-  for (const linha of diff.split('\n')) {
-    if (linha.startsWith('+++ ')) {
-      atual = linha === '+++ /dev/null' ? null : linha.slice('+++ b/'.length);
-      if (atual) novas.set(atual, novas.get(atual) ?? new Set());
-      continue;
-    }
-    const trecho = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(linha);
-    if (trecho && atual) {
-      const inicio = Number(trecho[1]);
-      const quantidade = trecho[2] === undefined ? 1 : Number(trecho[2]);
-      for (let n = inicio; n < inicio + quantidade; n += 1) novas.get(atual).add(n);
-    }
+  for (const { arquivo, linha } of linhasAdicionadas(diff)) {
+    if (!novas.has(arquivo)) novas.set(arquivo, new Set());
+    novas.get(arquivo).add(linha);
   }
   // Arquivos novos que ainda não estão no Git contam inteiros (rodada local).
   const foraDoGit = git('ls-files', '--others', '--exclude-standard', '--', ...ARQUIVOS_MEDIDOS)

@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 15
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
+      # Os objetos de refs/replace não trocam commits nem arquivos durante as verificações.
+      GIT_NO_REPLACE_OBJECTS: '1'
     steps:
       # Histórico completo: a cobertura do diff e o gitleaks do histórico comparam com a base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,15 +66,19 @@ jobs:
       - name: Instalar o gitleaks (versão e soma SHA-256 fixas)
         run: node scripts/instalar-gitleaks.mjs
 
-      # Na main, a base é o commit anterior ao push; nas outras branches, a main.
+      # Na main, a base é o commit anterior ao push; nas outras branches, a main. Os
+      # verificadores recebem o SHA resolvido agora, e não o nome da ref, que um passo
+      # posterior poderia mover.
       - name: Definir a base do diff
+        shell: bash
         env:
           REF: ${{ github.ref }}
           ANTES: ${{ github.event.before }}
         run: |
           if [ "$REF" = "refs/heads/main" ]; then base="$ANTES"; else base="origin/main"; fi
-          echo "BASE_DO_DIFF=$base" >> "$GITHUB_ENV"
-          echo "Base do diff: $base"
+          sha=$(git rev-parse --verify "$base^{commit}")
+          echo "BASE_DO_DIFF=$sha" >> "$GITHUB_ENV"
+          echo "Base do diff: $base ($sha)"
 
       # Segredos em todos os commits do PR, inclusive os já desfeitos e os de merge;
       # intervalo vazio ou base ausente falham (CONSTRAINTS.md, "Segredos").
@@ -113,10 +119,17 @@ jobs:
         run: npm run build
 
       # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
-      # .gitleaks.toml, package.json) enquanto roda, nem criar um fora do .gitignore.
+      # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou
+      # deixar refs/replace.
       - name: Nenhum arquivo do repositório mudou
         shell: bash
         run: |
+          substitutos=$(git for-each-ref refs/replace)
+          if [ -n "$substitutos" ]; then
+            echo "O repositório tem refs/replace, que trocam objetos do git:"
+            echo "$substitutos"
+            exit 1
+          fi
           git diff --exit-code HEAD
           sobra=$(git status --porcelain --untracked-files=all)
           if [ -n "$sobra" ]; then

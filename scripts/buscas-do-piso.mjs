@@ -9,7 +9,10 @@
 //   - arquivo rastreado pelo Git numa pasta gerada, que o .gitleaks.toml deixa de
 //     fora também no histórico ("Segredos");
 //   - configuração fora da raiz (ESLint, Prettier, TypeScript, npm, Vitest, Astro,
-//     .gitleaksignore e .gitattributes), que muda ou desliga uma verificação;
+//     .gitleaksignore, .gitattributes e .editorconfig), que muda ou desliga uma
+//     verificação;
+//   - link simbólico, rastreado (modo 120000) ou novo: aponta para fora do que as
+//     verificações leem, e não é seguido;
 //   - telefone, link do WhatsApp com número ou e-mail fora da lista em qualquer
 //     arquivo de texto, inclusive os que o gitleaks pula por padrão ("Segredos"; as
 //     expressões são as do .gitleaks.toml, em scripts/regras-do-piso.mjs).
@@ -20,9 +23,9 @@
 // Uso: node scripts/buscas-do-piso.mjs
 // Código 0: nada achado. Código 1: achou. Código 2: erro (fora de um repositório Git,
 // ou nenhum arquivo lido).
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { git } from './apoio.mjs';
 import { contatoNaLinha, ehConfiguracaoAninhada, ehGerado } from './regras-do-piso.mjs';
 
 // Imagens, fontes e vídeos não têm comentário, código nem texto para buscar.
@@ -43,13 +46,6 @@ const IMPORTACAO = /^\s*import\s+(?:['"][^'"]+['"]|[\w${}\s,*]+\s+from\s+['"][^'
 const SCRIPT_DO_ASTRO = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 
 class Falha extends Error {}
-
-function git(...args) {
-  return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
 
 function lista(saida) {
   return saida.split('\0').filter(Boolean);
@@ -101,7 +97,15 @@ function buscar() {
     throw new Falha('a pasta atual não é um repositório Git.');
   }
   const achados = [];
-  const rastreados = lista(git('ls-files', '--cached', '-z'));
+  // "<modo> <objeto> <estágio>\t<caminho>"; o modo 120000 é um link simbólico.
+  const entradas = lista(git('ls-files', '--cached', '--stage', '-z')).map((entrada) => {
+    const tab = entrada.indexOf('\t');
+    return { modo: entrada.slice(0, 6), arquivo: entrada.slice(tab + 1) };
+  });
+  const rastreados = [...new Set(entradas.map((entrada) => entrada.arquivo))];
+  const links = new Set(
+    entradas.filter((entrada) => entrada.modo === '120000').map((entrada) => entrada.arquivo),
+  );
   for (const arquivo of rastreados)
     if (ehGerado(arquivo))
       achados.push(
@@ -111,12 +115,18 @@ function buscar() {
   const novos = lista(git('ls-files', '--others', '--exclude-standard', '-z'));
   const todos = [...new Set([...rastreados, ...novos])];
   for (const arquivo of todos)
+    if (lstatSync(arquivo, { throwIfNoEntry: false })?.isSymbolicLink()) links.add(arquivo);
+  for (const arquivo of links)
+    achados.push(`${arquivo}: link simbólico; guarde o arquivo de verdade no repositório`);
+  for (const arquivo of todos)
     if (ehConfiguracaoAninhada(arquivo))
       achados.push(
         `${arquivo}: configuração fora da raiz, que muda ou desliga uma verificação; use a da raiz`,
       );
 
-  const arquivos = todos.filter((arquivo) => existsSync(arquivo) && !BINARIOS.test(arquivo));
+  const arquivos = todos.filter(
+    (arquivo) => !links.has(arquivo) && existsSync(arquivo) && !BINARIOS.test(arquivo),
+  );
   for (const arquivo of arquivos) {
     if (basename(arquivo) === '.gitleaksignore')
       achados.push(`${arquivo}: o piso não aceita entradas para o gitleaks ignorar`);

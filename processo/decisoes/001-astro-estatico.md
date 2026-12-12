@@ -58,6 +58,6 @@ Referências:
 ## Consequências
 
 - O site é HTML pronto na CDN, sem servidor. A conversa roda inteira no navegador, em memória (R-06).
-- Toda interação nasce como módulo `.ts` testável pelo Vitest. A cobertura do diff conta só `src/**/*.ts`, e uma busca no CI confere que o `<script>` de um `.astro` só importa.
+- Toda interação nasce como módulo `.ts` testável pelo Vitest. A cobertura do diff conta os arquivos de `src/` com as extensões `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` e `.cjs`, e uma busca no CI confere que o `<script>` de um `.astro` só importa.
 - A T02 confere que o Astro gera a saída sem nada em linha. Se não gerar, a decisão volta à pessoa antes da construção.
 - Trocar de framework depois é caro, porque as rotas, as coleções e os componentes são do Astro. Por isso este ADR.

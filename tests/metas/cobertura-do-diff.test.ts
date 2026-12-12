@@ -2,7 +2,7 @@
 // mensuráveis de src/**/*.ts. Cada caso monta um repositório Git temporário com
 // um lcov escrito à mão e roda o script como o check:tarefa e o CI rodam.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -363,6 +363,8 @@ describe('cobertura do diff', () => {
     escrever(raiz, '.gitignore', 'node_modules\n');
     symlinkSync(resolve('node_modules'), join(raiz, 'node_modules'));
     escrever(raiz, 'src/novo.ts', CINCO_LINHAS);
+    // Só de tipos e fora do lcov: a cópia precisa achar o typescript no projeto.
+    escrever(raiz, 'src/tipos.ts', 'export interface Pedido {\n  nome: string;\n}\n');
     commitar(raiz);
     lcovRelativo(raiz, 'src/novo.ts', [
       [1, 1],
@@ -371,9 +373,9 @@ describe('cobertura do diff', () => {
       [4, 1],
       [5, 1],
     ]);
-    const copia = mkdtempSync(join(tmpdir(), 'verificadores-'));
-    repositorios.push(copia);
-    copyFileSync(SCRIPT, join(copia, 'cobertura-do-diff.mjs'));
+    const copia = join(mkdtempSync(join(tmpdir(), 'verificadores-')), 'scripts');
+    repositorios.push(join(copia, '..'));
+    cpSync(resolve('scripts'), copia, { recursive: true });
 
     const r = spawnSync(
       process.execPath,
@@ -386,5 +388,47 @@ describe('cobertura do diff', () => {
 
     expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
     expect(r.stdout).toContain('5 de 5');
+  });
+  // Uma linha adicionada "++ /dev/null" aparece como "+++ /dev/null"; o segundo
+  // trecho do mesmo arquivo continua contando.
+  it('conta o segundo trecho depois de uma linha "++ /dev/null"', () => {
+    const raiz = novoRepositorio();
+    const linhas = Array.from({ length: 10 }, (_, i) => `export const v${i} = ${i};`);
+    escrever(raiz, 'src/dez.ts', `${linhas.join('\n')}\n`);
+    git(raiz, 'add', '-A');
+    git(raiz, 'commit', '-qm', 'dez linhas na branch');
+    git(raiz, 'branch', '-qf', 'base');
+    linhas[1] = '++ /dev/null';
+    linhas[7] = 'export const v7 = 70;';
+    escrever(raiz, 'src/dez.ts', `${linhas.join('\n')}\n`);
+    commitar(raiz);
+    lcovRelativo(raiz, 'src/dez.ts', [
+      [2, 1],
+      [8, 0],
+    ]);
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('1 de 2');
+    expect(r.saida).toContain('src/dez.ts: 8');
+  });
+
+  it('mede um arquivo com espaço no nome', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/com espaço.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcovRelativo(raiz, 'src/com espaço.ts', [
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+      [5, 1],
+    ]);
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('5 de 5');
   });
 });

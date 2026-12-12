@@ -8,7 +8,7 @@
 // Os casos que violam são comitados, como num PR; os trechos proibidos são montados
 // em tempo de execução. Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -157,10 +157,29 @@ describe('buscas do piso: o que viola, comitado', () => {
     'src/vitest.config.ts',
     'src/astro.config.mjs',
     'src/.gitattributes',
+    'src/.editorconfig',
   ])('acha a configuração aninhada %s', (arquivo) => {
     const r = buscar(repositorio({ [arquivo]: 'x\n' }));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(`${arquivo}: configuração fora da raiz`);
+  });
+
+  it('acha um link simbólico rastreado pelo Git', () => {
+    const raiz = repositorio({});
+    symlinkSync('/etc/hosts', join(raiz, 'atalho'));
+    git(raiz, 'add', 'atalho');
+    git(raiz, 'commit', '-qm', 'link');
+    const r = buscar(raiz);
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('atalho: link simbólico');
+  });
+
+  it('acha um link simbólico novo, ainda fora do Git', () => {
+    const raiz = repositorio({});
+    symlinkSync('../fora', join(raiz, 'atalho'));
+    const r = buscar(raiz);
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('atalho: link simbólico');
   });
 
   // Regra por regra, num .svg, que a configuração padrão do gitleaks não varre.
@@ -231,6 +250,7 @@ describe('buscas do piso: o que passa', () => {
         '.prettierrc.json': '{}\n',
         'tsconfig.json': '{}\n',
         '.gitattributes': '* text=auto\n',
+        '.editorconfig': 'root = true\n',
       }),
     );
     expect(r.codigo, r.saida).toBe(0);

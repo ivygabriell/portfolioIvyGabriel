@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   EMAIL_DO_GIT_DE_TESTE,
+  NUMERO_RESERVADO,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
   TELEFONE_SO_DIGITOS,
@@ -83,6 +84,7 @@ describe('segredos no histórico do PR', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('telefone-e164 em src/contato.txt');
     expect(r.saida).toContain('src/.gitattributes');
+    expect(r.saida).not.toContain(TELEFONE_E164);
   });
 
   it('o gitleaks acha um token escondido por um .gitattributes com binary', () => {
@@ -138,6 +140,55 @@ describe('segredos no histórico do PR', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('telefone-br em public/logo.svg:1');
     expect(r.saida).not.toContain(TELEFONE_FORMATADO);
+  });
+
+  it('acha um telefone num .svg com -diff no .gitattributes da raiz', () => {
+    const raiz = novoRepositorio();
+    commitar(raiz, '.gitattributes', '*.svg -diff\n');
+    commitar(raiz, 'public/logo.svg', `<svg><text>${TELEFONE_FORMATADO}</text></svg>\n`);
+    commitar(raiz, 'public/logo.svg', '<svg></svg>\n');
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br em public/logo.svg:1');
+    expect(r.saida).not.toContain(TELEFONE_FORMATADO);
+  });
+
+  // Uma linha adicionada com o texto "++ /dev/null" aparece como "+++ /dev/null" no
+  // git log -p; não pode ser lida como cabeçalho e encerrar a leitura do arquivo.
+  it('lê o resto do arquivo depois de uma linha "++ /dev/null"', () => {
+    const raiz = novoRepositorio();
+    const svg = `<svg>\n++ /dev/null\n<text>${TELEFONE_FORMATADO}</text>\n</svg>\n`;
+    commitar(raiz, 'public/logo.svg', svg);
+    git(raiz, 'rm', '-q', 'public/logo.svg');
+    git(raiz, 'commit', '-qm', 'tira o logo');
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br em public/logo.svg:3');
+  });
+
+  it('uma linha "++ b/tests/fixtures/x" não leva a exceção das fixtures', () => {
+    const raiz = novoRepositorio();
+    const svg = `<svg>\n++ b/tests/fixtures/x\n<text>+${NUMERO_RESERVADO}</text>\n</svg>\n`;
+    commitar(raiz, 'public/a.svg', svg);
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-e164 em public/a.svg:3');
+  });
+
+  it('lê o caminho com espaço, que o git escreve com uma tabulação no fim', () => {
+    const raiz = novoRepositorio();
+    commitar(raiz, 'public/logo novo.svg', `<svg><text>${TELEFONE_FORMATADO}</text></svg>\n`);
+
+    const r = varrerHistorico(raiz, 'base');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br em public/logo novo.svg:1 (commit');
   });
 
   it('acha um telefone que só existe no commit de merge e saiu depois', () => {

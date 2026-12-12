@@ -95,10 +95,10 @@ function aninhado(caminho) {
 }
 
 // Configurações que mudam uma verificação quando ficam numa subpasta: o ESLint, o
-// Prettier e o TypeScript as procuram a partir do arquivo, e o .gitattributes
-// aninhado esconde o diff ("-diff", "binary").
+// Prettier (inclusive o .editorconfig) e o TypeScript as procuram a partir do
+// arquivo, e o .gitattributes aninhado esconde o diff ("-diff", "binary").
 const CONFIGURACAO =
-  /^(?:eslint\.config\..+|prettier\.config\..+|\.prettierrc.*|tsconfig.*\.json|\.npmrc|\.gitleaksignore|vitest\.config\..+|astro\.config\..+|\.gitattributes)$/;
+  /^(?:eslint\.config\..+|prettier\.config\..+|\.prettierrc.*|tsconfig.*\.json|\.npmrc|\.gitleaksignore|vitest\.config\..+|astro\.config\..+|\.gitattributes|\.editorconfig)$/;
 
 export function ehConfiguracaoAninhada(caminho) {
   return aninhado(caminho) && CONFIGURACAO.test(nome(caminho));
