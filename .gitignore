@@ -1,0 +1,13 @@
+.claude/settings.local.json
+node_modules/
+dist/
+.astro/
+coverage/
+test-results/
+playwright-report/
+.lighthouseci/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
