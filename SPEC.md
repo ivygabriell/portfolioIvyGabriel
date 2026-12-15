@@ -1,5 +1,7 @@
 # Spec: Site Ivy Gabriel · V1
 
+> **Suspenso em 2026-12-15.** A pessoa mudou o objetivo do site: de vender serviços para ser contratada como dev. Não construa nada a partir deste documento até a Lead reescrevê-lo com base nos requisitos novos (`processo/requisitos.md`).
+
 Situação: **proposta**, à espera da aprovação da pessoa. As quatro decisões de hospedagem, domínio, medição e stack já foram tomadas por ela. Redigida pela Lead em 2026-12-11, com o guia do Product e o do Architect, a partir dos requisitos aprovados (`processo/requisitos.md`, PR #8 e PRs #10 a #13) e das telas registradas (`processo/telas/`, PR #14).
 
 ## Objetivo
