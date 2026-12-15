@@ -21,11 +21,13 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-06 | Contato | alto | P | médio | Padrão | 7 |
 | R-12 | Currículo para baixar | alto | P | médio | Padrão | 8 |
 | R-19 | Sobre mim e certificações | médio | P | baixo | Padrão | 9 |
-| R-07 | Prévia ao compartilhar o link | médio | P | baixo | Padrão | 10 |
-| R-15 | Domínio próprio | alto | P | médio | Profundo | 11 |
-| R-10 | Medir visitas | médio | P | baixo | Profundo | 12 |
+| R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 10 |
+| R-30 | Página não encontrada | médio | P | baixo | Padrão | 11 |
+| R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 12 |
+| R-15 | Domínio próprio | alto | P | médio | Profundo | 13 |
+| R-10 | Medir visitas | médio | P | baixo | Profundo | 14 |
 
-Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
+Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
 **Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim e certificações (R-19) · contato (R-06) · rodapé. É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
@@ -111,21 +113,21 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 - **Necessidade:** "preciso ver provas de que a pessoa entrega." Confirmada em 2026-11-28.
 - **História:** como líder técnico, quero ver em cada projeto o problema, o que a pessoa fez, a stack e os links, para julgar a capacidade dela.
 - **Regras de negócio:**
-  - Cada projeto mostra título, o problema (até 2 frases), o que a Ivy fez, uma decisão técnica que ela tomou, as tecnologias, uma imagem com texto alternativo e os links do repositório e da demonstração, quando existirem.
-  - Cada projeto tem um estado, `no ar`, `em construção` ou `concluído`, visível na página.
+  - Cada projeto mostra título, o problema (até 2 frases), o que a Ivy fez, uma decisão técnica que ela tomou, o que aprendeu (uma frase), as tecnologias, uma imagem com texto alternativo e os links do repositório e da demonstração, quando existirem.
+  - Cada projeto tem um estado visível: `em construção`, `concluído` ou `arquivado`. Sem link de demonstração, o projeto diz "sem demonstração online".
   - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título.
   - Trabalho de freelance só cita o nome do cliente com o registro da autorização (data e forma); sem ele, o build falha.
-- **Casos de erro:** sem demonstração ou sem repositório, só aquele botão some. Sem projetos, a seção e o item do menu somem.
+- **Casos de erro:** sem demonstração, o aviso entra no lugar do botão; sem repositório, só o botão do código some. Sem projetos, a seção e o item do menu somem.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada projeto mostra os campos acima nos dois idiomas, na ordem definida.
-  - [ ] `[auto]` Sem um link, só o botão dele some; sem projetos, a seção e o item do menu somem.
+  - [ ] `[auto]` O estado aparece em cada projeto; sem demonstração, o aviso substitui o botão; sem repositório, só o botão do código some; sem projetos, a seção e o item do menu somem.
   - [ ] `[auto]` Nome de cliente sem autorização registrada faz o build falhar.
   - [ ] `[manual: pessoa]` Ela consegue explicar, sem consulta, cada afirmação de cada projeto.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (é a prova principal); esforço M; risco baixo.
 - **Premissas:** a primeira versão sai com os projetos que ela já tem; os do roadmap entram quando ficarem prontos, e são construídos fora deste trabalho.
-- **Fora do escopo:** página de detalhe por projeto, filtros e busca.
+- **Fora do escopo:** página de detalhe por projeto, filtros e busca (ver "Depois de publicar").
 
 ## R-11 · Habilidades: em projeto e estudando
 
@@ -212,7 +214,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 - **Peso:** valor médio; esforço P; risco baixo.
 - **Fora do escopo:** biografia longa.
 
-## R-07 · Prévia ao compartilhar o link
+## R-07 · Prévia do link e buscadores
 
 - **Necessidade:** "quando o link aparece no LinkedIn ou numa mensagem, ele precisa parecer profissional." Ligada ao canal confirmado em 2026-11-28.
 - **História:** como recrutador que recebeu o link, quero ver o nome, a vaga buscada e uma imagem na prévia, para reconhecer o portfólio antes de abrir.
@@ -220,11 +222,13 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
   - Cada idioma tem título, descrição e imagem de prévia próprios (Open Graph e Twitter Card), com URLs absolutas montadas a partir do endereço do site na configuração (muda com o R-15).
   - A imagem tem 1200 × 630 e até 300 KB, porque o WhatsApp costuma não mostrar imagens grandes.
   - A página tem título e descrição para buscadores nos dois idiomas, e os dois idiomas se declaram como alternativos um do outro, com `x-default`.
+  - O site tem um mapa (`sitemap.xml`) com as páginas dos dois idiomas, um `robots.txt` que aponta para ele e dados estruturados de pessoa (`Person`, do schema.org) com nome, título, GitHub e LinkedIn. O e-mail não entra nos dados estruturados. As prévias continuam fora dos buscadores.
 - **Casos de erro:** imagem de prévia ausente: a prévia sai só com título e descrição, sem imagem quebrada.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O HTML gerado de `/pt` e `/en` tem `og:title`, `og:description`, `og:image` (URL absoluta `https`), `og:locale` e `twitter:card` certos; a imagem existe, mede 1200 × 630 e tem até 300 KB.
   - [ ] `[auto]` As duas páginas declaram uma à outra (e `x-default`) com URLs absolutas.
   - [ ] `[auto]` Sem imagem no conteúdo, não há `og:image`.
+  - [ ] `[auto]` O mapa lista as páginas dos dois idiomas com URLs absolutas, o `robots.txt` aponta para ele, e os dados estruturados são JSON válido, batem com o conteúdo e não trazem o e-mail.
   - [ ] `[manual: Lead]` Depois da publicação no domínio próprio, um validador de Open Graph e o inspetor de publicações do LinkedIn mostram a prévia certa.
 - **Dependências:** R-02; a conferência manual depende do R-15.
 - **Telas:** imagem de prévia, nos dois idiomas.
@@ -232,6 +236,40 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 - **Premissas:** nenhuma.
 - **Prioridade proposta:** 10, barato e visto antes de qualquer clique.
 - **Fora do escopo:** estratégia de SEO além do básico.
+
+## R-30 · Página não encontrada
+
+- **Necessidade:** "abri um link antigo ou errado e quero chegar ao portfólio mesmo assim." Incluída pela pessoa em 2026-12-15.
+- **História:** como recrutador que abriu um endereço errado, quero uma página que explique isso e me leve ao portfólio, para não desistir.
+- **Regras de negócio:**
+  - Um endereço que não existe responde com o código 404 e uma página na identidade do site, com uma frase curta e um link para o início.
+  - Dentro de `/en`, a página aparece em inglês; nos demais endereços, em português, com o link para a outra língua. A regra de `/es` do R-02 continua valendo.
+  - A página não entra nos buscadores.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` `/pt/nao-existe` e `/en/does-not-exist` respondem 404, cada um no seu idioma, e o link leva ao início daquele idioma, também sem JavaScript.
+  - [ ] `[auto]` A página tem `noindex` e não está no mapa do site.
+- **Dependências:** R-02.
+- **Telas:** página não encontrada, no celular e no desktop.
+- **Peso:** valor médio; esforço P; risco baixo.
+- **Premissas:** a hospedagem permite uma página 404 por idioma. Confirmar na documentação oficial, na spec.
+- **Fora do escopo:** busca e sugestão de páginas parecidas.
+
+## R-33 · Compatibilidade entre navegadores
+
+- **Necessidade:** "o site precisa funcionar no navegador que eu uso, no trabalho ou no celular." Incluída pela pessoa em 2026-12-15.
+- **História:** como recrutador, quero abrir o site em qualquer navegador atual e ter a mesma experiência, para avaliar o perfil sem obstáculo.
+- **Regras de negócio:**
+  - Navegadores atendidos: as duas últimas versões principais de Chrome, Edge, Firefox e Safari, no computador, e de Chrome no Android e Safari no iPhone.
+  - Conteúdo, menu, troca de idioma, currículo e contato funcionam em todos. Uma animação pode ser mais simples num navegador, sem esconder informação.
+  - Em navegador mais antigo, o texto e os links continuam legíveis.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Os testes de tela passam nos três motores (Chromium, Firefox e WebKit), no celular, no tablet e no desktop.
+  - [ ] `[manual: pessoa]` Antes da publicação, ela conferiu o site no próprio celular e no próprio computador; a Lead registra os aparelhos e navegadores na issue.
+- **Dependências:** os requisitos com interface.
+- **Telas:** sem tela própria.
+- **Peso:** valor médio; esforço P; risco baixo.
+- **Premissas:** o WebKit dos testes é parecido com o Safari, mas não igual; por isso existe a conferência manual. Sem um iPhone à mão, a Lead usa o simulador.
+- **Fora do escopo:** Internet Explorer e navegadores dentro de aplicativos, salvo a conferência do link aberto pelo LinkedIn no celular.
 
 ## R-15 · Domínio próprio
 
@@ -251,7 +289,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 - **Telas:** sem interface.
 - **Peso:** valor alto (confiança); esforço P; risco médio (custo recorrente, conta e DNS). **Trilha Profundo**, com a aprovação da pessoa.
 - **Premissas:** nenhuma.
-- **Prioridade proposta:** 11, quando o site estiver pronto para ir ao ar.
+- **Prioridade proposta:** 13, quando o site estiver pronto para ir ao ar.
 - **Fora do escopo:** e-mail no domínio próprio (pode vir depois, e aí SPF, DMARC e MX mudam).
 
 ## R-10 · Medir visitas
@@ -270,7 +308,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 - **Dependências:** a publicação (R-15).
 - **Peso:** valor médio; esforço P; risco baixo. **Trilha Profundo:** script de terceiro.
 - **Premissas:** funcionamento com os Workers a confirmar na documentação oficial.
-- **Prioridade proposta:** 12.
+- **Prioridade proposta:** 14.
 - **Fora do escopo:** cliques, mapa de calor e gravação de sessão.
 
 ---
@@ -284,6 +322,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 ## Depois de publicar
 
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições no GitHub:** a pessoa pediu os dois em 2026-11-28. Exigem uma chave do GitHub guardada como segredo e republicação diária, duas áreas sensíveis. A proposta é publicar sem eles, com o link do GitHub visível, e acrescentá-los numa tarefa própria, Profunda. O texto completo está na versão de 2026-11-28.
+- **Filtros de projetos por tecnologia ou categoria:** com 2 a 6 projetos, atrapalham mais do que ajudam. Reavaliar por volta de 10.
+- **Tema claro e escuro:** dobra as telas para desenhar e testar. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
+
+## Avaliados e não incluídos em 2026-12-15
+
+- **Formulário de contato, proteção contra spam, aviso de cookies e página de privacidade:** vêm juntos, porque o formulário coleta dados pessoais e pede um serviço para recebê-los. O contato é por e-mail e LinkedIn, e o site não usa cookies. Se o formulário entrar um dia, os quatro voltam.
 
 ## Retirados em 2026-12-15
 
@@ -295,6 +339,8 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 
 - Continuam valendo: CSP restrita, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`, HSTS (R-15) e redirecionamentos só para caminhos fixos (R-02).
 - Saem ou mudam no `CONSTRAINTS.md`, com a aprovação da pessoa: as linhas sobre a conversa e o WhatsApp, e as que citam o Astro.
+- Entram no `CONSTRAINTS.md`: o tablet (768) nos testes de tela e os três motores de navegador (R-33).
+- O `script` de dados estruturados (R-07) precisa conviver com a meta "Nada em linha" e com a CSP. A spec resolve isso sem afrouxar a regra para código executável; se não der, a decisão vai à pessoa.
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
@@ -305,6 +351,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 3. **Stacks:** o site usa as tecnologias que ela estuda e vai seguir estudando.
 4. **Foco:** só este portfólio. Os projetos do roadmap são construídos fora deste trabalho.
 5. **Visual, estilo e telas do zero**, num arquivo novo do Penpot criado por ela.
+6. **Cinco acréscimos**, de uma lista de 16 que ela trouxe: página não encontrada (R-30), navegadores (R-33), aprendizados e estado dos projetos (R-03) e mapa do site com dados estruturados (R-07).
 
 **Continuam valendo:**
 - 2026-11-28: e-mail profissional só no conteúdo do site; currículo em PDF fornecido por ela.
