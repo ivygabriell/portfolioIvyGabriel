@@ -29,8 +29,9 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 
 **Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim e certificações (R-19) · contato (R-06) · rodapé. É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
-**O que continua valendo do desenho (decisões da pessoa em 2026-12-10):**
-- A identidade da Direção B, "Pista dupla": cores, letras e movimento.
+**Visual novo (decisão da pessoa em 2026-12-15):** a identidade, o estilo e as telas recomeçam do zero, num arquivo novo do Penpot criado por ela. A Direção B, "Pista dupla", e as telas aprovadas em 2026-12-10 deixam de valer e ficam só como histórico. As referências e a identidade novas passam pela aprovação dela antes das telas.
+
+**Regras que a Lead propõe manter no desenho novo (vêm de 2026-12-10 e não dependem da identidade):**
 - Pouco texto: título curto e frases curtas em cada seção.
 - Fugir do comum: o site não pode parecer feito a partir de um template. Evita grade de três cartões iguais, seções todas centralizadas e a estética genérica de IA. A Builder segue o desenho aprovado à risca e pergunta à Lead em vez de simplificar.
 - Mobile-first: o desenho, os estilos e os testes começam em 360 px.
@@ -303,11 +304,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub). Retirados: R-14, R-16, R-
 2. **Vaga:** dev full stack júnior, Java e React, remoto ou híbrido. A Lead leu o alvo no roadmap de estudos que ela enviou; a aprovação deste PR confirma.
 3. **Stacks:** o site usa as tecnologias que ela estuda e vai seguir estudando.
 4. **Foco:** só este portfólio. Os projetos do roadmap são construídos fora deste trabalho.
+5. **Visual, estilo e telas do zero**, num arquivo novo do Penpot criado por ela.
 
 **Continuam valendo:**
 - 2026-11-28: e-mail profissional só no conteúdo do site; currículo em PDF fornecido por ela.
 - 2026-12-09: domínio próprio; português como idioma padrão de reserva; sem painel administrativo; e-mail em texto com "copiar e-mail".
-- 2026-12-10: identidade da Direção B, pouco texto, fugir do comum e mobile-first.
+- 2026-12-10: pouco texto, fugir do comum e mobile-first.
 - 2026-12-11: Cloudflare, domínio `ivygabriel.com` e medição só de visitas.
 
-**Deixam de valer:** as decisões sobre clientes, serviços, conversa, WhatsApp e aviso de privacidade (2026-12-09 e 2026-12-10), o título "Software Engineer" (a confirmar neste PR) e a stack Astro (2026-12-11). O texto delas está na versão anterior deste arquivo.
+**Deixam de valer:** as decisões sobre clientes, serviços, conversa, WhatsApp e aviso de privacidade (2026-12-09 e 2026-12-10), a identidade da Direção B, as referências visuais e as telas (2026-12-10), o título "Software Engineer" (a confirmar neste PR) e a stack Astro (2026-12-11). O texto delas está na versão anterior deste arquivo.
