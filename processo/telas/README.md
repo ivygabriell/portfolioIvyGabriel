@@ -1,5 +1,7 @@
 # Telas aprovadas
 
+> **Sem efeito desde 2026-12-15.** A pessoa decidiu recomeçar o visual, o estilo e as telas num arquivo novo do Penpot. As telas, o `design-system.md` e o `tokens.json` desta pasta são da versão de venda de serviços e ficam só como histórico, até o registro das telas novas. Não construa a partir deles.
+
 O registro das telas aprovadas pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR: uma captura por tela e estado (`R-NN-nome-estado.png`), a data e onde está o original, e atualiza `tokens.json` e o catálogo `design-system.md`. Toda mudança de tela começa no desenho e neste registro, antes do código. Projeto sem interface: escreva "sem interface" nesta linha e deixe a pasta assim.
 
 | Tela | Requisitos | Estados | Aprovada em | Onde está o original |

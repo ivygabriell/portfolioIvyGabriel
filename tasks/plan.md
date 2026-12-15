@@ -1,5 +1,7 @@
 # Plano de implementação: Site Ivy Gabriel · V1
 
+> **Suspenso em 2026-12-15.** A pessoa mudou o objetivo do site: de vender serviços para ser contratada como dev. Não construa nada a partir deste documento até a Lead reescrevê-lo com base nos requisitos novos (`processo/requisitos.md`).
+
 Spec de origem: `SPEC.md` (aprovada em 2026-12-11, PR #16). Metas: `CONSTRAINTS.md` (aprovado em 2026-12-11, PR #17). Desenho: `processo/telas/` (PR #14). Requisitos: `processo/requisitos.md`.
 
 Situação: **proposto**, à espera da aprovação da pessoa. A aprovação do plano cobre a integração das tarefas fora da lista do aprovo; as tarefas que tocam a área "regras" ou publicam continuam pedindo a aprovação dela, PR a PR.
