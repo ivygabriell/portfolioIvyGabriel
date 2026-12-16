@@ -88,18 +88,6 @@ jobs:
       - name: Instalar as dependências
         run: npm ci --ignore-scripts
 
-      # Prova temporária da T01: o wrangler funciona no Linux sem os scripts de instalação.
-      - name: Prova temporária do wrangler
-        env:
-          WRANGLER_SEND_METRICS: 'false'
-        run: |
-          npm run build
-          npx wrangler dev --assets dist --port 8799 --compatibility-date 2026-12-01 &
-          for i in $(seq 1 30); do curl -sf http://localhost:8799/ > resposta.txt && break; sleep 1; done
-          grep 'Página provisória' resposta.txt
-          rm resposta.txt
-          kill %1
-
       # CONSTRAINTS.md, "Fim da tarefa", na ordem do check:tarefa: primeiro o que só
       # lê o repositório, depois o que executa o código do PR.
       - name: Buscas do piso
