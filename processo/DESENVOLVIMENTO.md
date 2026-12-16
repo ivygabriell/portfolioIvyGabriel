@@ -2,7 +2,7 @@
 
 Versão do método: 22.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
-Telas: Penpot, arquivo "Site Ivy Gabriel" (https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d); o registro em processo/telas/ é a fonte
+Telas: arquivo novo do Penpot, a criar pela pessoa (D1, issue #50); o registro em processo/telas/ é a fonte. O arquivo "Site Ivy Gabriel" é da versão antiga e não vale mais
 
 Consulte o núcleo e os modelos pela skill `metodo:consultar`, do plugin `metodo`. Este documento registra o que vale neste projeto.
 
@@ -34,6 +34,7 @@ Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que*
 
 Todo PR fora dessa lista a Lead integra sozinha, em qualquer trilha e mesmo fora do plano, e o lista no resumo por marco. No Profundo, isso vem depois do leque completo de personas. Cada PR começa com a linha `**Sua aprovação:** precisa | não precisa` e leva a etiqueta `precisa-da-sua-aprovacao` ou `lead-integra`. Assim você vê, na lista de PRs, quais esperam por você. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
 
+- 2026-12-16 (PR #49): o desenho corre em paralelo com as fases 1 e 2 do plano. Aqui, a identidade e as telas são aprovadas e registradas antes da T09, e não antes do plano.
 - 2026-12-07 (PR #5): `processo/memoria-do-projeto.md` entra na área "regras" de `processo/aprovacoes.json`. O `CLAUDE.md` inclui a memória, e toda sessão a lê como instrução; mudá-la pede o mesmo aprovo que mudar o `CLAUDE.md` (achado Low do security-auditor no PR #4). Custo: todo PR que toca a memória é Profundo e espera a pessoa. Por isso a Lead atualiza a memória num PR próprio, ao fechar a fase ou o marco, e não dentro dos PRs de tarefa.
 
 **Como a regra é garantida:** `processo/aprovacoes.json` lista os caminhos das áreas sensíveis deste projeto e diz se o merge publica (`merge_publica`). O check "Política de integração" do CI e os hooks de `.claude/settings.json` fazem valer essa política. Ajuste os caminhos à stack no primeiro PR depois da spec; mudar a política é decisão da pessoa.
