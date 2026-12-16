@@ -1,6 +1,6 @@
 # Spec: Portfólio Ivy Gabriel · V1
 
-Situação: **proposta**, à espera da aprovação da pessoa. Redigida pela Lead em 2026-12-15, a partir dos requisitos aprovados no mesmo dia (`processo/requisitos.md`, PR #45). Substitui a spec da venda de serviços (PR #16), que está no histórico do Git.
+Situação: **aprovada** pela pessoa em 2026-12-15, na sessão da Lead (PR #46). Redigida pela Lead no mesmo dia, a partir dos requisitos aprovados também em 2026-12-15 (`processo/requisitos.md`, PR #45). Substitui a spec da venda de serviços (PR #16), que está no histórico do Git.
 
 ## Objetivo
 
@@ -23,7 +23,7 @@ Um portfólio pessoal, em português e inglês, que leva recrutadores e líderes
 | Domínio | `ivygabriel.com`, no Cloudflare Registrar | cerca de US$ 11 por ano | 2026-12-11 |
 | Medição | Cloudflare Web Analytics, só visitas | grátis | 2026-12-11 |
 
-**A aprovação desta spec confirma:**
+**Confirmadas na aprovação desta spec (2026-12-15):**
 
 1. **React também no navegador.** As partes interativas usam React, e não só a geração das páginas. O preço é o limite de JavaScript na abertura, que passa de **50 KB para 100 KB** comprimidos. Os motivos e os números estão em "Por que React assim".
 2. **O que foi feito com IA fica dito.** O `README.md` explica como o site foi construído e o que a IA gerou.
@@ -63,7 +63,7 @@ São 77 KB antes do código do site. O limite de 100 KB deixa cerca de 23 KB par
 
 | Alternativa | Por que saiu |
 |---|---|
-| React só no build, e TypeScript puro no navegador | cabe em 50 KB, mas o site deixa de mostrar React em uso, que é o que a vaga pede. É a saída se a pessoa preferir manter o limite |
+| React só no build, e TypeScript puro no navegador | cabe em 50 KB, mas o site deixa de mostrar React em uso, que é o que a vaga pede. |
 | React Router no modo framework | gera páginas estáticas, mas usa scripts em linha e pede um `nonce` para a CSP; numa página estática não há como gerar um `nonce` por visita |
 | Next.js | não está no roadmap e traz um servidor de que o site não precisa |
 | Astro, com ou sem React | bom para sites estáticos, mas não está no roadmap da pessoa |
