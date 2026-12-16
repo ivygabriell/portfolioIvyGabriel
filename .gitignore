@@ -1,7 +1,7 @@
 .claude/settings.local.json
 node_modules/
 dist/
-.astro/
+dist-ssr/
 coverage/
 test-results/
 playwright-report/
@@ -11,3 +11,5 @@ playwright-report/
 .env.*
 !.env.example
 .dev.vars
+.ferramentas/
+.eslintcache
