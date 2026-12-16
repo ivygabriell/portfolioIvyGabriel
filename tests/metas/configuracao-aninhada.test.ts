@@ -16,7 +16,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const DA_RAIZ = ['package.json', 'eslint.config.mjs', '.prettierrc.json', '.prettierignore'];
+const DA_RAIZ = [
+  'package.json',
+  'tsconfig.json',
+  'eslint.config.mjs',
+  '.prettierrc.json',
+  '.prettierignore',
+];
 const pastas: string[] = [];
 
 function copiaDoProjeto(arquivos: Record<string, string>): string {
@@ -51,6 +57,17 @@ describe('configuração aninhada', () => {
 
     expect(r.codigo, r.saida).not.toBe(0);
     expect(r.saida).toContain('no-explicit-any');
+  });
+
+  it('o check:lint falha só com avisos, pelo --max-warnings 0', () => {
+    const raiz = copiaDoProjeto({
+      'src/a.ts': '/* eslint-disable no-empty */\nexport const a = 1;\n',
+    });
+
+    const r = npmRun(raiz, 'check:lint');
+
+    expect(r.saida).toContain('(0 errors, 1 warning)');
+    expect(r.codigo, r.saida).not.toBe(0);
   });
 
   it('o check:formato não carrega um prettier.config.mjs em src/', () => {
