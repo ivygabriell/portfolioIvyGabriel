@@ -9,7 +9,7 @@ Um portfólio pessoal, em português e inglês, que leva recrutadores e líderes
 - **Quem usa:** quem chega pelo LinkedIn, pelo currículo ou por uma candidatura e decide em cerca de 30 segundos se continua.
 - **Sucesso:** entrevistas por mês, contadas pela Ivy. O site mede só visitas (R-10).
 - **Requisitos desta versão:** R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-10, R-11, R-12, R-15, R-19, R-30 e R-33.
-- **O próprio site é prova:** quem avalia pode abrir o repositório. O código precisa ser simples de ler e de explicar numa entrevista.
+- **O próprio site é prova:** quem avalia pode abrir o repositório. O código precisa ser simples de ler e de explicar numa entrevista, sem abrir mão dos princípios de engenharia (seção "Princípios de código").
 - **Desenho:** ainda não existe. A identidade e as telas novas são aprovadas à parte e registradas em `processo/telas/`. Esta spec não depende delas.
 
 ## Decisões da pessoa
@@ -27,6 +27,7 @@ Um portfólio pessoal, em português e inglês, que leva recrutadores e líderes
 
 1. **React também no navegador.** As partes interativas usam React, e não só a geração das páginas. O preço é o limite de JavaScript na abertura, que passa de **50 KB para 100 KB** comprimidos. Os motivos e os números estão em "Por que React assim".
 2. **O que foi feito com IA fica dito.** O `README.md` explica como o site foi construído e o que a IA gerou.
+3. **Os princípios de código** da seção com esse nome, com os cortes e acréscimos que ela quiser.
 
 A mudança do limite entra no `CONSTRAINTS.md` num PR próprio, com a aprovação dela.
 
@@ -111,6 +112,24 @@ wrangler.jsonc
 ```
 
 A pessoa edita só `conteudo/`, `public/midia/` e `public/curriculo/`. O guia de como fazer isso fica em `docs/conteudo.md`.
+
+## Princípios de código
+
+**Situação: proposta da Lead, a decidir pela pessoa.** Ela pediu em 2026-12-15 que a simplicidade não deixe os princípios de lado. Os que ela aprovar valem para todo PR, e a revisão confere um por um.
+
+| Princípio | O que significa neste site |
+|---|---|
+| Responsabilidade única | cada componente, função e arquivo tem um motivo para mudar; a seção de projetos mostra projetos, e não os valida nem ordena |
+| Regra separada da tela | validação, ordem e ligação entre itens ficam em funções puras em `src/conteudo/`, testadas sem abrir a página |
+| Dependência em uma direção | `paginas` usa `secoes`, que usa `ilhas`; todas recebem o conteúdo por propriedades, e `conteudo` não conhece a tela |
+| Tipos que impedem o erro | um estado inválido não compila; por exemplo, "copiado" e "falhou" ao mesmo tempo |
+| Sem repetição de regra | cada regra existe em um lugar só; código parecido só vira abstração no terceiro uso |
+| Nada antes da hora | nenhuma camada, opção ou biblioteca para uma necessidade que ainda não existe |
+| Erro visível | conteúdo errado para o build com uma mensagem clara; nenhuma falha é escondida |
+
+Do SOLID, este site usa sobretudo a responsabilidade única, as interfaces pequenas (propriedades só com o que o componente usa) e a inversão de dependência (o conteúdo chega por propriedades). Os outros dois aparecem mais em projetos orientados a objetos, como os de Java.
+
+**Quando simplicidade e princípio parecem brigar,** o princípio fica, na forma mais simples que o atende. Uma exceção é registrada com o motivo, no PR ou num ADR.
 
 ## Code Style
 
