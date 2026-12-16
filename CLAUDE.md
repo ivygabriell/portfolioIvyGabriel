@@ -2,7 +2,7 @@
 
 Este arquivo é lido automaticamente por qualquer sessão do Claude Code aberta nesta pasta. Ele foi gerado pelo método de desenvolvimento; ajuste-o à medida que o projeto decidir.
 
-Versão do método: 21.0.0
+Versão do método: 22.0.0
 
 @processo/DESENVOLVIMENTO.md
 @processo/memoria-do-projeto.md
@@ -23,6 +23,7 @@ Tudo o que é do processo (regras, requisitos, telas, harnesses, memória, scrip
 - **Cada sessão tem um harness**, em `processo/agentes/`: a Lead (`lead.md`), o Designer (`designer.md`) e a Builder (`builder.md`). O Product e o Architect são guias que a Lead aplica. Leia o seu antes de começar e atue dentro dele. A Lead abre todas as sessões, e nenhuma sessão abre outra (um nível de orquestração).
 - **Método mais novo:** depois de atualizar o plugin, `/metodo:atualizar-projeto` compara a versão deste projeto com a do método e propõe a atualização numa branch.
 - **Requisitos e telas.** Cite os R-xx de `processo/requisitos.md` quando aplicáveis. Implemente as telas aprovadas e registradas em `processo/telas/`, que é a fonte do desenho. A Lead aprova ajustes básicos dentro da identidade e do fluxo aprovados. Se o desenho mudar, atualize o desenho e o registro em `processo/telas/` antes do código. Requisito ou tela nova passa pela pessoa.
+- **README e documentação do produto** nascem com a skill `metodo:project-showcase` e evoluem com o código: o `docs/showcase.json` liga cada seção aos arquivos que ela explica, e os hooks do plugin `metodo` recusam o push quando uma seção fica para trás. Atualize a seção no mesmo PR, com a skill no modo `sync`.
 - **Bugs** seguem o "Ciclo de um bug" do método: issue com o formulário de bug, triagem da Lead, teste que falha por causa do bug antes da correção. Bug achado **fora do escopo** da tarefa vira issue nova; não cresça a tarefa.
 - **Política de integração.** Os hooks deste projeto (`.claude/settings.json`) e o check "Política de integração" fazem valer a regra de `processo/aprovacoes.json`: o merge só passa como `gh pr merge N --merge --match-head-commit <SHA>`, com a trilha coerente, com a linha "Sua aprovação:" e a etiqueta (`precisa-da-sua-aprovacao` ou `lead-integra`) que conferem e, quando o PR está na lista do aprovo, com a aprovação que a pessoa escreve como `aprovo #N`. Nenhuma sessão escreve essa frase nem mexe no registro de aprovações.
 - **Integração direta.** Use os critérios do núcleo 01 e os gatilhos em `processo/DESENVOLVIMENTO.md`. A Lead integra e registra quando aceite, CI, revisão e autorizações estão completos. Se houver gatilho pendente para merge ou deploy, obtenha a autorização antes. Nunca use `push --force`.
