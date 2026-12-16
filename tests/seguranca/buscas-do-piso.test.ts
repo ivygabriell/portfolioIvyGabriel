@@ -140,6 +140,22 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).toContain(`${arquivo}: configuração fora da raiz`);
   });
 
+  it.each([
+    'src/Caso.spec.tsx',
+    'src/caso.test.mts',
+    'src/caso.test.js',
+    'tests/caso.spec.ts',
+    'tests/Caso.Test.ts',
+    'conteudo/caso.test.ts',
+    'scripts/caso.test.mjs',
+    'caso.test.ts',
+    'processo/caso.test.mjs',
+  ])('acha %s, um teste que nenhum comando roda', (arquivo) => {
+    const r = buscar(repositorio({ [arquivo]: 'export {};\n' }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`${arquivo}: teste que nenhum comando roda`);
+  });
+
   it('acha um link simbólico rastreado pelo Git', () => {
     const raiz = repositorio({});
     symlinkSync('/etc/hosts', join(raiz, 'atalho'));
@@ -241,6 +257,17 @@ describe('buscas do piso: o que passa', () => {
 
   it.each([...PERIODOS, ...CAMINHOS_COM_NUMERO])('aceita %s, que não é telefone', (texto) => {
     const r = buscar(repositorio({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it.each([
+    'src/Caso.test.tsx',
+    'src/secoes/caso.test.ts',
+    'tests/metas/caso.test.ts',
+    'processo/scripts/caso.test.mjs',
+    'processo/hooks/caso.test.mjs',
+  ])('aceita %s, um teste que roda', (arquivo) => {
+    const r = buscar(repositorio({ [arquivo]: 'export {};\n' }));
     expect(r.codigo, r.saida).toBe(0);
   });
 

@@ -9,6 +9,7 @@
 //   - configuração fora da raiz (ESLint, Prettier, TypeScript, npm, Vite, Vitest,
 //     .gitleaksignore, .gitattributes e .editorconfig), que muda ou desliga uma
 //     verificação;
+//   - teste (*.test.* ou *.spec.*) num caminho que nenhum comando roda;
 //   - link simbólico, rastreado (modo 120000) ou novo: aponta para fora do que as
 //     verificações leem, e não é seguido;
 //   - telefone, link do WhatsApp com número ou e-mail fora da lista em qualquer
@@ -24,7 +25,12 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { git, mensagem } from './apoio.mjs';
-import { contatoNaLinha, ehConfiguracaoAninhada, ehGerado } from './regras-do-piso.mjs';
+import {
+  contatoNaLinha,
+  ehConfiguracaoAninhada,
+  ehGerado,
+  ehTesteQueNaoRoda,
+} from './regras-do-piso.mjs';
 
 // Imagens, fontes e vídeos não têm comentário, código nem texto para buscar.
 const BINARIOS = /\.(png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|mp4|webm|pdf)$/i;
@@ -98,6 +104,11 @@ function buscar() {
     if (ehConfiguracaoAninhada(arquivo))
       achados.push(
         `${arquivo}: configuração fora da raiz, que muda ou desliga uma verificação; use a da raiz`,
+      );
+  for (const arquivo of todos)
+    if (ehTesteQueNaoRoda(arquivo))
+      achados.push(
+        `${arquivo}: teste que nenhum comando roda; use *.test.ts ou *.test.tsx em src/ ou tests/`,
       );
 
   const arquivos = todos.filter(

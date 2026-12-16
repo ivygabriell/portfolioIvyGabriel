@@ -2,6 +2,7 @@
 // Referências: https://vite.dev/config/ e https://vitest.dev/config/
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { TESTES_DO_VITEST } from './scripts/regras-do-piso.mjs';
 
 export default defineConfig({
   plugins: [react()],
@@ -10,8 +11,9 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   test: {
-    // Os testes das seções ficam ao lado do componente, em src/ (SPEC.md).
-    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    // Os testes das seções ficam ao lado do componente, em src/ (SPEC.md). As buscas do
+    // piso acusam um teste fora desta lista.
+    include: TESTES_DO_VITEST,
     testTimeout: 20_000,
     coverage: {
       provider: 'v8',

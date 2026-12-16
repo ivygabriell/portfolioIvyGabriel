@@ -5,8 +5,11 @@
 //   texto das duas, para não divergirem. Elas cobrem o que o gitleaks pula por
 //   padrão (.svg, o lockfile, certos .js, node_modules/ aninhado, o próprio
 //   .gitleaks.toml) e o histórico desses arquivos.
+// - As listas de testes dizem quais arquivos algum comando roda.
 // - Os caminhos gerados são os que o [[allowlists]] do .gitleaks.toml deixa de fora;
 //   outro teste confere que cada caminho de lá está coberto aqui.
+
+import { matchesGlob } from 'node:path';
 
 // Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, o +55 ou 55 na
 // frente, separador antes dos últimos quatro dígitos, inclusive " - "), com o DDD
@@ -161,6 +164,24 @@ const CONFIGURACAO =
 /** @param {string} caminho */
 export function ehConfiguracaoAninhada(caminho) {
   return aninhado(caminho) && CONFIGURACAO.test(nome(caminho));
+}
+
+// Os testes que algum comando roda: o Vitest (o include do vite.config.ts) e o passo da
+// política no CI. A T03 acrescenta a pasta do Playwright. Um teste compara as listas.
+export const TESTES_DO_VITEST = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'];
+export const TESTES_DA_POLITICA = ['processo/scripts/*.test.mjs', 'processo/hooks/*.test.mjs'];
+
+/**
+ * Um *.test.* ou *.spec.* de código fora das listas: nunca roda, e ninguém avisa.
+ * @param {string} caminho
+ */
+export function ehTesteQueNaoRoda(caminho) {
+  if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(caminho)) return false;
+  // No macOS o matchesGlob ignora maiúsculas, e no Linux do CI não: ".Test.ts" não roda lá.
+  if (!/\.test\.[a-z]+$/.test(caminho)) return true;
+  return ![...TESTES_DO_VITEST, ...TESTES_DA_POLITICA].some((padrao) =>
+    matchesGlob(caminho, padrao),
+  );
 }
 
 /**

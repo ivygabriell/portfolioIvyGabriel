@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const DA_RAIZ = [
   'package.json',
+  '.npmrc',
   'tsconfig.json',
   'eslint.config.mjs',
   '.prettierrc.json',

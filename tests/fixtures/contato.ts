@@ -68,6 +68,7 @@ export const TELEFONES_COM_HIFEN_DEPOIS_DO_9 = [
   ...['-', ...TRACOS].map((traco) => `(${DDD}) ${COM_O_9_SEPARADO.join(traco)}`),
   `+55 (${DDD}) ${COM_O_9_SEPARADO.join('-')}`,
   `${DDD} ${COM_O_9_SEPARADO.join('-')}`,
+  `${DDD}${COM_O_9_SEPARADO.join('-')}`,
   COM_O_9_SEPARADO.join('-'),
 ];
 
