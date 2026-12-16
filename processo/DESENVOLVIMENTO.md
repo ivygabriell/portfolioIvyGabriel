@@ -1,6 +1,6 @@
 # Como desenvolvemos este projeto
 
-Versão do método: 21.0.0
+Versão do método: 22.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
 Telas: Penpot, arquivo "Site Ivy Gabriel" (https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d); o registro em processo/telas/ é a fonte
 
@@ -71,7 +71,16 @@ Não se gasta no Básico: spec, plano, Builder, personas ou auditoria. Não se g
 
 ## Agent Skills
 
-Use o ciclo do núcleo 01, só com o Agent Skills e a `security-audit` da Cloudflare. Os artefatos ficam nos caminhos do Addy: a spec em `SPEC.md` (ou `SPEC-<mudança>.md`), o plano em `tasks/plan.md`, com uma issue por tarefa (as issues são a lista de tarefas), e as metas em `CONSTRAINTS.md`. No Claude Code, os comandos levam o prefixo (`/agent-skills:spec`, `/agent-skills:plan`, `/agent-skills:build`, uma issue por sessão; não se usa o `build auto`, que junta o plano numa branch só). A aprovação do plano pela pessoa cobre a integração das tarefas dele. A issue guarda o aceite e a evidência da tarefa. Antes de a Lead abrir a próxima issue, registre o comando e o resultado da verificação.
+Use o ciclo do núcleo 01, com o Agent Skills, a `security-audit` da Cloudflare e, para o README e a documentação do produto, a `metodo:project-showcase`, do próprio método. Os artefatos ficam nos caminhos do Addy: a spec em `SPEC.md` (ou `SPEC-<mudança>.md`), o plano em `tasks/plan.md`, com uma issue por tarefa (as issues são a lista de tarefas), e as metas em `CONSTRAINTS.md`. No Claude Code, os comandos levam o prefixo (`/agent-skills:spec`, `/agent-skills:plan`, `/agent-skills:build`, uma issue por sessão; não se usa o `build auto`, que junta o plano numa branch só). A aprovação do plano pela pessoa cobre a integração das tarefas dele. A issue guarda o aceite e a evidência da tarefa. Antes de a Lead abrir a próxima issue, registre o comando e o resultado da verificação.
+
+## README e documentação do produto
+
+Regras deste projeto para a `metodo:project-showcase` (revisão do PR #48). Valem antes do que dizem os harnesses:
+
+- A primeira versão espera as telas novas registradas em `processo/telas/`. O `README.md` diz como o site foi feito e o que a IA gerou (`SPEC.md`).
+- Só texto: trilha Básico. Com captura, GIF, vídeo ou PDF: trilha Padrão, com revisão independente que abra cada mídia **antes do primeiro push**, porque o repositório é público e o histórico não se apaga.
+- Grave só o build de prévia com `tests/fixtures/`, nunca com dados ou variáveis reais.
+- A Builder atualiza só seções de `README.md` e `docs/**` que já estão no `docs/showcase.json` da `main`. Mudar `ignore`, `watch` ou `covers` pede a Lead.
 
 ## Comandos do projeto
 
