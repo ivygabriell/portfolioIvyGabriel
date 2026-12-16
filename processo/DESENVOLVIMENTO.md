@@ -100,7 +100,7 @@ Regras deste projeto para a `metodo:project-showcase` (revisão do PR #48). Vale
 - Claude Code: toda sessão lê o `CLAUDE.md`. No Padrão e no Profundo, a revisão independente vem de uma persona ou de outra sessão. Quando a cota acaba, registre commit, branch e ponto de retomada na issue. Com back e front em tarefas paralelas, aprove o contrato da API antes da construção.
 - Harnesses: cada sessão lê primeiro o seu harness em `processo/agentes/` (lead, designer, builder; product e architect são guias da Lead) e atua dentro dele. A Lead abre todas as sessões, e nenhuma sessão abre outra. No Orca, mantenha o padrão Settings → Orchestration → Nested worker depth = 1.
 - Para trazer este projeto à versão mais nova do método: atualize o plugin e rode `/metodo:atualizar-projeto`, que propõe os ajustes numa branch.
-- Requisitos: `processo/requisitos.md` (fichas R-xx com o peso). Com interface, a identidade e todas as telas são aprovadas pela pessoa e registradas em `processo/telas/` antes do plano; o código segue a versão registrada.
+- Requisitos: `processo/requisitos.md` (fichas R-xx com o peso). Com interface, a identidade e todas as telas são aprovadas pela pessoa e registradas em `processo/telas/` antes do plano (nesta versão, antes da T09; ver Aprovações); o código segue a versão registrada.
 - Memória do projeto: `processo/memoria-do-projeto.md`.
 
 ## Antes do primeiro push para um repositório público
