@@ -1,5 +1,5 @@
 // Prova da linha "Cobertura" do CONSTRAINTS.md: pelo menos 80% das linhas novas
-// mensuráveis de src/**/*.ts. Cada caso monta um repositório Git temporário com
+// mensuráveis de src/. Cada caso monta um repositório Git temporário com
 // um lcov escrito à mão e roda o script como o check:tarefa e o CI rodam.
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -176,7 +176,7 @@ describe('cobertura do diff', () => {
     expect(r.saida).toContain('0 de 5');
   });
 
-  it('ignora um arquivo do diff fora de src/**/*.ts', () => {
+  it('ignora um arquivo do diff fora de src/', () => {
     const raiz = novoRepositorio();
     escrever(raiz, 'scripts/x.ts', CINCO_LINHAS);
     commitar(raiz);
@@ -201,6 +201,62 @@ describe('cobertura do diff', () => {
 
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('nenhuma linha mensurável nova');
+  });
+
+  it.each(['src/secoes/Topo.test.tsx', 'src/conteudo/ordem.test.ts', 'src/ambiente.d.ts'])(
+    'não conta as linhas de %s',
+    (arquivo) => {
+      const raiz = novoRepositorio();
+      escrever(raiz, arquivo, CINCO_LINHAS);
+      escrever(raiz, 'src/novo.ts', 'export const a = 1;\n');
+      commitar(raiz);
+      lcov(raiz, { 'src/novo.ts': [[1, 1]] });
+
+      const r = rodar(raiz);
+
+      expect(r.codigo, r.saida).toBe(0);
+      expect(r.saida).toContain('1 de 1');
+    },
+  );
+
+  it('conta um arquivo com "test" no nome que não é um teste', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/test.ts', CINCO_LINHAS);
+    commitar(raiz);
+    lcov(raiz, { 'src/test.ts': [[2, 0]] });
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('src/test.ts: 2');
+  });
+
+  it('conta como zero linhas um .tsx só de tipos que falta no lcov', () => {
+    const raiz = novoRepositorio();
+    escrever(
+      raiz,
+      'src/tipos.tsx',
+      "import type { ReactNode } from 'react';\n\nexport interface Props {\n  filhos: ReactNode;\n}\n",
+    );
+    commitar(raiz);
+    lcov(raiz, {});
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('nenhuma linha mensurável nova');
+  });
+
+  it('falha quando um componente .tsx do diff falta no lcov', () => {
+    const raiz = novoRepositorio();
+    escrever(raiz, 'src/Topo.tsx', 'export const Topo = () => <h1>Título</h1>;\n');
+    commitar(raiz);
+    lcov(raiz, {});
+
+    const r = rodar(raiz);
+
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('src/Topo.tsx tem linha executável nova e falta no lcov');
   });
 
   it('falha quando um arquivo do diff com linha executável falta no lcov', () => {

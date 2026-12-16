@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Cobertura das linhas novas (CONSTRAINTS.md, "Cobertura"): cruza o lcov do Vitest
 // com o git diff contra a base e exige pelo menos 80% das linhas novas mensuráveis
-// de src/ cobertas (.ts, .tsx, .mts, .cts, .js, .jsx, .mjs e .cjs). O diff sai como
-// texto (--text --no-textconv), para um .gitattributes com -diff não esconder linhas.
-// O CI roda este script de uma cópia fora do repositório; o typescript vem do
-// node_modules ao lado do script ou, na cópia, do projeto. Mudar este script para uma meta passar vale como mudar
-// o CONSTRAINTS.md.
+// de src/ cobertas, menos *.test.{ts,tsx} e *.d.ts. Além de .ts e .tsx, conta .mts, .cts,
+// .js, .jsx, .mjs e .cjs, para código novo não escapar da medida pela extensão. O diff
+// sai como texto (--text --no-textconv), para um .gitattributes com -diff não esconder
+// linhas. O CI roda este script de uma cópia fora do repositório; o typescript vem do
+// node_modules ao lado do script ou, na cópia, do projeto.
+// Mudar este script para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
 // Uso: node scripts/cobertura-do-diff.mjs [--base <ref>] [--lcov <arquivo>]
 //   --base  o commit de comparação; padrão: $BASE_DO_DIFF ou origin/main
@@ -21,6 +22,7 @@ import { git, linhasAdicionadas, mensagem, opcao } from './apoio.mjs';
 
 const MINIMO = 80;
 const EXTENSOES = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'];
+const FORA_DA_CONTA = /\.(?:test\.tsx?|d\.ts)$/;
 const ARQUIVOS_MEDIDOS = EXTENSOES.map((ext) => `:(glob)src/**/*.${ext}`);
 
 /** @returns {typeof import('typescript')} */
@@ -74,7 +76,7 @@ function linhasNovas(base) {
     const total = readFileSync(arquivo, 'utf8').split('\n').length;
     novas.set(arquivo, new Set(Array.from({ length: total }, (_, i) => i + 1)));
   }
-  for (const arquivo of novas.keys()) if (arquivo.endsWith('.d.ts')) novas.delete(arquivo);
+  for (const arquivo of novas.keys()) if (FORA_DA_CONTA.test(arquivo)) novas.delete(arquivo);
   return novas;
 }
 

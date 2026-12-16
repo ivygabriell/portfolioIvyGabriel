@@ -144,7 +144,7 @@ function varrerArquivos() {
   const alvo = resolve(pasta);
   if (!existsSync(alvo)) throw new Falha(`a pasta "${pasta}" não existe.`);
   recusarIgnorados(alvo);
-  return { achados: gitleaks('dir', ['.'], alvo), escopo: `arquivos de ${pasta}` };
+  return { achados: gitleaks('dir', ['.'], alvo), escopo: `arquivos de "${pasta}"` };
 }
 
 /**
