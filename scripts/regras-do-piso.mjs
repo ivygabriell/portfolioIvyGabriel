@@ -9,12 +9,22 @@
 //   outro teste confere que cada caminho de lá está coberto aqui.
 
 // Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, o +55 ou 55 na
-// frente, separador antes dos últimos quatro dígitos, inclusive " - " e o
-// travessão), com o DDD separado e o número inteiro, sem DDD (9NNNN-NNNN,
-// 9NNNN NNNN, 9 NNNN-NNNN) e só com dígitos (celular com o 9 ou fixo de 2 a 5).
-// Só com dígitos, um "." com dígito antes indica casa decimal e não acusa; a
-// vírgula é separador (CSV) e acusa.
-const TELEFONE_BR = String.raw`(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[-–]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[-–]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)`;
+// frente, separador antes dos últimos quatro dígitos, inclusive " - "), com o DDD
+// separado e o número inteiro, sem DDD (9NNNN-NNNN, 9NNNN NNNN, 9 NNNN-NNNN) e só com
+// dígitos (celular com o 9 ou fixo de 2 a 5). O hífen vale também nas formas
+// tipográficas: U+2010 a U+2015 e o sinal de menos, U+2212.
+// Só com dígitos:
+// - um "." com dígito antes indica casa decimal e não acusa; a vírgula é separador
+//   (CSV) e acusa;
+// - depois de "/palavra/" é um trecho do caminho de um endereço, como o número de um
+//   certificado, e não acusa; acusa depois de outra barra e quando a palavra diz que
+//   é telefone ("/tel/", "/whatsapp/").
+const TELEFONE_BR = String.raw`(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.‐-―−-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[‐-―−-]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.‐-―−-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[‐-―−-]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z./]|[^0-9]\.|(?:^|[^0-9A-Za-z_/-])[0-9A-Za-z_-]{0,64}/|//|/(?:tel|telefone|fone|phone|cel|celular|whatsapp|send)/)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)`;
+
+// Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses que
+// parecem um DDD. Espelha a lista permitida da regra telefone-br no .gitleaks.toml.
+const PERIODO =
+  /^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}\s*[‐-―−-]\s*(?:19|20)[0-9]{2}[^0-9A-Za-z]?$/;
 
 const TELEFONE_E164 = String.raw`(\+[1-9][0-9]{7,14})(?:[^0-9]|$)`;
 
@@ -36,7 +46,7 @@ const NAS_FIXTURES = /^tests\/fixtures\//;
  * }>}
  */
 const REGRAS = [
-  { id: 'telefone-br', fonte: TELEFONE_BR, permitido: () => false },
+  { id: 'telefone-br', fonte: TELEFONE_BR, permitido: (valor) => PERIODO.test(valor) },
   {
     id: 'telefone-e164',
     fonte: TELEFONE_E164,
@@ -73,12 +83,14 @@ export function contatoNaLinha(caminho, linha) {
   const acionadas = [];
   for (const regra of REGRAS_DE_CONTATO) {
     if (regra.marca && !linha.includes(regra.marca)) continue;
-    for (const achado of linha.matchAll(regra.padrao)) {
-      const valor = achado[1] ?? achado[0];
-      if (!regra.permitido(valor, caminho)) {
+    regra.padrao.lastIndex = 0;
+    for (let achado = regra.padrao.exec(linha); achado; achado = regra.padrao.exec(linha)) {
+      if (!regra.permitido(achado[1] ?? achado[0], caminho)) {
         acionadas.push(regra.id);
         break;
       }
+      // O separador do fim do achado permitido pode ser o começo do próximo.
+      regra.padrao.lastIndex -= 1;
     }
   }
   return acionadas;

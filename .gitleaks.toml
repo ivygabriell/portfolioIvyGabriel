@@ -11,20 +11,30 @@ useDefault = true
 
 # Telefone brasileiro, nos formatos (D = DDD, N = dígito; o DDD vai de 1 a 9):
 # - formatado, com separador antes dos últimos quatro dígitos: "(DD) 9NNNN-NNNN",
-#   "DD 9NNNN-NNNN", "+55 DD 9NNNN-NNNN", "(DD) 9NNNN - NNNN", com o travessão no
-#   lugar do hífen, e o fixo "(DD) NNNN-NNNN";
+#   "DD 9NNNN-NNNN", "+55 DD 9NNNN-NNNN", "(DD) 9NNNN - NNNN" e o fixo "(DD) NNNN-NNNN";
 # - com o DDD separado e o número inteiro: "DD 9NNNNNNNN", "(DD) 9NNNNNNNN",
 #   "+55 DD 9NNNNNNNN", "55 DD 9NNNNNNNN" e o fixo "(DD)NNNNNNNN";
 # - sem DDD: "9NNNN-NNNN", "9NNNN NNNN" e "9 NNNN-NNNN";
 # - só com dígitos: o celular "DD9NNNNNNNN" e o fixo "DDNNNNNNNN" (de 2 a 5 depois do
-#   DDD), com ou sem o 55 na frente. Um "." com dígito antes indica casa decimal e não
-#   acusa; a vírgula é separador (CSV) e acusa.
+#   DDD), com ou sem o 55 na frente.
+# O hífen vale também nas formas tipográficas, de U+2010 a U+2015 e U+2212.
+# Só com dígitos, não acusam: depois de um "." com dígito antes, que indica casa decimal
+# (a vírgula é separador e acusa); e depois de "/palavra/", que é o caminho de um
+# endereço, como o número de um certificado (acusa se a palavra for "tel", "whatsapp"
+# e afins).
 # As mesmas expressões estão em scripts/regras-do-piso.mjs, e um teste compara as duas.
 # O prefixo reservado das fixtures usa o DDD 00 e não casa com nenhuma forma.
 [[rules]]
 id = "telefone-br"
 description = "Telefone brasileiro"
-regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[-–]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[-–]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)'''
+regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.‐-―−-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[‐-―−-]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.‐-―−-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[‐-―−-]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z./]|[^0-9]\.|(?:^|[^0-9A-Za-z_/-])[0-9A-Za-z_-]{0,64}/|//|/(?:tel|telefone|fone|phone|cel|celular|whatsapp|send)/)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)'''
+
+# Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses
+# que parecem um DDD.
+[[rules.allowlists]]
+description = "Período de mês e anos"
+regexTarget = "match"
+regexes = ['''^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}\s*[‐-―−-]\s*(?:19|20)[0-9]{2}[^0-9A-Za-z]?$''']
 
 # Telefone no formato E.164, de qualquer país.
 [[rules]]

@@ -11,15 +11,20 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CAMINHOS_COM_NUMERO,
   EMAIL_DO_GIT_DE_TESTE,
   EMAIL_EXEMPLO,
   EMAIL_FORA_DA_LISTA,
   EMAIL_RESERVADO,
   LINK_WHATSAPP,
+  PERIODOS,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
+  TELEFONES_COM_TRACO_TIPOGRAFICO,
+  TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
+  TELEFONES_PARECIDOS_COM_PERIODO,
 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/buscas-do-piso.mjs');
@@ -165,14 +170,25 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).not.toContain(valor);
   });
 
-  it.each([...TELEFONES_EM_FORMATOS_COMUNS, ...TELEFONES_EM_OUTROS_FORMATOS])(
-    'acha o telefone no formato %s num .svg',
-    (telefone) => {
-      const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
-      expect(r.codigo, r.saida).toBe(1);
-      expect(r.saida).toContain('public/a.svg:1: telefone-br');
-    },
-  );
+  it.each([
+    ...TELEFONES_EM_FORMATOS_COMUNS,
+    ...TELEFONES_EM_OUTROS_FORMATOS,
+    ...TELEFONES_COM_TRACO_TIPOGRAFICO,
+    ...TELEFONES_PARECIDOS_COM_PERIODO,
+    ...TELEFONES_DEPOIS_DE_BARRA,
+  ])('acha o telefone no formato %s num .svg', (telefone) => {
+    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('public/a.svg:1: telefone-br');
+  });
+
+  it('acha um telefone colado a um período, só com a vírgula entre os dois', () => {
+    const r = buscar(
+      repositorio({ 'conteudo/a.csv': `${PERIODOS[0]},${TELEFONES_PARECIDOS_COM_PERIODO[1]}\n` }),
+    );
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
+  });
 
   it('acha um telefone num .SVG em maiúsculas', () => {
     const r = buscar(
@@ -212,6 +228,11 @@ describe('buscas do piso: o que passa', () => {
       expect(r.codigo, r.saida).toBe(0);
     },
   );
+
+  it.each([...PERIODOS, ...CAMINHOS_COM_NUMERO])('aceita %s, que não é telefone', (texto) => {
+    const r = buscar(repositorio({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
 
   it('aceita as configurações na raiz', () => {
     const r = buscar(

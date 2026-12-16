@@ -10,18 +10,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CAMINHOS_COM_NUMERO,
   DECIMAL_COM_OS_DIGITOS,
   EMAIL_EXEMPLO,
   EMAIL_FORA_DA_LISTA,
   EMAIL_RESERVADO,
   LINK_WHATSAPP,
   NUMERO_RESERVADO,
+  PERIODOS,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
   TELEFONE_SO_DIGITOS,
+  TELEFONES_COM_TRACO_TIPOGRAFICO,
+  TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_DEPOIS_DE_VIRGULA,
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
+  TELEFONES_PARECIDOS_COM_PERIODO,
   TOKEN_GITHUB_FALSO,
 } from '../fixtures/contato';
 
@@ -98,6 +103,17 @@ describe('segredos: o que viola', () => {
     const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${telefone}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('telefone-br');
+  });
+
+  it.each([
+    ...TELEFONES_COM_TRACO_TIPOGRAFICO,
+    ...TELEFONES_PARECIDOS_COM_PERIODO,
+    ...TELEFONES_DEPOIS_DE_BARRA,
+  ])('acha o telefone em %s', (texto) => {
+    const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${texto}';\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br');
+    expect(r.saida).not.toContain(texto);
   });
 
   // A vírgula é separador (CSV, listas); um decimal com vírgula e os mesmos dígitos
@@ -193,6 +209,11 @@ describe('segredos: o que passa', () => {
     const r = varrer(
       pasta({ 'src/conta.ts': `export const valor = ${DECIMAL_COM_OS_DIGITOS};\n` }),
     );
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it.each([...PERIODOS, ...CAMINHOS_COM_NUMERO])('aceita %s, que não é telefone', (texto) => {
+    const r = varrer(pasta({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
     expect(r.codigo, r.saida).toBe(0);
   });
 

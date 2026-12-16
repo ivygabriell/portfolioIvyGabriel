@@ -53,6 +53,43 @@ export const TELEFONES_DEPOIS_DE_VIRGULA = [
   `3,${TELEFONE_SO_DIGITOS}`,
 ];
 
+// Os traços que um editor de texto põe no lugar do hífen: U+2010 a U+2015 e o sinal
+// de menos, U+2212. Acusam entre as metades, depois do DDD e sem o DDD.
+const TRACOS = ['\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212'];
+export const TELEFONES_COM_TRACO_TIPOGRAFICO = [
+  ...TRACOS.map((traco) => `(${DDD}) ${PRIMEIRA}${traco}${SEGUNDA}`),
+  ...TRACOS.map((traco) => `${DDD}${traco}${PRIMEIRA}${SEGUNDA}`),
+  ...TRACOS.map((traco) => `${PRIMEIRA}${traco}${SEGUNDA}`),
+];
+
+// Períodos de mês e anos, como num currículo: têm a forma de um fixo com DDD e não
+// acusam. Só com ponto depois do mês e de 10 a 12, os meses que parecem um DDD.
+export const PERIODOS = ['10.2023-2024', '11.2023\u20132024', '12.1999 - 2001'];
+
+// Parecem um período, mas não são: acusam.
+export const TELEFONES_PARECIDOS_COM_PERIODO = [
+  `${DDD}.2023-2024`,
+  `${DDD}.${FIXO.join('-')}`,
+  `55 ${DDD}.2023-2024`,
+];
+
+// O número de um certificado no caminho do endereço: não acusa.
+export const CAMINHOS_COM_NUMERO = [
+  `/verify/${TELEFONE_SO_DIGITOS}`,
+  `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`,
+  `https://certificados.test/pt/c/${TELEFONE_SO_DIGITOS}?ref=1`,
+];
+
+// Telefone depois de uma barra que não é o caminho de um endereço, ou num caminho
+// que diz que é telefone: acusa.
+export const TELEFONES_DEPOIS_DE_BARRA = [
+  `fone/${TELEFONE_SO_DIGITOS}`,
+  `tel://${TELEFONE_SO_DIGITOS}`,
+  `https://contato.test/${TELEFONE_SO_DIGITOS}`,
+  `https://contato.test/tel/${TELEFONE_SO_DIGITOS}`,
+  `https://contato.test/whatsapp/55${TELEFONE_SO_DIGITOS}`,
+];
+
 // Decimal com ponto e os mesmos dígitos: não acusa.
 export const DECIMAL_COM_OS_DIGITOS = `3.${TELEFONE_SO_DIGITOS}`;
 
