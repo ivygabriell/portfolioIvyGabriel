@@ -1,146 +1,127 @@
-# Plano de implementação: Site Ivy Gabriel · V1
+# Plano de implementação: Portfólio Ivy Gabriel · V1
 
-> **Suspenso em 2026-12-15.** A pessoa mudou o objetivo do site: de vender serviços para ser contratada como dev. Não construa nada a partir deste documento até a Lead reescrevê-lo com base nos requisitos novos (`processo/requisitos.md`).
+Spec de origem: `SPEC.md` (aprovada em 2026-12-15, PR #46). Metas: `CONSTRAINTS.md` (PR #47). Requisitos: `processo/requisitos.md` (PR #45). Substitui o plano da venda de serviços (PR #18), que está no histórico do Git.
 
-Spec de origem: `SPEC.md` (aprovada em 2026-12-11, PR #16). Metas: `CONSTRAINTS.md` (aprovado em 2026-12-11, PR #17). Desenho: `processo/telas/` (PR #14). Requisitos: `processo/requisitos.md`.
-
-Situação: **proposto**, à espera da aprovação da pessoa. A aprovação do plano cobre a integração das tarefas fora da lista do aprovo; as tarefas que tocam a área "regras" ou publicam continuam pedindo a aprovação dela, PR a PR.
+Situação: **proposto**, à espera da aprovação da pessoa. Aprovado, a Lead integra sozinha as tarefas marcadas "Lead integra". As marcadas "aprovo" esperam a pessoa, PR a PR.
 
 ## Visão geral
 
-O site é construído em fatias verticais. Primeiro vêm as regras e a fundação, que instala as ferramentas e prova cada meta do `CONSTRAINTS.md`. Depois vêm a base visual com os idiomas e o conteúdo por arquivo. Em seguida, a página é construída seção a seção, na ordem de prioridade dos requisitos, com a conversa (R-06) cedo, porque é a conversão. Por fim entram a medição, o domínio e a primeira publicação. Cada tarefa é uma issue do GitHub, feita por uma Builder numa sessão, com uma branch e um PR. A Lead revisa e integra.
+O trabalho corre em duas frentes até a Fase 3. **Desenho:** a pessoa e o Designer definem a identidade e as telas novas. **Código:** a fundação, o conteúdo por arquivo e os idiomas, que não dependem do desenho. Com as telas aprovadas, a página é construída seção por seção. Por fim entram o conteúdo real, a medição, o README e a publicação.
 
-**Onde estão as tarefas:** nas issues do GitHub, uma por tarefa, abertas depois da aprovação deste plano com o formulário de tarefa e os critérios `[auto]` e `[manual]` do requisito. A lista abaixo é o índice, e o número da issue entra ao lado de cada tarefa quando ela for aberta.
+**Onde estão as tarefas:** nas issues do GitHub, uma por tarefa, abertas depois da aprovação deste plano. A T01 continua na issue #20. Esta lista é o índice e ganha o número de cada issue. Cada tarefa é feita por uma Builder, numa sessão, com uma branch e um PR.
 
 ## Decisões de arquitetura
 
-- **Astro estático, sem framework de interface.** O JavaScript fica em módulos `.ts` importados por `<script>` processados, sem ilhas `client:*`, para não gerar script em linha (`CONSTRAINTS.md`, "Nada em linha").
-- **Conteúdo em coleções com esquemas Zod (R-04).** A página é montada a partir do conteúdo, e o build falha quando o conteúdo está errado.
-- **Tokens gerados do Penpot.** `processo/telas/tokens.json` vira `src/styles/tokens.css` por script, para o CSS não repetir valores.
-- **A conversa separa a interface do motor (R-06 c).** A interface conversa com um motor por uma interface pequena. O roteiro é o primeiro motor, e a IA entra depois, por outra tarefa com contrato próprio.
-- **Publicação por uma branch `producao`.** A `main` só gera prévia, e publicar é um PR da `main` para a `producao` com a aprovação da pessoa.
-- **ADRs.** A fundação registra em `processo/decisoes/` as decisões caras de reverter: `001-astro-estatico.md`, `002-cloudflare-e-publicacao.md` e `003-medicao-so-visitas.md`.
+- **React gera as páginas no build e anima só as ilhas.** O que não tem estado nem evento não vai para o JavaScript do navegador.
+- **O conteúdo entra por propriedades.** As seções não leem arquivos; a leitura e a validação ficam em `src/conteudo/`.
+- **As dependências da spec entram todas na T01.** O `package.json` está na área "regras", e cada mudança nele espera a pessoa. Assim, as seções não param por isso.
+- **A base visual já deixa o lugar de cada seção.** Duas Builders podem trabalhar em seções diferentes sem mexer no mesmo arquivo.
+- **ADRs** em `processo/decisoes/`: 001 React e Vite, 002 Cloudflare e publicação, 003 medição só de visitas.
+
+## O que só a pessoa pode fazer
+
+| O quê | Trava |
+|---|---|
+| Criar o arquivo novo no Penpot e mandar de 1 a 3 referências | D1 |
+| Escolher a identidade e aprovar as telas | D2 e a Fase 3 |
+| Definir os princípios de código | T06, a primeira que escreve código do site |
+| Mandar o conteúdo real: projetos, experiência, certificações, habilidades, textos, PDFs, foto (opcional), e-mail profissional e links | T18 |
+| Decidir o portão de produção (issue #41) e criar a branch `producao` protegida, com o roteiro da Lead | T21 |
+| Registrar o domínio e configurar a Cloudflare, com o roteiro da Lead | T19 e T22 |
 
 ## Lista de tarefas
 
-Trilha e sessão de cada tarefa, pela tabela "Quanto verificar" de `processo/DESENVOLVIMENTO.md`. "Aprovo" marca os PRs que esperam a aprovação da pessoa.
+### Frente de desenho (em paralelo com as Fases 1 e 2)
 
-### Fase 1 · Regras e fundação (em sequência)
+- [ ] **D1 · Direções visuais e identidade** (Designer, Padrão). Duas ou três direções no arquivo novo, no celular e no desktop.
+  - **Aceite:** a pessoa escolheu uma; cores, letras e movimento viram tokens com contraste AA conferido.
+- [ ] **D2 · Telas** (Designer, Padrão; depende de D1). Todas as seções, menu, rodapé, 404, imagem de prévia e estados, em 360, 768 e 1280.
+  - **Aceite:** telas aprovadas pela pessoa e registradas em `processo/telas/`, no lugar das antigas; os estados citados nos requisitos estão todos lá.
 
-- [ ] **T00 · Política para a stack** (Lead, Profundo, aprovo).
-  - Põe na área "regras" de `processo/aprovacoes.json` os arquivos que sustentam as metas (lista do `CONSTRAINTS.md`).
-  - Faz o PR para a `producao` sempre pedir a pessoa, com o teste da política.
-  - Deixa um roteiro para a pessoa criar o ruleset da `producao`.
-  - Resolve a issue #7.
-  - **Aceite:** um PR de exemplo que toca `public/_headers`, ou que mira a `producao`, sai como "precisa"; os testes da política passam.
-- [ ] **T01 · Fundação: código, testes e CI** (Builder, Profundo, aprovo, porque toca os workflows e a configuração das ferramentas). Cria:
-  - o esqueleto Astro e TypeScript estrito;
-  - ESLint (com as regras do piso), Prettier, Vitest com o script de cobertura do diff, e gitleaks com o `.gitleaks.toml`;
-  - o `check:tarefa` e o job do CI;
-  - os ADRs 001 a 003.
-  - **Aceite:** cada linha do `CONSTRAINTS.md` de código, testes, segredos e texto literal tem a prova na issue (viola, limpo, controle positivo, erro da ferramenta); o `check:tarefa` roda em até 90 s.
-- [ ] **T02 · Fundação: tela, acessibilidade, desempenho e saída** (Builder, Profundo, aprovo). Cria:
-  - Playwright com os projetos celular e desktop sobre `wrangler dev`;
-  - axe, Lighthouse CI e osv-scanner com o filtro;
-  - a variável `AMBIENTE` e os três builds do CI;
-  - `public/_headers` por ambiente e `_redirects`;
-  - os testes de cabeçalhos, "Nada em linha" e redirecionamentos.
-  - Tudo sobre uma página de prova com um `<script>` processado.
-  - **Aceite:** as linhas restantes do `CONSTRAINTS.md` provadas na issue, menos "Publicado igual ao build".
-- [ ] **T03 · Valores de partida das métricas** (Lead, Profundo, aprovo). Preenche a tabela "Medido" do `CONSTRAINTS.md` com os números da fundação.
+### Fase 1 · Fundação (em sequência)
 
-**Ponto de controle 1:** CI completo e verde na `main`; cada meta com prova registrada; a Lead resume à pessoa o que cada verificação barra.
+- [ ] **T00 · Memória do projeto** (Lead, Profundo, aprovo). Troca a memória da venda de serviços pela do portfólio. Vem antes de qualquer Builder, porque toda sessão a lê.
+  - **Aceite:** nenhuma decisão revogada aparece como válida.
+- [ ] **T01 · Código, testes e CI** (issue #20, Builder, Profundo, aprovo). Reaproveita o PR #44 e troca o Astro por React, TypeScript e Vite. Instala as dependências da spec.
+  - **Aceite:** as linhas de tipos, lint, unitários, cobertura, segredos e texto literal, e o piso, têm prova na issue; o `check:tarefa` roda em até 90 s; ADRs 001 a 003 escritos.
+- [ ] **T02 · Geração das páginas e cabeçalhos** (Builder, Profundo, aprovo; depende da T01). `gerar.tsx`, a variável `AMBIENTE`, `_headers`, `_redirects` e o gerador de `tokens.css`, sobre uma página de prova com uma ilha.
+  - **Aceite:** CSP, "Nada em linha", "Texto como texto" e redirecionamentos têm prova; as três dúvidas de "A confirmar na fundação" da spec estão respondidas com a fonte.
+- [ ] **T03 · Testes de tela e acessibilidade** (Builder, Profundo, aprovo; depende da T02). Playwright com nove projetos, axe e "Sem rastro de quem visita".
+  - **Aceite:** cada linha tem prova que falha e prova limpa; os nove projetos rodam no CI.
+- [ ] **T04 · Desempenho, dependências e dados pessoais** (Builder, Profundo, aprovo; depende da T03). Lighthouse CI, osv-scanner e `scripts/dados-pessoais.mjs`.
+  - **Aceite:** LCP, CLS, TBT, 100 KB, dependências, PDFs e fotos têm prova; o tempo do CI está registrado.
+- [ ] **T05 · Regras depois da fundação** (Lead, Profundo, aprovo; depende da T04). Valores de partida na tabela "Medido", os caminhos que faltam na política (issue #43) e os comandos em `processo/DESENVOLVIMENTO.md`.
+  - **Aceite:** os testes da política passam; a issue #43 está fechada ou com o resto justificado.
 
-### Fase 2 · Base do site (em sequência)
+**Ponto de controle 1:** CI completo e verde na `main`, e cada meta com prova. A Lead resume à pessoa o que cada verificação barra.
 
-- [ ] **T04 · Base visual e idiomas (R-02)** (Builder, Padrão). Cria:
-  - os tokens gerados e as fontes servidas pelo site;
-  - o esqueleto da página mobile-first: menu e rodapé sem conteúdo;
-  - as rotas `/pt/` e `/en/`, a troca de idioma e o redirecionamento de `/`;
-  - a falha do build quando falta uma tradução.
-  - **Aceite:** os critérios do R-02.
-- [ ] **T05 · Conteúdo por arquivo (R-04)** (Builder, Padrão).
-  - Coleções com esquemas: serviços, projetos, "para quem eu trabalho", passos, textos do site e contato.
-  - A validação do R-04 e a leitura de `WHATSAPP_NUMERO`.
-  - O conteúdo de exemplo com as fixtures.
-  - **Aceite:** os critérios do R-04, um caso de fixture por regra.
-- [ ] **T06 · Topo (R-01)** (Builder, Padrão).
-  - O título em escala extrema, com o vídeo dentro da linha (pôster, pausa e movimento reduzido).
-  - O botão de orçamento, que fica fixo no celular quando o topo sai da tela.
-  - O menu completo.
-  - **Aceite:** os critérios do R-01; as capturas do topo em 320, 360, 768, 1024, 1280 e 1440; LCP no celular dentro da meta.
+### Fase 2 · Conteúdo e idiomas (não dependem do desenho)
 
-**Ponto de controle 2:** a Lead mostra à pessoa o topo na prévia, no celular e no desktop.
+- [ ] **T06 · Conteúdo por arquivo (R-04)** (Builder, Padrão, Lead integra; depende da T05 e dos princípios de código). Esquemas, leitura e mensagens de erro, com conteúdo de exemplo marcado e o guia `docs/conteudo.md`.
+  - **Aceite:** cada regra de validação do R-04 tem uma fixture que faz o build falhar, citando o arquivo e o campo; item marcado como exemplo barra o build de produção.
+- [ ] **T07 · Ligações entre os itens (R-11, R-03)** (Builder, Padrão, Lead integra; depende da T06). Habilidade "usei em projeto" ligada a projeto ou experiência, ordem dos projetos e autorização do nome de cliente.
+  - **Aceite:** os critérios `[auto]` de validação do R-03 e do R-11 passam.
+- [ ] **T08 · Idiomas e página não encontrada (R-02, R-30)** (Builder, Padrão, Lead integra; depende da T06). Rotas `/pt/` e `/en/`, detecção na raiz, troca de idioma na mesma seção e as duas 404.
+  - **Aceite:** os critérios `[auto]` do R-02 e do R-30 passam, também sem JavaScript.
 
-### Fase 3 · A conversa (em sequência)
+**Ponto de controle 2:** o site abre nos dois idiomas, sem estilo final, com o conteúdo de exemplo. A pessoa edita um arquivo e vê a mudança na prévia local.
 
-- [ ] **T07 · Contato e caminho sem JavaScript (R-06 a)** (Builder, Profundo).
-  - A seção "vamos conversar" com o link do WhatsApp, o e-mail em texto e "copiar e-mail" (copiado e erro).
-  - Os botões de orçamento levam ao contato quando não há JavaScript.
-  - **Aceite:** os critérios da tarefa (a) do R-06, inclusive "Contato fora do texto".
-- [ ] **T08 · Painel da conversa (R-06 b, parte 1)** (Builder, Profundo).
-  - A abertura a partir do botão clicado e o fechamento com Escape, × ou o véu.
-  - O foco preso no painel e devolvido ao botão.
-  - Os balões, o "digitando" e os chips, com as animações das fichas da identidade e o movimento reduzido.
-  - **Aceite:** os estados 01, 02, 04 e 09 de `processo/telas/`, a conversa inteira só com o teclado e o axe em cada estado.
-- [ ] **T09 · Roteiro e envio (R-06 b, parte 2)** (Builder, Profundo).
-  - As cinco perguntas e a validação (resposta vazia, 500 caracteres).
-  - O resumo com o aviso, recomeçar e o serviço pré-escolhido.
-  - A função pura que monta o `wa.me` e o `mailto:`.
-  - **Aceite:** os critérios restantes da tarefa (b), inclusive os textos maliciosos e "Conversa não vaza"; os estados 03, 05, 06, 07 e 08.
-- [ ] **T10 · Fronteira do motor (R-06 c)** (Builder, Profundo).
-  - A interface do motor, com o roteiro como primeiro motor e um motor falso nos testes.
-  - A queda para o roteiro em 8 s.
-  - A regra de dependência no CI.
-  - **Aceite:** os critérios da tarefa (c).
+### Fase 3 · Seções (dependem de D2)
 
-**Ponto de controle 3:** a Lead mostra à pessoa a conversa completa na prévia e faz a verificação com leitor de tela (VoiceOver e NVDA), registrada na issue.
+- [ ] **T09 · Base visual** (Builder, Padrão, Lead integra; depende da T08 e de D2). Tokens, fontes, cabeçalho, menu, rodapé, 404 e o lugar de cada seção.
+  - **Aceite:** bate com as telas em 360, 768 e 1280; teclado e foco funcionam; o menu esconde seção vazia.
+- [ ] **T10 · Topo (R-01)** (Builder, Padrão, Lead integra; depende da T09).
+  - **Aceite:** nome, título, nível, modalidade, frase e botões visíveis sem rolar em 360 × 640 e 1280 × 720.
+- [ ] **T11 · Projetos (R-03)** (Builder, Padrão, Lead integra; depende das T07 e T09).
+  - **Aceite:** os critérios `[auto]` do R-03 passam, com os três estados e "sem demonstração online".
+- [ ] **T12 · Habilidades (R-11)** (Builder, Padrão, Lead integra; depende das T07 e T09).
+  - **Aceite:** a ligação leva ao projeto ou à experiência certa, com teclado também.
+- [ ] **T13 · Experiência (R-05)** (Builder, Padrão, Lead integra; depende da T09).
+  - **Aceite:** ordem, vínculo e "atual" ou "present" certos nos dois idiomas.
+- [ ] **T14 · Contato e currículo (R-06, R-12)** (Builder, Padrão, Lead integra; depende da T09). Ilha "copiar e-mail" e botões do PDF, com um PDF de fixture.
+  - **Aceite:** copiar funciona, avisa e tem alternativa; sem o PDF de um idioma, o botão some só nele.
+- [ ] **T15 · Sobre mim e certificações (R-19)** (Builder, Padrão, Lead integra; depende da T09).
+  - **Aceite:** com sete certificações aparecem seis, e "ver todas" mostra a sétima; sem foto, o texto continua.
+- [ ] **T16 · Prévia do link e buscadores (R-07)** (Builder, Padrão, Lead integra; depende da T10).
+  - **Aceite:** Open Graph, mapa do site, `robots.txt` e dados estruturados certos nos dois idiomas, sem o e-mail.
 
-### Fase 4 · As outras seções (até duas em paralelo, uma por seção)
+As tarefas T10 a T15 podem correr em duplas.
 
-- [ ] **T11 · Serviços (R-14)** (Builder, Padrão). O índice numerado de 01 a 04, o botão "pedir orçamento" que abre a conversa com o serviço, e a prévia que segue o cursor só com mouse.
-- [ ] **T12 · Projetos (R-03)** (Builder, Padrão). O mosaico assimétrico, os tipos `proprio` e `cliente` (com a autorização), o estado sem demonstração e a seção que some sem projetos.
-- [ ] **T13 · Para quem eu trabalho (R-17)** (Builder, Padrão). A faixa inclinada com pausa e movimento reduzido.
-- [ ] **T14 · Como eu trabalho (R-18)** (Builder, Padrão). A escada de quatro palavras, com a linha que se desenha ao rolar.
-- [ ] **T15 · Sobre mim (R-19)** (Builder, Padrão). A frase que recorta o retrato, com imagem.
-- [ ] **T16 · Aviso de privacidade (R-16)** (Builder, Padrão). A página em pt e en, com os sete pontos e o link no rodapé e no resumo da conversa.
-- [ ] **T17 · Prévia ao compartilhar (R-07)** (Builder, Padrão). As imagens de 1200 × 630 em pt e en, com as tags Open Graph e Twitter e as URLs absolutas.
+**Ponto de controle 3:** a página inteira funciona com o conteúdo de exemplo. A pessoa confere no próprio celular e no computador, e pede ajustes antes do conteúdo real.
 
-Aceite de cada seção: os critérios do requisito, as capturas de `processo/telas/` em 360 e 1280, e o axe e o Lighthouse dentro das metas.
+### Fase 4 · Lançamento
 
-**Ponto de controle 4:** a página inteira na prévia, com o conteúdo de exemplo. A Lead mostra à pessoa e pede o conteúdo real que faltar.
+- [ ] **T17 · Revisão final da página (R-33)** (Lead, com `accessibility-auditor` e `web-performance-auditor`, Padrão).
+  - **Aceite:** os achados graves estão corrigidos, cada um na própria issue.
+- [ ] **T18 · Conteúdo real** (Builder, Profundo, aprovo: traz dados pessoais). Os PDFs e a foto passam pelo `scripts/dados-pessoais.mjs` antes do primeiro push.
+  - **Aceite:** nenhum item de exemplo; a pessoa confirmou cada afirmação e consegue explicá-la; ela acrescentou um projeto seguindo só o guia.
+- [ ] **T19 · Medição (R-10)** (Builder, Profundo, aprovo; depende da conta na Cloudflare).
+  - **Aceite:** o script só existe na produção, e o site funciona com ele bloqueado.
+- [ ] **T20 · README e documentação** (Lead, com `metodo:project-showcase`, Padrão; depende das T17 e T18).
+  - **Aceite:** explica o projeto a quem avalia, diz o que a IA gerou, e cada imagem foi revisada antes do push.
+- [ ] **T21 · Pronto para publicar** (Lead, Profundo, aprovo). Decisão da issue #41, branch `producao` protegida e `scripts/conferir-publicacao.mjs`. A Lead leva à pessoa o custo da auditoria completa de segurança antes de rodá-la.
+  - **Aceite:** a prévia publicada é igual ao build; nenhum achado crítico ou alto em aberto.
+- [ ] **T22 · Domínio e publicação (R-15)** (Lead, Profundo, aprovo; depende de todas). Um PR da `main` para a `producao`.
+  - **Aceite:** `ivygabriel.com` responde em `/pt/` e `/en/` com HTTPS; a conferência passa no domínio; a prévia do link aparece certa no LinkedIn.
 
-### Fase 5 · Publicação (em sequência)
+**Ponto de controle 4:** o site está no ar. A Lead atualiza a memória, e a pessoa decide o que entra depois: atividade no GitHub, filtros ou tema escuro.
 
-- [ ] **T18 · Conteúdo real** (Builder, Básico). Troca o conteúdo de exemplo pelo material da pessoa, com a revisão de texto dela.
-- [ ] **T19 · Medição (R-10)** (Builder, Profundo). O script do Cloudflare Web Analytics só na produção, por arquivo externo. **Aceite:** os critérios do R-10.
-- [ ] **T20 · Domínio e publicação (R-15)** (Lead e pessoa, Profundo).
-  - O roteiro da conta e do DNS, que a pessoa executa: 2FA, trava, SPF, DMARC e MX nulo, desligar a ofuscação de e-mail, o Rocket Loader e a injeção automática.
-  - O `scripts/conferir-publicacao.mjs`.
-  - A auditoria de segurança da Cloudflare antes da primeira publicação, com a aprovação própria da pessoa.
-  - O PR da `main` para a `producao` (aprovo).
-  - **Aceite:** os critérios do R-15 e a linha "Publicado igual ao build" provada na prévia e na produção.
+## Caminho mais curto
 
-**Ponto de controle 5:** o site no ar em `ivygabriel.com`; a Lead atualiza a memória e abre a issue do HSTS.
+T00 → T01 → T02 → T03 → T04 → T05 → T06 → T08 → T09 → T10 → T16 → T17 → T18 → T20 → T21 → T22. A T09 também espera D2. **O desenho e o conteúdo real são o que mais pode atrasar a publicação**, porque dependem da pessoa. As fases 1 e 2 andam sem eles.
 
-## Paralelismo
+## Riscos e o que fazer
 
-- As fases 1, 2, 3 e 5 andam em sequência, porque cada tarefa depende da anterior (regras, fundação, base, conteúdo, conversa).
-- Na fase 4, até duas seções correm juntas, uma por Builder. Cada seção vive na própria pasta de `src/components/`, e só a página inicial as compõe. O conflito fica pequeno, e a Lead integra uma de cada vez.
-- O conteúdo real (T18) pode ser preparado pela pessoa a qualquer momento, e a tarefa entra quando o material chegar.
-
-## Riscos e mitigações
-
-| Risco | Impacto | Mitigação |
+| Risco | Impacto | Como tratar |
 |---|---|---|
-| O Astro gera script ou estilo em linha que a CSP bloqueia | Alto | A fundação (T02) prova a saída com um `<script>` processado; se não houver saída limpa, a decisão volta à pessoa antes da construção |
-| A Cloudflare não aplica o `_headers` à 404 ou aos redirecionamentos, ou não separa variáveis por branch | Médio | A T02 confirma na documentação; se a plataforma não permitir a meta, a exceção vai à pessoa |
-| O vídeo e as animações do topo estouram o LCP ou o CLS no celular | Médio | Pôster como LCP, com tamanho fixo; o vídeo baixa depois do `load`; o título não começa invisível; a meta é cobrada no PR do topo (T06) |
-| As Builders simplificam o desenho "fora do comum" | Médio | O contrato de cada tela no `design-system.md` entra no aceite; a Lead compara com as capturas, e o Designer revisa quando houver dúvida |
-| Muitos PRs esperando a pessoa na fase 1 | Baixo | Só T00 a T03 e T20 pedem a aprovação dela; o resto a Lead integra depois da revisão da trilha |
-| O conteúdo real atrasa a publicação | Médio | A construção usa o conteúdo de exemplo; a T18 entra quando o material chegar |
+| O desenho demora | alto | as fases 1 e 2 não dependem dele |
+| Faltam projetos prontos | alto | o site publica com 2 projetos bons; os do roadmap entram depois, por arquivo |
+| O React e o desenho passam de 100 KB | médio | movimento com CSS; a T04 mede cedo, antes das seções |
+| A CSP ou a 404 não funcionam como a documentação diz | médio | a T02 prova antes das seções; se não der, a decisão vai à pessoa |
+| O CI fica lento com nove projetos de tela | médio | a T03 mede e divide em partes paralelas, sem tirar teste |
+| Um dado pessoal entra no repositório público | alto | verificação antes do primeiro push e aprovação da pessoa na T18 |
 
 ## Perguntas em aberto
 
-- O conteúdo real (frase do topo, vídeo, foto, projetos, textos dos serviços, e-mail profissional, prazo de guarda dos dados): a pessoa entrega até o ponto de controle 4.
-- As cinco perguntas do roteiro (R-06): as propostas valem até a pessoa ajustar, no máximo até a T09.
+1. Os princípios de código, que a pessoa define antes da T06.
+2. As referências e o arquivo novo do Penpot, antes da D1.
