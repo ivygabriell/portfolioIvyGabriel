@@ -2,6 +2,7 @@
 // Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 // Referências: https://eslint.org/docs/latest/use/configure/configuration-files
 // https://typescript-eslint.io/getting-started/
+// https://typescript-eslint.io/getting-started/typed-linting
 // https://react.dev/reference/eslint-plugin-react-hooks
 // https://github.com/jsx-eslint/eslint-plugin-jsx-a11y#usage---flat-config-eslintconfigjs
 import js from '@eslint/js';
@@ -30,9 +31,42 @@ const MOTIVO_HTML =
   'Texto como texto (CONSTRAINTS.md): mostre o conteúdo como texto, com JSX ou textContent.';
 
 // Formas de pular ou isolar um teste (Vitest e Playwright).
-const PADRAO_PULAR = '/^(skip|only|todo|skipIf|runIf|fails|fail|fixme)$/';
+const PADRAO_PULAR = '/^(skip|only|todo|skipIf|runIf)$/';
+const PADRAO_MARCAR_FALHA = '/^(fails|fail|fixme)$/';
 const PADRAO_FUNCOES_DE_TESTE = '/^(test|it|describe|suite|bench)$/';
 const MOTIVO_PULAR = 'Piso do CONSTRAINTS.md: nenhum teste pulado ou isolado.';
+const MOTIVO_CATCH = 'Piso do CONSTRAINTS.md: nenhum catch vazio; trate ou propague o erro.';
+
+// Segurança: propriedades espalhadas ou montadas fora do JSX podem trazer
+// dangerouslySetInnerHTML ou srcDoc sem o nome aparecer no código, e aí as regras
+// acima não veem. No código do site, cada propriedade é escrita pelo nome.
+const PADRAO_CRIAR_ELEMENTO = '/^(createElement|cloneElement)$/';
+const MOTIVO_PROPRIEDADES =
+  'Texto como texto (CONSTRAINTS.md): use JSX e escreva cada propriedade pelo nome; um objeto de propriedades pode trazer HTML sem o lint ver.';
+
+const sintaxeProibidaNoSite = [
+  { selector: 'JSXSpreadAttribute', message: MOTIVO_PROPRIEDADES },
+  {
+    selector: `ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name=${PADRAO_CRIAR_ELEMENTO}]`,
+    message: MOTIVO_PROPRIEDADES,
+  },
+  {
+    selector: 'ImportDeclaration[source.value=/jsx-(dev-)?runtime$/]',
+    message: MOTIVO_PROPRIEDADES,
+  },
+  // O document.createElement não recebe propriedades nem HTML.
+  {
+    selector: `MemberExpression[property.name=${PADRAO_CRIAR_ELEMENTO}]:not([object.name='document'], [object.property.name=/^(document|ownerDocument)$/])`,
+    message: MOTIVO_PROPRIEDADES,
+  },
+  {
+    selector: `ObjectPattern > Property > Identifier.key[name=${PADRAO_CRIAR_ELEMENTO}]`,
+    message: MOTIVO_PROPRIEDADES,
+  },
+];
+
+// Os testes das seções ficam em src/, ao lado do componente; os outros, em tests/.
+const TESTES_EM_SRC = 'src/**/*.test.{ts,tsx}';
 
 const proibidosDoSite = [
   ...NOMES_QUE_INTERPRETAM_HTML.map((property) => ({ property, message: MOTIVO_HTML })),
@@ -63,7 +97,18 @@ const sintaxeProibida = [
   },
   {
     selector: 'CatchClause[body.body.length=0]',
-    message: 'Piso do CONSTRAINTS.md: nenhum catch vazio; trate ou propague o erro.',
+    message: MOTIVO_CATCH,
+  },
+  // O mesmo numa promessa: p.catch(() => {}) e p.then(f, () => {}).
+  {
+    selector:
+      "CallExpression[callee.property.name='catch'][arguments.0.body.type='BlockStatement'][arguments.0.body.body.length=0]",
+    message: MOTIVO_CATCH,
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='then'][arguments.1.body.type='BlockStatement'][arguments.1.body.body.length=0]",
+    message: MOTIVO_CATCH,
   },
   // Com ou sem new, com a mensagem em string ou em template literal.
   {
@@ -82,6 +127,16 @@ const sintaxeProibida = [
     selector: `MemberExpression[object.object.name=${PADRAO_FUNCOES_DE_TESTE}][property.name=${PADRAO_PULAR}]`,
     message: MOTIVO_PULAR,
   },
+  // Um teste marcado para falhar passa quando o código está errado, e o relatório o
+  // mostra como aprovado: o scripts/testes-pulados.mjs não o vê. Por isso o nome é
+  // proibido em qualquer objeto, o que cobre os apelidos de it e test.
+  {
+    selector: `MemberExpression[property.name=${PADRAO_MARCAR_FALHA}]:not([object.name=/^(expect|assert)$/])`,
+    message: MOTIVO_PULAR,
+  },
+  { selector: "MemberExpression > Literal.property[value='fails']", message: MOTIVO_PULAR },
+  { selector: "Property > Identifier.key[name='fails']", message: MOTIVO_PULAR },
+  { selector: "Property > Literal.key[value='fails']", message: MOTIVO_PULAR },
 ];
 
 export default defineConfig(
@@ -137,7 +192,21 @@ export default defineConfig(
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    files: ['tests/**'],
+    // O eval implícito com o texto numa variável só aparece com os tipos. A regra do
+    // ESLint, sem tipos, continua ligada: cobre também o que o tsconfig não inclui.
+    files: ['{src,conteudo,scripts,tests}/**', 'vite.config.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/no-implied-eval': 'error' },
+  },
+  {
+    files: ['src/**'],
+    ignores: [TESTES_EM_SRC],
+    rules: { 'no-restricted-syntax': ['error', ...sintaxeProibida, ...sintaxeProibidaNoSite] },
+  },
+  {
+    files: ['tests/**', TESTES_EM_SRC],
     plugins: { vitest },
     rules: {
       ...vitest.configs.recommended.rules,

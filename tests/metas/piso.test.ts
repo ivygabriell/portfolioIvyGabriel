@@ -2,15 +2,8 @@
 // configuração do próprio projeto sobre um trecho que viola e um trecho limpo.
 // O controle positivo é a regra esperada (ruleId) no achado: prova que o teste
 // exercitou a regra que diz medir, e não um erro qualquer.
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-
-const eslint = new ESLint({ cwd: process.cwd() });
-
-async function regrasAcionadas(codigo: string, arquivo: string): Promise<string[]> {
-  const [resultado] = await eslint.lintText(codigo, { filePath: arquivo });
-  return (resultado?.messages ?? []).map((m) => m.ruleId ?? `sem-regra: ${m.message}`);
-}
+import { regrasAcionadas } from '../apoio/lint';
 
 describe('piso: comentários que silenciam verificações', () => {
   it('recusa @ts-ignore', async () => {
@@ -69,6 +62,23 @@ describe('piso: any, catch vazio e esboços', () => {
     expect(regras).toContain('no-restricted-syntax');
   });
 
+  it.each([
+    ['p.catch com arrow', '(p: Promise<void>) => p.catch(() => {})'],
+    ['p.catch com function', '(p: Promise<void>) => p.catch(function () {})'],
+    ['p.catch só com comentário', '(p: Promise<void>) => p.catch(() => {\n  // ignora\n})'],
+    ['p?.catch', '(p?: Promise<void>) => p?.catch(() => {})'],
+    ['o segundo argumento do then', '(p: Promise<void>, g: () => void) => p.then(g, () => {})'],
+  ])('recusa %s vazio', async (_forma, funcao) => {
+    const regras = await regrasAcionadas(`export const f = ${funcao};\n`, 'src/caso.ts');
+    expect(regras).toContain('no-restricted-syntax');
+  });
+
+  it('aceita um p.catch que trata o erro', async () => {
+    const codigo =
+      'export const f = (p: Promise<void>, avisar: (erro: unknown) => void) =>\n  p.then(() => {}).catch((erro: unknown) => avisar(erro));\n';
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
+  });
+
   it('recusa throw new Error("Not implemented")', async () => {
     const codigo = 'export function f(): number {\n  throw new Error("Not implemented");\n}\n';
     const regras = await regrasAcionadas(codigo, 'src/caso.ts');
@@ -102,60 +112,122 @@ describe('piso: any, catch vazio e esboços', () => {
   });
 });
 
-describe('piso: testes pulados ou isolados', () => {
-  it('recusa it.skip', async () => {
-    const codigo = "import { it } from 'vitest';\nit.skip('x', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
+// Os testes das seções ficam em src/, ao lado do componente; os outros, em tests/.
+describe.each(['tests/unit/caso.test.ts', 'src/caso.test.ts', 'src/Caso.test.tsx'])(
+  'piso: testes pulados ou isolados em %s',
+  (arquivo) => {
+    it('recusa it.skip', async () => {
+      const codigo = "import { it } from 'vitest';\nit.skip('x', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
 
-  it('recusa describe.only', async () => {
-    const codigo = "import { describe } from 'vitest';\ndescribe.only('x', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
+    it('recusa describe.only', async () => {
+      const codigo = "import { describe } from 'vitest';\ndescribe.only('x', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
 
-  it('recusa test.todo', async () => {
-    const codigo = "import { test } from 'vitest';\ntest.todo('x');\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
+    it('recusa test.todo', async () => {
+      const codigo = "import { test } from 'vitest';\ntest.todo('x');\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
 
-  it('recusa test.skipIf', async () => {
-    const codigo = "import { test } from 'vitest';\ntest.skipIf(true)('x', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
+    it('recusa test.skipIf', async () => {
+      const codigo = "import { test } from 'vitest';\ntest.skipIf(true)('x', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
 
-  it('recusa test.fails', async () => {
-    const codigo = "import { test } from 'vitest';\ntest.fails('x', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
+    it('recusa test.fails', async () => {
+      const codigo = "import { test } from 'vitest';\ntest.fails('x', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
 
+    it('recusa it.concurrent.skip', async () => {
+      const codigo = "import { it } from 'vitest';\nit.concurrent.skip('x', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toContain('no-restricted-syntax');
+    });
+
+    it('recusa xit e fit', async () => {
+      const codigo =
+        "import { xit, fit } from 'vitest';\nxit('x', () => {});\nfit('y', () => {});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras.filter((r) => r === 'no-restricted-imports')).toHaveLength(2);
+    });
+
+    it('aceita um teste comum', async () => {
+      const codigo =
+        "import { expect, it } from 'vitest';\nit('soma', () => {\n  expect(1 + 1).toBe(2);\n});\n";
+      const regras = await regrasAcionadas(codigo, arquivo);
+      expect(regras).toEqual([]);
+    });
+
+    it('recusa um teste vazio', async () => {
+      const codigo = "import { it } from 'vitest';\nit('x', () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toContain('vitest/expect-expect');
+    });
+
+    it('recusa um expect sem conferência', async () => {
+      const codigo = "import { expect, it } from 'vitest';\nit('x', () => {\n  expect(1);\n});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toContain('vitest/valid-expect');
+    });
+  },
+);
+
+// Um teste marcado para falhar aparece como aprovado no relatório: só o lint o vê.
+describe.each(['tests/unit/caso.test.ts', 'src/caso.test.ts'])(
+  'piso: teste marcado para falhar em %s',
+  (arquivo) => {
+    it.each([
+      [
+        'a opção fails',
+        "import { expect, it } from 'vitest';\nit('x', { fails: true }, () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'a opção fails entre aspas',
+        "import { expect, it } from 'vitest';\nit('x', { 'fails': true }, () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'o apelido no import',
+        "import { expect, it as caso } from 'vitest';\ncaso.fails('x', () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'o apelido numa constante',
+        "import { expect, it } from 'vitest';\nconst t = it;\nt.fails('x', () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'o apelido com colchetes',
+        "import { expect, it as caso } from 'vitest';\ncaso['fails']('x', () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'a desestruturação',
+        "import { expect, it } from 'vitest';\nconst { fails } = it;\nfails('x', () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+      [
+        'o apelido do test.fail do Playwright',
+        "import { expect, test as caso } from '@playwright/test';\ncaso.fail('x', () => {\n  expect(1).toBe(2);\n});\n",
+      ],
+    ])('recusa %s', async (_forma, codigo) => {
+      expect(await regrasAcionadas(codigo, arquivo)).toContain('no-restricted-syntax');
+    });
+
+    it('aceita o expect.fail, que reprova o teste', async () => {
+      const codigo =
+        "import { expect, it } from 'vitest';\nit('x', () => {\n  expect.fail('não devia chegar aqui');\n});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+  },
+);
+
+describe('piso: testes do Playwright', () => {
   it('recusa test.fail e test.fixme do Playwright', async () => {
     const codigo =
       "import { test } from '@playwright/test';\ntest.fail();\ntest.fixme('x', async () => {});\n";
     const regras = await regrasAcionadas(codigo, 'tests/e2e/caso.spec.ts');
     expect(regras.filter((r) => r === 'no-restricted-syntax')).toHaveLength(2);
-  });
-
-  it('recusa it.concurrent.skip', async () => {
-    const codigo = "import { it } from 'vitest';\nit.concurrent.skip('x', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toContain('no-restricted-syntax');
-  });
-
-  it('recusa xit e fit', async () => {
-    const codigo = "import { xit, fit } from 'vitest';\nxit('x', () => {});\nfit('y', () => {});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras.filter((r) => r === 'no-restricted-imports')).toHaveLength(2);
-  });
-
-  it('aceita um teste comum', async () => {
-    const codigo =
-      "import { expect, it } from 'vitest';\nit('soma', () => {\n  expect(1 + 1).toBe(2);\n});\n";
-    const regras = await regrasAcionadas(codigo, 'tests/unit/caso.test.ts');
-    expect(regras).toEqual([]);
   });
 });

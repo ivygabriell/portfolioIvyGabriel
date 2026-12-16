@@ -2,15 +2,8 @@
 // aparece sempre literal. Cada caso roda o ESLint com a
 // configuração do projeto. O controle positivo é a regra esperada no achado.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-
-const eslint = new ESLint({ cwd: process.cwd() });
-
-async function regrasAcionadas(codigo: string, arquivo: string): Promise<string[]> {
-  const [resultado] = await eslint.lintText(codigo, { filePath: arquivo });
-  return (resultado?.messages ?? []).map((m) => m.ruleId ?? `sem-regra: ${m.message}`);
-}
+import { regrasAcionadas } from '../apoio/lint';
 
 describe('texto como texto: APIs que interpretam HTML', () => {
   it('recusa atribuir innerHTML', async () => {
@@ -126,12 +119,48 @@ describe('texto como texto: HTML pelo React', () => {
     const codigo =
       'export function A({ t }: { t: string }) {\n  return <iframe title="a" {...{ srcdoc: t }} srcdoc={t} />;\n}\n';
     const regras = await regrasAcionadas(codigo, 'src/Caso.tsx');
-    expect(regras.filter((regra) => regra === 'no-restricted-syntax')).toHaveLength(2);
+    expect(regras.filter((regra) => regra === 'no-restricted-syntax')).toHaveLength(3);
   });
 
   it('recusa srcDoc num objeto de propriedades', async () => {
     const codigo = 'export const props = (t: string) => ({ srcDoc: t });\n';
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-restricted-syntax');
+  });
+
+  // Uma propriedade espalhada pode trazer dangerouslySetInnerHTML sem o nome aparecer.
+  it('recusa propriedades espalhadas num elemento', async () => {
+    const codigo =
+      'export function A({ dados }: { dados: object }) {\n  return <p {...dados} />;\n}\n';
+    expect(await regrasAcionadas(codigo, 'src/Caso.tsx')).toContain('no-restricted-syntax');
+  });
+
+  it.each([
+    [
+      'createElement',
+      "import { createElement } from 'react';\nexport const A = (p: object) => createElement('p', p);\n",
+    ],
+    [
+      'createElement com apelido',
+      "import { createElement as h } from 'react';\nexport const A = (p: object) => h('p', p);\n",
+    ],
+    [
+      'React.createElement',
+      "import * as React from 'react';\nexport const A = (p: object) => React.createElement('p', p);\n",
+    ],
+    [
+      'createElement desestruturado',
+      "import * as React from 'react';\nconst { createElement } = React;\nexport const A = (p: object) => createElement('p', p);\n",
+    ],
+    [
+      'cloneElement',
+      "import { cloneElement } from 'react';\nexport const A = (p: object) => cloneElement(<p />, p);\n",
+    ],
+    [
+      'jsx',
+      "import { jsx } from 'react/jsx-runtime';\nexport const A = (p: object) => jsx('p', p);\n",
+    ],
+  ])('recusa %s do React', async (_forma, codigo) => {
+    expect(await regrasAcionadas(codigo, 'src/Caso.tsx')).toContain('no-restricted-syntax');
   });
 
   it('recusa innerHTML com template literal entre colchetes', async () => {
@@ -151,6 +180,18 @@ describe('texto como texto: código montado a partir de texto', () => {
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-eval');
   });
 
+  it.each([
+    'setTimeout(t, 0)',
+    'setInterval(t, 10)',
+    'window.setTimeout(t, 0)',
+    'globalThis.setTimeout(t, 0)',
+  ])('recusa eval implícito com o texto numa variável: %s', async (chamada) => {
+    const codigo = `export function f(t: string): void {\n  ${chamada};\n}\n`;
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain(
+      '@typescript-eslint/no-implied-eval',
+    );
+  });
+
   it('recusa eval implícito no setTimeout', async () => {
     const codigo = "export function f(): void {\n  setTimeout('alert(1)', 10);\n}\n";
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toContain('no-implied-eval');
@@ -166,6 +207,18 @@ describe('texto como texto: casos limpos', () => {
   it('aceita setTimeout com função', async () => {
     const codigo = 'export function f(g: () => void): void {\n  setTimeout(g, 10);\n}\n';
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
+  });
+
+  it('aceita document.createElement, que não recebe HTML', async () => {
+    const codigo =
+      "export function f(t: string): HTMLElement {\n  const p = document.createElement('p');\n  p.textContent = t;\n  return p;\n}\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
+  });
+
+  it('aceita propriedades espalhadas num teste, que não vai para o site', async () => {
+    const codigo =
+      "import { expect, it } from 'vitest';\nconst A = (p: { t: string }) => <p>{p.t}</p>;\nconst dados = { t: 'a' };\nit('x', () => {\n  expect(<A {...dados} />).toBeDefined();\n});\n";
+    expect(await regrasAcionadas(codigo, 'src/Caso.test.tsx')).toEqual([]);
   });
 
   it('aceita texto em expressão de um componente', async () => {

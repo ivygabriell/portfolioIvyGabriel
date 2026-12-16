@@ -1,6 +1,7 @@
 // Prova do piso "Nenhum teste pulado ou isolado" em tempo de execução: o lint não
-// vê um skip() pelo contexto, um describe.serial.only nem um apelido, mas o
-// relatório JSON do Vitest vê. O formato dos relatórios abaixo é o que o Vitest 5
+// vê um skip() pelo contexto, um describe.serial.only nem um skip por apelido, mas o
+// relatório JSON do Vitest vê. Um teste marcado para falhar aparece como aprovado e
+// fica com o lint (tests/metas/piso.test.ts). O formato dos relatórios abaixo é o que o Vitest 5
 // escreve com --reporter=json (conferido num run real com skip() e test.todo).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';

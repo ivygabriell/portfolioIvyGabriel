@@ -2,8 +2,10 @@
 // Nenhum teste pulado ou isolado (CONSTRAINTS.md, piso), em tempo de execução: lê o
 // relatório JSON do Vitest e falha com qualquer teste que não rodou (skipped,
 // pending, todo ou disabled). Pega o que o lint não vê: um skip() pelo contexto do
-// teste, um describe.serial.only, um apelido. Mudar este script para uma meta
-// passar vale como mudar o CONSTRAINTS.md.
+// teste, um describe.serial.only, um skip ou only por um apelido de it.
+// Não pega um teste marcado para falhar ("fails"): ele roda, e o relatório o mostra
+// como aprovado. Essa marca quem recusa é o eslint.config.mjs, também por apelido.
+// Mudar este script para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
 // Uso: node scripts/testes-pulados.mjs [--relatorio <arquivo>]   (padrão: test-results/vitest.json)
 // Código 0: todos rodaram. Código 1: algum não rodou. Código 2: relatório ausente,
