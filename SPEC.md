@@ -1,145 +1,223 @@
-# Spec: Site Ivy Gabriel · V1
+# Spec: Portfólio Ivy Gabriel · V1
 
-> **Suspenso em 2026-12-15.** A pessoa mudou o objetivo do site: de vender serviços para ser contratada como dev. Não construa nada a partir deste documento até a Lead reescrevê-lo com base nos requisitos novos (`processo/requisitos.md`).
-
-Situação: **proposta**, à espera da aprovação da pessoa. As quatro decisões de hospedagem, domínio, medição e stack já foram tomadas por ela. Redigida pela Lead em 2026-12-11, com o guia do Product e o do Architect, a partir dos requisitos aprovados (`processo/requisitos.md`, PR #8 e PRs #10 a #13) e das telas registradas (`processo/telas/`, PR #14).
+Situação: **aprovada** pela pessoa em 2026-12-15, na sessão da Lead (PR #46). Redigida pela Lead no mesmo dia, a partir dos requisitos aprovados também em 2026-12-15 (`processo/requisitos.md`, PR #45). Substitui a spec da venda de serviços (PR #16), que está no histórico do Git.
 
 ## Objetivo
 
-Um site pessoal, em português e inglês, que apresenta a Ivy como Software Engineer para donos e gestores de negócios pequenos e médios, não técnicos, e os leva a pedir orçamento. O pedido nasce numa conversa no formato dos assistentes de IA, roteirizada nesta versão, e sai pelo WhatsApp ou pelo e-mail do próprio cliente.
+Um portfólio pessoal, em português e inglês, que leva recrutadores e líderes técnicos a chamar a Ivy para uma entrevista de dev full stack júnior, com Java e React, remota ou híbrida.
 
-- **Sucesso:** pedidos de orçamento por mês, contados pela Ivy no WhatsApp e no e-mail. O site mede só as visitas, sem cookies (R-10).
-- **Requisitos desta versão:** R-01, R-02, R-03, R-04, R-06, R-07, R-10, R-14, R-15, R-16, R-17, R-18 e R-19, na ordem de construção de `processo/requisitos.md`.
-- **Desenho:** as 50 telas de `processo/telas/`, com o contrato de cada tela em `processo/telas/design-system.md`. O código segue esse registro à risca: mobile-first (360 px primeiro) e "fugir do comum".
+- **Quem usa:** quem chega pelo LinkedIn, pelo currículo ou por uma candidatura e decide em cerca de 30 segundos se continua.
+- **Sucesso:** entrevistas por mês, contadas pela Ivy. O site mede só visitas (R-10).
+- **Requisitos desta versão:** R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-10, R-11, R-12, R-15, R-19, R-30 e R-33.
+- **O próprio site é prova:** quem avalia pode abrir o repositório. O código precisa ser simples de ler e de explicar numa entrevista, sem abrir mão dos princípios de engenharia, que a pessoa ainda vai definir.
+- **Desenho:** ainda não existe. A identidade e as telas novas são aprovadas à parte e registradas em `processo/telas/`. Esta spec não depende delas.
 
-## Decisões da pessoa na spec (2026-12-11)
+## Decisões da pessoa
 
-Escolhidas pela pessoa em 2026-12-11, na sessão da Lead, entre as opções com preço (decisões 23 a 26 de `processo/requisitos.md`). Preços consultados no mesmo dia em comparadores e páginas públicas; a pessoa confere o valor final na compra. Nenhuma sessão compra nem configura conta.
+**Já tomadas:**
 
-| Decisão | Escolha | Custo | Alternativas que saíram |
+| Decisão | Escolha | Custo | Data |
 |---|---|---|---|
-| Hospedagem | **Cloudflare Workers, com arquivos estáticos** | grátis | Netlify (limites mensais no plano grátis); GitHub Pages (não permite cabeçalhos HTTP, e a CSP e o HSTS do R-15 ficariam de fora); Vercel (o plano grátis proíbe uso comercial) |
-| Domínio | **ivygabriel.com**, no Cloudflare Registrar (livre em 2026-12-11) | cerca de US$ 11,17 por ano | `ivygabriel.com.br` (R$ 40 por ano no Registro.br); `ivygabriel.dev` (US$ 12,20 na renovação) |
-| Medição (R-10) | **Só visitas, com o Cloudflare Web Analytics** | grátis | Plausible Starter (US$ 9 por mês, eventos da conversa); medição própria num Worker (grátis, mas um ponto de entrada público a mais e sem painel) |
-| Stack | **Astro com TypeScript**, proposta pela Lead | grátis | Eleventy (validação e TypeScript à mão); Next.js (manda React ao navegador sem necessidade); HTML e Vite (rotas por idioma e validação à mão) |
+| Stack | as tecnologias que ela estuda; aqui, React e TypeScript | grátis | 2026-12-15 |
+| Hospedagem | Cloudflare Workers, só com arquivos estáticos | grátis | 2026-12-11 |
+| Domínio | `ivygabriel.com`, no Cloudflare Registrar | cerca de US$ 11 por ano | 2026-12-11 |
+| Medição | Cloudflare Web Analytics, só visitas | grátis | 2026-12-11 |
 
-**Custo total:** cerca de US$ 11 por ano, do domínio.
+**Confirmadas na aprovação desta spec (2026-12-15):**
 
-Com a medição só de visitas, o R-10 foi reescrito: sai a lista de eventos da conversa, e nenhum dado da conversa vai à medição. Saber em que passo o cliente desiste volta como requisito novo, se a pessoa quiser.
+1. **React também no navegador.** As partes interativas usam React, e não só a geração das páginas. O preço é o limite de JavaScript na abertura, que passa de **50 KB para 100 KB** comprimidos. Os motivos e os números estão em "Por que React assim".
+2. **O que foi feito com IA fica dito.** O `README.md` explica como o site foi construído e o que a IA gerou.
+
+A mudança do limite entra no `CONSTRAINTS.md` num PR próprio, com a aprovação dela.
 
 ## Tech Stack
 
-- Astro na versão estável atual (7.x em 2026-12), saída `static`, com TypeScript em modo `strict`. A versão exata e a do Node (LTS atual) ficam fixadas em `package.json` e `.nvmrc` pela primeira tarefa, conferidas na documentação oficial.
-- Conteúdo em coleções do Astro com esquemas Zod (R-04): serviços, projetos, "para quem eu trabalho", passos e textos do site, cada item com `pt` e `en`.
-- JavaScript do navegador em TypeScript puro, sem framework de interface: a conversa (R-06), a faixa com pausa (R-17), as animações de rolagem e o "copiar e-mail". Cada parte só carrega onde é usada.
-- Medição: o script do Cloudflare Web Analytics, só na produção, por arquivo externo.
-- Fontes Unbounded e Instrument Sans (OFL) servidas pelo próprio site, sem Google Fonts.
-- Tokens de `processo/telas/tokens.json` convertidos em propriedades CSS por um script do build. O CSS nunca repete um valor à mão.
-- Vídeo do topo e imagens servidos pelo próprio site, com pôster, `preload="none"` no vídeo e formatos modernos (AVIF ou WebP) nas imagens.
-- Dependências novas além destas passam pela Lead (ver Fronteiras).
+Versões estáveis em 2026-12-15. A tarefa de fundação fixa as versões exatas no `package.json` e no `.nvmrc`.
+
+| Parte | Escolha |
+|---|---|
+| Interface | React 19 com TypeScript em modo `strict` |
+| Build | Vite 8, com `@vitejs/plugin-react` |
+| Páginas | geradas no build com `prerenderToNodeStream`, de `react-dom/static` |
+| Interação | `hydrateRoot` só nas partes interativas ("ilhas") |
+| Conteúdo | um arquivo por item, validado no build com Zod 4 |
+| Estilo | CSS Modules e propriedades CSS geradas dos tokens do desenho |
+| Testes | Vitest, Testing Library, Playwright e axe |
+| Qualidade | ESLint (com as regras de hooks e de acessibilidade do React), Prettier, gitleaks, osv-scanner e Lighthouse CI |
+
+- **Java não entra no site.** Nenhum requisito precisa de servidor, e um servidor traria custo, manutenção e risco sem ganho para quem visita. Java e Spring aparecem nos projetos (R-03) e nas habilidades (R-11).
+- **Sem biblioteca de animação, de estado ou de componentes.** Movimento com CSS. Se o desenho aprovado pedir mais, a biblioteca passa pela Lead e cabe no limite de JavaScript.
+- As fontes são servidas pelo próprio site. A identidade nova define quais.
+
+### Por que React assim
+
+A Lead montou um protótipo descartável em 2026-12-15, com React 19.3.1 e Vite 8.4.4, uma página e um botão "copiar e-mail":
+
+| Medida | Resultado |
+|---|---|
+| Scripts em linha no HTML gerado | nenhum |
+| React e o botão, comprimidos com gzip | 67 KB |
+| Script da medição, comprimido com gzip | 10 KB |
+
+São 77 KB antes do código do site. O limite de 100 KB deixa cerca de 23 KB para ele e ainda acusa quem trouxer uma biblioteca pesada. O conteúdo está no HTML e aparece antes de o JavaScript carregar. As metas de carregamento (LCP), estabilidade (CLS) e resposta (TBT) **não mudam**.
+
+| Alternativa | Por que saiu |
+|---|---|
+| React só no build, e TypeScript puro no navegador | cabe em 50 KB, mas o site deixa de mostrar React em uso, que é o que a vaga pede. |
+| React Router no modo framework | gera páginas estáticas, mas usa scripts em linha e pede um `nonce` para a CSP; numa página estática não há como gerar um `nonce` por visita |
+| Next.js | não está no roadmap e traz um servidor de que o site não precisa |
+| Astro, com ou sem React | bom para sites estáticos, mas não está no roadmap da pessoa |
+
+O custo desta escolha é um script próprio e curto, que gera as páginas e o mapa do site. O guia do Vite descreve esse caminho e avisa que é uma API de baixo nível. Com duas páginas, a raiz e a 404, o script continua pequeno e explicável.
 
 ## Commands
 
-Definidos pela primeira tarefa e registrados em `processo/DESENVOLVIMENTO.md`:
+A tarefa de fundação cria os comandos e os registra em `processo/DESENVOLVIMENTO.md`:
 
 ```
-Instalar:        npm ci
-Servidor local:  npm run dev
-Tipos e lint:    npm run check     (astro check, eslint e prettier --check)
-Testes:          npm test          (vitest run)
-Testes de tela:  npm run test:e2e  (playwright, celular 360 × 640 primeiro, depois 1280 × 720)
-Build:           npm run build     (valida o conteúdo e gera dist/)
-Metas:           npm run lhci      (Lighthouse CI no perfil de celular, contra as metas do CONSTRAINTS.md)
+Instalar:         npm ci
+Servidor local:   npm run dev
+Tipos e lint:     npm run check          (tsc --noEmit, eslint e prettier --check)
+Testes:           npm test               (vitest run)
+Testes de tela:   npm run test:e2e       (playwright test)
+Build:            npm run build          (valida o conteúdo e gera dist/)
+Metas:            npm run lhci           (Lighthouse CI, perfil de celular)
+Fim da tarefa:    npm run check:tarefa   (até 90 s, como no CONSTRAINTS.md)
 ```
-
-O CI roda `check`, `test`, `build`, `test:e2e` e `lhci` em todo PR, no job "Testes, tipos e build".
 
 ## Project Structure
 
 ```
+conteudo/
+  projetos/, experiencias/, habilidades/, certificacoes/   um arquivo por item, com pt e en
+  site.ts                 topo, sobre mim e contato
 src/
-  content/              conteúdo do site, por coleção (pt e en em cada item)
-  content.config.ts     esquemas Zod e validações do R-04
-  pages/[lang]/         index.astro e privacidade.astro, para pt e en (R-02, R-16)
-  components/           uma pasta por seção da página e pelos componentes do design-system.md
-  conversa/             motor roteirizado, estado em memória, montagem das URLs (R-06)
-  styles/               tokens.css gerado, base e utilitários
+  conteudo/               esquemas Zod, leitura e regras de ligação entre itens (R-04, R-11)
+  paginas/                inicio, raiz e nao-encontrada
+  secoes/                 uma pasta por seção: componente, estilo e teste
+  ilhas/                  partes interativas e o ponto de entrada do navegador
+  idiomas/                textos de interface, pt e en
+  estilos/                tokens.css gerado e base
+  gerar.tsx               gera o HTML, o sitemap.xml e os dados estruturados
 public/
-  _headers              CSP e cabeçalhos de segurança
-  _redirects            redirecionamentos fixos ("/" e caminhos antigos para /pt)
-  fontes/, midia/       fontes e mídia servidas pelo próprio site
-scripts/                gerar tokens.css a partir de processo/telas/tokens.json
+  _headers, _redirects, robots.txt
+  fontes/, midia/, curriculo/
+scripts/                  verificações do CONSTRAINTS.md e geração do tokens.css
 tests/
-  unit/                 funções puras (montagem da mensagem, validação do conteúdo)
-  e2e/                  fluxos e estados das telas, acessibilidade (axe), sem JavaScript
-  fixtures/             conteúdo com número e e-mail falsos
-wrangler.jsonc          configuração da hospedagem (área "infraestrutura")
+  tela/                   Playwright: estados, idiomas, teclado e acessibilidade
+  seguranca/, metas/      provas das linhas do CONSTRAINTS.md
+  fixtures/               conteúdo falso
+wrangler.jsonc
 ```
+
+A pessoa edita só `conteudo/`, `public/midia/` e `public/curriculo/`. O guia de como fazer isso fica em `docs/conteudo.md`.
 
 ## Code Style
 
-TypeScript estrito, funções puras onde houver regra, nomes em português como no domínio do projeto, e nada de `any`. Exemplo do tom esperado:
+TypeScript estrito, componentes pequenos, regra de negócio em função pura fora do componente e nomes em português, como no domínio do projeto.
 
-```ts
-// src/conversa/montar-envio.ts
-export function montarEnvio(respostas: Respostas, destino: Destino, idioma: Idioma): Envio {
-  const texto = montarTexto(respostas, idioma);
-  return {
-    whatsapp: destino.numero
-      ? `https://wa.me/${destino.numero}?text=${encodeURIComponent(texto)}`
-      : null,
-    email: `mailto:${destino.email}?subject=${encodeURIComponent(assunto(idioma))}` +
-      `&body=${encodeURIComponent(texto).replace(/%0A/g, '%0D%0A')}`,
-  };
+```tsx
+// src/ilhas/CopiarEmail.tsx
+import { useState } from 'react';
+import type { TextosDeContato } from '../idiomas/tipos';
+
+type Estado = 'parado' | 'copiado' | 'falhou';
+
+export function CopiarEmail({ email, textos }: { email: string; textos: TextosDeContato }) {
+  const [estado, setEstado] = useState<Estado>('parado');
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(email);
+      setEstado('copiado');
+    } catch {
+      setEstado('falhou');
+    }
+  }
+
+  return (
+    <>
+      <button type="button" onClick={copiar}>{textos.copiar}</button>
+      <p role="status">{estado === 'parado' ? '' : textos[estado]}</p>
+    </>
+  );
 }
 ```
 
-- O destino (número e e-mail) vem só da configuração e do conteúdo, nunca das respostas (R-06).
-- Componentes `.astro` sem `<script>` em linha: o JavaScript vai em arquivos, para a CSP não precisar de `unsafe-inline`.
-- Formatação pelo Prettier e regras do ESLint, sem desativar regra para um caso passar.
+- Um componente só vira ilha quando tem estado ou evento. O resto é HTML gerado no build e não vai para o JavaScript.
+- Sem o atributo `style` e sem `dangerouslySetInnerHTML`: a CSP e o `CONSTRAINTS.md` proíbem estilo e HTML em linha.
+- Nenhuma regra do ESLint é desativada para um caso passar.
+
+## Como cada parte funciona
+
+- **Idiomas (R-02):** o build gera `/pt/` e `/en/`. A raiz traz links para os dois e um script pequeno, sem React, que leva ao idioma do navegador.
+- **Redirecionamentos (R-02):** uma lista curta e fixa em `_redirects` leva outros idiomas, como `/es`, a `/pt/`. O destino nunca é montado a partir do endereço pedido.
+- **Página não encontrada (R-30):** `404.html` em português na raiz e `en/404.html` em inglês. A Cloudflare serve o `404.html` mais próximo do endereço, com o código 404.
+- **Conteúdo (R-04, R-11):** o build lê os arquivos, valida com Zod e confere as ligações. Uma habilidade "usei em projeto" sem projeto ou experiência ligada faz o build falhar, com o arquivo e o campo. O build de produção também falha se sobrar algum item marcado como exemplo.
+- **Sem JavaScript:** todo o conteúdo, o menu, o currículo e os links de contato funcionam. "Copiar e-mail" só aparece quando a ilha carrega.
+- **Dados estruturados (R-07):** um bloco `application/ld+json`, montado pelo `gerar.tsx` com `JSON.stringify` e `<` escapado. Pelo padrão HTML, esse bloco é dado e não é executado. Ele precisa de uma exceção estreita na meta "Nada em linha", só para esse tipo. A fundação prova no navegador que a CSP não muda.
+- **Currículo (R-12):** PDFs em `public/curriculo/`, um por idioma. Uma verificação do CI extrai o texto e falha se achar telefone.
 
 ## Testing Strategy
 
-- **Unitários (Vitest):** montagem da mensagem e das URLs, com respostas maliciosas (`&`, `?`, `#`, quebras de linha, emoji, texto longo); validação do conteúdo, com uma fixture por regra do R-04; o script de medição só no build de produção (R-10).
-- **De tela (Playwright):** cada estado das telas registradas, primeiro em 360 × 640, depois em 1280 × 720: os 9 estados da conversa, foco e teclado, `prefers-reduced-motion`, a página sem JavaScript, "copiar e-mail" com sucesso e com erro, idiomas e redirecionamentos (inclusive `//evil.com`); nenhuma requisição leva as respostas da conversa, com textos sentinela (R-06 e R-10).
-- **Acessibilidade:** axe-core em cada página e em cada estado da conversa, com zero violações de WCAG 2.2 AA.
-- **Cabeçalhos:** teste que lê `dist/` e confere a CSP e os cabeçalhos de `_headers`, e que nenhum HTML tem `<script>` em linha.
-- **Desempenho:** Lighthouse CI no perfil de celular, com as metas do `CONSTRAINTS.md`.
-- Teste primeiro em toda mudança de comportamento; os critérios `[auto]` de `processo/requisitos.md` viram testes um a um. O número e o e-mail reais nunca aparecem em teste nem em log.
+- **Unitários (Vitest):** uma fixture por regra de validação do conteúdo; ordem dos projetos; ligação das habilidades; mapa do site e dados estruturados.
+- **Componentes (Vitest e Testing Library):** cada seção com conteúdo completo, parcial e vazio; cada ilha com sucesso e erro.
+- **De tela (Playwright):** 360 × 640 primeiro, depois 768 × 1024 e 1280 × 720, em Chromium, Firefox e WebKit (R-33). Cobrem teclado, movimento reduzido, página sem JavaScript, idiomas, redirecionamentos e 404.
+- **Acessibilidade:** axe em cada página e estado, com zero violações de WCAG 2.2 AA.
+- **Segurança:** CSP e cabeçalhos iguais à lista do `CONSTRAINTS.md`; nada em linha; nenhum cookie; nenhuma requisição a terceiros fora da medição.
+- Teste antes do código em toda mudança de comportamento. Cada critério `[auto]` dos requisitos vira um teste. O e-mail real nunca aparece em teste nem em log.
 
 ## Publicação e configuração
 
-- **Duas branches:** a `main` recebe os PRs, como hoje, e gera só uma prévia na Cloudflare. A produção sai de uma branch `producao`. **Publicar é um PR da `main` para a `producao`**, que pede a aprovação da pessoa (publicação em produção). Assim, integrar na `main` continua sem portão, e nada vai ao ar sem ela (resolve a issue #7). `merge_publica` continua `false` para a `main`.
-- **Número de WhatsApp:** variável `WHATSAPP_NUMERO`, só dígitos, definida pela pessoa no painel da Cloudflare, **só no ambiente de produção**. As prévias saem sem o número e mostram só o e-mail (estado 07 da conversa). Sem número e sem e-mail, o build falha (R-04).
-- **Endereço do site:** `SITE_URL` em `astro.config`, público, usado nas URLs absolutas do R-07.
-- **Medição:** o Cloudflare Web Analytics, ativado pela pessoa no painel. O identificador público do site entra pela variável `CF_ANALYTICS_TOKEN`, só na produção; o domínio do script e o do envio entram na CSP (`script-src` e `connect-src`), também só na produção.
-- **Conta e DNS (R-15):** 2FA, bloqueio de transferência, DNSSEC, SPF `-all`, DMARC `reject` e MX nulo enquanto não houver e-mail no domínio; o HSTS entra depois de a pessoa confirmar que o HTTPS está estável. A pessoa faz essa configuração, com um roteiro escrito pela Lead.
-- O primeiro PR depois desta spec põe na área "regras" de `processo/aprovacoes.json` os arquivos que sustentam as metas, listados no `CONSTRAINTS.md` (`wrangler.jsonc`, `public/_headers`, a configuração das ferramentas, os workflows e os testes de segurança). É mudança de regras, com a aprovação da pessoa.
+- **Duas branches:** a `main` recebe os PRs e gera só prévias, fora dos buscadores. A produção sai da branch `producao`. **Publicar é um PR da `main` para a `producao`, que pede a aprovação da pessoa.** A branch `producao` ainda não existe, e a pessoa decide a issue #41 antes da primeira publicação.
+- **Variáveis:** `AMBIENTE` (`previa` ou `producao`), `SITE_URL` e `CF_ANALYTICS_TOKEN`, que é um identificador público e só existe na produção. Não há nenhum segredo no site.
+- **Conta e DNS (R-15):** a pessoa configura com um roteiro escrito pela Lead. Nenhuma sessão compra nem configura conta.
+- **Como voltar atrás:** reverter o PR na `producao` publica a versão anterior.
+
+## O que se aproveita do PR #44
+
+As verificações de segredos, de piso, de testes pulados e de cobertura, o CI e boa parte dos testes continuam valendo. Sai o que é do Astro: o pacote, a configuração, os plugins do ESLint e do Prettier, o `astro check` e o ADR 001, substituído por um ADR sobre React e Vite. A troca é feita na própria tarefa de fundação (issue #20).
 
 ## Boundaries
 
-- **Sempre:** seguir o desenho registrado e o `CONSTRAINTS.md`; teste antes do código; mobile-first; rodar `check`, `test` e `build` antes do commit; validar o conteúdo no build; tratar resposta do cliente como texto não confiável.
-- **Perguntar antes (à Lead):** dependência nova; mudança de desenho, mesmo pequena; qualquer `<script>` ou estilo em linha; qualquer domínio novo na CSP; mudança no CI ou na configuração da hospedagem (pede a pessoa).
-- **Nunca:** número de WhatsApp, e-mail pessoal ou token no repositório, em teste ou em log; cookies ou armazenamento local com dados da conversa; enviar dados antes do clique em enviar; fontes, scripts ou mídia de terceiros fora da medição aprovada; afrouxar meta do `CONSTRAINTS.md` ou desativar teste para passar; publicar sem a aprovação da pessoa.
+- **Sempre:** seguir o desenho registrado e o `CONSTRAINTS.md`; teste antes do código; começar pelo celular; rodar `check:tarefa` antes de entregar; escrever código que a Ivy consiga explicar.
+- **Perguntar antes (à Lead):** dependência nova; mudança de desenho; ilha nova; qualquer script ou estilo em linha; domínio novo na CSP. Mudança no CI ou na hospedagem vai à pessoa.
+- **Nunca:** telefone, e-mail pessoal ou token no repositório, em teste ou em log; afirmar no site algo que a Ivy não confirmou; cookies; scripts, fontes ou mídia de terceiros fora da medição; afrouxar meta ou desativar teste para passar; publicar sem a aprovação da pessoa.
 
 ## Success Criteria
 
-- Todos os critérios `[auto]` dos requisitos desta versão passam no CI, e os `[manual]` estão registrados nas issues.
-- As telas construídas batem com as capturas de `processo/telas/` em 360 e 1280, conferidas pela Lead (e pelo Designer quando houver dúvida).
-- Zero violações do axe (WCAG 2.2 AA) em todas as páginas e estados.
-- As metas de desempenho do `CONSTRAINTS.md` passam no perfil de celular. Os números estão no `CONSTRAINTS.md`: LCP até 2,5 s, CLS até 0,1, TBT até 200 ms no laboratório (o INP de visitas reais é acompanhado depois da publicação) e JavaScript da página inicial até 50 KB comprimido.
-- A CSP sem `unsafe-inline` em `script-src` e os cabeçalhos do R-15 estão no ar, conferidos por teste e na produção.
-- O site está no domínio escolhido, em `/pt` e `/en`, publicado por um PR da `main` para a `producao` com a aprovação da pessoa.
+- Todos os critérios `[auto]` dos requisitos passam no CI, e os `[manual]` estão registrados nas issues.
+- As telas construídas batem com o desenho registrado em 360, 768 e 1280.
+- Zero violações do axe; LCP até 2,5 s, CLS até 0,1 e TBT até 200 ms no perfil de celular; JavaScript na abertura até 100 KB comprimidos, com a medição incluída.
+- A CSP sem `unsafe-inline` está no ar, conferida por teste e na produção.
+- A pessoa acrescentou um projeto sozinha, seguindo só o `docs/conteudo.md`.
+- O site responde em `ivygabriel.com`, em `/pt/` e `/en/`.
 
 ## Out of Scope (Deferred)
 
-- O assistente de IA e a ligação da conversa com ele: tarefa futura e Profunda, com contrato próprio (R-06, "Para o contrato futuro com a IA").
-- Guardar conversas, CRM, painel de conteúdo, blog e preço no site.
-- Eventos da conversa na medição (abertura, passo, envio e desistência por passo): voltam como requisito novo, com a escolha da ferramenta e o custo.
-- HSTS com `preload`: depois de meses com o HTTPS estável.
-- Segundo domínio com redirecionamento (`.com.br` ou `.com`).
+- Gráfico e últimas contribuições do GitHub (R-09 e R-13): pedem uma chave secreta e republicação diária.
+- Filtros de projetos: reavaliar por volta de 10 projetos.
+- Tema claro e escuro: as cores já nascem como tokens semânticos, para o segundo tema entrar sem refazer o site.
+- Storybook: está no roadmap da pessoa e pode entrar como estudo dela, sem travar a V1.
+- Servidor próprio, formulário de contato, blog e painel de conteúdo.
 
 ## Open Questions
 
-1. Conteúdo real, que a primeira publicação precisa: frase do topo, vídeo do topo, foto, imagens dos projetos e os projetos prontos, textos dos quatro serviços, endereço do e-mail profissional e o prazo de guarda dos dados no aviso de privacidade (R-16). A construção começa com o conteúdo de exemplo e troca depois.
-2. As cinco perguntas do roteiro da conversa (R-06): as propostas valem até a pessoa ajustar.
+1. **Conteúdo real**, que só a pessoa tem: frase do topo, projetos, experiências, certificações, habilidades, "sobre mim", PDFs do currículo, foto (opcional), e-mail profissional e links do GitHub e do LinkedIn. A construção começa com conteúdo de exemplo, que nunca vai à produção.
+2. **Identidade e telas:** esperam o arquivo novo do Penpot e as referências.
+3. **Princípios de código:** a pessoa define depois. Entram nesta spec antes da primeira tarefa que escreve código do site.
+
+## Fontes
+
+Consultadas em 2026-12-15:
+
+- React, geração estática: https://react.dev/reference/react-dom/static/prerenderToNodeStream e https://react.dev/reference/react-dom/static/prerender
+- React, hidratação: https://react.dev/reference/react-dom/client/hydrateRoot
+- Vite, pré-renderização: https://vite.dev/guide/ssr#pre-rendering-ssg
+- React Router, pré-renderização e CSP: https://reactrouter.com/how-to/pre-rendering e https://reactrouter.com/how-to/security
+- Cloudflare, páginas 404 e site estático: https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/
+- Cloudflare, cabeçalhos e redirecionamentos: https://developers.cloudflare.com/workers/static-assets/headers/ e https://developers.cloudflare.com/workers/static-assets/redirects/
+- Cloudflare, branches e prévias: https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/
+- Padrão HTML, blocos de dados em `script`: https://html.spec.whatwg.org/multipage/scripting.html#prepare-the-script-element
+
+**A confirmar na fundação, antes de qualquer outra tarefa:** se a Cloudflare aplica o `_headers` à resposta 404; se o bloco de dados estruturados convive com a CSP nos três navegadores; e se o `typescript-eslint` aceita a versão atual do TypeScript.
