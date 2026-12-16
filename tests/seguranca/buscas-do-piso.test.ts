@@ -20,6 +20,8 @@ import {
   PERIODOS,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
+  TELEFONE_SO_DIGITOS,
+  TELEFONES_COM_HIFEN_DEPOIS_DO_9,
   TELEFONES_COM_TRACO_TIPOGRAFICO,
   TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_EM_FORMATOS_COMUNS,
@@ -174,6 +176,7 @@ describe('buscas do piso: o que viola, comitado', () => {
     ...TELEFONES_EM_FORMATOS_COMUNS,
     ...TELEFONES_EM_OUTROS_FORMATOS,
     ...TELEFONES_COM_TRACO_TIPOGRAFICO,
+    ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
     ...TELEFONES_PARECIDOS_COM_PERIODO,
     ...TELEFONES_DEPOIS_DE_BARRA,
   ])('acha o telefone no formato %s num .svg', (telefone) => {
@@ -186,6 +189,13 @@ describe('buscas do piso: o que viola, comitado', () => {
     const r = buscar(
       repositorio({ 'conteudo/a.csv': `${PERIODOS[0]},${TELEFONES_PARECIDOS_COM_PERIODO[1]}\n` }),
     );
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
+  });
+
+  it('acha um telefone colado ao número de um certificado', () => {
+    const linha = `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
   });

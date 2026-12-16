@@ -21,6 +21,7 @@ import {
   TELEFONE_E164,
   TELEFONE_FORMATADO,
   TELEFONE_SO_DIGITOS,
+  TELEFONES_COM_HIFEN_DEPOIS_DO_9,
   TELEFONES_COM_TRACO_TIPOGRAFICO,
   TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_DEPOIS_DE_VIRGULA,
@@ -107,6 +108,7 @@ describe('segredos: o que viola', () => {
 
   it.each([
     ...TELEFONES_COM_TRACO_TIPOGRAFICO,
+    ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
     ...TELEFONES_PARECIDOS_COM_PERIODO,
     ...TELEFONES_DEPOIS_DE_BARRA,
   ])('acha o telefone em %s', (texto) => {
@@ -114,6 +116,13 @@ describe('segredos: o que viola', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('telefone-br');
     expect(r.saida).not.toContain(texto);
+  });
+
+  it('acha um telefone na mesma linha do número de um certificado', () => {
+    const linha = `${CAMINHOS_COM_NUMERO[0]} e ${TELEFONE_SO_DIGITOS}`;
+    const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${linha}';\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br');
   });
 
   // A vírgula é separador (CSV, listas); um decimal com vírgula e os mesmos dígitos

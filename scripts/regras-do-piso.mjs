@@ -13,18 +13,39 @@
 // separado e o número inteiro, sem DDD (9NNNN-NNNN, 9NNNN NNNN, 9 NNNN-NNNN) e só com
 // dígitos (celular com o 9 ou fixo de 2 a 5). O hífen vale também nas formas
 // tipográficas: U+2010 a U+2015 e o sinal de menos, U+2212.
-// Só com dígitos:
-// - um "." com dígito antes indica casa decimal e não acusa; a vírgula é separador
-//   (CSV) e acusa;
-// - depois de "/palavra/" é um trecho do caminho de um endereço, como o número de um
-//   certificado, e não acusa; acusa depois de outra barra e quando a palavra diz que
-//   é telefone ("/tel/", "/whatsapp/").
-const TELEFONE_BR = String.raw`(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.‐-―−-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[‐-―−-]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.‐-―−-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[‐-―−-]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z./]|[^0-9]\.|(?:^|[^0-9A-Za-z_/-])[0-9A-Za-z_-]{0,64}/|//|/(?:tel|telefone|fone|phone|cel|celular|whatsapp|send)/)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)`;
+// Só com dígitos, um "." com dígito antes indica casa decimal e não acusa; a vírgula é
+// separador (CSV) e acusa.
+// As partes formam o mesmo texto que está no .gitleaks.toml.
 
+// Dentro de uma classe: U+2010 a U+2015, o sinal de menos e o hífen comum, no fim.
+const HIFENS = '‐-―−-';
+const SEPARADOR = String.raw`[\s.${HIFENS}]`;
+const HIFEN_COM_ESPACOS = String.raw`\s*[${HIFENS}]\s*`;
+const DDI = String.raw`(?:\+?55${SEPARADOR}?)?`;
+const DDD = '[1-9][0-9]';
+const DDD_ENTRE_PARENTESES = String.raw`\(\s*${DDD}\s*\)`;
+const CELULAR = '9[0-9]{8}';
+const FIXO = '[2-5][0-9]{7}';
+
+// (DD) 9NNNN-NNNN, DD 9 NNNN-NNNN, (DD) 9-NNNN-NNNN, (DD) NNNN-NNNN
+const EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|[\s.])[0-9]{4}`;
+// (DD) 9NNNNNNNN, (DD)NNNNNNNN, DD 9NNNNNNNN
+const COM_DDD_SEPARADO = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}\s?(?:${CELULAR}|${FIXO})|${DDD}${SEPARADOR}${CELULAR})`;
+// 9NNNN-NNNN, 9 NNNN-NNNN, 9-NNNN-NNNN
+const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|\s)[0-9]{4}`;
+// DD9NNNNNNNN, DDNNNNNNNN. O "/verify/" entra no achado para o CERTIFICADO o liberar.
+const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+
+// As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
 // Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses que
-// parecem um DDD. Espelha a lista permitida da regra telefone-br no .gitleaks.toml.
-const PERIODO =
-  /^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}\s*[‐-―−-]\s*(?:19|20)[0-9]{2}[^0-9A-Za-z]?$/;
+// parecem um DDD.
+const PERIODO = new RegExp(
+  String.raw`^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}${HIFEN_COM_ESPACOS}(?:19|20)[0-9]{2}[^0-9A-Za-z]?$`,
+);
+// O número de um certificado no caminho do endereço: só depois de "/verify/".
+const CERTIFICADO = /^\/verify\/[0-9]{10,13}[^0-9A-Za-z]?$/;
 
 const TELEFONE_E164 = String.raw`(\+[1-9][0-9]{7,14})(?:[^0-9]|$)`;
 
@@ -46,7 +67,11 @@ const NAS_FIXTURES = /^tests\/fixtures\//;
  * }>}
  */
 const REGRAS = [
-  { id: 'telefone-br', fonte: TELEFONE_BR, permitido: (valor) => PERIODO.test(valor) },
+  {
+    id: 'telefone-br',
+    fonte: TELEFONE_BR,
+    permitido: (valor) => PERIODO.test(valor) || CERTIFICADO.test(valor),
+  },
   {
     id: 'telefone-e164',
     fonte: TELEFONE_E164,

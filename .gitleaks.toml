@@ -18,16 +18,15 @@ useDefault = true
 # - só com dígitos: o celular "DD9NNNNNNNN" e o fixo "DDNNNNNNNN" (de 2 a 5 depois do
 #   DDD), com ou sem o 55 na frente.
 # O hífen vale também nas formas tipográficas, de U+2010 a U+2015 e U+2212.
-# Só com dígitos, não acusam: depois de um "." com dígito antes, que indica casa decimal
-# (a vírgula é separador e acusa); e depois de "/palavra/", que é o caminho de um
-# endereço, como o número de um certificado (acusa se a palavra for "tel", "whatsapp"
-# e afins).
+# O 9 pode vir separado do resto ("(DD) 9-NNNN-NNNN").
+# Só com dígitos, não acusa depois de um "." com dígito antes, que indica casa decimal
+# (a vírgula é separador e acusa).
 # As mesmas expressões estão em scripts/regras-do-piso.mjs, e um teste compara as duas.
 # O prefixo reservado das fixtures usa o DDD 00 e não casa com nenhuma forma.
 [[rules]]
 id = "telefone-br"
 description = "Telefone brasileiro"
-regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.‐-―−-]?(?:9[\s.]?)?[0-9]{4}(?:\s*[‐-―−-]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.‐-―−-]9[0-9]{8})|9[\s.]?[0-9]{4}(?:\s*[‐-―−-]\s*|\s)[0-9]{4})|(?:^\.?|[^0-9A-Za-z./]|[^0-9]\.|(?:^|[^0-9A-Za-z_/-])[0-9A-Za-z_-]{0,64}/|//|/(?:tel|telefone|fone|phone|cel|celular|whatsapp|send)/)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)'''
+regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)|[1-9][0-9])[\s.‐-―−-]?(?:9[\s.‐-―−-]?)?[0-9]{4}(?:\s*[‐-―−-]\s*|[\s.])[0-9]{4}|(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]\s*\)\s?(?:9[0-9]{8}|[2-5][0-9]{7})|[1-9][0-9][\s.‐-―−-]9[0-9]{8})|9[\s.‐-―−-]?[0-9]{4}(?:\s*[‐-―−-]\s*|\s)[0-9]{4})|(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7}))(?:[^0-9A-Za-z]|$)'''
 
 # Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses
 # que parecem um DDD.
@@ -35,6 +34,12 @@ regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55[\s.‐-―−-]?)?(?:\(\s*[1-9][0-9]
 description = "Período de mês e anos"
 regexTarget = "match"
 regexes = ['''^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}\s*[‐-―−-]\s*(?:19|20)[0-9]{2}[^0-9A-Za-z]?$''']
+
+# O número de um certificado no caminho do endereço: só depois de "/verify/".
+[[rules.allowlists]]
+description = "Número de certificado"
+regexTarget = "match"
+regexes = ['''^/verify/[0-9]{10,13}[^0-9A-Za-z]?$''']
 
 # Telefone no formato E.164, de qualquer país.
 [[rules]]

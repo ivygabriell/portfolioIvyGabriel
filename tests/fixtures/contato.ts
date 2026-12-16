@@ -62,6 +62,15 @@ export const TELEFONES_COM_TRACO_TIPOGRAFICO = [
   ...TRACOS.map((traco) => `${PRIMEIRA}${traco}${SEGUNDA}`),
 ];
 
+// O 9 separado do resto por um hífen, com ou sem o DDD e o +55. Acusam.
+const COM_O_9_SEPARADO = [PRIMEIRA.slice(0, 1), PRIMEIRA.slice(1), SEGUNDA];
+export const TELEFONES_COM_HIFEN_DEPOIS_DO_9 = [
+  ...['-', ...TRACOS].map((traco) => `(${DDD}) ${COM_O_9_SEPARADO.join(traco)}`),
+  `+55 (${DDD}) ${COM_O_9_SEPARADO.join('-')}`,
+  `${DDD} ${COM_O_9_SEPARADO.join('-')}`,
+  COM_O_9_SEPARADO.join('-'),
+];
+
 // Períodos de mês e anos, como num currículo: têm a forma de um fixo com DDD e não
 // acusam. Só com ponto depois do mês e de 10 a 12, os meses que parecem um DDD.
 export const PERIODOS = ['10.2023-2024', '11.2023\u20132024', '12.1999 - 2001'];
@@ -73,21 +82,28 @@ export const TELEFONES_PARECIDOS_COM_PERIODO = [
   `55 ${DDD}.2023-2024`,
 ];
 
-// O número de um certificado no caminho do endereço: não acusa.
+// O número de um certificado no caminho do endereço: não acusa, só depois de /verify/.
 export const CAMINHOS_COM_NUMERO = [
   `/verify/${TELEFONE_SO_DIGITOS}`,
   `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`,
-  `https://certificados.test/pt/c/${TELEFONE_SO_DIGITOS}?ref=1`,
+  `https://certificados.test/pt/verify/${TELEFONE_SO_DIGITOS}?ref=1`,
 ];
 
-// Telefone depois de uma barra que não é o caminho de um endereço, ou num caminho
-// que diz que é telefone: acusa.
+// Telefone depois de qualquer outra barra: acusa.
 export const TELEFONES_DEPOIS_DE_BARRA = [
   `fone/${TELEFONE_SO_DIGITOS}`,
   `tel://${TELEFONE_SO_DIGITOS}`,
   `https://contato.test/${TELEFONE_SO_DIGITOS}`,
   `https://contato.test/tel/${TELEFONE_SO_DIGITOS}`,
   `https://contato.test/whatsapp/55${TELEFONE_SO_DIGITOS}`,
+  `https://contato.test/WhatsApp/${TELEFONE_SO_DIGITOS}`,
+  `/contato/${TELEFONE_SO_DIGITOS}`,
+  `/celulares/${TELEFONE_SO_DIGITOS}`,
+  `https://certificados.test/pt/c/${TELEFONE_SO_DIGITOS}?ref=1`,
+  `/Verify/${TELEFONE_SO_DIGITOS}`,
+  `verify/${TELEFONE_SO_DIGITOS}`,
+  `/verify/${TELEFONE_FORMATADO}`,
+  `/verify/tel/${TELEFONE_SO_DIGITOS}`,
 ];
 
 // Decimal com ponto e os mesmos dígitos: não acusa.
