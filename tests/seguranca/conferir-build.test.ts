@@ -140,6 +140,14 @@ describe('check:build na prévia', () => {
     expect(r.saida).toContain(`dist/pt/index.html: ${arquivo} não existe ou está vazio`);
   });
 
+  it('acusa a página cujo script aponta para uma pasta', () => {
+    const arquivo = /src="(\/assets\/ilhas-[^"]+)"/.exec(ler('dist/pt/index.html'))?.[1] ?? '';
+    trocar('dist/pt/index.html', `src="${arquivo}"`, 'src="/assets/"');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/pt/index.html: /assets/ não existe');
+  });
+
   it.each(['//evil.com/a.js', '/&#9;/evil.com/a.js'])(
     'acusa um script que parece local: src="%s"',
     (endereco) => {

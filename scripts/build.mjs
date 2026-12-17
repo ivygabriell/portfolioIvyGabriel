@@ -6,7 +6,7 @@
 // Uso: AMBIENTE=previa npm run build
 // As variáveis estão em scripts/ambiente.mjs.
 // Código 0: o dist/ está completo. Código 1: alguma parte falhou.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -43,6 +43,8 @@ async function carregarGerador() {
 }
 
 try {
+  // Antes de tudo: um build que falha não deixa o dist/ do anterior parecendo o novo.
+  rmSync(SAIDA, { recursive: true, force: true });
   const site = lerAmbiente(process.env);
   // O React publicado é sempre o de produção, mesmo que quem chama use outro NODE_ENV.
   process.env.NODE_ENV = 'production';

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Suspense } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../scripts/ler-html.mjs';
 import { gerarPaginas } from './gerar';
 
@@ -79,5 +80,31 @@ describe('script da medição', () => {
     expect(JSON.parse(script?.getAttribute('data-cf-beacon') ?? '')).toEqual({
       token: 'token-falso',
     });
+  });
+});
+
+describe('erro numa parte da página', () => {
+  afterEach(() => {
+    vi.doUnmock('./paginas/ScriptDaMedicao');
+    vi.resetModules();
+  });
+
+  it('falha, em vez de gerar a página com o "carregando" no lugar', async () => {
+    function Quebrado(): never {
+      throw new Error('quebrou dentro do Suspense');
+    }
+    vi.resetModules();
+    vi.doMock('./paginas/ScriptDaMedicao', () => ({
+      ScriptDaMedicao: () => (
+        <Suspense fallback={<p>carregando</p>}>
+          <Quebrado />
+        </Suspense>
+      ),
+    }));
+    const { gerarPaginas: gerarComErro } = await import('./gerar');
+
+    await expect(gerarComErro(PRODUCAO, ARQUIVOS)).rejects.toThrow(
+      'index.html: quebrou dentro do Suspense',
+    );
   });
 });

@@ -32,7 +32,8 @@ function ler(arquivo) {
 
 /** @param {string} caminho */
 function tamanho(caminho) {
-  return statSync(join(SAIDA, caminho), { throwIfNoEntry: false })?.size ?? 0;
+  const item = statSync(join(SAIDA, caminho), { throwIfNoEntry: false });
+  return item?.isFile() ? item.size : 0;
 }
 
 /** @param {string} arquivo */

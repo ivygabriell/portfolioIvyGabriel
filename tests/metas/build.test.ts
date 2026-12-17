@@ -1,6 +1,6 @@
 // Prova do npm run build (CONSTRAINTS.md, "Ambiente explícito" e builds do CI): o comando
 // de verdade, numa cópia do projeto, com as falhas das variáveis e o que sai em dist/.
-import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
@@ -24,6 +24,16 @@ describe('npm run build: variáveis erradas', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(motivo);
+    expect(existsSync(join(projeto.raiz, 'dist'))).toBe(false);
+  });
+
+  it('não deixa o dist/ do build anterior no lugar', () => {
+    mkdirSync(join(projeto.raiz, 'dist'));
+    projeto.escrever('dist/index.html', 'build anterior');
+
+    const r = projeto.npmRun('build');
+
+    expect(r.codigo, r.saida).toBe(1);
     expect(existsSync(join(projeto.raiz, 'dist'))).toBe(false);
   });
 });
@@ -81,5 +91,27 @@ describe('npm run build: erro no meio', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('quebrou de propósito');
+  });
+
+  // O React troca a parte que falhou pelo "carregando" e segue, sem falhar.
+  it('falha quando o erro é dentro de um <Suspense>', () => {
+    projeto.escrever(
+      'src/paginas/ScriptDaMedicao.tsx',
+      `import { Suspense } from 'react';
+
+function Quebrado(): never {
+  throw new Error('quebrou dentro do Suspense');
+}
+
+export function ScriptDaMedicao() {
+  return <Suspense fallback={<p>carregando</p>}><Quebrado /></Suspense>;
+}
+`,
+    );
+
+    const r = projeto.npmRun('build', PRODUCAO);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Build: index.html: quebrou dentro do Suspense');
   });
 });

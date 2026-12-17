@@ -22,6 +22,37 @@ function variaveisDosPassos(comando: string): Array<Record<string, string>> {
     );
 }
 
+// O que deixaria um passo de verificação sem rodar, ou falhar sem deixar o CI vermelho. Os
+// comentários do arquivo ficam de fora.
+function desligados(texto: string): string[] {
+  return texto
+    .split('\n')
+    .filter((linha) => !linha.trimStart().startsWith('#'))
+    .filter((linha) => /(?:^|[\s{,"'-])(?:continue-on-error|if)["']?\s*:|\|\|\s*true\b/.test(linha))
+    .map((linha) => linha.trim());
+}
+
+describe('passos do CI', () => {
+  it('nenhum é condicional nem tem a falha ignorada', () => {
+    expect(desligados(ci)).toEqual([]);
+  });
+
+  it.each([
+    '        continue-on-error: true',
+    '    continue-on-error: ${{ true }}',
+    '        "continue-on-error" : true',
+    '        if: false',
+    '      - if: failure()',
+    "        'if': false",
+    '      - { name: Lint, if: false, run: npm run check:lint }',
+    '        run: npm run check:build || true',
+  ])('controle: acusa "%s"', (linha) => {
+    const comando = '        run: npm run check:lint\n';
+    expect(ci).toContain(comando);
+    expect(desligados(ci.replace(comando, `${comando}${linha}\n`))).toEqual([linha.trim()]);
+  });
+});
+
 describe('builds do CI', () => {
   it('gera a prévia do repositório, a prévia com as fixtures e a produção', () => {
     expect(variaveisDosPassos('npm run build')).toEqual([PREVIA, PREVIA, PRODUCAO]);
