@@ -26,6 +26,8 @@ jobs:
     env:
       # Os objetos de refs/replace não trocam commits nem arquivos durante as verificações.
       GIT_NO_REPLACE_OBJECTS: '1'
+      # O wrangler, que serve o dist/ nos testes, não manda dados de uso para a Cloudflare.
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       # Histórico completo: a cobertura do diff e o gitleaks do histórico comparam com a base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,10 +116,44 @@ jobs:
       - name: Cobertura do diff (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/cobertura-do-diff.mjs"
 
-      - name: Build
+      # Os três builds da tabela do CONSTRAINTS.md. Cada um refaz o dist/ e é conferido
+      # antes do seguinte; os testes da T03 e da T04 entram depois da conferência do build
+      # que eles usam.
+      - name: Build da prévia, com o conteúdo do repositório
         run: npm run build
         env:
           AMBIENTE: previa
+
+      - name: Conferir a prévia do repositório (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
+        env:
+          AMBIENTE: previa
+
+      # O site ainda não tem conteúdo: até a T06, este build é igual ao anterior.
+      - name: Build da prévia, com as fixtures
+        run: npm run build
+        env:
+          AMBIENTE: previa
+
+      - name: Conferir a prévia das fixtures (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
+        env:
+          AMBIENTE: previa
+
+      # Valores falsos: nada é publicado daqui.
+      - name: Build da produção, com as fixtures
+        run: npm run build
+        env:
+          AMBIENTE: producao
+          SITE_URL: https://portfolio.test
+          CF_ANALYTICS_TOKEN: token-falso
+
+      - name: Conferir a produção (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
+        env:
+          AMBIENTE: producao
+          SITE_URL: https://portfolio.test
+          CF_ANALYTICS_TOKEN: token-falso
 
       # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
       # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou
