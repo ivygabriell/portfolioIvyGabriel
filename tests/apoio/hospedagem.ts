@@ -1,0 +1,96 @@
+// Serve o dist/ de uma cópia do projeto com o wrangler dev, que usa o mesmo código da
+// hospedagem para cabeçalhos, redirecionamentos e 404:
+// https://github.com/cloudflare/workers-sdk/tree/main/packages/workers-shared/asset-worker
+// Não fala com a conta nem com a rede: só com a própria máquina.
+import { spawn } from 'node:child_process';
+import { request, type IncomingHttpHeaders } from 'node:http';
+import { join } from 'node:path';
+
+export interface Resposta {
+  codigo: number | undefined;
+  cabecalhos: IncomingHttpHeaders;
+  corpo: string;
+}
+
+export interface Hospedagem {
+  pedir: (caminho: string) => Promise<Resposta>;
+  fechar: () => Promise<void>;
+}
+
+interface Opcoes {
+  limiteMs?: number;
+  aoIniciar?: (pid: number) => void;
+}
+
+export async function servir(
+  raiz: string,
+  { limiteMs = 30_000, aoIniciar }: Opcoes = {},
+): Promise<Hospedagem> {
+  const wrangler = join(raiz, 'node_modules/wrangler/bin/wrangler.js');
+  const processo = spawn(
+    process.execPath,
+    [wrangler, 'dev', '--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
+    {
+      cwd: raiz,
+      // Um grupo próprio, para o fechar() encerrar também o workerd.
+      detached: true,
+      env: {
+        ...process.env,
+        WRANGLER_SEND_METRICS: 'false',
+        CLOUDFLARE_CF_FETCH_ENABLED: 'false',
+        WRANGLER_LOG_PATH: join(raiz, '.wrangler/logs'),
+      },
+    },
+  );
+  const { pid } = processo;
+  if (pid === undefined) throw new Error('wrangler dev: o processo não abriu.');
+  aoIniciar?.(pid);
+
+  // O "close" vem depois que todos os processos do grupo soltam a saída.
+  const fim = new Promise<void>((resolve) => processo.once('close', () => resolve()));
+  const fechar = async () => {
+    if (processo.exitCode === null && processo.signalCode === null) process.kill(-pid, 'SIGKILL');
+    await fim;
+  };
+
+  let saida = '';
+  const aberto = new Promise<string>((resolve, reject) => {
+    const falhar = (motivo: string) => reject(new Error(`wrangler dev: ${motivo}\n${saida}`));
+    const relogio = setTimeout(() => falhar('não ficou pronto a tempo.'), limiteMs);
+    void fim.then(() => {
+      clearTimeout(relogio);
+      falhar('encerrou antes de ficar pronto.');
+    });
+    const ler = (pedaco: Buffer) => {
+      saida += pedaco.toString();
+      const endereco = /Ready on (http:\/\/\S+)/.exec(saida)?.[1];
+      if (!endereco) return;
+      clearTimeout(relogio);
+      resolve(endereco);
+    };
+    processo.stdout.on('data', ler);
+    processo.stderr.on('data', ler);
+  });
+  const base = await aberto.catch(async (erro: unknown) => {
+    await fechar();
+    throw erro;
+  });
+
+  const { hostname, port } = new URL(base);
+  // O fetch arrumaria endereços como //evil.com antes de enviar; o http manda como está.
+  const pedir = (caminho: string) =>
+    new Promise<Resposta>((resolve, reject) => {
+      request({ hostname, port, path: caminho }, (resposta) => {
+        let corpo = '';
+        resposta.setEncoding('utf8');
+        resposta.on('data', (pedaco: string) => (corpo += pedaco));
+        resposta.on('end', () =>
+          resolve({ codigo: resposta.statusCode, cabecalhos: resposta.headers, corpo }),
+        );
+      })
+        .on('error', reject)
+        .end();
+    });
+
+  return { pedir, fechar };
+}

@@ -1,10 +1,10 @@
 # Endereços de outros idiomas levam ao português, o idioma de reserva (R-02).
 # O destino é sempre um caminho fixo do site: nunca use :splat, :nome ou outro domínio.
 /es /pt/ 302
-/es/* /pt/ 302
 /fr /pt/ 302
-/fr/* /pt/ 302
 /de /pt/ 302
-/de/* /pt/ 302
 /it /pt/ 302
+/es/* /pt/ 302
+/fr/* /pt/ 302
+/de/* /pt/ 302
 /it/* /pt/ 302
