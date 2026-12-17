@@ -6,11 +6,12 @@
 // Uso: npm run check:build, com as mesmas variáveis do build que gerou o dist/.
 // Código 0: nada achado. Código 1: achou. Código 2: não deu para medir (variável errada,
 // dist/ vazio, página ou arquivo faltando, jsdom ausente).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { lerAmbiente } from './ambiente.mjs';
 import { mensagem } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
+import { conferirArquivosDaPagina } from './conferir-arquivos-da-pagina.mjs';
 import { conferirCabecalhos } from './conferir-cabecalhos.mjs';
 import { acharEmbutidos, acharEmLinha } from './conferir-em-linha.mjs';
 import { conferirEnderecos, enderecosDoSite } from './conferir-enderecos.mjs';
@@ -27,6 +28,11 @@ function ler(arquivo) {
   const caminho = join(SAIDA, arquivo);
   if (!existsSync(caminho)) throw new Error(`falta o ${caminho}; rode o npm run build antes.`);
   return readFileSync(caminho, 'utf8');
+}
+
+/** @param {string} caminho */
+function tamanho(caminho) {
+  return statSync(join(SAIDA, caminho), { throwIfNoEntry: false })?.size ?? 0;
 }
 
 /** @param {string} arquivo */
@@ -51,6 +57,7 @@ function conferirArquivo(arquivo, tipo, site) {
       return [
         ...acharEmLinha(html),
         ...conferirEnderecos(html, site),
+        ...conferirArquivosDaPagina(html, tamanho),
         ...(site.token ? conferirMedicao(html, site.token) : []),
       ];
     }

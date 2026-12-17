@@ -12,17 +12,19 @@ const LOCAL = 'https://site.invalid';
 const COM_UM_ENDERECO = ['src', 'href', 'data', 'poster', 'action', 'formaction', 'background'];
 const COM_VARIOS_ENDERECOS = ['srcset', 'imagesrcset', 'ping'];
 
-/**
- * O endereço como o navegador o resolve: "//evil.com" e "/<tab>/evil.com" são de outro site.
- * @param {string} valor
- */
+/** @param {string} valor */
 function resolver(valor) {
   return URL.canParse(valor, LOCAL) ? new URL(valor, LOCAL) : null;
 }
 
-/** @param {string} valor */
-function ehLocal(valor) {
-  return resolver(valor)?.href.startsWith(`${LOCAL}/`) ?? false;
+/**
+ * O caminho de um endereço do próprio site, ou null se ele for de outro. O endereço é
+ * resolvido como no navegador: "//evil.com" e "/<tab>/evil.com" são de outro site.
+ * @param {string} valor
+ */
+export function caminhoLocal(valor) {
+  const url = resolver(valor);
+  return url?.href.startsWith(`${LOCAL}/`) ? url.pathname : null;
 }
 
 /** @param {Element} elemento */
@@ -66,7 +68,7 @@ function conferirElemento(elemento, token) {
       ? value.split(/[\s,]+/).filter(Boolean)
       : COM_UM_ENDERECO.filter((nome) => nome === atributo).map(() => value);
     return enderecos
-      .filter((endereco) => !ehLocal(endereco))
+      .filter((endereco) => caminhoLocal(endereco) === null)
       .map((endereco) => `${localName} de outro endereço: ${endereco}`);
   });
 }

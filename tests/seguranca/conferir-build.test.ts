@@ -129,6 +129,17 @@ describe('check:build na prévia', () => {
     expect(r.saida).toContain('dist/index.html: script de outro endereço');
   });
 
+  it.each([
+    ['o script', /src="(\/assets\/ilhas-[^"]+)"/],
+    ['a folha de estilo', /href="(\/assets\/estilos-[^"]+)"/],
+  ])('acusa a página em que %s está vazio', (_caso, padrao) => {
+    const arquivo = padrao.exec(ler('dist/pt/index.html'))?.[1] ?? '';
+    projeto.escrever(`dist${arquivo}`, '');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain(`dist/pt/index.html: ${arquivo} não existe ou está vazio`);
+  });
+
   it.each(['//evil.com/a.js', '/&#9;/evil.com/a.js'])(
     'acusa um script que parece local: src="%s"',
     (endereco) => {

@@ -57,6 +57,10 @@ describe('endereços: recursos de outra origem', () => {
     ['script com http', '<script src="http://evil.test/a.js"></script>'],
     ['script com um endereço inválido', '<script src="https://["></script>'],
     ['script com blob:', '<script src="blob:https://previa.test/a"></script>'],
+    [
+      'script com blob: no endereço usado para resolver',
+      '<script src="blob:https://site.invalid/a"></script>',
+    ],
     ['script do SVG', '<svg><script xlink:href="//evil.test/a.js"></script></svg>'],
     [
       'script dentro de um template',
