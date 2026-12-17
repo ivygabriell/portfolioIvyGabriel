@@ -58,6 +58,28 @@ function acharNoAtributo({ name, value }) {
   return [];
 }
 
+/** @param {Element} elemento */
+function ehBlocoDeDados(elemento) {
+  return (
+    elemento.localName === 'script' &&
+    elemento.getAttribute('type')?.trim().toLowerCase() === 'application/ld+json'
+  );
+}
+
+/** @param {Element} elemento */
+function acharNoConteudo(elemento) {
+  const texto = elemento.textContent;
+  if (elemento.localName === 'style') return ['<style> em linha'];
+  if (elemento.localName !== 'script') return [];
+  if (!ehBlocoDeDados(elemento))
+    return texto || !elemento.hasAttribute('src') ? ['<script> em linha'] : [];
+
+  const achados = [];
+  if (!ehJson(texto)) achados.push('ld+json com JSON inválido');
+  if (texto.includes('<')) achados.push('ld+json tem um "<" no conteúdo');
+  return achados;
+}
+
 /**
  * O que está em linha no HTML. A exceção é um bloco application/ld+json por página, com
  * JSON válido e sem nenhum "<".
@@ -65,22 +87,10 @@ function acharNoAtributo({ name, value }) {
  */
 export function acharEmLinha(html) {
   const todos = elementos(lerHtml(html));
-  const ehBlocoDeDados = (/** @type {Element} */ elemento) =>
-    elemento.localName === 'script' &&
-    elemento.getAttribute('type')?.trim().toLowerCase() === 'application/ld+json';
-
-  const achados = todos.flatMap((elemento) => {
-    const nosAtributos = [...elemento.attributes].flatMap(acharNoAtributo);
-    const texto = elemento.textContent;
-    if (elemento.localName === 'style') return ['<style> em linha', ...nosAtributos];
-    if (ehBlocoDeDados(elemento)) {
-      if (!ehJson(texto)) nosAtributos.push('ld+json com JSON inválido');
-      if (texto.includes('<')) nosAtributos.push('ld+json tem um "<" no conteúdo');
-    } else if (elemento.localName === 'script' && (texto || !elemento.hasAttribute('src'))) {
-      nosAtributos.push('<script> em linha');
-    }
-    return nosAtributos;
-  });
+  const achados = todos.flatMap((elemento) => [
+    ...acharNoConteudo(elemento),
+    ...[...elemento.attributes].flatMap(acharNoAtributo),
+  ]);
   if (todos.filter(ehBlocoDeDados).length > 1) achados.push('mais de um bloco ld+json');
   return achados;
 }
@@ -96,12 +106,11 @@ export function acharEmbutidos(texto) {
 }
 
 /**
- * Compara o _headers com a lista de "Cabeçalhos exigidos" do CONSTRAINTS.md.
- * @param {string} texto
+ * O _headers que o CONSTRAINTS.md pede, linha por linha, lido da lista "Cabeçalhos exigidos".
  * @param {string} metas
  * @param {import('./ambiente.mjs').Ambiente} ambiente
  */
-export function conferirCabecalhos(texto, metas, ambiente) {
+function cabecalhosExigidos(metas, ambiente) {
   const lista = /\*\*Cabeçalhos exigidos\*\*[^`]*```\n([^`]+)```/.exec(metas)?.[1];
   if (!lista) throw new Error('a lista "Cabeçalhos exigidos" não está no CONSTRAINTS.md.');
 
@@ -114,15 +123,27 @@ export function conferirCabecalhos(texto, metas, ambiente) {
     .map((linha) => linha.replace(/ \[produção: ([^\]]+)\]/g, producao ? ' $1' : ''));
   const desconhecida = linhas.find((linha) => linha.includes('['));
   if (desconhecida) throw new Error(`marca desconhecida no CONSTRAINTS.md: ${desconhecida}`);
+  return ['/*', ...linhas.map((linha) => `  ${linha}`), ''];
+}
 
-  const esperado = ['/*', ...linhas.map((linha) => `  ${linha}`), ''];
+/**
+ * Compara o _headers com a lista do CONSTRAINTS.md e mostra a primeira linha diferente.
+ * @param {string} texto
+ * @param {string} metas
+ * @param {import('./ambiente.mjs').Ambiente} ambiente
+ */
+export function conferirCabecalhos(texto, metas, ambiente) {
+  const esperado = cabecalhosExigidos(metas, ambiente);
   const obtido = texto.split('\n');
-  if (obtido.join('\n') === esperado.join('\n')) return [];
-  const i = esperado.findIndex((linha, numero) => linha !== obtido[numero]);
-  const numero = i < 0 ? esperado.length : i;
-  return [
-    `linha ${numero + 1} diferente do CONSTRAINTS.md:\n      esperado: ${esperado[numero] ?? '(fim do arquivo)'}\n      obtido:   ${obtido[numero] ?? '(fim do arquivo)'}`,
-  ];
+  const total = Math.max(esperado.length, obtido.length);
+  for (let i = 0; i < total; i++) {
+    if (esperado[i] === obtido[i]) continue;
+    const fim = '(fim do arquivo)';
+    return [
+      `linha ${i + 1} diferente do CONSTRAINTS.md:\n      esperado: ${esperado[i] ?? fim}\n      obtido:   ${obtido[i] ?? fim}`,
+    ];
+  }
+  return [];
 }
 
 /**

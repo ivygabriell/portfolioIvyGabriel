@@ -51,6 +51,8 @@ describe('cabeçalhos: casos que violam', () => {
     ['um cabeçalho a menos', PREVIA.replace('  X-Frame-Options: DENY\n', '')],
     ['um cabeçalho a mais', `${PREVIA}  Access-Control-Allow-Origin: *\n`],
     ['uma regra que tira a CSP de uma página', `${PREVIA}/en/*\n  ! Content-Security-Policy\n`],
+    ['uma regra a mais depois de uma linha em branco', `${PREVIA}\n/en/*\n  ! X-Frame-Options\n`],
+    ['o arquivo cortado no fim', PREVIA.trimEnd()],
     ['a regra só numa pasta', PREVIA.replace('/*', '/pt/*')],
     ['os cabeçalhos da produção', PRODUCAO],
     ['o arquivo vazio', ''],
