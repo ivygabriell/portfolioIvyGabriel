@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { lerHtml } from '../scripts/ler-html.mjs';
+import { gerarPaginas } from './gerar';
+
+const ARQUIVOS = { ilhas: '/assets/ilhas-abc.js', estilos: '/assets/estilos-abc.css' };
+const PREVIA = { siteUrl: 'https://previa.test', token: null };
+const PRODUCAO = { siteUrl: 'https://portfolio.test', token: 'token-falso' };
+
+async function abrir(arquivo: string, site: typeof PREVIA | typeof PRODUCAO): Promise<Document> {
+  const html = (await gerarPaginas(site, ARQUIVOS)).get(arquivo);
+  if (html === undefined) throw new Error(`O gerador não fez o ${arquivo}.`);
+  return lerHtml(html);
+}
+
+describe('páginas geradas', () => {
+  it('gera as cinco páginas de prova', async () => {
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS);
+    expect([...paginas.keys()]).toEqual([
+      'index.html',
+      'pt/index.html',
+      'en/index.html',
+      '404.html',
+      'en/404.html',
+    ]);
+  });
+
+  it('gera um documento HTML inteiro', async () => {
+    const html = (await gerarPaginas(PREVIA, ARQUIVOS)).get('pt/index.html');
+    expect(html).toMatch(/^<!DOCTYPE html><html lang="pt-BR">.*<\/html>$/s);
+  });
+
+  it.each([
+    ['index.html', 'pt-BR'],
+    ['pt/index.html', 'pt-BR'],
+    ['en/index.html', 'en'],
+    ['404.html', 'pt-BR'],
+    ['en/404.html', 'en'],
+  ])('marca o idioma de %s como %s', async (arquivo, idioma) => {
+    const pagina = await abrir(arquivo, PREVIA);
+    expect(pagina.documentElement.lang).toBe(idioma);
+  });
+
+  it('carrega a folha de estilo e o script das ilhas pelos nomes com hash', async () => {
+    const pagina = await abrir('pt/index.html', PREVIA);
+    expect(pagina.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe(
+      '/assets/estilos-abc.css',
+    );
+    expect(pagina.querySelector('script[type="module"]')?.getAttribute('src')).toBe(
+      '/assets/ilhas-abc.js',
+    );
+  });
+
+  it('deixa o lugar da ilha vazio, porque ela só aparece depois de carregar', async () => {
+    const pagina = await abrir('pt/index.html', PREVIA);
+    expect(pagina.querySelector('[data-ilha="prova"]')?.childNodes).toHaveLength(0);
+  });
+});
+
+describe('dados estruturados', () => {
+  it('traz um bloco ld+json com o endereço do site', async () => {
+    const pagina = await abrir('en/index.html', PRODUCAO);
+    const bloco = pagina.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(bloco?.textContent ?? '')).toMatchObject({ url: 'https://portfolio.test' });
+  });
+});
+
+describe('script da medição', () => {
+  it('não existe na prévia', async () => {
+    const html = (await gerarPaginas(PREVIA, ARQUIVOS)).get('pt/index.html');
+    expect(html).not.toContain('cloudflareinsights');
+  });
+
+  it('existe na produção, com o token e na forma da documentação da Cloudflare', async () => {
+    const pagina = await abrir('pt/index.html', PRODUCAO);
+    const script = pagina.querySelector(
+      'script[src="https://static.cloudflareinsights.com/beacon.min.js"]',
+    );
+    expect(script?.getAttribute('type')).toBe('module');
+    expect(JSON.parse(script?.getAttribute('data-cf-beacon') ?? '')).toEqual({
+      token: 'token-falso',
+    });
+  });
+});

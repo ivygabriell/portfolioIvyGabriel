@@ -116,6 +116,8 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          AMBIENTE: previa
 
       # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
       # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou

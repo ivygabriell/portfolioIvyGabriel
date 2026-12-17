@@ -1,0 +1,14 @@
+// Hospedagem só de arquivos estáticos: sem "main", não há código de servidor.
+// A conta e o domínio não entram aqui (ADR 002).
+// https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "portfolio-ivy-gabriel",
+  "compatibility_date": "2026-12-10",
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist/",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

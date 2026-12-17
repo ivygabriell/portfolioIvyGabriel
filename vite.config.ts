@@ -9,6 +9,10 @@ export default defineConfig({
   build: {
     // Nenhum ativo embutido como data: (CONSTRAINTS.md, "Nada em linha").
     assetsInlineLimit: 0,
+    // O que vai para o navegador. O HTML sai do src/gerar.tsx, pelo scripts/build.mjs.
+    rolldownOptions: {
+      input: { ilhas: 'src/ilhas/ilhas.tsx', estilos: 'src/estilos/tokens.css' },
+    },
   },
   test: {
     // Os testes das seções ficam ao lado do componente, em src/ (SPEC.md). As buscas do
