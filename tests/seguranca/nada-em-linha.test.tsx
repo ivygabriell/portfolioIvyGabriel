@@ -107,8 +107,48 @@ describe('nada em linha: <noscript>', () => {
   });
 });
 
+describe('nada em linha: elementos que escondem ou trocam o conteúdo', () => {
+  it.each([
+    ['<select>', '<select><option>a</option></select>'],
+    ['<animate>', '<svg><a><animate attributeName="href" values="a;javascript:b()" /></a></svg>'],
+    ['<set>', '<svg><image><set attributeName="href" to="//evil.test/a" /></image></svg>'],
+  ])('recusa %s', (nome, html) => {
+    expect(acharEmLinha(html)).toContainEqual(`${nome} não é aceito`);
+  });
+});
+
+describe('nada em linha: url() num atributo', () => {
+  it.each(['url(#a)', 'URL( "#a" )', "url('#a') none"])('aceita fill="%s"', (valor) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path fill='${valor.replaceAll("'", '&#39;')}' /></svg>`;
+    expect(acharEmLinha(svg)).toEqual([]);
+  });
+
+  it('aceita um texto que fala de url()', () => {
+    expect(acharEmLinha('<img alt="o url(a) do CSS" src="/a.png">')).toEqual([]);
+  });
+
+  it.each([
+    'url(https://evil.test/a.svg#b)',
+    'url(/a.svg#b)',
+    'url( &quot;//evil.test/a&quot;)',
+    'URL(a)',
+    'url(#a) url(//evil.test/b)',
+  ])('recusa mask="%s"', (valor) => {
+    expect(acharEmLinha(`<svg><path mask="${valor}" /></svg>`)).toContainEqual(
+      expect.stringContaining('url() que não é url(#…) em mask'),
+    );
+  });
+});
+
 describe('nada em linha: SVG e XML, lidos como o navegador os lê', () => {
   const svg = (dentro: string) => `<svg xmlns="http://www.w3.org/2000/svg">${dentro}</svg>`;
+
+  it.each(['<?xml version="1.0"?>', "<?xml version='1.0' encoding='utf-8'?>", ''])(
+    'aceita um desenho que começa com "%s"',
+    (comeco) => {
+      expect(acharEmLinha(comeco + svg('<path d="M0 0" />'), 'xml')).toEqual([]);
+    },
+  );
 
   it('aceita um desenho com a declaração do XML', () => {
     const texto = `<?xml version="1.0" encoding="UTF-8"?>${svg('<a href="#b"><path d="M0 0" /></a>')}`;
@@ -126,6 +166,16 @@ describe('nada em linha: SVG e XML, lidos como o navegador os lê', () => {
       'script que o HTML leria como texto',
       svg('<title><textarea><script>alert(1)</script></textarea></title>'),
       '<script> em linha',
+    ],
+    [
+      'encoding que não é UTF-8',
+      `<?xml version="1.0" encoding="UTF-16"?>${svg('')}`,
+      'encoding UTF-16',
+    ],
+    [
+      'encoding que não é UTF-8, com aspas simples e espaços',
+      `<?xml version='1.0' encoding = 'iso-2022-jp' ?>${svg('')}`,
+      'encoding iso-2022-jp',
     ],
     ['onload', svg('<g onload="alert(1)" />'), 'atributo onload'],
     ['estilo', svg('<style>a{}</style>'), '<style>'],

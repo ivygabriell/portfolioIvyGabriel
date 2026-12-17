@@ -6,6 +6,18 @@ import { ehBlocoDeDados, elementos, lerHtml, lerXml } from './ler-html.mjs';
 // Atributos de texto, em que "JavaScript: guia" ou "Data: 2024" não são um endereço.
 const DE_TEXTO = /^(?:alt|title|content|label|placeholder|value|aria-.+|data-.+)$/;
 
+// Elementos que o site não usa e que esconderiam algo da conferência.
+const RECUSADOS = [
+  // Com JavaScript, o navegador lê o conteúdo de outro jeito. O site não precisa dele: sem
+  // JavaScript, o conteúdo já está no HTML.
+  'noscript',
+  // O analisador descarta parte do que está dentro, e um navegador novo não.
+  'select',
+  // Trocam um atributo depois que a página abre, como o endereço de um link.
+  'animate',
+  'set',
+];
+
 /** @param {string} texto */
 function ehJson(texto) {
   try {
@@ -27,17 +39,17 @@ function acharNoAtributo({ name, value }) {
   if (valor.startsWith('javascript:')) return [`URL javascript: em ${nome}`];
   if (valor.startsWith('data:') || (nome.endsWith('srcset') && valor.includes('data:')))
     return [`ativo embutido como data: em ${nome}`];
-  return acharEmbutidos(value).map((achado) => `${achado} em ${nome}`);
+  const achados = acharEmbutidos(value).map((achado) => `${achado} em ${nome}`);
+  // No SVG, url(#a) aponta para um desenho da mesma página. O resto buscaria um arquivo.
+  if (/url\((?!\s*['"]?\s*#)/i.test(value)) achados.push(`url() que não é url(#…) em ${nome}`);
+  return achados;
 }
 
 /** @param {Element} elemento */
 function acharNoConteudo(elemento) {
   const texto = elemento.textContent;
   if (elemento.localName === 'style') return ['<style> em linha'];
-  // Com JavaScript, o navegador lê o conteúdo do <noscript> de outro jeito, e um script
-  // escondido nele passaria. O site não precisa do <noscript>: sem JavaScript, o conteúdo
-  // já está no HTML.
-  if (elemento.localName === 'noscript') return ['<noscript> não é aceito'];
+  if (RECUSADOS.includes(elemento.localName)) return [`<${elemento.localName}> não é aceito`];
   if (elemento.localName !== 'script') return [];
   if (!ehBlocoDeDados(elemento))
     return texto || !elemento.hasAttribute('src') ? ['<script> em linha'] : [];
@@ -49,15 +61,19 @@ function acharNoConteudo(elemento) {
 }
 
 /**
- * No XML, uma instrução pode chamar uma folha de estilo, e um DOCTYPE pode pôr atributos que
- * o analisador não mostra.
+ * No XML, uma instrução pode chamar uma folha de estilo, um DOCTYPE pode pôr atributos que o
+ * analisador não mostra, e outro encoding faria o navegador ler um texto diferente deste.
+ * @param {string} xml
  * @param {Document} documento
  */
-function acharNoComecoDoXml(documento) {
+function acharNoComecoDoXml(xml, documento) {
   const achados = [...documento.childNodes]
     .filter((no) => no.nodeType === no.PROCESSING_INSTRUCTION_NODE)
     .map((no) => `instrução <?${no.nodeName}?>`);
   if (documento.doctype) achados.push('DOCTYPE num XML');
+  const encoding = /^\uFEFF?<\?xml\s[^?]*?encoding\s*=\s*["']([^"']*)/.exec(xml)?.[1];
+  if (encoding && encoding.toUpperCase() !== 'UTF-8')
+    achados.push(`encoding ${encoding} num XML, e não UTF-8`);
   return achados;
 }
 
@@ -74,7 +90,7 @@ export function acharEmLinha(texto, formato = 'html') {
     ...acharNoConteudo(elemento),
     ...[...elemento.attributes].flatMap(acharNoAtributo),
   ]);
-  if (formato === 'xml') achados.push(...acharNoComecoDoXml(documento));
+  if (formato === 'xml') achados.push(...acharNoComecoDoXml(texto, documento));
   if (todos.filter(ehBlocoDeDados).length > 1) achados.push('mais de um bloco ld+json');
   return achados;
 }

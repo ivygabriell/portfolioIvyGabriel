@@ -32,6 +32,11 @@ describe('endereços: casos limpos', () => {
     expect(conferirEnderecos(html, PREVIA)).toEqual([]);
   });
 
+  it('aceita um preload com medidas de tela', () => {
+    const html = '<link rel="preload" as="image" imagesrcset="/a.png 1.5x, /b.png 800w">';
+    expect(conferirEnderecos(html, PREVIA)).toEqual([]);
+  });
+
   it('aceita o script da medição na produção', () => {
     expect(conferirEnderecos(MEDICAO, PRODUCAO)).toEqual([]);
   });
@@ -94,6 +99,38 @@ describe('endereços: recursos de outra origem', () => {
     );
   });
 
+  // Em /pt/, "assets/a.js" vira /pt/assets/a.js, que não existe.
+  it.each([
+    ['script', '<script src="assets/a.js"></script>'],
+    ['script com ./', '<script src="./assets/a.js"></script>'],
+    ['estilo', '<link rel="stylesheet" href="assets/a.css">'],
+    ['imagem', '<img alt="" src="a.png">'],
+    ['srcset', '<img alt="" srcset="/a.png 1x, b.png 2x">'],
+    ['endereço vazio', '<img alt="" src="">'],
+  ])('acusa %s sem a "/" inicial', (_caso, html) => {
+    expect(conferirEnderecos(html, PREVIA)).toContainEqual(
+      expect.stringContaining('sem a "/" inicial'),
+    );
+  });
+
+  it('acusa o imagesrcset de um link alternate, que não é o endereço do site', () => {
+    const html =
+      '<link rel="alternate" href="https://previa.test/en/" imagesrcset="//evil.test/a.png 1x">';
+    expect(conferirEnderecos(html, PREVIA)).toEqual([
+      expect.stringContaining('link de outro endereço'),
+    ]);
+  });
+
+  it.each([
+    ['script', '<s:script href="//evil.test/a.js" />'],
+    ['image', '<s:image xmlns:l="http://www.w3.org/1999/xlink" l:href="//evil.test/a.png" />'],
+  ])('acusa o %s de um SVG com prefixo, lido como XML', (nome, dentro) => {
+    const svg = `<s:svg xmlns:s="http://www.w3.org/2000/svg">${dentro}</s:svg>`;
+    expect(conferirEnderecos(svg, PREVIA, 'xml')).toEqual([
+      expect.stringMatching(new RegExp(`^${nome} de outro endereço`)),
+    ]);
+  });
+
   it('acusa o script da medição na prévia', () => {
     expect(conferirEnderecos(MEDICAO, PREVIA)).toHaveLength(1);
   });
@@ -139,6 +176,12 @@ describe('endereços do próprio site', () => {
     ],
   ])('acusa %s diferente do SITE_URL', (_caso, html) => {
     expect(conferirEnderecos(html, PREVIA)).toContainEqual(expect.stringContaining('SITE_URL'));
+  });
+
+  it('acusa o alternate de um mapa do site com prefixo, lido como XML', () => {
+    const xml =
+      '<urlset xmlns:x="http://www.w3.org/1999/xhtml"><x:link rel="alternate" href="https://outro.test/en/" /></urlset>';
+    expect(conferirEnderecos(xml, PREVIA, 'xml')).toEqual([expect.stringContaining('SITE_URL')]);
   });
 
   it('lista o canonical, o alternate e a url dos dados estruturados', () => {

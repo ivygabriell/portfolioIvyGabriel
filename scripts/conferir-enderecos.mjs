@@ -11,6 +11,8 @@ const LOCAL = 'https://site.invalid';
 // Os atributos em que o HTML e o SVG guardam um endereço que o navegador usa.
 const COM_UM_ENDERECO = ['src', 'href', 'data', 'poster', 'action', 'formaction', 'background'];
 const COM_VARIOS_ENDERECOS = ['srcset', 'imagesrcset', 'ping'];
+// As medidas de um srcset, que não são endereços: 2x, 1.5x, 800w.
+const MEDIDA = /^[\d.]+[xwh]$/;
 
 /** @param {string} valor */
 function resolver(valor) {
@@ -19,10 +21,13 @@ function resolver(valor) {
 
 /**
  * O caminho de um endereço do próprio site, ou null se ele for de outro. O endereço é
- * resolvido como no navegador: "//evil.com" e "/<tab>/evil.com" são de outro site.
+ * resolvido como no navegador: "//evil.com" e "/<tab>/evil.com" são de outro site. Ele
+ * começa com "/", ou com "#" se for da mesma página: sem isso, "assets/a.js" seria um
+ * arquivo em / e outro, que não existe, em /pt/.
  * @param {string} valor
  */
 export function caminhoLocal(valor) {
+  if (!/^[/#]/.test(valor)) return null;
   const url = resolver(valor);
   return url?.href.startsWith(`${LOCAL}/`) ? url.pathname : null;
 }
@@ -65,11 +70,11 @@ function conferirElemento(elemento, token) {
       return [];
 
     const enderecos = COM_VARIOS_ENDERECOS.includes(atributo)
-      ? value.split(/[\s,]+/).filter(Boolean)
+      ? value.split(/[\s,]+/).filter((parte) => parte && !MEDIDA.test(parte))
       : COM_UM_ENDERECO.filter((nome) => nome === atributo).map(() => value);
     return enderecos
       .filter((endereco) => caminhoLocal(endereco) === null)
-      .map((endereco) => `${localName} de outro endereço: ${endereco}`);
+      .map((endereco) => `${localName} de outro endereço ou sem a "/" inicial: ${endereco}`);
   });
 }
 

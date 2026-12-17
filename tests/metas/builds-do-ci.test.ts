@@ -32,7 +32,32 @@ function desligados(texto: string): string[] {
     .map((linha) => linha.trim());
 }
 
+const COMANDO_EXATO =
+  /^(?:npm run [\w:-]+|npm ci --ignore-scripts|node scripts\/[\w-]+\.mjs(?: \w+)?|node "\$RUNNER_TEMP\/verificadores\/[\w-]+\.mjs")$/;
+
+// Os comandos de uma linha com algo a mais, como "|| :" ou "; true", que esconderia a falha.
+// O YAML junta ao comando as linhas seguintes com mais recuo, e por isso elas contam.
+function comandosComSobra(texto: string): string[] {
+  return [...texto.matchAll(/^ {6}(?: {2}|- )run: (.*(?:\n {9,}.*)*)/gm)]
+    .map((passo) => passo[1] ?? '')
+    .filter((comando) => !comando.startsWith('|\n') && !COMANDO_EXATO.test(comando));
+}
+
 describe('passos do CI', () => {
+  it('os de uma linha rodam só o comando', () => {
+    expect(comandosComSobra(ci)).toEqual([]);
+  });
+
+  it.each([' || :', ' || exit 0', '; true', ' | cat', ' &', '\n          || :'])(
+    'controle: acusa o comando com "%s" no fim',
+    (sobra) => {
+      const comando = '        run: npm run check:lint\n';
+      expect(ci).toContain(comando);
+      const trocado = ci.replace(comando, `        run: npm run check:lint${sobra}\n`);
+      expect(comandosComSobra(trocado)).toEqual([`npm run check:lint${sobra}`]);
+    },
+  );
+
   it('nenhum é condicional nem tem a falha ignorada', () => {
     expect(desligados(ci)).toEqual([]);
   });
