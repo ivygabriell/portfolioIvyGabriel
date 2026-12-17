@@ -4,7 +4,7 @@
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { conferirRedirecionamentos } from '../../scripts/conferir-build.mjs';
+import { conferirRedirecionamentos } from '../../scripts/conferir-redirecionamentos.mjs';
 
 describe('redirecionamentos: casos limpos', () => {
   it('a lista do site só tem destinos fixos', () => {

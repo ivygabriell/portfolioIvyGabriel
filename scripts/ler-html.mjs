@@ -16,3 +16,16 @@ export function lerHtml(html) {
   const { JSDOM } = carregar('jsdom');
   return new JSDOM(html).window.document;
 }
+
+/**
+ * Todos os elementos, inclusive os de dentro de um <template>, que ficam à parte.
+ * @param {ParentNode} raiz
+ * @returns {Element[]}
+ */
+export function elementos(raiz) {
+  return [...raiz.querySelectorAll('*')].flatMap((elemento) =>
+    'content' in elemento && elemento.localName === 'template'
+      ? [elemento, ...elementos(/** @type {HTMLTemplateElement} */ (elemento).content)]
+      : [elemento],
+  );
+}

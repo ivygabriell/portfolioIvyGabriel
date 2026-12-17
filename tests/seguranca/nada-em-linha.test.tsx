@@ -7,7 +7,7 @@ import { text } from 'node:stream/consumers';
 import React, { type ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
-import { acharEmLinha, acharEmbutidos } from '../../scripts/conferir-build.mjs';
+import { acharEmLinha, acharEmbutidos } from '../../scripts/conferir-em-linha.mjs';
 
 const LD_JSON = '<script type="application/ld+json">{"name":"a \\u003c b"}</script>';
 

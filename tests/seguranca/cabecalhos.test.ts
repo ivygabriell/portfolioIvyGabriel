@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { gerarCabecalhos } from '../../scripts/cabecalhos.mjs';
-import { conferirCabecalhos } from '../../scripts/conferir-build.mjs';
+import { conferirCabecalhos } from '../../scripts/conferir-cabecalhos.mjs';
 
 const METAS = readFileSync('CONSTRAINTS.md', 'utf8');
 
