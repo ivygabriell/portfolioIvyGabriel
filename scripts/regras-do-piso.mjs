@@ -1,0 +1,197 @@
+// Regras comuns às buscas do piso e aos segredos (CONSTRAINTS.md, "Segredos" e piso).
+// Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
+//
+// - As expressões de contato são as mesmas do .gitleaks.toml; um teste compara o
+//   texto das duas, para não divergirem. Elas cobrem o que o gitleaks pula por
+//   padrão (.svg, o lockfile, certos .js, node_modules/ aninhado, o próprio
+//   .gitleaks.toml) e o histórico desses arquivos.
+// - As listas de testes dizem quais arquivos algum comando roda.
+// - Os caminhos gerados são os que o [[allowlists]] do .gitleaks.toml deixa de fora;
+//   outro teste confere que cada caminho de lá está coberto aqui.
+
+import { matchesGlob } from 'node:path';
+
+// Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, o +55 ou 55 na
+// frente, separador antes dos últimos quatro dígitos, inclusive " - "), com o DDD
+// separado e o número inteiro, sem DDD (9NNNN-NNNN, 9NNNN NNNN, 9 NNNN-NNNN) e só com
+// dígitos (celular com o 9 ou fixo de 2 a 5). O hífen vale também nas formas
+// tipográficas: U+2010 a U+2015 e o sinal de menos, U+2212.
+// Só com dígitos, um "." com dígito antes indica casa decimal e não acusa; a vírgula é
+// separador (CSV) e acusa.
+// As partes formam o mesmo texto que está no .gitleaks.toml.
+
+// Dentro de uma classe: U+2010 a U+2015, o sinal de menos e o hífen comum, no fim.
+const HIFENS = '‐-―−-';
+const SEPARADOR = String.raw`[\s.${HIFENS}]`;
+const HIFEN_COM_ESPACOS = String.raw`\s*[${HIFENS}]\s*`;
+const DDI = String.raw`(?:\+?55${SEPARADOR}?)?`;
+const DDD = '[1-9][0-9]';
+const DDD_ENTRE_PARENTESES = String.raw`\(\s*${DDD}\s*\)`;
+const CELULAR = '9[0-9]{8}';
+const FIXO = '[2-5][0-9]{7}';
+
+// (DD) 9NNNN-NNNN, DD 9 NNNN-NNNN, (DD) 9-NNNN-NNNN, (DD) NNNN-NNNN
+const EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|[\s.])[0-9]{4}`;
+// (DD) 9NNNNNNNN, (DD)NNNNNNNN, DD 9NNNNNNNN
+const COM_DDD_SEPARADO = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}\s?(?:${CELULAR}|${FIXO})|${DDD}${SEPARADOR}${CELULAR})`;
+// 9NNNN-NNNN, 9 NNNN-NNNN, 9-NNNN-NNNN
+const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|\s)[0-9]{4}`;
+// DD9NNNNNNNN, DDNNNNNNNN. O "/verify/" entra no achado para o CERTIFICADO o liberar.
+const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+
+// As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
+// Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses que
+// parecem um DDD.
+const PERIODO = new RegExp(
+  String.raw`^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}${HIFEN_COM_ESPACOS}(?:19|20)[0-9]{2}[^0-9A-Za-z]?$`,
+);
+// O número de um certificado no caminho do endereço: só depois de "/verify/".
+const CERTIFICADO = /^\/verify\/[0-9]{10,13}[^0-9A-Za-z]?$/;
+
+const TELEFONE_E164 = String.raw`(\+[1-9][0-9]{7,14})(?:[^0-9]|$)`;
+
+const WHATSAPP = String.raw`(?:wa\.me/|whatsapp\.com/send/?\?phone=)\+?([0-9]{6,})`;
+
+// Quantificadores limitados: sem eles, uma linha longa leva segundos.
+const EMAIL = String.raw`([A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})`;
+
+const NAS_FIXTURES = /^tests\/fixtures\//;
+
+/**
+ * id e fonte, como no .gitleaks.toml; permitido(valor, caminho) espelha as
+ * [[rules.allowlists]] de cada regra; marca é um texto sem o qual a regra não casa.
+ * @type {Array<{
+ *   id: string,
+ *   fonte: string,
+ *   marca?: string,
+ *   permitido: (valor: string, caminho: string) => boolean,
+ * }>}
+ */
+const REGRAS = [
+  {
+    id: 'telefone-br',
+    fonte: TELEFONE_BR,
+    permitido: (valor) => PERIODO.test(valor) || CERTIFICADO.test(valor),
+  },
+  {
+    id: 'telefone-e164',
+    fonte: TELEFONE_E164,
+    permitido: (valor, caminho) => NAS_FIXTURES.test(caminho) && /^\+5500[0-9]+$/.test(valor),
+  },
+  {
+    id: 'whatsapp-com-numero',
+    fonte: WHATSAPP,
+    permitido: (valor, caminho) => NAS_FIXTURES.test(caminho) && /^5500[0-9]+$/.test(valor),
+  },
+  {
+    id: 'email-fora-da-lista',
+    fonte: EMAIL,
+    marca: '@',
+    permitido: (valor) =>
+      /@(?:[A-Za-z0-9-]+\.)*test$/.test(valor) ||
+      /@example\.com$/.test(valor) ||
+      /@[0-9]+(?:\.[0-9]+)?x\.(?:png|jpe?g|webp|avif|gif|svg)$/.test(valor),
+  },
+];
+
+export const REGRAS_DE_CONTATO = REGRAS.map((regra) => ({
+  ...regra,
+  padrao: new RegExp(regra.fonte, 'g'),
+}));
+
+/**
+ * As regras de contato acionadas por uma linha do arquivo `caminho`, sem o valor.
+ * @param {string} caminho
+ * @param {string} linha
+ */
+export function contatoNaLinha(caminho, linha) {
+  /** @type {string[]} */
+  const acionadas = [];
+  for (const regra of REGRAS_DE_CONTATO) {
+    if (regra.marca && !linha.includes(regra.marca)) continue;
+    regra.padrao.lastIndex = 0;
+    for (let achado = regra.padrao.exec(linha); achado; achado = regra.padrao.exec(linha)) {
+      if (!regra.permitido(achado[1] ?? achado[0], caminho)) {
+        acionadas.push(regra.id);
+        break;
+      }
+      // O separador do fim do achado permitido pode ser o começo do próximo.
+      regra.padrao.lastIndex -= 1;
+    }
+  }
+  return acionadas;
+}
+
+// As pastas e os arquivos gerados que o .gitleaks.toml deixa de fora.
+export const GERADOS = [
+  'node_modules/',
+  'dist/',
+  'dist-ssr/',
+  'coverage/',
+  'test-results/',
+  'playwright-report/',
+  '.lighthouseci/',
+  '.ferramentas/',
+  '.eslintcache',
+];
+
+/** @param {string} caminho */
+export function ehGerado(caminho) {
+  if (/(^|\/)node_modules\//.test(caminho)) return true;
+  return GERADOS.some((gerado) =>
+    gerado.endsWith('/') ? caminho.startsWith(gerado) : caminho === gerado,
+  );
+}
+
+/** @param {string} caminho */
+function nome(caminho) {
+  return caminho.slice(caminho.lastIndexOf('/') + 1);
+}
+
+/** @param {string} caminho */
+function aninhado(caminho) {
+  return caminho.includes('/');
+}
+
+// Configurações que mudam uma verificação quando ficam numa subpasta: o ESLint, o
+// Prettier (inclusive o .editorconfig) e o TypeScript as procuram a partir do
+// arquivo, e o .gitattributes aninhado esconde o diff ("-diff", "binary").
+const CONFIGURACAO =
+  /^(?:eslint\.config\..+|prettier\.config\..+|\.prettierrc.*|tsconfig.*\.json|\.npmrc|\.gitleaksignore|vite\.config\..+|vitest\.config\..+|\.gitattributes|\.editorconfig)$/;
+
+/** @param {string} caminho */
+export function ehConfiguracaoAninhada(caminho) {
+  return aninhado(caminho) && CONFIGURACAO.test(nome(caminho));
+}
+
+// Os testes que algum comando roda: o Vitest (o include do vite.config.ts) e o passo da
+// política no CI. A T03 acrescenta a pasta do Playwright. Um teste compara as listas.
+export const TESTES_DO_VITEST = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'];
+export const TESTES_DA_POLITICA = ['processo/scripts/*.test.mjs', 'processo/hooks/*.test.mjs'];
+
+/**
+ * Um *.test.* ou *.spec.* de código fora das listas: nunca roda, e ninguém avisa.
+ * @param {string} caminho
+ */
+export function ehTesteQueNaoRoda(caminho) {
+  if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(caminho)) return false;
+  // No macOS o matchesGlob ignora maiúsculas, e no Linux do CI não: ".Test.ts" não roda lá.
+  if (!/\.test\.[a-z]+$/.test(caminho)) return true;
+  return ![...TESTES_DO_VITEST, ...TESTES_DA_POLITICA].some((padrao) =>
+    matchesGlob(caminho, padrao),
+  );
+}
+
+/**
+ * Caminhos que não podem aparecer nem no histórico do PR.
+ * @param {string} caminho
+ */
+export function motivoNoHistorico(caminho) {
+  if (ehGerado(caminho)) return 'pasta ou arquivo gerado, que o gitleaks não varre';
+  if (nome(caminho) === '.gitleaksignore') return 'entradas para o gitleaks ignorar';
+  if (nome(caminho) === '.gitattributes' && aninhado(caminho))
+    return '.gitattributes aninhado, que pode esconder o diff';
+  return null;
+}

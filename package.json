@@ -1,0 +1,55 @@
+{
+  "name": "portfolio-ivy-gabriel",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "check": "npm run check:tipos && npm run check:lint && npm run check:formato",
+    "check:buscas": "node scripts/buscas-do-piso.mjs",
+    "check:segredos": "node scripts/instalar-gitleaks.mjs && node scripts/segredos.mjs dir",
+    "check:lint": "eslint -c eslint.config.mjs --cache --max-warnings 0 .",
+    "check:formato": "prettier --config .prettierrc.json --check .",
+    "check:tipos": "tsc --noEmit",
+    "check:testes": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest.json",
+    "check:cobertura": "npm run check:testes && node scripts/testes-pulados.mjs && node scripts/cobertura-do-diff.mjs",
+    "check:tarefa": "npm run check:buscas && npm run check:segredos && npm run check:lint && npm run check:formato && npm run check:tipos && npm run check:cobertura && npm run build",
+    "ferramentas": "node scripts/instalar-gitleaks.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "9.39.5",
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.66.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/eslint-plugin": "1.6.28",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "jsdom": "31.3.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.174.0"
+  }
+}
