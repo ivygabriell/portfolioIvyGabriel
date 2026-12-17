@@ -35,6 +35,11 @@ describe('gerarTokens', () => {
     ['um valor vazio', { espaco: { $value: ' ' } }, 'espaco'],
     ['um valor que fecha a regra', { espaco: { $value: '0; } body { margin: 0' } }, 'espaco'],
     ['um valor com url()', { fundo: { $value: 'URL(//evil.com/a.png)' } }, 'fundo'],
+    [
+      'um valor com url() depois de uma quebra de linha',
+      { fundo: { $value: '0\nurl(a)' } },
+      'fundo',
+    ],
     ['um valor com comentário', { espaco: { $value: '0 /*' } }, 'espaco'],
     ['uma referência a outro token', { espaco: { $value: '{outro.token}' } }, 'espaco'],
     [

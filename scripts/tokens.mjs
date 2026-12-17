@@ -15,7 +15,7 @@ const DESTINO = 'src/estilos/tokens.css';
 
 const NOME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // O valor não fecha a regra, não abre comentário e não busca nada na rede.
-const VALOR = /^(?!.*(?:\/\*|url\())[\w\s#%.,()+*/'"-]*\S$/i;
+const VALOR = /^(?!.*(?:\/\*|url\())[\w\s#%.,()+*/'"-]*\S$/is;
 
 /**
  * @param {unknown} grupo

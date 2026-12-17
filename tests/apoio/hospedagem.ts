@@ -17,6 +17,16 @@ export interface Hospedagem {
   fechar: () => Promise<void>;
 }
 
+// Encerra o wrangler e o workerd. O workerd pode sobrar depois que o wrangler já saiu, então
+// o grupo é encerrado sempre; ESRCH quer dizer que não havia mais nenhum processo nele.
+function encerrarGrupo(pid: number): void {
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro;
+  }
+}
+
 interface Opcoes {
   limiteMs?: number;
   aoIniciar?: (pid: number) => void;
@@ -49,7 +59,7 @@ export async function servir(
   // O "close" vem depois que todos os processos do grupo soltam a saída.
   const fim = new Promise<void>((resolve) => processo.once('close', () => resolve()));
   const fechar = async () => {
-    if (processo.exitCode === null && processo.signalCode === null) process.kill(-pid, 'SIGKILL');
+    encerrarGrupo(pid);
     await fim;
   };
 
