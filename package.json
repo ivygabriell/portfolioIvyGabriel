@@ -12,6 +12,7 @@
     "tokens": "node scripts/tokens.mjs",
     "test": "vitest run",
     "check": "npm run check:tipos && npm run check:lint && npm run check:formato",
+    "check:build": "node scripts/conferir-build.mjs",
     "check:buscas": "node scripts/buscas-do-piso.mjs",
     "check:segredos": "node scripts/instalar-gitleaks.mjs && node scripts/segredos.mjs dir",
     "check:lint": "eslint -c eslint.config.mjs --cache --max-warnings 0 .",
@@ -19,7 +20,7 @@
     "check:tipos": "tsc --noEmit",
     "check:testes": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest.json",
     "check:cobertura": "npm run check:testes && node scripts/testes-pulados.mjs && node scripts/cobertura-do-diff.mjs",
-    "check:tarefa": "npm run check:buscas && npm run check:segredos && npm run check:lint && npm run check:formato && npm run check:tipos && npm run check:cobertura && AMBIENTE=previa npm run build",
+    "check:tarefa": "npm run check:buscas && npm run check:segredos && npm run check:lint && npm run check:formato && npm run check:tipos && npm run check:cobertura && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build",
     "ferramentas": "node scripts/instalar-gitleaks.mjs"
   },
   "dependencies": {

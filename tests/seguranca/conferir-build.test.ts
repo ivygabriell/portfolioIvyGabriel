@@ -1,0 +1,185 @@
+// Prova do npm run check:build: o comando de verdade sobre o dist/ de cada ambiente, com
+// um caso por conferência, para nenhuma ficar de fora do comando, e os casos em que não dá
+// para medir. As regras de cada conferência têm os próprios testes nesta pasta.
+// Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
+import { cpSync, globSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
+
+const CODIGO = { limpo: 0, achou: 1, naoMediu: 2 };
+
+let projeto: Projeto;
+
+function ler(arquivo: string): string {
+  return readFileSync(join(projeto.raiz, arquivo), 'utf8');
+}
+
+function trocar(arquivo: string, de: string, para: string): void {
+  const antes = ler(arquivo);
+  if (!antes.includes(de)) throw new Error(`${arquivo} não tem "${de}".`);
+  projeto.escrever(arquivo, antes.replace(de, para));
+}
+
+function apagar(arquivo: string): void {
+  rmSync(join(projeto.raiz, arquivo), { recursive: true });
+}
+
+beforeAll(() => {
+  projeto = copiarProjeto();
+  for (const variaveis of [PREVIA, PRODUCAO]) {
+    const r = projeto.npmRun('build', variaveis);
+    if (r.codigo !== 0) throw new Error(r.saida);
+    renameSync(join(projeto.raiz, 'dist'), join(projeto.raiz, `pronto-${variaveis.AMBIENTE}`));
+  }
+});
+
+afterAll(() => projeto.remover());
+
+function restaurar(ambiente: 'previa' | 'producao'): void {
+  rmSync(join(projeto.raiz, 'dist'), { recursive: true, force: true });
+  cpSync(join(projeto.raiz, `pronto-${ambiente}`), join(projeto.raiz, 'dist'), { recursive: true });
+}
+
+describe('check:build na prévia', () => {
+  beforeEach(() => restaurar('previa'));
+
+  it('passa com o build limpo e diz quantas páginas leu', () => {
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.limpo);
+    expect(r.saida).toContain('5 páginas');
+  });
+
+  it('acusa um script em linha, com o nome da página', () => {
+    trocar('dist/en/404.html', '</main>', '</main><script>alert(1)</script>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/en/404.html: <script> em linha');
+  });
+
+  it('acusa uma página a mais com estilo em linha', () => {
+    projeto.escrever('dist/extra.html', '<main style="margin:0">a</main>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/extra.html: atributo style');
+  });
+
+  it('acusa um ativo embutido no CSS', () => {
+    projeto.escrever('dist/assets/a.css', 'a{background:url(data:image/png;base64,AAAA)}');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/assets/a.css');
+  });
+
+  it('acusa um cabeçalho afrouxado', () => {
+    trocar('dist/_headers', "script-src 'self'", "script-src 'self' 'unsafe-inline'");
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/_headers');
+  });
+
+  it('acusa um redirecionamento para fora', () => {
+    projeto.escrever('dist/_redirects', '/es //evil.com 302\n');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/_redirects');
+  });
+
+  it('acusa um script de outro endereço', () => {
+    trocar('dist/index.html', '</main>', '</main><script src="https://evil.com/a.js"></script>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/index.html: script de outro endereço');
+  });
+
+  it('acusa o dist/ da produção conferido como prévia', () => {
+    restaurar('producao');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/_headers');
+    expect(r.saida).toContain('dist/pt/index.html: script de outro endereço');
+  });
+});
+
+describe('check:build na produção', () => {
+  beforeEach(() => restaurar('producao'));
+
+  it('passa com o build limpo', () => {
+    const r = projeto.npmRun('check:build', PRODUCAO);
+    expect(r.codigo, r.saida).toBe(CODIGO.limpo);
+  });
+
+  it('acusa uma página sem o script da medição', () => {
+    trocar('dist/en/index.html', 'https://static.cloudflareinsights.com/beacon.min.js', '/b.js');
+    const r = projeto.npmRun('check:build', PRODUCAO);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/en/index.html: sem o script da medição');
+  });
+
+  it('acusa dois scripts da medição na mesma página', () => {
+    const [script = ''] = /<script[^>]+beacon[^>]+><\/script>/.exec(ler('dist/index.html')) ?? [];
+    trocar('dist/index.html', script, `${script}${script}`);
+    const r = projeto.npmRun('check:build', PRODUCAO);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/index.html: mais de um script da medição');
+  });
+
+  it('acusa o script da medição com outro token', () => {
+    const r = projeto.npmRun('check:build', { ...PRODUCAO, CF_ANALYTICS_TOKEN: 'outro-token' });
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('token');
+  });
+});
+
+describe('check:build: quando não dá para medir, falha', () => {
+  beforeEach(() => restaurar('previa'));
+
+  it.each([
+    ['o dist/ não existe', 'dist', 'dist/'],
+    ['falta uma página', 'dist/en/404.html', 'en/404.html'],
+    ['falta o _headers', 'dist/_headers', '_headers'],
+    ['falta o _redirects', 'dist/_redirects', '_redirects'],
+    ['faltam os arquivos do navegador', 'dist/assets', 'JavaScript'],
+  ])('porque %s', (_caso, arquivo, motivo) => {
+    apagar(arquivo);
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain(motivo);
+  });
+
+  it('porque uma página está vazia', () => {
+    projeto.escrever('dist/pt/index.html', '');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('pt/index.html');
+  });
+
+  it('porque o AMBIENTE não veio', () => {
+    const r = projeto.npmRun('check:build');
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('AMBIENTE não foi definido');
+  });
+
+  it('porque a ferramenta que lê o HTML não está instalada', () => {
+    const falso = join(projeto.raiz, 'node_modules');
+    renameSync(falso, `${falso}-fora`);
+    const r = projeto.npmRun('check:build', PREVIA);
+    renameSync(`${falso}-fora`, falso);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('jsdom');
+  });
+});
+
+it('o verificador não deixa passar o código do site que o lint não vê', () => {
+  projeto.escrever(
+    'src/ilhas/IlhaDeProva.tsx',
+    'export function IlhaDeProva() {\n  return <script>{"alert(1)"}</script>;\n}\n',
+  );
+  const build = projeto.npmRun('build', PREVIA);
+  expect(build.codigo, build.saida).toBe(0);
+  expect(globSync('dist/**/*.html', { cwd: projeto.raiz })).toHaveLength(5);
+
+  const r = projeto.npmRun('check:build', PREVIA);
+  expect(r.codigo, r.saida).toBe(CODIGO.achou);
+  expect(r.saida).toContain('<script> em linha');
+});

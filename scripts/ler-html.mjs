@@ -5,10 +5,14 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
-/** @type {{ JSDOM: new (html: string) => { window: { document: Document } } }} */
-const { JSDOM } = createRequire(join(process.cwd(), 'package.json'))('jsdom');
+const carregar = createRequire(join(process.cwd(), 'package.json'));
 
-/** @param {string} html */
+/**
+ * @param {string} html
+ * @returns {Document}
+ */
 export function lerHtml(html) {
+  /** @type {{ JSDOM: new (html: string) => { window: { document: Document } } }} */
+  const { JSDOM } = carregar('jsdom');
   return new JSDOM(html).window.document;
 }
