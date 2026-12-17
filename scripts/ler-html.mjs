@@ -44,3 +44,14 @@ export function elementos(raiz) {
       : [elemento],
   );
 }
+
+/**
+ * O bloco de dados estruturados, que o navegador não executa.
+ * @param {Element} elemento
+ */
+export function ehBlocoDeDados(elemento) {
+  return (
+    elemento.localName === 'script' &&
+    elemento.getAttribute('type')?.trim().toLowerCase() === 'application/ld+json'
+  );
+}

@@ -129,6 +129,26 @@ describe('check:build na prévia', () => {
     expect(r.saida).toContain('dist/index.html: script de outro endereço');
   });
 
+  it.each(['//evil.com/a.js', '/&#9;/evil.com/a.js'])(
+    'acusa um script que parece local: src="%s"',
+    (endereco) => {
+      trocar('dist/index.html', '</main>', `</main><script src="${endereco}"></script>`);
+      const r = projeto.npmRun('check:build', PREVIA);
+      expect(r.codigo, r.saida).toBe(CODIGO.achou);
+      expect(r.saida).toContain('dist/index.html: script de outro endereço');
+    },
+  );
+
+  it('acusa um recurso de fora num SVG', () => {
+    projeto.escrever(
+      'dist/a.svg',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.com/a.png" /></svg>',
+    );
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/a.svg: image de outro endereço');
+  });
+
   it('acusa o dist/ da produção conferido como prévia', () => {
     restaurar('producao');
     const r = projeto.npmRun('check:build', PREVIA);
@@ -144,6 +164,13 @@ describe('check:build na produção', () => {
   it('passa com o build limpo', () => {
     const r = projeto.npmRun('check:build', PRODUCAO);
     expect(r.codigo, r.saida).toBe(CODIGO.limpo);
+  });
+
+  it('acusa um dist/ feito com outro SITE_URL', () => {
+    const r = projeto.npmRun('check:build', { ...PRODUCAO, SITE_URL: 'https://outro.test' });
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/pt/index.html: ');
+    expect(r.saida).toContain('SITE_URL');
   });
 
   it('acusa uma página sem o script da medição', () => {
@@ -189,6 +216,14 @@ describe('check:build: quando não dá para medir, falha', () => {
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
     expect(r.saida).toContain('pt/index.html');
+  });
+
+  it('porque nenhuma página diz qual é o endereço do site', () => {
+    for (const pagina of ['index', 'pt/index', 'en/index', '404', 'en/404'])
+      trocar(`dist/${pagina}.html`, '"url":', '"outro":');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('SITE_URL');
   });
 
   it('porque uma página tem o <main> vazio', () => {

@@ -1,7 +1,7 @@
 // Confere a linha "Nada em linha" do CONSTRAINTS.md: nenhum código, estilo ou ativo escrito
 // dentro do HTML, nem ativo embutido no CSS e no JavaScript. Mudar este arquivo para uma
 // meta passar vale como mudar o CONSTRAINTS.md.
-import { elementos, lerHtml, lerXml } from './ler-html.mjs';
+import { ehBlocoDeDados, elementos, lerHtml, lerXml } from './ler-html.mjs';
 
 // Atributos de texto, em que "JavaScript: guia" ou "Data: 2024" não são um endereço.
 const DE_TEXTO = /^(?:alt|title|content|label|placeholder|value|aria-.+|data-.+)$/;
@@ -27,15 +27,7 @@ function acharNoAtributo({ name, value }) {
   if (valor.startsWith('javascript:')) return [`URL javascript: em ${nome}`];
   if (valor.startsWith('data:') || (nome.endsWith('srcset') && valor.includes('data:')))
     return [`ativo embutido como data: em ${nome}`];
-  return [];
-}
-
-/** @param {Element} elemento */
-function ehBlocoDeDados(elemento) {
-  return (
-    elemento.localName === 'script' &&
-    elemento.getAttribute('type')?.trim().toLowerCase() === 'application/ld+json'
-  );
+  return acharEmbutidos(value).map((achado) => `${achado} em ${nome}`);
 }
 
 /** @param {Element} elemento */

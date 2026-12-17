@@ -13,7 +13,8 @@ import { mensagem } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
 import { conferirCabecalhos } from './conferir-cabecalhos.mjs';
 import { acharEmbutidos, acharEmLinha } from './conferir-em-linha.mjs';
-import { conferirScripts } from './conferir-medicao.mjs';
+import { conferirEnderecos, enderecosDoSite } from './conferir-enderecos.mjs';
+import { conferirMedicao } from './conferir-medicao.mjs';
 import { conferirRedirecionamentos } from './conferir-redirecionamentos.mjs';
 import { lerHtml } from './ler-html.mjs';
 
@@ -47,11 +48,15 @@ function conferirArquivo(arquivo, tipo, site) {
   switch (tipo) {
     case 'pagina': {
       const html = lerPagina(arquivo);
-      return [...acharEmLinha(html), ...conferirScripts(html, site.token)];
+      return [
+        ...acharEmLinha(html),
+        ...conferirEnderecos(html, site),
+        ...(site.token ? conferirMedicao(html, site.token) : []),
+      ];
     }
     case 'xml': {
       const xml = ler(arquivo);
-      return [...acharEmLinha(xml, 'xml'), ...acharEmbutidos(xml)];
+      return [...acharEmLinha(xml, 'xml'), ...conferirEnderecos(xml, site, 'xml')];
     }
     case 'codigo':
       return acharEmbutidos(ler(arquivo));
@@ -84,6 +89,9 @@ function conferir() {
   if (falta) throw new Error(`falta a página ${join(SAIDA, falta)}; rode o npm run build antes.`);
   if (!arquivos.some(({ arquivo }) => arquivo.endsWith('.js')))
     throw new Error(`nenhum arquivo JavaScript em ${SAIDA}/.`);
+  // Sem nenhum endereço do site nas páginas, não dá para saber com qual SITE_URL foram feitas.
+  if (PAGINAS.every((pagina) => enderecosDoSite(ler(pagina)).length === 0))
+    throw new Error('nenhuma página diz o endereço do site, para comparar com o SITE_URL.');
 
   const metas = readFileSync('CONSTRAINTS.md', 'utf8');
   const porArquivo = [

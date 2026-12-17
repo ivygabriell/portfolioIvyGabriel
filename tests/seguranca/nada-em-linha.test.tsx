@@ -79,6 +79,7 @@ describe('nada em linha: casos que violam', () => {
     ['imagem data:', '<img alt="" src="data:image/png;base64,AAAA">', 'data:'],
     ['script data:', '<script src="data:,alert(1)"></script>', 'data:'],
     ['srcset com data:', '<img alt="" srcset="/a.png 1x, data:,x 2x">', 'data:'],
+    ['data: dentro de url()', '<svg><path fill="url( \'data:,x\')" /></svg>', 'data:'],
     ['dois blocos ld+json', `${LD_JSON}${LD_JSON}`, 'mais de um'],
     ['ld+json que não é JSON', '<script type="application/ld+json">{a}</script>', 'JSON inválido'],
     ['ld+json vazio', '<script type="application/ld+json"></script>', 'JSON inválido'],
