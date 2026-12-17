@@ -1,7 +1,7 @@
 // Confere a linha "Nada em linha" do CONSTRAINTS.md: nenhum código, estilo ou ativo escrito
 // dentro do HTML, nem ativo embutido no CSS e no JavaScript. Mudar este arquivo para uma
 // meta passar vale como mudar o CONSTRAINTS.md.
-import { elementos, lerHtml } from './ler-html.mjs';
+import { elementos, lerHtml, lerXml } from './ler-html.mjs';
 
 // Atributos de texto, em que "JavaScript: guia" ou "Data: 2024" não são um endereço.
 const DE_TEXTO = /^(?:alt|title|content|label|placeholder|value|aria-.+|data-.+)$/;
@@ -42,6 +42,10 @@ function ehBlocoDeDados(elemento) {
 function acharNoConteudo(elemento) {
   const texto = elemento.textContent;
   if (elemento.localName === 'style') return ['<style> em linha'];
+  // Com JavaScript, o navegador lê o conteúdo do <noscript> de outro jeito, e um script
+  // escondido nele passaria. O site não precisa do <noscript>: sem JavaScript, o conteúdo
+  // já está no HTML.
+  if (elemento.localName === 'noscript') return ['<noscript> não é aceito'];
   if (elemento.localName !== 'script') return [];
   if (!ehBlocoDeDados(elemento))
     return texto || !elemento.hasAttribute('src') ? ['<script> em linha'] : [];
@@ -53,16 +57,32 @@ function acharNoConteudo(elemento) {
 }
 
 /**
- * O que está em linha no HTML. A exceção é um bloco application/ld+json por página, com
- * JSON válido e sem nenhum "<".
- * @param {string} html
+ * No XML, uma instrução pode chamar uma folha de estilo, e um DOCTYPE pode pôr atributos que
+ * o analisador não mostra.
+ * @param {Document} documento
  */
-export function acharEmLinha(html) {
-  const todos = elementos(lerHtml(html));
+function acharNoComecoDoXml(documento) {
+  const achados = [...documento.childNodes]
+    .filter((no) => no.nodeType === no.PROCESSING_INSTRUCTION_NODE)
+    .map((no) => `instrução <?${no.nodeName}?>`);
+  if (documento.doctype) achados.push('DOCTYPE num XML');
+  return achados;
+}
+
+/**
+ * O que está em linha numa página, ou num SVG ou outro XML. A exceção é um bloco
+ * application/ld+json por página, com JSON válido e sem nenhum "<".
+ * @param {string} texto
+ * @param {'html' | 'xml'} formato
+ */
+export function acharEmLinha(texto, formato = 'html') {
+  const documento = formato === 'xml' ? lerXml(texto) : lerHtml(texto);
+  const todos = elementos(documento);
   const achados = todos.flatMap((elemento) => [
     ...acharNoConteudo(elemento),
     ...[...elemento.attributes].flatMap(acharNoAtributo),
   ]);
+  if (formato === 'xml') achados.push(...acharNoComecoDoXml(documento));
   if (todos.filter(ehBlocoDeDados).length > 1) achados.push('mais de um bloco ld+json');
   return achados;
 }

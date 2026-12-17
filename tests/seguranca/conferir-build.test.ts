@@ -2,7 +2,7 @@
 // um caso por conferência, para nenhuma ficar de fora do comando, e os casos em que não dá
 // para medir. As regras de cada conferência têm os próprios testes nesta pasta.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
-import { cpSync, globSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
@@ -62,6 +62,43 @@ describe('check:build na prévia', () => {
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('dist/extra.html: atributo style');
+  });
+
+  it.each(['a.htm', 'a.xhtml', 'pagina', '.well-known/a.html', '.well-known/pagina'])(
+    'acusa um script em linha em dist/%s',
+    (arquivo) => {
+      mkdirSync(join(projeto.raiz, 'dist/.well-known'));
+      projeto.escrever(`dist/${arquivo}`, '<main>a</main><script>alert(1)</script>');
+      const r = projeto.npmRun('check:build', PREVIA);
+      expect(r.codigo, r.saida).toBe(CODIGO.achou);
+      expect(r.saida).toContain(`dist/${arquivo}: `);
+    },
+  );
+
+  it.each(['a.svg', 'a.xml'])('acusa um script em linha em dist/%s', (arquivo) => {
+    projeto.escrever(
+      `dist/${arquivo}`,
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    );
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain(`dist/${arquivo}: <script> em linha`);
+  });
+
+  it('aceita um SVG limpo', () => {
+    projeto.escrever(
+      'dist/a.svg',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1" /></svg>',
+    );
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.limpo);
+  });
+
+  it('acusa um ativo embutido no JavaScript', () => {
+    projeto.escrever('dist/assets/a.js', 'const a = "data:image/png;base64,AAAA";');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/assets/a.js: ativo embutido');
   });
 
   it('acusa um ativo embutido no CSS', () => {
@@ -152,6 +189,20 @@ describe('check:build: quando não dá para medir, falha', () => {
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
     expect(r.saida).toContain('pt/index.html');
+  });
+
+  it('porque uma página tem o <main> vazio', () => {
+    projeto.escrever('dist/pt/index.html', '<h1>a</h1><main></main>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('pt/index.html');
+  });
+
+  it('porque um SVG não é um XML válido', () => {
+    projeto.escrever('dist/a.svg', '<svg><path></svg>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('dist/a.svg');
   });
 
   it('porque o AMBIENTE não veio', () => {

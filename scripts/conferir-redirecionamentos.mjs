@@ -1,6 +1,6 @@
 // Confere a linha "Redirecionamentos fixos" do CONSTRAINTS.md: nenhum destino do _redirects
-// sai do site nem é montado a partir do endereço pedido. Mudar este arquivo para uma meta passar vale
-// como mudar o CONSTRAINTS.md.
+// sai do site nem é montado a partir do endereço pedido. Mudar este arquivo para
+// uma meta passar vale como mudar o CONSTRAINTS.md.
 
 /**
  * Formato: https://developers.cloudflare.com/workers/static-assets/redirects/

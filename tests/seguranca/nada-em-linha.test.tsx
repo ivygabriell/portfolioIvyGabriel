@@ -93,6 +93,56 @@ describe('nada em linha: casos que violam', () => {
   });
 });
 
+describe('nada em linha: <noscript>', () => {
+  // Com JavaScript, o navegador lê o conteúdo do <noscript> como texto, e o </noscript> de
+  // dentro do title o fecha: o script de depois roda. O analisador lê como sem JavaScript.
+  it.each([
+    ['vazio', '<noscript></noscript>'],
+    ['que esconde um script', '<noscript><p title="</noscript><script>alert(1)</script>">'],
+    ['no <head>', '<head><noscript><link rel="stylesheet" href="/a.css"></noscript></head>'],
+    ['num template', '<template><noscript>a</noscript></template>'],
+  ])('recusa um <noscript> %s', (_caso, html) => {
+    expect(acharEmLinha(html)).toContainEqual(expect.stringContaining('<noscript>'));
+  });
+});
+
+describe('nada em linha: SVG e XML, lidos como o navegador os lê', () => {
+  const svg = (dentro: string) => `<svg xmlns="http://www.w3.org/2000/svg">${dentro}</svg>`;
+
+  it('aceita um desenho com a declaração do XML', () => {
+    const texto = `<?xml version="1.0" encoding="UTF-8"?>${svg('<a href="#b"><path d="M0 0" /></a>')}`;
+    expect(acharEmLinha(texto, 'xml')).toEqual([]);
+  });
+
+  it.each([
+    ['script', svg('<script>alert(1)</script>'), '<script> em linha'],
+    [
+      'script com prefixo, que só o XML reconhece',
+      '<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:script>alert(1)</s:script></s:svg>',
+      '<script> em linha',
+    ],
+    [
+      'script que o HTML leria como texto',
+      svg('<title><textarea><script>alert(1)</script></textarea></title>'),
+      '<script> em linha',
+    ],
+    ['onload', svg('<g onload="alert(1)" />'), 'atributo onload'],
+    ['estilo', svg('<style>a{}</style>'), '<style>'],
+    [
+      'folha de estilo por instrução',
+      `<?xml-stylesheet href="/a.css"?>${svg('')}`,
+      'xml-stylesheet',
+    ],
+    [
+      'DOCTYPE, que pode pôr atributos escondidos',
+      `<!DOCTYPE svg [<!ATTLIST svg onload CDATA "alert(1)">]>${svg('')}`,
+      'DOCTYPE',
+    ],
+  ])('acusa %s', (_caso, texto, motivo) => {
+    expect(acharEmLinha(texto, 'xml')).toContainEqual(expect.stringContaining(motivo));
+  });
+});
+
 describe('nada em linha: o que o React gera e o lint não vê', () => {
   it('acusa <script>{texto}</script>', async () => {
     const texto = 'alert(1)';

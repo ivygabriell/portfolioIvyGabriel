@@ -1,4 +1,4 @@
-// Lê um HTML como o navegador lê, com o jsdom, e devolve o documento. Nenhum script da
+// Lê um HTML ou um XML com o jsdom e devolve o documento. Nenhum script da
 // página roda: é o padrão do jsdom. https://github.com/jsdom/jsdom#executing-scripts
 // O jsdom vem sempre do projeto (a pasta atual), porque o CI roda os verificadores de uma
 // cópia fora do repositório. Ele não traz tipos, então o que se usa está descrito aqui.
@@ -8,13 +8,28 @@ import { join } from 'node:path';
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 
 /**
- * @param {string} html
+ * @param {string} texto
+ * @param {string} tipo
  * @returns {Document}
  */
-export function lerHtml(html) {
-  /** @type {{ JSDOM: new (html: string) => { window: { document: Document } } }} */
+function ler(texto, tipo) {
+  /** @type {{ JSDOM: new (texto: string, opcoes: { contentType: string }) => { window: { document: Document } } }} */
   const { JSDOM } = carregar('jsdom');
-  return new JSDOM(html).window.document;
+  return new JSDOM(texto, { contentType: tipo }).window.document;
+}
+
+/** @param {string} html */
+export function lerHtml(html) {
+  return ler(html, 'text/html');
+}
+
+/**
+ * SVG e mapa do site. O XML tem regras próprias (prefixos, por exemplo), e lido como HTML
+ * esconderia um script. Um XML inválido é um erro, como no navegador.
+ * @param {string} xml
+ */
+export function lerXml(xml) {
+  return ler(xml, 'application/xml');
 }
 
 /**
