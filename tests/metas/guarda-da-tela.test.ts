@@ -81,6 +81,29 @@ test('abre a página', async ({ page }) => {
 `;
 }
 
+// Uma página limpa com a CSP do site e, depois dela, a última ação do teste.
+function paginaEDepois(acao: string): string {
+  return `${TELA}
+test('abre a página e age', async ({ page }) => {
+  await page.route('http://site.test/', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      headers: { 'content-security-policy': "default-src 'none'" },
+      body: '<!doctype html><html lang="pt-BR"><title>caso</title><main>limpa</main></html>',
+    }),
+  );
+  await page.goto('http://site.test/');
+  ${acao}
+});
+`;
+}
+
+// O Firefox não abre fora do CI nesta máquina (issue #54): fora dele, a meta roda nos outros dois.
+const MOTORES_DA_META = process.env.CI
+  ? ['chromium-celular', 'firefox-celular', 'webkit-celular']
+  : ['chromium-celular', 'webkit-celular'];
+
 describe('a guarda da tela', () => {
   it('controle: passa numa página limpa', () => {
     const r = rodar({ teste: pagina('<main>limpa</main>') });
@@ -89,12 +112,45 @@ describe('a guarda da tela', () => {
     expect(r.saida).toContain('1 passed');
   });
 
-  it('faz o teste falhar com uma violação da CSP que ninguém esvaziou', () => {
+  it('faz o teste falhar com uma violação da CSP que ninguém consumiu', () => {
     const r = rodar({ teste: pagina('<script>document.title = 1</script>') });
 
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('violações da CSP');
+    // A mensagem exata do erro: o trecho de código que o Playwright imprime também tem a frase.
+    expect(r.saida).toContain('Error: violações da CSP');
     expect(r.saida).toContain('1 failed');
+  });
+
+  it('faz o teste falhar com uma violação da CSP na última ação, sem espera', () => {
+    const r = rodar({
+      teste: paginaEDepois(`await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'document.title = 2';
+    document.body.append(script);
+  });`),
+      projetos: MOTORES_DA_META,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: violações da CSP');
+    expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
+  });
+
+  it('faz o teste falhar com uma violação da CSP num setTimeout(0) da última ação', () => {
+    const r = rodar({
+      teste: paginaEDepois(`await page.evaluate(() => {
+    setTimeout(() => {
+      const script = document.createElement('script');
+      script.textContent = 'document.title = 3';
+      document.body.append(script);
+    }, 0);
+  });`),
+      projetos: MOTORES_DA_META,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: violações da CSP');
+    expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
   });
 
   it('faz o teste falhar com um erro no console', () => {
@@ -107,7 +163,7 @@ test('abre a página', async ({ page }) => {
     });
 
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('erros no console');
+    expect(r.saida).toContain('Error: erros no console');
   });
 
   it('não dá outra chance ao teste que falhou, no CI', () => {

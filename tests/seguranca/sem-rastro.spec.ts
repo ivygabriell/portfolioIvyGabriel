@@ -25,7 +25,9 @@ interface Rede {
 }
 
 // Tudo o que sai do site passa por aqui: o script da medição segue para a rede, o envio da
-// medição é respondido aqui com 204 e o resto é bloqueado (e acusado pelo teste).
+// medição é respondido aqui com 204 e o resto também é respondido aqui, com 204, sem sair
+// da máquina, e fica em bloqueadas, que o teste acusa. Responder, e não abortar, deixa o
+// console igual nos três motores.
 async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede> {
   const rede: Rede = { requisicoes: registrarRequisicoes(contexto), envios: [], bloqueadas: [] };
   await contexto.route(
@@ -38,7 +40,7 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
         return rota.fulfill({ status: 204 });
       }
       rede.bloqueadas.push(endereco);
-      return rota.abort('blockedbyclient');
+      return rota.fulfill({ status: 204 });
     },
   );
   return rede;
@@ -151,13 +153,12 @@ test.describe('controle positivo', () => {
     const rede = await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
 
-    await page.evaluate(() => fetch('https://rastro.test/pixel').catch(() => 'bloqueada'));
+    await page.evaluate(() => fetch('https://rastro.test/pixel', { mode: 'no-cors' }));
 
     expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual([
       'https://rastro.test/pixel',
     ]);
     expect(rede.bloqueadas).toEqual(['https://rastro.test/pixel']);
-    guarda.esvaziar();
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {
@@ -166,12 +167,11 @@ test.describe('controle positivo', () => {
     await expect.poll(() => rede.envios).toContain(ENVIO_DA_MEDICAO);
 
     const outro = 'https://cloudflareinsights.com/cdn-cgi/rum?outro=1';
-    await page.evaluate((endereco) => fetch(endereco).catch(() => 'bloqueado'), outro);
+    await page.evaluate((endereco) => fetch(endereco, { mode: 'no-cors' }), outro);
 
     expect(
       (await rastrosDe(page, rede.requisicoes, [SCRIPT_DA_MEDICAO, ENVIO_DA_MEDICAO])).foraDoSite,
     ).toEqual([outro]);
     expect(rede.bloqueadas).toEqual([outro]);
-    guarda.esvaziar();
   });
 });

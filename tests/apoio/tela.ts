@@ -6,7 +6,7 @@
 // Apagar ou enfraquecer esta guarda é mudança de regra (CONSTRAINTS.md, piso).
 // https://playwright.dev/docs/test-fixtures#automatic-fixtures
 // https://developer.mozilla.org/en-US/docs/Web/API/SecurityPolicyViolationEvent
-import { test as base, expect, type Response } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Response } from '@playwright/test';
 
 export { expect };
 
@@ -15,11 +15,16 @@ interface ErroNoConsole {
   endereco: string;
 }
 
+// O aviso que o navegador escreve no console quando a página responde 404.
+const AVISO_DO_404 = /^Failed to load resource: .*\b404\b/;
+
 export class Guarda {
   readonly violacoes: string[] = [];
   readonly console: ErroNoConsole[] = [];
   readonly errosDaPagina: string[] = [];
   private readonly paginas404 = new Set<string>();
+
+  constructor(private readonly contexto: BrowserContext) {}
 
   /** Afirma o 404 da página não encontrada e aceita o aviso do navegador sobre ele. */
   paginaNaoEncontrada(resposta: Response | null): void {
@@ -30,15 +35,48 @@ export class Guarda {
   /** Os erros do console, menos o aviso do 404 de uma página afirmada como não encontrada. */
   errosNoConsole(): string[] {
     return this.console
-      .filter(({ texto, endereco }) => !(this.paginas404.has(endereco) && /\b404\b/.test(texto)))
+      .filter(({ texto, endereco }) => !(this.paginas404.has(endereco) && AVISO_DO_404.test(texto)))
       .map(({ texto, endereco }) => `${texto} (${endereco})`);
   }
 
-  /** Só para os controles positivos da própria guarda (tests/tela/guarda.spec.ts). */
-  esvaziar(): void {
-    this.violacoes.length = 0;
-    this.console.length = 0;
-    this.errosDaPagina.length = 0;
+  /**
+   * Uma ida e volta em cada página aberta do contexto: o que a página avisou antes dela
+   * (inclusive num setTimeout(0) da última ação) chega à guarda antes das afirmações.
+   */
+  async esperarAvisos(): Promise<void> {
+    for (const pagina of this.contexto.pages()) {
+      try {
+        await pagina.evaluate(
+          () =>
+            new Promise<void>((pronto) => {
+              setTimeout(() => requestAnimationFrame(() => setTimeout(() => pronto(), 0)), 0);
+            }),
+        );
+      } catch (erro) {
+        // Uma página fechada não avisa mais nada; qualquer outra falha deixa a guarda sem saber.
+        if (!pagina.isClosed())
+          throw new Error(`a guarda não conseguiu esperar os avisos de ${pagina.url()}`, {
+            cause: erro,
+          });
+      }
+    }
+  }
+
+  /**
+   * Só para os controles positivos: afirma que há pelo menos um aviso do tipo que
+   * casa com o padrão e retira só esses. O resto continua e faz o teste falhar.
+   */
+  consumir(tipo: 'violacoes' | 'console' | 'errosDaPagina', padrao: RegExp): void {
+    const lista: Array<string | ErroNoConsole> = this[tipo];
+    // Um erro do console casa pelo texto seguido do endereço, como em errosNoConsole().
+    const texto = (item: string | ErroNoConsole) =>
+      typeof item === 'string' ? item : `${item.texto} (${item.endereco})`;
+    const restantes = lista.filter((item) => !padrao.test(texto(item)));
+    expect(
+      lista.length - restantes.length,
+      `avisos em ${tipo} que casam com ${padrao}`,
+    ).toBeGreaterThan(0);
+    lista.splice(0, lista.length, ...restantes);
   }
 }
 
@@ -48,7 +86,7 @@ const AVISO = '__guardaDaTelaViolacao';
 export const test = base.extend<{ guarda: Guarda }>({
   guarda: [
     async ({ context }, use) => {
-      const guarda = new Guarda();
+      const guarda = new Guarda(context);
       await context.exposeBinding(AVISO, (_origem, texto: string) => {
         guarda.violacoes.push(texto);
       });
@@ -71,6 +109,7 @@ export const test = base.extend<{ guarda: Guarda }>({
 
       await use(guarda);
 
+      await guarda.esperarAvisos();
       expect(guarda.violacoes, 'violações da CSP').toEqual([]);
       expect(guarda.errosNoConsole(), 'erros no console').toEqual([]);
       expect(guarda.errosDaPagina, 'erros da página').toEqual([]);
