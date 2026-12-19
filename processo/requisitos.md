@@ -24,7 +24,7 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-36 | O sistema que se monta | alto | M | médio | Padrão | 10 |
 | R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
 | R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
-| R-39 | Sons | médio | P | baixo | Padrão | 13 |
+| R-39 | Sons | médio | M | baixo | Padrão | 13 |
 | R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 14 |
 | R-30 | Página não encontrada | médio | P | baixo | Padrão | 15 |
 | R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 16 |
@@ -293,21 +293,28 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 
 ## R-39 · Sons
 
-- **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17.
+- **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17; em 2026-12-19 ela pediu mais efeitos e escolheu os grupos abaixo.
 - **História:** como visitante, quero ligar os sons se eu quiser, para deixar a experiência mais viva sem levar susto no trabalho.
 - **Regras de negócio:**
   - O som começa sempre desligado, e um botão no cabeçalho liga e desliga, com o estado em texto ou ícone.
-  - Há sons curtos, de até 1 segundo, para: peça encaixada, bot escolhido, pagamento aprovado e pagamento barrado. Não há música de fundo.
+  - Todos os sons são efeitos curtos, de até 1 segundo. Não há som de fundo contínuo nem música (escolha da pessoa em 2026-12-19).
+  - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
+  - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
+  - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
+  - **Cliques e escolhas:** escolher uma tecnologia, abrir um projeto, trocar de idioma e ligar o som.
+  - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
+  - Trocar de idioma abre a outra página com o som desligado, porque a escolha não é guardada.
   - O som nunca é a única forma de saber que algo aconteceu.
   - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador de quem visita (R-10 e `CONSTRAINTS.md`).
 - **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o botão não aparece, e o resto funciona.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nenhum som toca antes de a pessoa ligar; ligado, cada evento toca o seu; desligado, para na hora.
+  - [ ] `[auto]` Nenhum som toca antes de a pessoa ligar; ligado, cada evento da lista toca o seu; desligado, para na hora.
+  - [ ] `[auto]` O mesmo som não toca duas vezes em menos de meio segundo.
   - [ ] `[auto]` O botão funciona por teclado e informa o estado ao leitor de tela.
   - [ ] `[auto]` Nada é gravado no navegador.
 - **Dependências:** R-36, R-37 e R-38.
-- **Peso:** valor médio; esforço P; risco baixo.
-- **Fora do escopo:** música, voz e controle de volume.
+- **Peso:** valor médio; esforço M; risco baixo.
+- **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
 
 ## R-07 · Prévia do link e buscadores
 
@@ -445,7 +452,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
 2. **IA visível:** bots que caminham e constroem, e respondem a quem interage (R-38). A conversa ao vivo com uma IA fica fora desta versão, por proposta da Lead.
 3. **Projetos ligados:** IvyPay, IvyRisk, IvyBanking e IvyAIDevelopment conversam entre si (R-37).
-4. **Sons** (R-39), desligados no início por proposta da Lead.
+4. **Sons** (R-39), desligados no início por proposta da Lead. Em 2026-12-19 ela pediu mais efeitos: rolagem e seções, bots, projetos conversando e cliques, só efeitos curtos, sem som de fundo.
 5. **O perfil no GitHub é só um exemplo** da ideia, e não a base do visual. A decisão 5 de 2026-12-15 continua: a identidade é nova.
 
 **2026-12-15 (pivô para contratação):**
