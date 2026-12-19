@@ -8,7 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import prepararServidores, { variavelDoEndereco } from '../apoio/servidores-da-tela';
+import prepararServidores, {
+  variavelDoDist,
+  variavelDoEndereco,
+} from '../apoio/servidores-da-tela';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
 const pastas: string[] = [];
@@ -328,11 +331,14 @@ test('mede', async ({ page }) => {
   });
 
   it('a preparação global falha, sem deixar endereço, quando o build não roda', async () => {
-    // Sem o npm no PATH, o build não roda, e o wrangler nem chega a abrir.
+    // Sem o npm no PATH, o build não roda, e o wrangler nem chega a abrir. Fora do CI e sem
+    // um dist/ pronto, a preparação faz o build.
     vi.stubEnv('PATH', '');
-    vi.stubEnv(variavelDoEndereco('previa'), '');
+    vi.stubEnv('GITHUB_ACTIONS', '');
+    vi.stubEnv(variavelDoDist('previa'), undefined);
+    vi.stubEnv(variavelDoEndereco('previa'), 'http://127.0.0.1:1');
 
     await expect(prepararServidores()).rejects.toThrow('build "previa" falhou');
-    expect(process.env[variavelDoEndereco('previa')]).toBe('');
+    expect(process.env[variavelDoEndereco('previa')]).toBeUndefined();
   });
 });
