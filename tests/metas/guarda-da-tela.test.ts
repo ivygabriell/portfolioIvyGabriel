@@ -24,15 +24,22 @@ interface Caso {
   projetos?: string[];
   // Um projeto a mais, que não acha nenhum teste.
   projetoVazio?: boolean;
+  // Os arquivos que o relator exige em cada projeto.
+  obrigatorios?: string[];
+  // Argumentos a mais na linha de comando do Playwright.
+  argumentos?: string[];
   variaveis?: Record<string, string>;
 }
 
 // Roda o Playwright com a configuração do projeto, trocando só a pasta dos testes, a
-// preparação global (estes casos não usam os builds) e os projetos.
+// preparação global (estes casos não usam os builds: fica só a que exige o relator) e os
+// projetos.
 function rodar({
   teste,
   projetos = ['chromium-celular'],
   projetoVazio = false,
+  obrigatorios = [],
+  argumentos = [],
   variaveis = {},
 }: Caso) {
   mkdirSync('test-results', { recursive: true });
@@ -47,17 +54,21 @@ export default {
   ...base,
   testDir: '.',
   testMatch: 'caso.spec.ts',
-  globalSetup: undefined,
+  globalSetup: '${resolve('tests/apoio/relator-presente.ts')}',
   outputDir: './saida',
-  reporter: [['list'], ['${resolve('tests/apoio/relator-da-tela.ts')}']],
+  reporter: [['list'], ['${resolve('tests/apoio/relator-da-tela.ts')}', { obrigatorios: ${JSON.stringify(obrigatorios)} }]],
   projects: ${projetoVazio} ? [...escolhidos, { name: 'vazio', testMatch: 'nenhum.spec.ts' }] : escolhidos,
 };
 `,
   );
-  const r = spawnSync(process.execPath, [CLI, 'test', '-c', join(pasta, 'playwright.config.ts')], {
-    encoding: 'utf8',
-    env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...variaveis },
-  });
+  const r = spawnSync(
+    process.execPath,
+    [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...variaveis },
+    },
+  );
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
 }
 
@@ -199,6 +210,71 @@ describe('o relator da tela', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('teste que não rodou: chromium-celular › caso.spec.ts › pula');
+  });
+});
+
+describe('o relator da tela, contra as saídas', () => {
+  it('falha a execução quando um teste só passa na nova tentativa pedida no arquivo', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}
+test.describe.configure({ retries: 1 });
+test('passa na segunda', ({}, info) => {
+  if (info.retry === 0) throw new Error('primeira tentativa');
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('1 flaky');
+    expect(r.saida).toContain(
+      'teste com nova tentativa: chromium-celular › caso.spec.ts › passa na segunda',
+    );
+  });
+
+  it('falha a execução quando um teste é marcado para falhar', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('marcado', () => { test.fail(); throw new Error('falha esperada'); });\n`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(
+      'teste que não espera passar: chromium-celular › caso.spec.ts › marcado',
+    );
+  });
+
+  it('falha a execução quando um projeto não roda um arquivo obrigatório', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`,
+      projetos: ['chromium-celular', 'firefox-celular'],
+      obrigatorios: ['caso.spec.ts'],
+      // O --project deixa o firefox-celular de fora, e o motor nem chega a abrir.
+      argumentos: ['--project', 'chromium-celular'],
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('projeto que não rodou caso.spec.ts: firefox-celular');
+  });
+
+  it('controle: passa quando cada projeto roda os arquivos obrigatórios', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`,
+      projetos: ['chromium-celular', 'chromium-tablet'],
+      obrigatorios: ['caso.spec.ts'],
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('2 passed');
+  });
+
+  it('a execução não começa quando a linha de comando tira o relator', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`,
+      argumentos: ['--reporter=list'],
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('o relator da tela não está nesta execução');
+    expect(r.saida).not.toContain('1 passed');
   });
 });
 

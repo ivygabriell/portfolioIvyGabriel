@@ -24,11 +24,28 @@ export default defineConfig({
   // Um .only esquecido faz o CI falhar, e nenhum teste ganha outra chance (piso).
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // Uma nova tentativa pedida num arquivo (test.describe.configure) faria o teste "flaky"
+  // passar com saída 0; assim, a execução falha. O ESLint também recusa o retries ali.
+  failOnFlakyTests: true,
   fullyParallel: true,
-  // Os dois builds do CONSTRAINTS.md, servidos pelo wrangler dev (tests/apoio/hospedagem.ts).
-  globalSetup: './tests/apoio/servidores-da-tela.ts',
-  // O relator da tela falha a execução se algum projeto rodar zero testes ou pular algum.
-  reporter: [['list'], ['./tests/apoio/relator-da-tela.ts']],
+  // Primeiro, a execução não começa sem o relator da tela; depois, os dois builds do
+  // CONSTRAINTS.md, servidos pelo wrangler dev (tests/apoio/hospedagem.ts).
+  globalSetup: ['./tests/apoio/relator-presente.ts', './tests/apoio/servidores-da-tela.ts'],
+  // O relator da tela falha a execução se algum projeto rodar zero testes, deixar de rodar
+  // um arquivo obrigatório, ou se algum teste não rodar ou ganhar nova tentativa.
+  reporter: [
+    ['list'],
+    [
+      './tests/apoio/relator-da-tela.ts',
+      {
+        obrigatorios: [
+          'tela/guarda.spec.ts',
+          'seguranca/sem-rastro.spec.ts',
+          'seguranca/redirecionamentos.spec.ts',
+        ],
+      },
+    ],
+  ],
   outputDir: 'test-results/tela',
   projects: MOTORES.flatMap((motor) =>
     Object.entries(TAMANHOS).map(([tamanho, viewport]) => ({

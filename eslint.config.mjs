@@ -137,7 +137,23 @@ const sintaxeProibida = [
   { selector: "MemberExpression > Literal.property[value='fails']", message: MOTIVO_PULAR },
   { selector: "Property > Identifier.key[name='fails']", message: MOTIVO_PULAR },
   { selector: "Property > Literal.key[value='fails']", message: MOTIVO_PULAR },
+  // Uma nova tentativa pedida no arquivo (test.describe.configure) faz o teste instável
+  // passar; o playwright.config.ts fica com retries: 0 e failOnFlakyTests.
+  {
+    selector: "CallExpression[callee.property.name='configure'] Property[key.name='retries']",
+    message: 'Piso do CONSTRAINTS.md: nenhum teste ganha outra chance (retries: 0).',
+  },
 ];
+
+// Os testes de tela usam o test da guarda (tests/apoio/tela.ts), que falha com violação da
+// CSP e erro no console; o de @playwright/test não tem a guarda.
+const TESTES_DE_TELA = ['tests/tela/**', 'tests/seguranca/**/*.spec.ts'];
+const SEM_O_TEST_DO_PLAYWRIGHT = {
+  name: '@playwright/test',
+  importNames: ['test'],
+  allowTypeImports: true,
+  message: 'Use o test de tests/apoio/tela.ts, que tem a guarda da tela (CONSTRAINTS.md).',
+};
 
 export default defineConfig(
   // O lint fica restrito ao código do site: processo/ fica de fora (CONSTRAINTS.md, piso).
@@ -226,6 +242,12 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+  {
+    files: TESTES_DE_TELA,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { paths: [SEM_O_TEST_DO_PLAYWRIGHT] }],
     },
   },
 );

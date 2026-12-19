@@ -230,4 +230,46 @@ describe('piso: testes do Playwright', () => {
     const regras = await regrasAcionadas(codigo, 'tests/e2e/caso.spec.ts');
     expect(regras.filter((r) => r === 'no-restricted-syntax')).toHaveLength(2);
   });
+
+  it.each([
+    ['no describe', "test.describe.configure({ mode: 'serial', retries: 2 });"],
+    ['no test', 'test.configure({ retries: 1 });'],
+  ])('recusa uma nova tentativa pedida %s', async (_onde, linha) => {
+    const codigo = `import { test } from '../apoio/tela';\n${linha}\n`;
+    const regras = await regrasAcionadas(codigo, 'tests/tela/caso.spec.ts');
+    expect(regras).toEqual(['no-restricted-syntax']);
+  });
+
+  it('aceita o configure sem nova tentativa', async () => {
+    const codigo =
+      "import { test } from '../apoio/tela';\ntest.describe.configure({ mode: 'serial' });\n";
+    expect(await regrasAcionadas(codigo, 'tests/tela/caso.spec.ts')).toEqual([]);
+  });
 });
+
+// O test de @playwright/test não tem a guarda da tela (tests/apoio/tela.ts).
+describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
+  'piso: a guarda da tela em %s',
+  (arquivo) => {
+    it('recusa o test de @playwright/test', async () => {
+      const codigo = "import { test } from '@playwright/test';\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('recusa o test com outro nome', async () => {
+      const codigo =
+        "import { test as caso } from '@playwright/test';\ncaso('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('aceita os tipos de @playwright/test e o test da guarda', async () => {
+      const codigo =
+        "import type { Page } from '@playwright/test';\nimport { test } from '../apoio/tela';\nexport type P = Page;\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+  },
+);
