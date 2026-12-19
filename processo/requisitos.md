@@ -236,10 +236,10 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
     | Sobre mim (R-19) | quem opera o sistema | o motivo da mudança de área |
     | Contato (R-06) | resposta | o convite para conversar |
 
-  - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e reconhecíveis de longe, cada uma com um detalhe técnico legível:
+  - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e não verbais: cada uma se reconhece pela forma e por um ícone, com o mínimo de texto:
     - tecnologias: a tela em React + TypeScript, a API em Java + Spring Boot, o banco PostgreSQL com linhas de tabela, e o contêiner Docker com o pipeline de CI;
     - arquitetura: requisição e resposta com método, rota e status (por exemplo `POST /pagamentos → 201`), fila de eventos, autenticação com token, cache e logs.
-  - As peças usam forma e ícone próprios, com o nome da tecnologia escrito, sem logo de marca. Só aparecem tecnologias que a Ivy usa ou estuda, como no R-11, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
+  - As peças usam ícones próprios, no estilo da identidade, sem logo de marca (escolha da pessoa). O texto se resume ao nome curto da tecnologia; o status é um selo com cor e símbolo, nunca só cor. Cada peça tem um nome acessível para o leitor de tela. Só aparecem tecnologias que a Ivy usa ou estuda, como no R-11, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
   - As ligações dizem algo verdadeiro: escolher uma tecnologia destaca os projetos e as experiências que a usam, e escolher um projeto destaca as tecnologias dele. Usam os dados do R-11.
   - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
   - A rolagem é a do navegador. O site não prende, não pula e não muda a velocidade.
@@ -457,9 +457,10 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 ## Decisões da pessoa
 
 **2026-12-19 (peças técnicas):**
-1. **Olhos que seguem o mouse:** os olhos dos bots acompanham o ponteiro (R-38).
-2. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
-3. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
+1. **Peças visuais:** mais ícones e linguagem não verbal, com ícones próprios no estilo da identidade, e não os logos oficiais.
+2. **Olhos que seguem o mouse:** os olhos dos bots acompanham o ponteiro (R-38).
+3. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
+4. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
 
 **2026-12-17 (site interativo):**
 1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
