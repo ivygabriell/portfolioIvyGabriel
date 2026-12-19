@@ -290,6 +290,30 @@ describe('a configuração no CI', () => {
 });
 
 describe('erros da ferramenta', () => {
+  it('o sem rastro falha, com o motivo, quando o script da medição não carrega', () => {
+    const r = rodar({
+      teste: `import { afirmarQueAMedicaoRodou, SCRIPT_DA_MEDICAO } from '${resolve('tests/apoio/medicao.ts')}';
+${TELA}
+test('mede', async ({ page }) => {
+  await page.route('http://site.test/', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: \`<!doctype html><html lang="pt-BR"><title>caso</title><script src="\${SCRIPT_DA_MEDICAO}"></script></html>\`,
+    }),
+  );
+  await page.route(SCRIPT_DA_MEDICAO, (rota) => rota.abort('failed'));
+  const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+  await page.goto('http://site.test/');
+  await afirmarQueAMedicaoRodou(carga, []);
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: o script da medição não carregou da rede: net::ERR_FAILED');
+  });
+
   it('falha quando o navegador não abre', () => {
     const vazia = mkdtempSync(resolve('test-results/meta-sem-navegador-'));
     pastas.push(vazia);

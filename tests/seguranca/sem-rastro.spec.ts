@@ -6,17 +6,23 @@
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+import { afirmarQueAMedicaoRodou, ENVIO_DA_MEDICAO, SCRIPT_DA_MEDICAO } from '../apoio/medicao';
 import { rastrosDe, registrarRequisicoes, SEM_RASTRO } from '../apoio/rastros';
 import { enderecoDe, type Build } from '../apoio/servidores-da-tela';
 import { expect, test, type Guarda } from '../apoio/tela';
 
-// Os dois endereços da medição, conferidos na documentação da Cloudflare pela T01 (ADR 003).
-const SCRIPT_DA_MEDICAO = 'https://static.cloudflareinsights.com/beacon.min.js';
-const ENVIO_DA_MEDICAO = 'https://cloudflareinsights.com/cdn-cgi/rum';
-
 const PAGINAS = ['/', '/pt/', '/en/'];
 const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
+
+// Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
+// precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
+const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
+  prova: async (ilha) => {
+    await ilha.getByRole('button', { name: 'Ilha de prova' }).click();
+    await expect(ilha.getByRole('status')).toHaveText('Cliques: 1');
+  },
+};
 
 interface Rede {
   requisicoes: string[];
@@ -46,8 +52,17 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
   return rede;
 }
 
-async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
-  await pagina.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+// Desce uma tela por vez, esperando cada quadro, até o fim da página.
+async function percorrer(pagina: Page): Promise<void> {
+  await pagina.evaluate(async () => {
+    const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
+    const noFim = () =>
+      Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    while (!noFim()) {
+      window.scrollBy(0, window.innerHeight);
+      await quadro();
+    }
+  });
   await expect
     .poll(() =>
       pagina.evaluate(
@@ -56,8 +71,26 @@ async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
       ),
     )
     .toBe(true);
-  await pagina.getByRole('button', { name: 'Ilha de prova' }).click();
-  await expect(pagina.getByRole('status')).toHaveText('Cliques: 1');
+}
+
+// Usa cada [data-ilha] da página; falha se a página não tiver nenhuma (todas têm, por
+// enquanto) ou se alguma não tiver interação em USAR_ILHA.
+async function usarCadaIlha(pagina: Page): Promise<void> {
+  const ilhas = pagina.locator('[data-ilha]');
+  const nomes = await ilhas.evaluateAll((lugares) =>
+    lugares.map((lugar) => lugar.getAttribute('data-ilha') ?? ''),
+  );
+  expect(nomes, 'ilhas na página').not.toEqual([]);
+  expect(
+    nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
+    'ilhas sem interação definida no teste',
+  ).toEqual([]);
+  for (const [indice, nome] of nomes.entries()) await USAR_ILHA[nome]?.(ilhas.nth(indice));
+}
+
+async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
+  await percorrer(pagina);
+  await usarCadaIlha(pagina);
 }
 
 async function abrir(pagina: Page, guarda: Guarda, build: Build, caminho: string): Promise<void> {
@@ -97,15 +130,7 @@ test.describe('na produção', () => {
       await abrir(page, guarda, 'producao', caminho);
       await percorrerEUsarAsIlhas(page);
 
-      const script = await carga;
-      const resposta = await script.response();
-      expect(
-        resposta?.status(),
-        `o script da medição não carregou da rede: ${script.failure()?.errorText ?? 'sem resposta'}`,
-      ).toBe(200);
-      await expect
-        .poll(() => rede.envios, { message: 'o script da medição não tentou o envio' })
-        .toContain(ENVIO_DA_MEDICAO);
+      await afirmarQueAMedicaoRodou(carga, rede.envios);
       expect(
         await rastrosDe(page, rede.requisicoes, [SCRIPT_DA_MEDICAO, ENVIO_DA_MEDICAO]),
       ).toEqual(SEM_RASTRO);
@@ -159,6 +184,28 @@ test.describe('controle positivo', () => {
       'https://rastro.test/pixel',
     ]);
     expect(rede.bloqueadas).toEqual(['https://rastro.test/pixel']);
+  });
+
+  test('acusa uma ilha sem interação definida no teste', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      const nova = document.createElement('div');
+      nova.dataset.ilha = 'nova';
+      document.body.append(nova);
+    });
+
+    await expect(usarCadaIlha(page)).rejects.toThrow('ilhas sem interação definida no teste');
+  });
+
+  test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const lugar of document.querySelectorAll('[data-ilha]')) lugar.remove();
+    });
+
+    await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {
