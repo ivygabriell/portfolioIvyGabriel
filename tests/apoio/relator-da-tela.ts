@@ -23,7 +23,8 @@ export default class RelatorDaTela implements Reporter {
   onTestEnd(teste: TestCase, resultado: TestResult): void {
     const projeto = teste.parent.project()?.name ?? '(sem projeto)';
     if (resultado.status === 'skipped') {
-      this.pulados.push(`${projeto} › ${teste.titlePath().filter(Boolean).join(' › ')}`);
+      // O caminho do título já começa pelo projeto.
+      this.pulados.push(teste.titlePath().filter(Boolean).join(' › '));
       return;
     }
     this.rodaram.set(projeto, (this.rodaram.get(projeto) ?? 0) + 1);

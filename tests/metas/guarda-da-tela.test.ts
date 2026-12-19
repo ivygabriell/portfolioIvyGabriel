@@ -1,0 +1,182 @@
+// Prova de que os testes de tela falham quando devem (CONSTRAINTS.md, "Testes de tela" e o
+// piso): cada caso roda o Playwright de verdade, com a configuração do projeto, sobre um
+// teste escrito aqui numa pasta temporária em test-results/. Os testes de tela não podem
+// marcar a própria falha como esperada (test.fail é proibido), então a prova fica aqui.
+// O navegador é sempre o Chromium sem janela, e a página é respondida pelo próprio teste:
+// nada vai à rede.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import prepararServidores, { variavelDoEndereco } from '../apoio/servidores-da-tela';
+
+const CLI = resolve('node_modules/@playwright/test/cli.js');
+const pastas: string[] = [];
+
+afterEach(() => {
+  for (const pasta of pastas.splice(0)) rmSync(pasta, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+});
+
+interface Caso {
+  teste: string;
+  // Os projetos do playwright.config.ts que entram, pelo nome; o resto sai.
+  projetos?: string[];
+  // Um projeto a mais, que não acha nenhum teste.
+  projetoVazio?: boolean;
+  variaveis?: Record<string, string>;
+}
+
+// Roda o Playwright com a configuração do projeto, trocando só a pasta dos testes, a
+// preparação global (estes casos não usam os builds) e os projetos.
+function rodar({
+  teste,
+  projetos = ['chromium-celular'],
+  projetoVazio = false,
+  variaveis = {},
+}: Caso) {
+  mkdirSync('test-results', { recursive: true });
+  const pasta = mkdtempSync(resolve('test-results/meta-tela-'));
+  pastas.push(pasta);
+  writeFileSync(join(pasta, 'caso.spec.ts'), teste);
+  writeFileSync(
+    join(pasta, 'playwright.config.ts'),
+    `import base from '${resolve('playwright.config.ts')}';
+const escolhidos = (base.projects ?? []).filter((p) => ${JSON.stringify(projetos)}.includes(p.name));
+export default {
+  ...base,
+  testDir: '.',
+  testMatch: 'caso.spec.ts',
+  globalSetup: undefined,
+  outputDir: './saida',
+  reporter: [['list'], ['${resolve('tests/apoio/relator-da-tela.ts')}']],
+  projects: ${projetoVazio} ? [...escolhidos, { name: 'vazio', testMatch: 'nenhum.spec.ts' }] : escolhidos,
+};
+`,
+  );
+  const r = spawnSync(process.execPath, [CLI, 'test', '-c', join(pasta, 'playwright.config.ts')], {
+    encoding: 'utf8',
+    env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...variaveis },
+  });
+  return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+}
+
+const TELA = `import { test } from '${resolve('tests/apoio/tela.ts')}';`;
+const PLAYWRIGHT = `import { test } from '@playwright/test';`;
+
+// Uma página com a CSP do site, respondida pelo route; o corpo varia por caso.
+function pagina(corpo: string): string {
+  return `${TELA}
+test('abre a página', async ({ page }) => {
+  await page.route('http://site.test/', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      headers: { 'content-security-policy': "default-src 'none'" },
+      body: '<!doctype html><html lang="pt-BR"><title>caso</title>${corpo}</html>',
+    }),
+  );
+  await page.goto('http://site.test/');
+});
+`;
+}
+
+describe('a guarda da tela', () => {
+  it('controle: passa numa página limpa', () => {
+    const r = rodar({ teste: pagina('<main>limpa</main>') });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
+
+  it('faz o teste falhar com uma violação da CSP que ninguém esvaziou', () => {
+    const r = rodar({ teste: pagina('<script>document.title = 1</script>') });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('violações da CSP');
+    expect(r.saida).toContain('1 failed');
+  });
+
+  it('faz o teste falhar com um erro no console', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('abre a página', async ({ page }) => {
+  await page.evaluate(() => console.error('erro de prova'));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('erros no console');
+  });
+
+  it('não dá outra chance ao teste que falhou, no CI', () => {
+    const r = rodar({ teste: pagina('<script>document.title = 1</script>') });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).not.toMatch(/retry #1/i);
+  });
+});
+
+describe('o relator da tela', () => {
+  it('controle: passa quando todos os projetos rodam', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`,
+      projetos: ['chromium-celular', 'chromium-tablet'],
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('2 passed');
+  });
+
+  it('falha a execução quando um projeto roda zero testes', () => {
+    const r = rodar({ teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`, projetoVazio: true });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('projeto sem nenhum teste rodado: vazio');
+  });
+
+  it('falha a execução quando um teste é pulado pelo contexto', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('pula', ({}, info) => { info.skip(); });\n`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('teste que não rodou: chromium-celular › caso.spec.ts › pula');
+  });
+});
+
+describe('a configuração no CI', () => {
+  it('recusa um teste isolado esquecido', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest.only('isolado', () => {});\ntest('outro', () => {});\n`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain("'.only' is not allowed");
+  });
+});
+
+describe('erros da ferramenta', () => {
+  it('falha quando o navegador não abre', () => {
+    const vazia = mkdtempSync(resolve('test-results/meta-sem-navegador-'));
+    pastas.push(vazia);
+
+    const r = rodar({
+      teste: pagina('<main>limpa</main>'),
+      variaveis: { PLAYWRIGHT_BROWSERS_PATH: vazia },
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain("Executable doesn't exist");
+  });
+
+  it('a preparação global falha, sem deixar endereço, quando o build não roda', async () => {
+    // Sem o npm no PATH, o build não roda, e o wrangler nem chega a abrir.
+    vi.stubEnv('PATH', '');
+    vi.stubEnv(variavelDoEndereco('previa'), '');
+
+    await expect(prepararServidores()).rejects.toThrow('build "previa" falhou');
+    expect(process.env[variavelDoEndereco('previa')]).toBe('');
+  });
+});
