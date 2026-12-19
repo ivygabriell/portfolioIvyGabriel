@@ -236,6 +236,10 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
     | Sobre mim (R-19) | quem opera o sistema | o motivo da mudança de área |
     | Contato (R-06) | resposta | o convite para conversar |
 
+  - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e reconhecíveis de longe, cada uma com um detalhe técnico legível:
+    - tecnologias: a tela em React + TypeScript, a API em Java + Spring Boot, o banco PostgreSQL com linhas de tabela, e o contêiner Docker com o pipeline de CI;
+    - arquitetura: requisição e resposta com método, rota e status (por exemplo `POST /pagamentos → 201`), fila de eventos, autenticação com token, cache e logs.
+  - As peças usam forma e ícone próprios, com o nome da tecnologia escrito, sem logo de marca. Só aparecem tecnologias que a Ivy usa ou estuda, como no R-11, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
   - As ligações dizem algo verdadeiro: escolher uma tecnologia destaca os projetos e as experiências que a usam, e escolher um projeto destaca as tecnologias dele. Usam os dados do R-11.
   - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
   - A rolagem é a do navegador. O site não prende, não pula e não muda a velocidade.
@@ -256,13 +260,15 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Necessidade:** "quero pôr os projetos que estou criando agora conversando entre si." Pedido da pessoa em 2026-12-17.
 - **História:** como líder técnico, quero ver um pagamento passar pelos projetos, para entender o papel de cada um e como se encaixam.
 - **Regras de negócio:**
-  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
+  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta.
+  - O pagamento passa pelas peças técnicas do R-36: a tela envia a requisição, a autenticação libera, a API valida, o evento entra na fila para o IvyRisk, o banco grava e os logs registram cada passo, com o status de cada resposta à vista. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
   - Quem visita envia um pagamento fictício e escolhe entre dois exemplos: um comum, que é aprovado, e um suspeito, que é barrado no IvyRisk.
   - A demonstração diz "simulação, com dados fictícios", e cada projeto mostra o estado real (R-03). Enquanto a integração não existir no código, o texto diz que ela é **planejada**. Em 2026-12-17, o IvyPay e o IvyRisk ainda não têm código, e o IvyBanking roda no terminal.
   - Os projetos, a ordem no caminho e os textos vêm do conteúdo (R-04).
 - **Casos de erro:** com menos de dois projetos no caminho, a simulação some e os projetos continuam na lista. Sem JavaScript, o caminho aparece como um diagrama parado, com os passos em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O pagamento comum passa pelos três e termina aprovado; o suspeito para no IvyRisk. Cada passo também é anunciado em texto.
+  - [ ] `[auto]` Cada passo mostra a peça técnica por onde passa e o status da resposta, e o mesmo aparece no texto.
   - [ ] `[auto]` O aviso de simulação e o estado de cada projeto estão visíveis, e "planejada" aparece enquanto o conteúdo marcar a integração assim.
   - [ ] `[auto]` Nada é enviado para fora do site.
   - [ ] `[manual: pessoa]` Ela explica o caminho inteiro sem consulta.
@@ -447,6 +453,10 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
+
+**2026-12-19 (peças técnicas):**
+1. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
+2. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
 
 **2026-12-17 (site interativo):**
 1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
