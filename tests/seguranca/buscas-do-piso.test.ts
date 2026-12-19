@@ -150,10 +150,28 @@ describe('buscas do piso: o que viola, comitado', () => {
     'scripts/caso.test.mjs',
     'caso.test.ts',
     'processo/caso.test.mjs',
+    // Fora da lista do Playwright, ou com outra extensão.
+    'tests/metas/caso.spec.ts',
+    'tests/apoio/caso.spec.ts',
+    'tests/tela/caso.spec.tsx',
+    'tests/tela/Caso.Spec.ts',
+    // Na pasta só do Playwright, o Vitest rodaria um teste de tela.
+    'tests/tela/caso.test.ts',
+    'tests/tela/sub/caso.test.tsx',
   ])('acha %s, um teste que nenhum comando roda', (arquivo) => {
     const r = buscar(repositorio({ [arquivo]: 'export {};\n' }));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(`${arquivo}: teste que nenhum comando roda`);
+  });
+
+  it.each([
+    'tests/tela/caso.spec.ts',
+    'tests/tela/sub/caso.spec.ts',
+    'tests/seguranca/caso.spec.ts',
+    'tests/seguranca/caso.test.ts',
+  ])('aceita %s, que o Playwright ou o Vitest roda', (arquivo) => {
+    const r = buscar(repositorio({ [arquivo]: 'export {};\n' }));
+    expect(r.saida).not.toContain('teste que nenhum comando roda');
   });
 
   it('acha um link simbólico rastreado pelo Git', () => {

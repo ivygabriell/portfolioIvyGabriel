@@ -91,6 +91,30 @@ describe('builds do CI', () => {
     ]);
   });
 
+  it('os testes de tela servem a prévia e a produção que o conferir-build aprovou', () => {
+    const passos = ci.split(/\n {6}- /);
+    const indice = (trecho: string) => passos.findIndex((passo) => passo.includes(trecho));
+    const conferencias = passos
+      .map((passo, i) => [passo, i] as const)
+      .filter(([passo]) =>
+        passo.includes('run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"'),
+      )
+      .map(([, i]) => i);
+
+    const [, previa = -2, producao = -2] = conferencias;
+
+    // A cópia vem logo depois da conferência do build que ela guarda.
+    expect(conferencias).toHaveLength(3);
+    expect(indice('cp -R dist "$RUNNER_TEMP/dist-previa"')).toBe(previa + 1);
+    expect(indice('cp -R dist "$RUNNER_TEMP/dist-producao"')).toBe(producao + 1);
+    expect(variaveisDosPassos('npm run check:tela')).toEqual([
+      {
+        TELA_DIST_PREVIA: '${{ runner.temp }}/dist-previa',
+        TELA_DIST_PRODUCAO: '${{ runner.temp }}/dist-producao',
+      },
+    ]);
+  });
+
   it('desliga a telemetria do wrangler no job inteiro', () => {
     expect(ci).toMatch(/^ {6}WRANGLER_SEND_METRICS: 'false'$/m);
   });
