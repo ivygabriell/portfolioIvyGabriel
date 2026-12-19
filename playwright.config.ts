@@ -7,16 +7,16 @@ import { defineConfig } from '@playwright/test';
 import { TESTES_DO_PLAYWRIGHT } from './scripts/regras-do-piso.mjs';
 
 // O celular primeiro (mobile-first, R-33).
-export const TAMANHOS = {
+const TAMANHOS = {
   celular: { width: 360, height: 640 },
   tablet: { width: 768, height: 1024 },
   desktop: { width: 1280, height: 720 },
 };
-export const MOTORES = ['chromium', 'firefox', 'webkit'] as const;
+const MOTORES = ['chromium', 'firefox', 'webkit'] as const;
 
 // O axe roda só no Chromium (CONSTRAINTS.md, "Acessibilidade"). A diferença entre motores
 // fica no projeto, nunca num skip.
-export const SO_NO_CHROMIUM = ['tela/acessibilidade.spec.ts'];
+const SO_NO_CHROMIUM = ['tela/acessibilidade.spec.ts'];
 
 export default defineConfig({
   testDir: './tests',

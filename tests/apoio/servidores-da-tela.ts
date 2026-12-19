@@ -6,7 +6,7 @@
 import { servir, type Hospedagem } from './hospedagem';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from './projeto';
 
-export const BUILDS = { previa: PREVIA, producao: PRODUCAO };
+const BUILDS = { previa: PREVIA, producao: PRODUCAO };
 export type Build = keyof typeof BUILDS;
 
 export function variavelDoEndereco(build: Build): string {
