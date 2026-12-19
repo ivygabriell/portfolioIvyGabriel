@@ -1,0 +1,67 @@
+// A "rede de fora" dos testes de tela: um proxy local que recebe todo pedido do navegador
+// que não é do site, registra o endereço e responde 502, sem sair da máquina. O route do
+// Playwright não pega o destino de um redirecionamento (issue #54); o proxy pega, porque é
+// a rede do próprio navegador. Os três motores aceitam o proxy por contexto:
+// https://playwright.dev/docs/api/class-browser#browser-new-context-option-proxy
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+export interface RedeDeFora {
+  /** O endereço do proxy, como http://127.0.0.1:porta. */
+  endereco: string;
+  /** Cada pedido que chegou: a URL inteira, ou "CONNECT host:porta" no HTTPS. */
+  pedidos: string[];
+  fechar: () => Promise<void>;
+}
+
+export async function abrirRedeDeFora(): Promise<RedeDeFora> {
+  const pedidos: string[] = [];
+  const servidor = createServer((pedido, resposta) => {
+    pedidos.push(pedido.url ?? '(sem endereço)');
+    resposta.writeHead(502, { 'content-type': 'text/plain' }).end('fora do site');
+  });
+  servidor.on('connect', (pedido, socket) => {
+    pedidos.push(`CONNECT ${pedido.url ?? '(sem endereço)'}`);
+    socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+  });
+  await new Promise<void>((pronto) => servidor.listen(0, '127.0.0.1', pronto));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    endereco: `http://127.0.0.1:${port}`,
+    pedidos,
+    fechar: () => fecharServidor(servidor),
+  };
+}
+
+// Fecha uma vez só: o teste do erro da ferramenta fecha a rede antes do fim.
+function fecharServidor(servidor: Server): Promise<void> {
+  if (!servidor.listening) return Promise.resolve();
+  return new Promise<void>((pronto, falhar) => {
+    servidor.closeAllConnections();
+    servidor.close((erro) => (erro ? falhar(erro) : pronto()));
+  });
+}
+
+/** A configuração do proxy: tudo vai à rede de fora, menos o próprio site. */
+export function proxyPara(rede: RedeDeFora, site: string) {
+  return { server: rede.endereco, bypass: new URL(site).hostname };
+}
+
+/**
+ * Para os controles: um site local que responde a qualquer caminho com um 302 para o
+ * destino, como faria um redirecionamento aberto. O route do WebKit não responde com 3xx.
+ */
+export async function abrirSiteQueSai(destino: string): Promise<{
+  endereco: string;
+  fechar: () => Promise<void>;
+}> {
+  const servidor = createServer((_pedido, resposta) => {
+    resposta.writeHead(302, { location: destino }).end();
+  });
+  await new Promise<void>((pronto) => servidor.listen(0, '127.0.0.1', pronto));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    endereco: `http://127.0.0.1:${port}`,
+    fechar: () => fecharServidor(servidor),
+  };
+}
