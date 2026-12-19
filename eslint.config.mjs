@@ -140,7 +140,8 @@ const sintaxeProibida = [
   // Uma nova tentativa pedida no arquivo (test.describe.configure) faz o teste instável
   // passar; o playwright.config.ts fica com retries: 0 e failOnFlakyTests.
   {
-    selector: "CallExpression[callee.property.name='configure'] Property[key.name='retries']",
+    selector:
+      "CallExpression[callee.property.name='configure'] Property:matches([key.name='retries'], [key.value='retries'])",
     message: 'Piso do CONSTRAINTS.md: nenhum teste ganha outra chance (retries: 0).',
   },
 ];
@@ -148,12 +149,32 @@ const sintaxeProibida = [
 // Os testes de tela usam o test da guarda (tests/apoio/tela.ts), que falha com violação da
 // CSP e erro no console; o de @playwright/test não tem a guarda.
 const TESTES_DE_TELA = ['tests/tela/**', 'tests/seguranca/**/*.spec.ts'];
-const SEM_O_TEST_DO_PLAYWRIGHT = {
-  name: '@playwright/test',
-  importNames: ['test'],
+const CONTROLES_DA_GUARDA = 'tests/tela/guarda.spec.ts';
+const CONTROLES_DO_SEM_RASTRO = 'tests/seguranca/sem-rastro.spec.ts';
+const MOTIVO_GUARDA =
+  'Use o test de tests/apoio/tela.ts, que tem a guarda da tela (CONSTRAINTS.md).';
+const SEM_O_TEST_DO_PLAYWRIGHT = ['@playwright/test', 'playwright/test'].map((name) => ({
+  name,
+  importNames: ['test', 'default'],
   allowTypeImports: true,
-  message: 'Use o test de tests/apoio/tela.ts, que tem a guarda da tela (CONSTRAINTS.md).',
+  message: MOTIVO_GUARDA,
+}));
+// Nos testes de tela, a guarda não se troca nem se contorna; cada exceção tem um arquivo.
+const SEM_IMPORT_DINAMICO = { selector: 'ImportExpression', message: MOTIVO_GUARDA };
+const SEM_TROCAR_A_GUARDA = {
+  selector:
+    "CallExpression[callee.property.name='extend'] Property:matches([key.name='guarda'], [key.value='guarda'])",
+  message: 'A guarda da tela não se troca num extend (CONSTRAINTS.md).',
 };
+const SEM_CONSUMIR = {
+  selector: "CallExpression[callee.property.name='consumir']",
+  message: `O consumir() da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
+};
+const SEM_DESLIGAR_A_CSP = {
+  selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
+  message: `A CSP só se desliga nos controles de ${CONTROLES_DO_SEM_RASTRO}.`,
+};
+const sintaxeDosTestesDeTela = [SEM_IMPORT_DINAMICO, SEM_TROCAR_A_GUARDA];
 
 export default defineConfig(
   // O lint fica restrito ao código do site: processo/ fica de fora (CONSTRAINTS.md, piso).
@@ -247,7 +268,36 @@ export default defineConfig(
   {
     files: TESTES_DE_TELA,
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: [SEM_O_TEST_DO_PLAYWRIGHT] }],
+      '@typescript-eslint/no-restricted-imports': ['error', { paths: SEM_O_TEST_DO_PLAYWRIGHT }],
+      'no-restricted-syntax': [
+        'error',
+        ...sintaxeProibida,
+        ...sintaxeDosTestesDeTela,
+        SEM_CONSUMIR,
+        SEM_DESLIGAR_A_CSP,
+      ],
+    },
+  },
+  {
+    files: [CONTROLES_DA_GUARDA],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...sintaxeProibida,
+        ...sintaxeDosTestesDeTela,
+        SEM_DESLIGAR_A_CSP,
+      ],
+    },
+  },
+  {
+    files: [CONTROLES_DO_SEM_RASTRO],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...sintaxeProibida,
+        ...sintaxeDosTestesDeTela,
+        SEM_CONSUMIR,
+      ],
     },
   },
 );

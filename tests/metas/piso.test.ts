@@ -240,10 +240,48 @@ describe('piso: testes do Playwright', () => {
     expect(regras).toEqual(['no-restricted-syntax']);
   });
 
+  it('recusa uma nova tentativa com a chave entre aspas', async () => {
+    const codigo =
+      "import { test } from '../apoio/tela';\ntest.describe.configure({ 'retries': 1 });\n";
+    expect(await regrasAcionadas(codigo, 'tests/tela/caso.spec.ts')).toEqual([
+      'no-restricted-syntax',
+    ]);
+  });
+
   it('aceita o configure sem nova tentativa', async () => {
     const codigo =
       "import { test } from '../apoio/tela';\ntest.describe.configure({ mode: 'serial' });\n";
     expect(await regrasAcionadas(codigo, 'tests/tela/caso.spec.ts')).toEqual([]);
+  });
+});
+
+// As exceções têm dono: o consumir só nos controles da guarda e o bypassCSP só nos
+// controles do sem rastro.
+describe('piso: as exceções da guarda da tela', () => {
+  it('aceita o consumir em tests/tela/guarda.spec.ts', async () => {
+    const codigo =
+      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
+    expect(await regrasAcionadas(codigo, 'tests/tela/guarda.spec.ts')).toEqual([]);
+  });
+
+  it('aceita o bypassCSP em tests/seguranca/sem-rastro.spec.ts', async () => {
+    const codigo = "import { test } from '../apoio/tela';\ntest.use({ bypassCSP: true });\n";
+    expect(await regrasAcionadas(codigo, 'tests/seguranca/sem-rastro.spec.ts')).toEqual([]);
+  });
+
+  it('recusa o bypassCSP em tests/tela/guarda.spec.ts', async () => {
+    const codigo = "import { test } from '../apoio/tela';\ntest.use({ bypassCSP: true });\n";
+    expect(await regrasAcionadas(codigo, 'tests/tela/guarda.spec.ts')).toEqual([
+      'no-restricted-syntax',
+    ]);
+  });
+
+  it('recusa o consumir em tests/seguranca/sem-rastro.spec.ts', async () => {
+    const codigo =
+      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
+    expect(await regrasAcionadas(codigo, 'tests/seguranca/sem-rastro.spec.ts')).toEqual([
+      'no-restricted-syntax',
+    ]);
   });
 });
 
@@ -264,6 +302,45 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
       expect(await regrasAcionadas(codigo, arquivo)).toEqual([
         '@typescript-eslint/no-restricted-imports',
       ]);
+    });
+
+    it('recusa o import padrão de @playwright/test', async () => {
+      const codigo = "import test from '@playwright/test';\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('recusa o test pelo caminho playwright/test', async () => {
+      const codigo = "import { test } from 'playwright/test';\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('recusa o import dinâmico', async () => {
+      const codigo =
+        "const { test } = await import('@playwright/test');\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa o consumir fora dos controles da guarda', async () => {
+      const codigo =
+        "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      ['pelo nome', 'guarda: async ({}, usar) => usar(undefined)'],
+      ['entre aspas', "'guarda': async ({}, usar) => usar(undefined)"],
+    ])('recusa trocar a guarda num extend, %s', async (_forma, propriedade) => {
+      const codigo = `import { test as base } from '../apoio/tela';\nexport const test = base.extend({ ${propriedade} });\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toContain('no-restricted-syntax');
+    });
+
+    it('recusa desligar a CSP fora do sem rastro', async () => {
+      const codigo = "import { test } from '../apoio/tela';\ntest.use({ bypassCSP: true });\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
     it('aceita os tipos de @playwright/test e o test da guarda', async () => {
