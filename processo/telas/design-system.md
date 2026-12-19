@@ -1,300 +1,211 @@
-# Design system: Site Ivy Gabriel
+# Design system: identidade "Bancada"
 
-Este catálogo registra as telas que a pessoa aprovou em 2026-12-10, na sessão da Lead. Junto com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. O código segue este registro à risca. Mudanças de tela começam no Penpot e neste registro, antes do código (ver "Fugir do comum" e "Mobile-first" em `processo/requisitos.md`).
+O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. O código segue este registro. Mudança de desenho começa no Penpot e aqui, antes do código.
 
-- **Original:** arquivo "Site Ivy Gabriel" no Penpot ([abrir a página Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964)).
-- **Páginas do arquivo:**
-  - "Direções": histórico;
-  - "Identidade": tokens, componentes e fichas de movimento;
-  - "Telas": as pranchetas aprovadas.
-- **Tokens:** `tokens.json`, no formato DTCG que o Penpot importa. Tem dois conjuntos, `primitivos` (80 tokens) e `semanticos` (47), e o tema `site / padrão`.
-- **Textos:** todos marcados `[exemplo]` são provisórios. O conteúdo real vem da pessoa (pendência na memória do projeto). O e-mail aparece como `contato@[exemplo].com`. O número de WhatsApp nunca aparece no desenho.
+- **Original:** arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)).
+- **A direção numa frase:** o portfólio é um sistema montado à mão em papel claro, com tinta quente e um único sinal laranja-avermelhado para o que liga e age. O nome gigante é a placa da máquina, e os bots são feitos das mesmas peças.
+- **Telas:** ainda não registradas. Vêm na próxima sessão do Designer, dentro desta identidade.
+- **Textos de exemplo:** as falas, rotas e eventos das pranchetas são de desenho. O conteúdo real vem da pessoa (T18).
 
-## Decisões da aprovação (2026-12-10)
+## Decisões da aprovação (2026-12-19)
 
 **Da pessoa:**
-1. **Mídia:** vídeo no topo; imagem nos projetos e no "sobre mim". As pranchetas da opção descartada foram apagadas do Penpot: topo com imagem, projetos com vídeo e "sobre mim" com vídeo.
-2. **Tablet (768):** usa a composição do celular, com display de 56 px e a mídia entre as linhas do título. A prancheta "Início · 768 · 01 topo · vídeo" foi refeita assim.
-3. **Prévia que segue o cursor nos serviços (desktop):**
-   - fica;
-   - só com mouse (`hover: hover` e `pointer: fine`);
-   - é decorativa (`aria-hidden`), sem informação que não esteja na linha;
-   - desligada com `prefers-reduced-motion`.
+1. Identidade "Bancada" aprovada: cores, letras, nome gigante com avatar, bots, componentes e movimento.
+2. Peças do sistema: fica a v2, com ícones próprios e pouco texto. A v1 fica no Penpot como histórico, marcada "substituída pela v2".
+3. Os bots trabalham nas peças: carregam a peça até a porta, encaixam, a Revisão confere com a lupa e a linha liga.
+4. Avatar: a pessoa mandou a foto. Ela está só no Penpot, na prancheta 03, e entra no repositório depois da verificação de dados pessoais (T04, issue #55). Até lá, as capturas mostram o marcador "avatar a definir". O recorte fino do contorno (remoção do fundo) fica para o conteúdo real (T18).
 
-**Ajustes aprovados pela Lead dentro da identidade:**
-- O token `tipo.display-extremo` (40 px no celular, 112 no desktop, entrelinha 0,95) e o primitivo `tamanho.112`.
-- No celular, quando o botão do topo sai da tela, um botão "pedir orçamento →" fica fixo como pílula no canto inferior direito (ver `R-14-servicos-celular.png`). Ele abre a mesma conversa. Regra para o código: o botão não pode cobrir um controle que precise de toque.
-- O cartão de serviço virou uma linha de índice, separada por fios, em vez de um cartão com caixa. A linha tem o número, o ícone de traço, o título, uma linha de texto, "para: …" e o próprio botão "pedir orçamento →".
-
-**Ajustes do Designer no registro:** ajustes de acabamento feitos ao exportar, sem mudar a composição.
-- Rodapé do celular: o nome gigante subiu 12 px para continuar legível depois do corte.
-- Conversa, erro no desktop: o balão do assistente passou a quebrar a linha dentro do painel.
-- Conversa, fechamento no celular: o painel desce, para mostrar o botão que recebe o foco de volta.
-- Aviso de privacidade em inglês, desktop: o menu foi traduzido, com "en" marcado como atual.
+**Do Designer, dentro da identidade:**
+- Som, pausa e link não têm variante desativada: o R-39 e o R-01 mandam esconder o que falta, e não mostrar desativado.
+- A escala da prancheta 02 diz 88 px para o nome no celular, igual ao token `tamanho.nome.celular`.
+- Os quadros da prancheta 05 mostram os bots em escala reduzida. No site, o tamanho segue a prancheta 04.
 
 ## Tokens
 
-Os valores estão em `tokens.json`. O código usa os semânticos; os primitivos só alimentam os semânticos.
+Os valores estão em `tokens.json`, no formato DTCG que o Penpot exporta e importa: o conjunto `primitivos` (52 tokens), o conjunto `semantico/claro` (35) e o tema `modo/claro`. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
 
 ### Cor
 
-Há dois contextos, `escuro` e `claro`, que alternam entre as seções:
-- escuro: topo, para quem eu trabalho, como eu trabalho, vamos conversar e rodapé;
-- claro: serviços, projetos, sobre mim, aviso de privacidade e o painel da conversa.
+| Família | Primitivos |
+|---|---|
+| papel | 50 `#FBF7F0` · 100 `#F4EDE2` · 200 `#E8DECF` · 300 `#D6C9B6` |
+| tinta | 900 `#1B1613` · 700 `#3B332D` · 500 `#655A51` · 400 `#8A7E73` |
+| sinal | 100 `#FFE2D6` · 300 `#FF9A78` · 500 `#F24A1D` · 600 `#D63A10` · 700 `#A82C0B` |
+| apoio | mostarda 400 `#F0B323` e 700 `#7A5300` · cobalto 100 `#DCE3FB` e 500 `#2D4FD1` · verdete 100 `#D5EDE2` e 600 `#1E7A57` · ok 700 `#1C6B45` · erro 700 `#A3123A` |
 
-| Token semântico | Uso | Contraste |
+| Semântico | Aponta para | Uso |
 |---|---|---|
-| `escuro.texto.principal` | texto sobre o escuro | 16,33:1 na base, 13,08:1 na elevada |
-| `escuro.texto.apoio` | linha de apoio | 7,73:1 e 6,19:1 |
-| `escuro.texto.destaque` (turquesa 400) | "mais tempo.", números e rótulos | 10,95:1. **Nunca sobre giz ou branco** (1,49:1) |
-| `escuro.acao.fundo` / `.texto` | botão principal no escuro | 10,95:1 (hover 12,60:1) |
-| `escuro.borda.controle` | contorno de chip e botão secundário | 7,73:1 |
-| `escuro.erro` | erro, sempre com ícone e texto | 8,09:1 |
-| `claro.texto.principal` | texto sobre o claro | 16,33:1 na base, 18,47:1 na elevada |
-| `claro.texto.apoio` | linha de apoio | 5,75:1 e 6,51:1 |
-| `claro.texto.link` (turquesa 700) | link, sempre sublinhado | 5,32:1 e 6,01:1 |
-| `claro.acao.fundo` / `.texto` | botão principal no claro | 6,01:1 (hover 8,16:1) |
-| `claro.borda.controle` | chip, campo e botão secundário | 5,75:1 |
-| `claro.erro` | erro, sempre com ícone e texto | 5,78:1 |
-| `conversa.assistente.*` | balão do assistente (branco) | 18,47:1 |
-| `conversa.cliente.*` | balão do cliente (turquesa 700) | 6,01:1 |
-| `*.borda.sutil` | fios decorativos | não identificam controle |
-| `*.foco` | anel de foco de 2 px | turquesa 400 no escuro, noite 900 no claro |
+| `texto.principal` | tinta.900 | texto corrido e títulos |
+| `texto.secundario` | tinta.500 | apoio, legendas |
+| `texto.inverso` | papel.50 | texto sobre superfície escura |
+| `texto.link` | tinta.900 | link (o sublinhado é sinal.500) |
+| `texto.destaque` | sinal.700 | palavra em destaque no texto |
+| `texto.desativado` | tinta.400 | só no botão desativado |
+| `superficie.pagina` · `peca` · `recuo` · `escura` | papel.50 · papel.100 · papel.200 · tinta.900 | fundo, peça, área recuada, faixa escura |
+| `borda.forte` · `suave` · `linha` | tinta.900 · tinta.400 · papel.300 | contorno, borda leve, fio decorativo |
+| `acao.principal.fundo` · `texto` | sinal.500 · tinta.900 | botão principal |
+| `acao.principal.fundo-ativo` · `texto-ativo` | tinta.900 · papel.50 | botão principal pressionado |
+| `acao.secundaria.borda` · `texto` | tinta.900 · tinta.900 | botão secundário |
+| `acao.desativada.fundo` · `texto` | papel.200 · tinta.400 | botão desativado |
+| `acao.foco` · `acao.foco-no-escuro` | tinta.900 · sinal.300 | anel de foco no claro e no escuro |
+| `destaque.sinal` · `fundo` · `linha-ligada` · `linha-solta` | sinal.500 · sinal.100 · sinal.500 · tinta.400 | ligação, etiqueta, linha ligada, linha solta |
+| `estado.ok` · `erro` · `atencao` · `info` | ok.700 · erro.700 · mostarda.700 · cobalto.500 | selos 201, 402, 500 e informação |
+| `bot.lead` · `designer` · `builder` · `revisao` | sinal.500 · mostarda.400 · cobalto.500 · verdete.600 | corpo de cada bot |
 
-Não há degradê nem roxo. A cor-assinatura (turquesa 400) aparece só no escuro.
+**Regra:** nenhuma informação só pela cor. Estado, bot e ligação sempre levam forma, ícone ou texto junto.
 
-### Tipografia
+### Letras
 
-- Títulos em **Unbounded** 700 (`fonte.titulo`, só títulos curtos).
-- Texto em **Instrument Sans** (`fonte.texto`).
-- As duas fontes são SIL OFL 1.1, servidas pelo próprio site.
-
-| Token | Celular | Desktop | Uso |
+| Uso | Fonte | Licença | Pesos |
 |---|---|---|---|
-| `tipo.display-extremo` | 40 / 0,95 | 112 / 0,95 (80 em 1024) | título do topo, palavras do "como eu trabalho", "vamos conversar", "Projetos", "Privacidade" e o nome do rodapé |
-| `tipo.display` | 36 / 1,1 | 80 / 1,1 (56 de 768 a 1023) | frase do "sobre mim" |
-| `tipo.titulo-secao` | 28 / 1,2 | 48 / 1,2 | h2 |
-| `tipo.titulo-cartao` | 20 / 1,3 | 24 / 1,3 | h3 de serviço e de projeto |
-| `tipo.corpo-grande` | 18 / 1,5 | 20 / 1,5 | linha de apoio do topo |
-| `tipo.corpo` | 16 / 1,5 | 16 / 1,5 | texto e balões da conversa |
-| `tipo.rotulo` | 14 / 1,3 | 14 / 1,3 | etiqueta, chip e rótulo, em minúsculas |
-| `tipo.botao` | 16 / 1,3 | 18 / 1,3 | botões |
-| `tipo.marca` | 20 / 1,3 | 20 / 1,3 | "ivy gabriel" no menu |
+| Nome gigante e títulos (`fonte.nome`) | Bricolage Grotesque | SIL Open Font License 1.1 | 800 no nome e nas seções, 700 nos subtítulos |
+| Texto e interface (`fonte.texto`) | Atkinson Hyperlegible Next (Braille Institute) | SIL Open Font License 1.1 | 400 e 700 |
 
-No tablet (768), o título do topo usa 56 px.
+As duas são servidas pelo próprio site, como manda a spec.
 
-### Espaço, raio, borda e sombra
+| Nível | Celular | Desktop | Entrelinha |
+|---|---|---|---|
+| nome (h1) | 88 | 232 | 0,86 · espaçamento −3% |
+| seção (h2) | 39 | 49 | 1,05 |
+| subtítulo (h3) | 25 | 31 | 1,1 |
+| destaque | 20 | 25 | 1,2 |
+| corpo | 16 | 20 | 1,5 |
+| fala do bot | 16 | 16 | 1,4 |
+| rótulo (caixa alta) | 13 | 13 | 1,3 · espaçamento +1,5 |
 
-- **Espaço:** `espaco.1` a `espaco.10` = 4, 8, 12, 16, 24, 32, 48, 64, 96 e 128. Margem lateral de 20 no celular, 40 no tablet e 64 do 1024 em diante.
-- **Raio:**
-  - `pequeno` 4 (etiqueta);
-  - `medio` 8 (mídia e cartão de projeto);
-  - `grande` 16 (painel da conversa e balões);
-  - `pilula` 999 (botões e chips).
-- **Borda:** `fina` 1 (fios e contornos); `foco` 2 (anel).
-- **Sombra:** só `sombra.painel`, no painel da conversa e no menu do celular.
+A escala tem razão 1,25 a partir de 16 px (`tamanho.1` a `tamanho.7`: 13, 16, 20, 25, 31, 39, 49). O nome fica fora da escala (`tamanho.nome.celular` e `tamanho.nome.desktop`). Não se pula nível de título.
 
-### Movimento
+### Espaço, raio e traço
 
-O Penpot não mostra o movimento. As fichas da página "Identidade" e os tokens guardam os tempos.
+- **Espaço:** uma escala só, base 4 px: `espaco.1` a `espaco.10` = 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
+- **Raio:** `raio.0` (0, padrão: cantos retos), `raio.1` (4, peças e cartões), `raio.pilula` (999, chips de projeto).
+- **Traço:** `traco.fino` 1,5 (linha solta, borda leve), `traco.medio` 2 (contorno de peça), `traco.forte` 3 (linha ligada, anel de foco).
 
-| Token | Valor | Onde |
+## Contraste calculado
+
+WCAG 2.2, pela fórmula de luminância relativa.
+
+| Par | Contraste | Nível |
 |---|---|---|
-| `duracao.rapida` | 150 ms | hover de botão, link e chip |
-| `duracao.media` | 250 ms | abrir menu e troca de imagem |
-| `duracao.lenta` | 400 ms | seção entrando ao rolar |
-| `duracao.entrada` + `duracao.escalonamento` | 700 ms + 60 ms por palavra | título do topo entrando palavra por palavra |
-| `duracao.video-fade` | 400 ms | capa → vídeo |
-| `duracao.faixa` | 40 s, curva `linear` | uma volta da faixa do R-17 |
-| `duracao.passo` | 1200 ms | linha do "como eu trabalho" se desenhando, por passo |
-| `duracao.digitando` / `-ciclo` | 600 / 1200 ms | "digitando" da conversa (0 nos testes) |
-| `video.loop-max` | 8 s | loop do vídeo, sem som |
-| `duracao.reduzida` | 0 | tudo, com `prefers-reduced-motion` |
+| `texto.principal` · `superficie.pagina` | 16,80 | AAA |
+| `texto.principal` · `superficie.peca` | 15,42 | AAA |
+| `texto.secundario` · `superficie.pagina` | 6,27 | AA |
+| `texto.secundario` · `superficie.recuo` | 5,03 | AA |
+| `texto.destaque` · `superficie.pagina` | 6,49 | AA |
+| `texto.inverso` · `superficie.escura` | 16,80 | AAA |
+| sinal.300 · `superficie.escura` | 8,67 | AAA |
+| botão principal: tinta.900 · sinal.500 | 4,93 | AA |
+| botão principal pressionado: papel.50 · tinta.900 | 16,80 | AAA |
+| botão secundário: texto e borda tinta.900 · papel.50 | 16,80 | AAA |
+| `estado.ok` · `superficie.pagina` | 6,07 | AA |
+| `estado.erro` · `superficie.pagina` | 7,27 | AAA |
+| `estado.atencao` · `superficie.pagina` | 6,42 | AA |
+| `estado.info` · `superficie.pagina` | 6,24 | AA |
+| etiqueta: tinta.900 · sinal.100 | 14,61 | AAA |
+| texto · `bot.designer` | 9,55 | AAA |
+| texto inverso · `bot.builder` | 6,24 | AA |
+| texto inverso · `bot.revisao` | 4,94 | AA |
+| selos: texto papel.50 sobre ok.700, erro.700 e mostarda.700 | 6,07 a 7,27 | AA |
+| não texto: linha ligada, portas e anel (sinal.500) · página | 3,41 | ≥ 3:1 |
+| não texto: borda suave e linha solta (tinta.400) · página | 3,70 | ≥ 3:1 |
+| anel de foco no claro (tinta.900) e no escuro (sinal.300) | 16,80 e 8,67 | ≥ 3:1 |
+| botão desativado: tinta.400 · papel.200 | 2,97 | isento (1.4.3) |
 
-**Curvas:** o Penpot não tem tipo para curva, então cada uma virou quatro números (`curva.<nome>.x1`, `y1`, `x2` e `y2`).
-- `saida-expo`, `cubic-bezier(0.19, 1, 0.22, 1)`: entradas e realces.
-- `padrao`, `cubic-bezier(0, 0, 0.2, 1)`: hover e troca de estado.
-- `linear`: faixa.
-
-**Com `prefers-reduced-motion`:**
-- o vídeo fica parado na imagem de capa;
-- a faixa fica parada;
-- a linha do "como eu trabalho" aparece inteira;
-- as seções aparecem sem deslocamento;
-- a prévia que segue o cursor some;
-- o "digitando" vira um texto estático.
+**Limites:** sinal.500 como texto só a partir de 24 px (3,41). Mostarda.400 nunca é texto (1,76) e vai sempre com contorno de tinta.
 
 ## Componentes
 
-Os componentes estão na biblioteca local do arquivo. As variantes estão na página "Identidade". O padrão de acessibilidade é o que o código deve seguir.
+Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, afastado 3 px (sinal.300 no fundo escuro), só com teclado (`:focus-visible`), nunca removido e nunca coberto pelo cabeçalho.
 
-| Componente | Variantes | Padrão a seguir |
-|---|---|---|
-| Botão · escuro / Botão · claro | Tipo: principal, secundário · Estado: padrão, hover, foco, ativo, desativado | `<button>` nativo, ou `<a>` quando navega. Alvo mínimo de 44 × 44 |
-| Link · escuro / Link · claro | padrão, hover, foco, ativo, desativado | `<a>` sempre sublinhado. Link externo com ↗ e texto "(abre em nova aba)" para leitor de tela |
-| Etiqueta | Contexto: claro, escuro | texto estático ("projeto próprio"); não é controle |
-| Menu | Formato: desktop, celular · Estado: padrão, seção atual, fechado, aberto | `<nav>` com `aria-current` na seção atual. No celular, **Disclosure** do APG: botão "menu"/"fechar" com `aria-expanded` e `aria-controls`. Esc fecha e devolve o foco ao botão |
-| Seletor de idioma | Idioma atual: pt, en · Estado: padrão, hover, foco, ativo | dois links com `lang` e `hreflang`. O atual tem `aria-current="true"` e sublinhado; o outro usa a cor de apoio |
-| Mídia | Tipo: vídeo, imagem · Estado: carregando, tocando, pausado, foco no controle, reduced-motion, erro, padrão | `<video muted loop playsinline>` com `poster`, carregado só quando entra na tela. Botão "pausar"/"tocar" com `aria-pressed`, conforme a WCAG 2.2.2. Se der erro, fica a imagem de capa. A informação vai também para o texto |
-| Faixa animada (R-17) | rodando, pausada, foco no pausar, reduced-motion | lista de texto real (`<ul>`). A cópia duplicada para o loop leva `aria-hidden`. Botão de pausar conforme a WCAG 2.2.2 |
-| Cartão de serviço | padrão, hover | linha de índice: `<li>` com h3, o texto, "para: …" e um botão secundário "pedir orçamento →" com o nome do serviço no nome acessível (por exemplo, "pedir orçamento de sistemas sob medida"). O ícone é decorativo (`aria-hidden`). O hover realça a linha; a prévia é decorativa. O foco fica no botão, com o anel padrão |
-| Cartão de projeto | Mídia: imagem, vídeo · Estado: padrão, hover, foco, ativo | `<article>` com h3, problema, resultado, "feito com" e link "ver funcionando ↗". Sem demonstração, o link some (sem link quebrado). Rótulo "projeto próprio" sempre visível |
-| Passo (R-18) | visível, antes de entrar | `<ol>` com o número no texto. A linha que liga os passos é decorativa (SVG com `aria-hidden`) |
-| Conversa · painel | Formato: desktop, celular · Estado: pergunta com opções, pergunta de texto, resumo | **Dialog (modal)** do APG: `role="dialog"`, `aria-modal="true"` e `aria-labelledby` no título "vamos conversar". O foco vai para a primeira mensagem ou opção e fica preso no painel. Esc e × fecham e devolvem o foco ao botão que abriu. O fundo fica inerte (`inert`) |
-| Conversa · cabeçalho | padrão, confirmar recomeçar | título h2, link "recomeçar" e botão "×" com `aria-label="fechar conversa"`. Antes de apagar, uma confirmação em linha (recomeçar ou cancelar). Cancelar devolve o foco ao link |
-| Conversa · mensagem | Autor: assistente, cliente, digitando · Estado: entrando, pronto, reduced-motion | a lista fica num `role="log"` com `aria-live="polite"`. O "digitando" tem texto oculto "digitando…" e não é anunciado a cada ciclo |
-| Conversa · opções / Chip · conversa | aparecendo, pronto, escolhido · padrão, hover, foco, ativo (escolhido), desativado | grupo de `<button>`s com rótulo do grupo igual à pergunta. Ao escolher, o chip vira o balão do cliente e o grupo some. Sem `radio`: a escolha envia na hora |
-| Conversa · campo | vazio, foco, digitando, erro, desativado | `<textarea>` com `<label>` (visualmente oculto, igual à pergunta) e contador "N restantes" em `aria-describedby`. O erro tem ícone ⚠ e texto, fica em `aria-describedby` e é anunciado. Enviar é um `<button>` com `aria-label="enviar"` |
-| Conversa · resumo | Destino: WhatsApp e e-mail, só e-mail (sem número) | cartão com h3 "Seu pedido", lista das respostas, aviso curto com link ao aviso de privacidade e botão "abrir no WhatsApp →" (link externo), com "prefiro e-mail" como alternativa. Sem número configurado, só o e-mail aparece |
+| Componente | Variantes no Penpot | Elemento e padrão do APG | Regras |
+|---|---|---|---|
+| Botão principal | Estado: padrão, foco, pressionado, desativado | `<a>` quando leva a um lugar (currículo), `<button>` quando age; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) ou [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | 48 px de altura. Sinal.500 com sombra chapada de tinta; pressionado, a sombra some e o botão afunda 4 px. Uma ação principal por área. Desativado só para ação indisponível; o currículo que falta some (R-12). |
+| Botão secundário | Estado: padrão, foco, pressionado, desativado | `<a>` ou `<button>`, como acima | Papel com contorno de tinta, sem sombra; pressionado, fundo papel.200. |
+| Botão de som | Som: desligado, ligado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome acessível fixo "Som". Começa desligado. Sem áudio no navegador, o botão não aparece (R-39); por isso não tem variante desativada. |
+| Botão de pausar o movimento | Movimento: em movimento, pausado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome fixo "Pausar o movimento"; o ícone troca, o nome não. Com menos movimento no aparelho, tudo fica parado e o botão continua lá, já pausado (WCAG 2.2.2). |
+| Link | Estado: padrão, foco | `<a>`; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) | Sublinhado sinal.500 de 3 px (4 px no foco). Seta ↗ para sair do site, com `rel="noopener"`. O link que falta some (R-01); não há estado desativado. |
+| Etiqueta "simulação" | uma | texto, não interativo | Marca laranja e a palavra. Sempre à vista na simulação (R-37). |
+| Etiqueta "planejada" | uma | texto, não interativo | Contorno tracejado e a palavra. Marca cada integração que ainda não existe no código (R-37). |
 
-## Contrato de cada tela
+## Nome gigante com avatar (prancheta 03)
 
-Para cada tela: o trabalho que ela faz, a ação principal, os estados registrados, as regras de largura, o que a torna fora do comum e o padrão comum que ela evita (regra "fugir do comum" de 2026-12-10).
+- O nome é o h1, em Bricolage 800: 232 px no desktop, numa linha; 88 px no celular, em duas ("Ivy" e "Gabriel").
+- O avatar fica atrás das letras, sobre um círculo de sinal.500, e olha por cima delas. Ele nunca cobre o nome, a vaga, o currículo ou o contato.
+- Linhas finas de tinta.400 saem do nome, com uma porta de sinal depois do "l".
+- As capturas mostram o marcador "avatar a definir". A foto real está só no Penpot até a T04.
 
-### R-01 · Topo
-- **Trabalho:** dizer em segundos quem é a Ivy e que problema ela resolve.
-- **Ação principal:** "pedir orçamento →", que abre a conversa. Aparece e responde antes de qualquer mídia.
-- **Estados:** celular (360), 320, tablet (768), 1024, desktop (1280) e 1440.
-- **Responsivo:**
-  - celular e tablet: o título quebra em três linhas, com a mídia entre a terceira e a quarta; "mais tempo." fica sobre uma tarja que se sobrepõe à borda inferior da mídia; o botão vai em largura total, abaixo da linha de apoio;
-  - 1024 em diante: a mídia em pílula entra na linha de "manual," e o botão fica à direita da última linha;
-  - 1440: a composição do 1280, com as mesmas margens.
-- **Fora do comum:** título em escala extrema (112 px), com a mídia dentro da linha do título.
-- **Evita:** texto à esquerda e imagem à direita.
-- **Capturas:**
-  - `R-01-topo-celular.png`, `R-01-topo-320.png` e `R-01-topo-tablet-768.png`;
-  - `R-01-topo-1024.png`, `R-01-topo-desktop.png` e `R-01-topo-1440.png`.
+## Bots (prancheta 04)
 
-### R-17 · Para quem eu trabalho
-- **Trabalho:** o cliente se reconhecer nos tipos de negócio.
-- **Ação principal:** nenhuma; a seção leva ao resto da página.
-- **Estados:** rodando e pausada.
-- **Responsivo:** a faixa ocupa a largura toda em qualquer tamanho; só a altura do texto muda.
-- **Fora do comum:** faixa turquesa inclinada a −4° na costura entre o escuro e o claro, com botão de pausar.
-- **Evita:** faixa de logos centralizada.
-- **Capturas:** `R-17-para-quem-eu-trabalho-celular.png`, `-desktop.png` e `-faixa-pausada-celular.png`.
+| Bot | Forma | Acessório | Cor |
+|---|---|---|---|
+| Lead | retângulo alto | bandeira | `bot.lead` |
+| Designer | círculo | antena com losango | `bot.designer` |
+| Builder | retângulo largo | plugue | `bot.builder` |
+| Revisão | cúpula | lupa | `bot.revisao` |
 
-### R-14 · Serviços
-- **Trabalho:** mostrar o catálogo de serviços (de 3 a 6) em linguagem de negócio.
-- **Ação principal:** o botão "pedir orçamento →" de cada linha, que abre a conversa com o serviço já escolhido.
-- **Sem exemplo:** a linha aparece sem o exemplo. Sem serviços, a seção e o item do menu somem.
-- **Estados:** padrão no celular; hover no desktop, com a prévia.
-- **Responsivo:**
-  - celular: índice vertical em que o número e o ícone alternam de lado a cada linha;
-  - desktop: escada, em que cada linha começa mais à direita, e uma prévia inclinada que segue o cursor (só com mouse, decorativa).
-- **Fora do comum:** índice numerado de 01 a 04, com fios e ícones de traço.
-- **Evita:** grade de cartões com ícone em círculo.
-- **Capturas:** `R-14-servicos-celular.png` e `R-14-servicos-desktop-hover.png`.
+- **Estados:** parado, andando, carregando uma peça e falando.
+- **Tamanho:** 104 px de altura no desktop e 80 px no celular. A esclera tem sempre 16 px e a pupila 7 px.
+- **Balão:** até 120 caracteres.
+  - Abre ao escolher o bot (clique, toque, Enter ou Espaço) e fecha com Esc, com um clique fora ou ao escolher o bot de novo.
+  - O bot é um `<button aria-expanded>` ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)), e o balão fica numa região `aria-live="polite"`.
+  - A fala é escrita antes e é verdadeira. O balão abre para o lado com espaço livre e nunca cobre texto, link ou botão.
+- **Olhos:** só a pupila se move, numa camada própria, até 4 px do centro.
+  - Com mouse, olha para o ponteiro; com toque, para o último ponto tocado; com teclado, para o elemento com foco.
+  - Pausado, com menos movimento ou sem JavaScript, olha para a frente.
+  - Ao trabalhar, olha para a peça que encaixa.
+- **Onde andam:** só sobre as linhas, em faixas sem texto. Nunca cobrem nome, vaga, currículo ou contato.
 
-### R-03 · Projetos
-- **Trabalho:** provar com projetos próprios funcionando. Nunca apresentar um projeto próprio como de cliente.
-- **Ação principal:** "ver funcionando ↗".
-- **Estados:** padrão, projeto sem demonstração (o link some) e sem projetos.
-- **Responsivo:**
-  - celular: a mídia vai de borda a borda e alterna de lado, com o cartão sobreposto;
-  - desktop: mosaico assimétrico, com o cartão sobreposto à borda da mídia e uma nota "Projetos próprios…" no vão.
-- **Sem projetos:** a seção e o item "projetos" do menu somem; a captura mostra o menu aberto do celular.
-- **Fora do comum:** mosaico assimétrico com o texto sobreposto à mídia.
-- **Evita:** grade uniforme.
-- **Capturas:**
-  - `R-03-projetos-celular.png` e `R-03-projetos-desktop.png`;
-  - `R-03-projetos-sem-demonstracao-celular.png` e `R-03-sem-projetos-menu-celular.png`.
+## Peças do sistema (prancheta 05 v2)
 
-### R-18 · Como eu trabalho
-- **Trabalho:** tirar o medo de contratar, mostrando os quatro passos.
-- **Ação principal:** nenhuma.
-- **Estados:** visível. O estado "antes de entrar" está no componente Passo.
-- **Responsivo:** a escada continua no celular, com recuos menores e palavras de 40 px.
-- **Fora do comum:** escada de quatro palavras gigantes ligadas por uma linha turquesa que se desenha ao rolar.
-- **Evita:** quatro ícones em linha.
-- **Capturas:** `R-18-como-eu-trabalho-celular.png` e `-desktop.png`.
+Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome curto da tecnologia, num rótulo pequeno. Os ícones são próprios, sem logo oficial.
 
-### R-19 · Sobre mim
-- **Trabalho:** pôr uma pessoa real atrás do serviço.
-- **Ação principal:** nenhuma.
-- **Estados:** padrão, com imagem.
-- **Responsivo:**
-  - celular: retrato deslocado à direita, sangrando a borda, com a frase por cima do canto inferior;
-  - desktop: retrato à direita com um recorte em degrau e a frase invadindo o recorte.
-- **Fora do comum:** frase em display recortando a borda do retrato.
-- **Evita:** foto redonda com biografia.
-- **Capturas:** `R-19-sobre-mim-celular.png` e `-desktop.png`.
+| Peça | Ícone | Rótulo | Nome acessível |
+|---|---|---|---|
+| Tela | formulário em miniatura | React | "Tela em React: formulário do pagamento fictício" |
+| API | engrenagem | Spring | "API em Java com Spring Boot: recebe e valida o pagamento" |
+| Banco | cilindro com linhas que se enchem | PostgreSQL | "Banco PostgreSQL: grava o pagamento" |
+| Fila de eventos | esteira com pacotes | Fila | "Fila de eventos: leva o pagamento criado ao IvyRisk" |
+| Autenticação | cadeado e chave | JWT | "Autenticação com token JWT: libera ou barra a requisição" |
+| Cache | raio sobre uma pilha | Cache | "Cache: acelera a leitura do risco" |
+| Logs | rolo de papel com marcadores | Logs | "Logs: registram cada passo, com o nível escrito" |
+| Contêiner | contêiner | Docker | "Contêiner Docker: onde a API roda" |
+| CI | esteira com marcas de conferido | CI | "CI: testa, gera o build e publica" |
+| Requisição | envelope com selo | HTTP | "Requisição HTTP: o pagamento viaja e volta com o status" |
 
-### R-06 · Vamos conversar (seção de contato)
-- **Trabalho:** começar o pedido de orçamento ali mesmo.
-- **Ação principal:** "começar a conversa →" ou um chip, que abre o painel já na resposta.
-- **Alternativas:** "falar direto no WhatsApp ↗", só se houver número configurado; e o e-mail em texto com "copiar e-mail".
-- **Estados:** padrão, sem JavaScript, e-mail copiado e erro ao copiar.
-  - Sem JavaScript: os chips e o botão de conversa somem; ficam o WhatsApp e o e-mail.
-  - E-mail copiado: o botão vira "✓ copiado" e há um aviso em `role="status"`.
-  - Erro ao copiar: o e-mail fica selecionado, com uma instrução em `role="status"`.
-- **Responsivo:**
-  - celular: a pergunta e os chips vêm antes do botão;
-  - desktop: as ações à esquerda e a pergunta com os chips à direita.
-- **Fora do comum:** a seção já é o começo da conversa.
-- **Evita:** formulário de contato.
-- **Capturas:**
-  - `R-06-contato-celular.png` e `R-06-contato-desktop.png`;
-  - `R-06-contato-sem-javascript-celular.png`, `R-06-contato-email-copiado-celular.png` e `R-06-contato-erro-ao-copiar-celular.png`.
+- **Estados pela forma:**
+  - **solta:** contorno tracejado cinza, peça torta (−4°), portas ocas cinza;
+  - **encaixando:** quase reta (−1,5°), portas ocas laranja, linha se desenhando, tracejada;
+  - **ligada:** reta, portas cheias e linha contínua de sinal.500.
+- **Selos de status:** ✓ 201 (`estado.ok`), ✕ 402 (`estado.erro`) e ! 500 (`estado.atencao`), sempre com cor, símbolo e número.
+- **Linhas:** laranja é a rota do pagamento simulado; cinza tracejado é uma ligação de apoio. "Planejada" é palavra, não cor.
+- **Fluxo do pagamento:** o pacote sai da tela e passa pelo cadeado. O IvyPay o põe na fila, e o IvyRisk carimba ✓ 201 ou ✕ 402. Aprovado, o IvyBanking enche uma linha do banco, e a resposta 201 volta à tela.
+- **Os bots montam:**
+  1. O Builder carrega a peça até a porta.
+  2. O Designer a encaixa.
+  3. A Revisão confere com a lupa.
+  4. Só então o Lead liga a linha.
+- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação, que fica com `aria-hidden`. As integrações "planejada" levam a palavra também no texto.
+- **Celular:** a coluna empilhada continua.
+  - Cada peça vira um cartão de 60 px numa espinha à esquerda, com o rótulo ao lado.
+  - Embaixo, a espinha dobra e vira a faixa dos bots, longe do texto.
+  - Não há rolagem lateral.
+- **Mapa proposto das seções (R-36), a decidir na sessão das telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs, sobre mim → Autenticação, contato → Requisição e resposta (201).
 
-### R-16 e R-02 · Rodapé
-- **Trabalho:** fechar a página com o aviso de privacidade, a troca de idioma e o e-mail.
-- **Ação principal:** nenhuma.
-- **Estados:** padrão.
-- **Responsivo:** empilhado no celular e em uma linha no desktop.
-- **Fora do comum:** "ivy gabriel" gigante, cortado pela borda inferior. É decorativo (`aria-hidden`), porque o nome já está no texto.
-- **Evita:** rodapé de quatro colunas.
-- **Capturas:** `R-16-rodape-celular.png` e `R-16-rodape-desktop.png`.
+## Movimento (prancheta 07)
 
-### R-06 · Conversa (painel)
-- **Trabalho:** qualificar o pedido em cinco perguntas e montar a mensagem.
-- **Ação principal:** "abrir no WhatsApp →", ou "abrir no e-mail →" quando não há número.
-- **Estados (01 a 09, celular e desktop):**
-  - 01 abertura: o painel crescendo do botão clicado;
-  - 02 pergunta com chips;
-  - 03 pergunta de texto, com contador;
-  - 04 digitando;
-  - 05 erro de resposta vazia;
-  - 06 resumo com WhatsApp e e-mail;
-  - 07 resumo só com e-mail;
-  - 08 confirmar recomeçar;
-  - 09 fechamento: o painel se recolhendo para o botão, que recebe o foco.
-- **Responsivo:**
-  - celular: o painel ocupa a tela toda e sobe de baixo;
-  - desktop: painel de 440 px ancorado no botão que abriu, com o fundo escurecido e inerte.
-- **Fora do comum:** o painel nasce do botão; os chips viram a resposta; o resumo é um cartão com o aviso.
-- **Evita:** widget genérico de chat ou cópia de um assistente conhecido.
-- **Fluxos navegáveis no Penpot:** "Orçamento · celular (botão do topo → resumo)" e "Orçamento · desktop (botão do topo → resumo)".
-- **Capturas:** `R-06-conversa-01-abertura-celular.png` a `R-06-conversa-09-fechamento-desktop.png`, 18 arquivos.
+| Efeito | Gatilho | Duração e curva | Sem movimento | JavaScript |
+|---|---|---|---|---|
+| 1 · O nome se monta | abertura da página, uma vez | 700 ms ao todo, 35 ms entre letras, `cubic-bezier(.16,1,.3,1)`; sobem 0,35 em, sem começar invisíveis | o nome aparece parado e inteiro | 0 KB, só CSS |
+| 2 · O avatar espia | depois do nome (500 ms); a inclinação só com mouse | sobe 24 px em 500 ms; inclina até 4° com mola, 400 ms, `cubic-bezier(.34,1.56,.64,1)` | parado, já no lugar | cerca de 1 KB, ilha depois da abertura |
+| 3 · A peça encaixa | a seção entra na tela (30% visível), uma vez | linha em 500 ms; peça de −4° a 0° em 300 ms, `cubic-bezier(.34,1.56,.64,1)` | a peça já aparece ligada, também sem JavaScript | cerca de 1 KB, ilha do sistema |
+| 4 · O bot caminha | enquanto a área dele está na tela; para fora da tela ou com a pausa | 80 px/s, passada em dois tempos (`steps(2)`, 250 ms); para com 200 ms de saída suave | parado no lugar, ainda respondendo à escolha | na ilha do sistema, cerca de 2 KB a mais |
+| 5 · O pagamento viaja | quem visita envia o pagamento fictício (clique, toque, Enter ou Espaço) | 600 ms por trecho, parada de 400 ms no IvyRisk, o selo carimba em 200 ms | os passos aparecem em texto, um a um | ilha da simulação, carregada quando a seção chega perto |
 
-### R-16 · Aviso de privacidade
-- **Trabalho:** dizer em sete pontos quem recebe os dados, para quê, por onde passam, por quanto tempo e como pedir a exclusão.
-- **Ação principal:** "← voltar para o início".
-- **Estados:** pt e en, no celular e no desktop.
-- **Responsivo:** uma coluna no celular e duas no desktop.
-- **Texto provisório:** o prazo de guarda é "[prazo a definir]" até a pessoa decidir (pendência do R-16).
-- **Fora do comum:** título em display e pontos numerados com fios.
-- **Evita:** bloco de texto jurídico.
-- **Capturas:** `R-16-aviso-de-privacidade-pt-celular.png`, `-en-celular.png`, `-pt-desktop.png` e `-en-desktop.png`.
+- Os efeitos 1 e 2 (sem a inclinação) são só CSS. O resto vive em ilhas pequenas, sem biblioteca de animação, carregadas depois da abertura: nada disso entra nos 100 KB do primeiro carregamento.
+- Só `transform` e `opacity` animam. A rolagem é a do navegador.
+- Nenhum texto, link ou botão espera uma animação. Com `prefers-reduced-motion`, com a pausa ou sem JavaScript, tudo aparece montado e parado.
+- Os pesos são estimativa de desenho; a Builder mede.
 
-### R-07 · Prévia ao compartilhar
-- **Trabalho:** o link compartilhado no WhatsApp e no Instagram já mostrar a promessa.
-- **Ação principal:** nenhuma; é uma imagem de 1200 × 630.
-- **Estados:** pt e en.
-- **Fora do comum:** repete a composição do topo (título extremo com a mídia na linha).
-- **Evita:** cartão com logo centralizado.
-- **Capturas:** `R-07-previa-pt.png` e `R-07-previa-en.png`.
+## O que a Builder confere no código
 
-## Limites do registro
-
-- **Movimento:** o Penpot não mostra o movimento. Os tempos estão nos tokens e nas fichas da página "Identidade". A captura mostra um quadro só.
-- **Anel de foco:** no Penpot, o anel é aproximado com um contorno. No código, use `outline` de 2 px com `outline-offset` de 2 px e a cor `*.foco` do contexto.
-- **Curvas:** cada curva virou quatro tokens numéricos (o Penpot não tem tipo `cubicBezier`). No código, junte-as em `cubic-bezier()`.
-- **Estados:** foram desenhados no celular (a seção mais apertada), exceto a conversa, que tem os dois formatos. No desktop, os mesmos estados seguem a composição do desktop da seção.
-- **Larguras:**
-  - o topo foi desenhado em 320, 360, 768, 1024, 1280 e 1440;
-  - as outras seções, em 360 e 1280;
-  - 768 usa a composição do celular com a margem de 40;
-  - 1024 e 1440 usam a do desktop.
-- **Conteúdo:** os textos marcados `[exemplo]` e as mídias com o rótulo "imagem · [exemplo]" ou "vídeo · [exemplo]" são marcadores de lugar. As proporções da mídia valem; o conteúdo, não.
-- **Inglês:** só o aviso de privacidade e a prévia foram desenhados em inglês. As outras telas em inglês seguem a mesma composição, com o texto traduzido, e precisam caber nela.
+Teclado e leitor de tela nos bots, os botões de alternância com `aria-pressed`, o contraste real no navegador, o peso medido das ilhas e o comportamento com `prefers-reduced-motion`. O que depende de leitor de tela fica como teste manual.

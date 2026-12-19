@@ -1,21 +1,30 @@
 # Telas aprovadas
 
-> **Sem efeito desde 2026-12-15.** A pessoa decidiu recomeçar o visual, o estilo e as telas num arquivo novo do Penpot. As telas, o `design-system.md` e o `tokens.json` desta pasta são da versão de venda de serviços e ficam só como histórico, até o registro das telas novas. Não construa a partir deles.
+O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR, uma captura por prancheta e estado, a data e onde está o original, e atualiza o `tokens.json` e o catálogo `design-system.md`. Toda mudança de desenho começa no Penpot e neste registro, antes do código.
 
-O registro das telas aprovadas pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR: uma captura por tela e estado (`R-NN-nome-estado.png`), a data e onde está o original, e atualiza `tokens.json` e o catálogo `design-system.md`. Toda mudança de tela começa no desenho e neste registro, antes do código. Projeto sem interface: escreva "sem interface" nesta linha e deixe a pasta assim.
+## Identidade "Bancada" · aprovada em 2026-12-19
 
-| Tela | Requisitos | Estados | Aprovada em | Onde está o original |
-|---|---|---|---|---|
-| Topo | R-01, R-02 | celular (360), 320, tablet (768), 1024, desktop (1280), 1440 | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 01 topo · vídeo" |
-| Para quem eu trabalho | R-17 | celular, desktop, faixa pausada | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 02 para quem eu trabalho" |
-| Serviços | R-14 | celular, desktop com hover e prévia | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 03 serviços" |
-| Projetos | R-03 | celular, desktop, projeto sem demonstração, sem projetos (menu do celular) | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 04 projetos · imagem" e "Estado · 360 · sem projetos" |
-| Como eu trabalho | R-18 | celular, desktop | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 05 como eu trabalho" |
-| Sobre mim | R-19 | celular, desktop | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 06 sobre mim · imagem" |
-| Vamos conversar | R-06 | celular, desktop, sem JavaScript, e-mail copiado, erro ao copiar | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 07 vamos conversar" |
-| Rodapé | R-16, R-02 | celular, desktop | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Início · <largura> · 08 rodapé" |
-| Conversa (painel) | R-06 | 01 abertura, 02 pergunta com chips, 03 pergunta de texto, 04 digitando, 05 erro de resposta vazia, 06 resumo com WhatsApp e e-mail, 07 resumo só com e-mail, 08 recomeçar, 09 fechamento; cada um no celular e no desktop | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Conversa · <largura> · NN <estado>" e os fluxos "Orçamento · celular" e "Orçamento · desktop" |
-| Aviso de privacidade | R-16, R-02 | pt e en, no celular e no desktop | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Aviso de privacidade · <largura> · <idioma>" |
-| Prévia ao compartilhar | R-07, R-02 | pt, en (1200 × 630) | 2026-12-10 | [Penpot · Telas](https://design.penpot.app/#/workspace?team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=b91b2e38-9f03-8106-8009-1371b304aa6d&page-id=aecda2d5-8a1d-80cd-8009-13df6ba08964), "Prévia ao compartilhar (R-07) · 1200 × 630 · <idioma>" |
+Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)).
 
-Larguras: "celular" é 360 e "desktop" é 1280 nos nomes dos arquivos e das pranchetas. Tokens em `tokens.json`; componentes, contrato de cada tela, decisões da aprovação e limites do registro em `design-system.md`.
+| Prancheta | Requisitos | Captura | Prancheta no Penpot |
+|---|---|---|---|
+| 01 · Cores | R-01, R-36 a R-39 | `identidade-01-cores.png` | "01 · Cores" |
+| 02 · Letras e espaço | R-01 | `identidade-02-letras-e-espaco.png` | "02 · Letras e espaço" |
+| 03 · Nome gigante com avatar · 1280 | R-01 | `identidade-03-nome-gigante-1280.png` | "03 · Nome gigante com avatar · 1280" |
+| 03 · Nome gigante com avatar · 360 | R-01 | `identidade-03-nome-gigante-360.png` | "03 · Nome gigante com avatar · 360" |
+| 04 · Bots | R-38 | `identidade-04-bots.png` | "04 · Bots" |
+| 05 · Peças do sistema · v2 | R-36, R-37, R-38 | `identidade-05-pecas-do-sistema-v2.png` | "05 · Peças do sistema · v2" |
+| 06 · Componentes | R-01, R-06, R-38, R-39 | `identidade-06-componentes.png` | "06 · Componentes" |
+| 07 · Movimento | R-36 a R-38 | `identidade-07-movimento.png` | "07 · Movimento" |
+
+- A prancheta "05 · Peças do sistema · v1 · substituída pela v2" fica no Penpot só como histórico e não tem captura aqui.
+- As capturas da prancheta 03 mostram o marcador "avatar a definir". A versão com a foto está só no Penpot e entra neste registro depois da verificação de dados pessoais (T04, issue #55).
+- Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot. Catálogo, fontes, contraste e regras: `design-system.md`.
+
+## Telas
+
+Ainda não registradas: vêm na próxima sessão do Designer, dentro desta identidade.
+
+## Histórico
+
+`historico-2026-12-10/` guarda as telas, o catálogo e os tokens da versão de venda de serviços, sem efeito desde 2026-12-15. Não construa a partir deles.
