@@ -5,10 +5,10 @@
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test, type Guarda } from '../apoio/tela';
 
-// O Chromium e o WebKit também escrevem o bloqueio da CSP no console; o Firefox só dispara
-// o evento, que é o que a guarda vigia em todos.
-function consumirOBloqueioNoConsole(guarda: Guarda, motor: string): void {
-  if (motor !== 'firefox') guarda.consumir('console', /Content Security Policy/);
+// Os três motores também escrevem no console o bloqueio da CSP de um código rodado pelo
+// teste; a guarda vigia o evento e o console.
+function consumirOBloqueioNoConsole(guarda: Guarda): void {
+  guarda.consumir('console', /Content[- ]Security[- ]Policy/);
 }
 
 function inserirScriptEmLinha(texto: string): void {
@@ -22,11 +22,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
 });
 
-test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({
-  page,
-  guarda,
-  browserName,
-}) => {
+test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({ page, guarda }) => {
   await page.evaluate(() => {
     const imagem = document.createElement('img');
     imagem.src = 'https://rastro.test/pixel.png';
@@ -36,22 +32,21 @@ test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({
 
   await expect.poll(() => guarda.violacoes).toEqual([expect.stringMatching(/^img-src /)]);
   guarda.consumir('violacoes', /^img-src /);
-  consumirOBloqueioNoConsole(guarda, browserName);
+  consumirOBloqueioNoConsole(guarda);
 });
 
-test('acusa um script em linha, que a CSP bloqueia', async ({ page, guarda, browserName }) => {
+test('acusa um script em linha, que a CSP bloqueia', async ({ page, guarda }) => {
   await page.evaluate(inserirScriptEmLinha, 'document.title = "em linha"');
 
   await expect.poll(() => guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
   await expect(page).not.toHaveTitle('em linha');
   guarda.consumir('violacoes', /^script-src/);
-  consumirOBloqueioNoConsole(guarda, browserName);
+  consumirOBloqueioNoConsole(guarda);
 });
 
 test('a ida e volta pega, sem espera, a violação de um setTimeout(0) da última ação', async ({
   page,
   guarda,
-  browserName,
 }) => {
   await page.evaluate(() => {
     setTimeout(() => {
@@ -65,7 +60,7 @@ test('a ida e volta pega, sem espera, a violação de um setTimeout(0) da últim
 
   expect(guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
   guarda.consumir('violacoes', /^script-src/);
-  consumirOBloqueioNoConsole(guarda, browserName);
+  consumirOBloqueioNoConsole(guarda);
 });
 
 test('acusa um erro no console', async ({ page, guarda }) => {
