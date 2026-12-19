@@ -3,7 +3,7 @@
 // tests/metas/guarda-da-tela.test.ts prova que a guarda faz o teste falhar quando ninguém
 // o consome.
 import { enderecoDe } from '../apoio/servidores-da-tela';
-import { expect, test, type Guarda } from '../apoio/tela';
+import { expect, semOAvisoDo404, test, type Guarda } from '../apoio/tela';
 
 // Os três motores também escrevem no console o bloqueio da CSP de um código rodado pelo
 // teste; a guarda vigia o evento e o console.
@@ -85,34 +85,52 @@ test('acusa um erro não tratado da página', async ({ page, guarda }) => {
   guarda.consumir('errosDaPagina', /erro de prova da página/);
 });
 
-test('só aceita o aviso do 404 da página afirmada como não encontrada', async ({
-  page,
-  guarda,
-}) => {
+test('aceita o aviso do 404 da página afirmada como não encontrada', async ({ page, guarda }) => {
+  guarda.paginaNaoEncontrada(await page.goto(`${enderecoDe('previa')}/nao-existe`));
+  await guarda.esperarAvisos();
+
+  expect(guarda.errosNoConsole()).toEqual([]);
+});
+
+test('o aviso do 404 só sai da página afirmada, e só com o texto do navegador', () => {
   const aviso = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
-  const naoEncontrada = `${enderecoDe('previa')}/nao-existe`;
-  const outroArquivo = `${enderecoDe('previa')}/assets/sumiu.js`;
-  guarda.console.push({ texto: `${aviso} 404`, endereco: naoEncontrada });
-  guarda.console.push({ texto: `Erro qualquer com 404 no meio`, endereco: naoEncontrada });
-  guarda.console.push({ texto: aviso, endereco: outroArquivo });
+  const naoEncontrada = 'http://site.test/nao-existe';
+  const outroArquivo = 'http://site.test/assets/sumiu.js';
 
-  guarda.paginaNaoEncontrada(await page.goto(naoEncontrada));
+  const erros = semOAvisoDo404(
+    [
+      { texto: aviso, endereco: naoEncontrada },
+      { texto: 'Erro qualquer com 404 no meio', endereco: naoEncontrada },
+      { texto: aviso, endereco: outroArquivo },
+    ],
+    new Set([naoEncontrada]),
+  );
 
-  expect(guarda.errosNoConsole()).toEqual([
+  expect(erros).toEqual([
     `Erro qualquer com 404 no meio (${naoEncontrada})`,
     `${aviso} (${outroArquivo})`,
   ]);
-  guarda.consumir('console', /^Erro qualquer com 404 no meio /);
-  guarda.consumir('console', /^Failed to load resource: .*\/assets\/sumiu\.js\)$/);
-  guarda.consumir('console', /^Failed to load resource: .*\/nao-existe\)$/);
 });
 
-test('consumir retira só o que casa com o padrão e falha se nada casar', ({ guarda }) => {
-  guarda.violacoes.push('img-src bloqueou a', 'script-src bloqueou b');
+test('consumir retira só o que casa com o padrão e falha se nada casar', async ({
+  page,
+  guarda,
+}) => {
+  await page.evaluate(() => {
+    const imagem = document.createElement('img');
+    imagem.src = 'https://rastro.test/pixel.png';
+    imagem.alt = '';
+    document.body.append(imagem);
+  });
+  await page.evaluate(inserirScriptEmLinha, 'document.title = "em linha"');
+  await expect
+    .poll(() => guarda.violacoes)
+    .toEqual([expect.stringMatching(/^img-src /), expect.stringMatching(/^script-src/)]);
 
   expect(() => guarda.consumir('violacoes', /^font-src /)).toThrow(/casam com/);
   guarda.consumir('violacoes', /^img-src /);
 
-  expect(guarda.violacoes).toEqual(['script-src bloqueou b']);
-  guarda.consumir('violacoes', /^script-src /);
+  expect(guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
+  guarda.consumir('violacoes', /^script-src/);
+  consumirOBloqueioNoConsole(guarda);
 });

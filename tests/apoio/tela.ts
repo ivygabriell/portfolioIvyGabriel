@@ -10,7 +10,7 @@ import { test as base, expect, type BrowserContext, type Response } from '@playw
 
 export { expect };
 
-interface ErroNoConsole {
+export interface ErroNoConsole {
   texto: string;
   endereco: string;
 }
@@ -18,13 +18,42 @@ interface ErroNoConsole {
 // O aviso que o navegador escreve no console quando a página responde 404.
 const AVISO_DO_404 = /^Failed to load resource: .*\b404\b/;
 
+/** Os erros do console, menos o aviso do 404 das páginas afirmadas como não encontradas. */
+export function semOAvisoDo404(
+  erros: readonly ErroNoConsole[],
+  paginas404: ReadonlySet<string>,
+): string[] {
+  return erros
+    .filter(({ texto, endereco }) => !(paginas404.has(endereco) && AVISO_DO_404.test(texto)))
+    .map(({ texto, endereco }) => `${texto} (${endereco})`);
+}
+
+// As listas que só a guarda escreve: o teste as lê pela Guarda, só para leitura.
+interface Avisos {
+  violacoes: string[];
+  console: ErroNoConsole[];
+  errosDaPagina: string[];
+}
+
 export class Guarda {
-  readonly violacoes: string[] = [];
-  readonly console: ErroNoConsole[] = [];
-  readonly errosDaPagina: string[] = [];
   private readonly paginas404 = new Set<string>();
 
-  constructor(private readonly contexto: BrowserContext) {}
+  constructor(
+    private readonly contexto: BrowserContext,
+    private readonly avisos: Avisos,
+  ) {}
+
+  get violacoes(): readonly string[] {
+    return this.avisos.violacoes;
+  }
+
+  get console(): readonly ErroNoConsole[] {
+    return this.avisos.console;
+  }
+
+  get errosDaPagina(): readonly string[] {
+    return this.avisos.errosDaPagina;
+  }
 
   /** Afirma o 404 da página não encontrada e aceita o aviso do navegador sobre ele. */
   paginaNaoEncontrada(resposta: Response | null): void {
@@ -34,9 +63,7 @@ export class Guarda {
 
   /** Os erros do console, menos o aviso do 404 de uma página afirmada como não encontrada. */
   errosNoConsole(): string[] {
-    return this.console
-      .filter(({ texto, endereco }) => !(this.paginas404.has(endereco) && AVISO_DO_404.test(texto)))
-      .map(({ texto, endereco }) => `${texto} (${endereco})`);
+    return semOAvisoDo404(this.avisos.console, this.paginas404);
   }
 
   /**
@@ -67,7 +94,7 @@ export class Guarda {
    * casa com o padrão e retira só esses. O resto continua e faz o teste falhar.
    */
   consumir(tipo: 'violacoes' | 'console' | 'errosDaPagina', padrao: RegExp): void {
-    const lista: Array<string | ErroNoConsole> = this[tipo];
+    const lista: Array<string | ErroNoConsole> = this.avisos[tipo];
     // Um erro do console casa pelo texto seguido do endereço, como em errosNoConsole().
     const texto = (item: string | ErroNoConsole) =>
       typeof item === 'string' ? item : `${item.texto} (${item.endereco})`;
@@ -86,9 +113,10 @@ const AVISO = '__guardaDaTelaViolacao';
 export const test = base.extend<{ guarda: Guarda }>({
   guarda: [
     async ({ context }, use) => {
-      const guarda = new Guarda(context);
+      const avisos: Avisos = { violacoes: [], console: [], errosDaPagina: [] };
+      const guarda = new Guarda(context, avisos);
       await context.exposeBinding(AVISO, (_origem, texto: string) => {
-        guarda.violacoes.push(texto);
+        avisos.violacoes.push(texto);
       });
       // Roda antes de qualquer script da página, em cada documento do contexto.
       await context.addInitScript((aviso) => {
@@ -101,10 +129,10 @@ export const test = base.extend<{ guarda: Guarda }>({
       }, AVISO);
       context.on('console', (mensagem) => {
         if (mensagem.type() === 'error')
-          guarda.console.push({ texto: mensagem.text(), endereco: mensagem.location().url });
+          avisos.console.push({ texto: mensagem.text(), endereco: mensagem.location().url });
       });
       context.on('weberror', (erro) => {
-        guarda.errosDaPagina.push(erro.error().message);
+        avisos.errosDaPagina.push(erro.error().message);
       });
 
       await use(guarda);
