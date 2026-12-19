@@ -284,13 +284,15 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Os bots são os papéis do IvyAIDevelopment que construíram este site: Lead, Designer, Builder e Revisão.
   - Eles caminham pelas ligações, levam as peças e as encaixam conforme a rolagem.
   - Escolher um bot mostra um balão curto (até 120 caracteres) com o que ele faz e o que fez neste site. As falas são escritas antes, vêm do conteúdo (R-04) e são verdadeiras.
+  - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
   - O site não dá a entender que há uma IA respondendo ao vivo.
   - Os bots nunca cobrem texto, link ou botão.
   - Um botão pausa o movimento, porque ele começa sozinho e continua (WCAG 2.2.2).
-- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares e continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+- **Casos de erro:** com movimento reduzido ou com o movimento pausado, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
-  - [ ] `[auto]` O botão para todo o movimento e o retoma.
+  - [ ] `[auto]` O botão para todo o movimento e o retoma, inclusive o dos olhos.
+  - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
   - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
   - [ ] `[manual: pessoa]` As falas são verdadeiras, e ela consegue explicá-las.
 - **Dependências:** R-04 e R-36.
@@ -455,8 +457,9 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 ## Decisões da pessoa
 
 **2026-12-19 (peças técnicas):**
-1. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
-2. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
+1. **Olhos que seguem o mouse:** os olhos dos bots acompanham o ponteiro (R-38).
+2. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
+3. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
 
 **2026-12-17 (site interativo):**
 1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
