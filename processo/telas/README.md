@@ -4,7 +4,7 @@ O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É 
 
 ## Identidade "Bancada" · aprovada em 2026-12-19
 
-Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)).
+Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)). O link abre a página; cada prancheta se acha pelo nome da última coluna.
 
 | Prancheta | Requisitos | Captura | Prancheta no Penpot |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](ht
 
 - A prancheta "05 · Peças do sistema · v1 · substituída pela v2" fica no Penpot só como histórico e não tem captura aqui.
 - As capturas da prancheta 03 mostram o marcador "avatar a definir". A versão com a foto está só no Penpot e entra neste registro depois da verificação de dados pessoais (T04, issue #55).
-- Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot. Catálogo, fontes, contraste e regras: `design-system.md`.
+- Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot (51 primitivos e 35 semânticos, dimensões em px). Catálogo, fontes, contraste e regras: `design-system.md`.
 
 ## Telas
 

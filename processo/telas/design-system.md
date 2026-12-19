@@ -2,7 +2,7 @@
 
 O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. O código segue este registro. Mudança de desenho começa no Penpot e aqui, antes do código.
 
-- **Original:** arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)).
+- **Original:** arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)). O link abre a página; cada prancheta se acha pelo nome, que é o mesmo das capturas (`README.md`).
 - **A direção numa frase:** o portfólio é um sistema montado à mão em papel claro, com tinta quente e um único sinal laranja-avermelhado para o que liga e age. O nome gigante é a placa da máquina, e os bots são feitos das mesmas peças.
 - **Telas:** ainda não registradas. Vêm na próxima sessão do Designer, dentro desta identidade.
 - **Textos de exemplo:** as falas, rotas e eventos das pranchetas são de desenho. O conteúdo real vem da pessoa (T18).
@@ -20,9 +20,16 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 - A escala da prancheta 02 diz 88 px para o nome no celular, igual ao token `tamanho.nome.celular`.
 - Os quadros da prancheta 05 mostram os bots em escala reduzida. No site, o tamanho segue a prancheta 04.
 
+**Ajustes da revisão do PR #81 (code-reviewer):**
+- O fluxo do pagamento ganhou o passo em que a API valida e o rolo de Logs ligado ao fluxo, com uma entrada por passo (R-37).
+- O `aria-hidden` cobre só o decorativo; peças e bots ficam fora dele.
+- O nome gigante tem regra fluida, e o topo em 360 × 640 tem limite de altura para a sessão das telas.
+- Novas regras: o nome sobre a foto real, os fundos proibidos para linhas e portas, a vaga do estado de cada projeto e os olhos quando o bot trabalha.
+- O botão desativado ganhou um rótulo neutro ("Ação"), e o primitivo `peso.medio`, que nada usava, saiu.
+
 ## Tokens
 
-Os valores estão em `tokens.json`, no formato DTCG que o Penpot exporta e importa: o conjunto `primitivos` (52 tokens), o conjunto `semantico/claro` (35) e o tema `modo/claro`. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
+Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o conjunto `primitivos` (51 tokens), o conjunto `semantico/claro` (35) e o tema `modo/claro`. As dimensões (espaço, tamanhos de letra, raio e traço) estão em px, sem unidade no arquivo, como o Penpot exporta. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
 
 ### Cor
 
@@ -75,6 +82,17 @@ As duas são servidas pelo próprio site, como manda a spec.
 
 A escala tem razão 1,25 a partir de 16 px (`tamanho.1` a `tamanho.7`: 13, 16, 20, 25, 31, 39, 49). O nome fica fora da escala (`tamanho.nome.celular` e `tamanho.nome.desktop`). Não se pula nível de título.
 
+**O nome é fluido.** Os tokens `tamanho.nome.celular` (88) e `tamanho.nome.desktop` (232) são os tetos. No código, o nome segue a largura da tela, para nunca transbordar:
+
+| Largura | Linhas | Regra | Exemplos |
+|---|---|---|---|
+| até 767 px | duas ("Ivy" e "Gabriel") | `clamp(4.5rem, 30vw - 1rem, 5.5rem)` | 320 → 80 px · 360 → 88 px |
+| a partir de 768 px | uma | `clamp(7rem, 20vw - 1.625rem, 14.5rem)` | 768 → 128 px · 1024 → 179 px · 1280 → 230 px |
+
+- **Por quê:** a 88 px, "Gabriel" mede cerca de 294 px e transborda em 320 px. Os 232 px de "Ivy Gabriel" medem cerca de 1.151 px e não cabem em 1024 px.
+- **Conta:** as regras partem da largura medida no Penpot, com margens de 24 px no celular e 64 px no desktop. "Gabriel" mede cerca de 3,34 vezes o tamanho da letra, e "Ivy Gabriel" cerca de 4,96 vezes, em Bricolage 800 com espaçamento −3%.
+- **Conferência:** a Builder confere no navegador, de 320 a 1440 px, que nenhuma linha transborda.
+
 ### Espaço, raio e traço
 
 - **Espaço:** uma escala só, base 4 px: `espaco.1` a `espaco.10` = 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
@@ -111,7 +129,10 @@ WCAG 2.2, pela fórmula de luminância relativa.
 | anel de foco no claro (tinta.900) e no escuro (sinal.300) | 16,80 e 8,67 | ≥ 3:1 |
 | botão desativado: tinta.400 · papel.200 | 2,97 | isento (1.4.3) |
 
-**Limites:** sinal.500 como texto só a partir de 24 px (3,41). Mostarda.400 nunca é texto (1,76) e vai sempre com contorno de tinta.
+**Limites:**
+- sinal.500 como texto só a partir de 24 px (3,41).
+- Mostarda.400 nunca é texto (1,76) e vai sempre com contorno de tinta.
+- **Fundos proibidos:** linhas, portas e bordas que levam informação não vão sobre `superficie.recuo` (papel.200). Ali, sinal.500 dá 2,73 e tinta.400 dá 2,97, abaixo de 3:1. Sobre `superficie.peca` (papel.100) elas passam: 3,13 e 3,40.
 
 ## Componentes
 
@@ -119,7 +140,7 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 
 | Componente | Variantes no Penpot | Elemento e padrão do APG | Regras |
 |---|---|---|---|
-| Botão principal | Estado: padrão, foco, pressionado, desativado | `<a>` quando leva a um lugar (currículo), `<button>` quando age; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) ou [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | 48 px de altura. Sinal.500 com sombra chapada de tinta; pressionado, a sombra some e o botão afunda 4 px. Uma ação principal por área. Desativado só para ação indisponível; o currículo que falta some (R-12). |
+| Botão principal | Estado: padrão, foco, pressionado, desativado | `<a>` quando leva a um lugar (currículo), `<button>` quando age; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) ou [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | 48 px de altura. Sinal.500 com sombra chapada de tinta; pressionado, a sombra some e o botão afunda 4 px. Uma ação principal por área. Desativado só para ação indisponível, por isso a prancheta usa o rótulo neutro "Ação"; o currículo que falta some (R-12). |
 | Botão secundário | Estado: padrão, foco, pressionado, desativado | `<a>` ou `<button>`, como acima | Papel com contorno de tinta, sem sombra; pressionado, fundo papel.200. |
 | Botão de som | Som: desligado, ligado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome acessível fixo "Som". Começa desligado. Sem áudio no navegador, o botão não aparece (R-39); por isso não tem variante desativada. |
 | Botão de pausar o movimento | Movimento: em movimento, pausado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome fixo "Pausar o movimento"; o ícone troca, o nome não. Com menos movimento no aparelho, tudo fica parado e o botão continua lá, já pausado (WCAG 2.2.2). |
@@ -133,6 +154,12 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 - O avatar fica atrás das letras, sobre um círculo de sinal.500, e olha por cima delas. Ele nunca cobre o nome, a vaga, o currículo ou o contato.
 - Linhas finas de tinta.400 saem do nome, com uma porta de sinal depois do "l".
 - As capturas mostram o marcador "avatar a definir". A foto real está só no Penpot até a T04.
+- **Nome sobre a foto real:** a foto tem fundo e roupa escuros, e as letras são tinta.900. Vale uma das duas regras, nesta ordem:
+  1. A foto termina antes do topo das letras, como na prancheta 03 do Penpot: o busto é cortado por uma máscara logo acima delas. Atrás do nome só há papel ou sinal.500 (tinta.900 sobre sinal.500 dá 4,93).
+  2. Se a foto passar atrás das letras, elas ganham contorno papel.50 de 2 px por fora. O contorno claro separa a letra do fundo escuro (papel.50 contra tinta.900 dá 16,80), bem acima dos 3:1 do texto grande. Onde o fundo da foto for mais claro, a Builder mede o contraste no navegador.
+  
+  O recorte fino do contorno da foto (cabelo e ombros) fica para o conteúdo real (T18).
+- **Limite do topo para a sessão das telas:** em 360 × 640, o topo cabe inteiro sem rolar (R-01): nome, título, nível e modalidade, frase e os dois botões. Hoje o nome em duas linhas mais o avatar já ocupam cerca de 300 px. As telas precisam caber nesse orçamento, reduzindo o avatar ou o espaço, e nunca o nome abaixo da regra fluida.
 
 ## Bots (prancheta 04)
 
@@ -152,7 +179,7 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 - **Olhos:** só a pupila se move, numa camada própria, até 4 px do centro.
   - Com mouse, olha para o ponteiro; com toque, para o último ponto tocado; com teclado, para o elemento com foco.
   - Pausado, com menos movimento ou sem JavaScript, olha para a frente.
-  - Ao trabalhar, olha para a peça que encaixa.
+  - Enquanto trabalha numa peça, olha para ela, mesmo com o ponteiro em outro lugar. Quando termina, volta a seguir o ponteiro, o toque ou o foco.
 - **Onde andam:** só sobre as linhas, em faixas sem texto. Nunca cobrem nome, vaga, currículo ou contato.
 
 ## Peças do sistema (prancheta 05 v2)
@@ -178,13 +205,33 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
   - **ligada:** reta, portas cheias e linha contínua de sinal.500.
 - **Selos de status:** ✓ 201 (`estado.ok`), ✕ 402 (`estado.erro`) e ! 500 (`estado.atencao`), sempre com cor, símbolo e número.
 - **Linhas:** laranja é a rota do pagamento simulado; cinza tracejado é uma ligação de apoio. "Planejada" é palavra, não cor.
-- **Fluxo do pagamento:** o pacote sai da tela e passa pelo cadeado. O IvyPay o põe na fila, e o IvyRisk carimba ✓ 201 ou ✕ 402. Aprovado, o IvyBanking enche uma linha do banco, e a resposta 201 volta à tela.
+- **Fluxo do pagamento (R-37):**
+  1. O pacote sai da tela e passa pelo cadeado.
+  2. A API do IvyPay valida o pagamento (selo ✓ no IvyPay) e põe o evento na fila.
+  3. O IvyRisk carimba ✓ 201 ou ✕ 402.
+  4. Aprovado, o IvyBanking enche uma linha do banco, e a resposta 201 volta à tela.
+  5. Em cada passo, o rolo de Logs, ligado ao fluxo por linhas de apoio, ganha uma entrada com o ícone da peça, o nível e o número do passo.
+- **A Cache fica fora do fluxo, de propósito:** o pagamento fictício não lê nada guardado. Ela aparece só no catálogo de peças e no sistema da página.
+- **Estado de cada projeto:** ao lado do nome de cada projeto (IvyPay, IvyRisk, IvyBanking) há uma vaga para o selo de estado (R-03), que o conteúdo preenche. A vaga existe mesmo quando a integração está "planejada".
+- **Rótulos de tecnologia dos projetos:** o "Spring" no IvyRisk e no IvyBanking é de desenho. Os rótulos reais vêm do conteúdo (T18), confirmados pela pessoa.
 - **Os bots montam:**
   1. O Builder carrega a peça até a porta.
   2. O Designer a encaixa.
   3. A Revisão confere com a lupa.
   4. Só então o Lead liga a linha.
-- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação, que fica com `aria-hidden`. As integrações "planejada" levam a palavra também no texto.
+- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação. Cada passo diz a peça por onde passa e o status, como no R-37:
+  1. A tela em React envia o pagamento fictício.
+  2. A autenticação confere o token JWT.
+  3. A API do IvyPay valida o pagamento.
+  4. O evento entra na fila para o IvyRisk.
+  5. O IvyRisk analisa: aprova (201) ou barra (402).
+  6. Aprovado, o IvyBanking grava o lançamento no banco.
+  7. A tela recebe a resposta: 201, criado.
+  
+  Em cada passo, os logs registram o que houve. As integrações "planejada" levam a palavra também no texto.
+- **O que fica escondido do leitor de tela:** `aria-hidden` cobre só o decorativo: o pacote que viaja, as linhas e os selos animados.
+  - As peças, com nome acessível, e os bots, que são `<button>`, ficam fora da região escondida.
+  - Um elemento que recebe foco dentro de `aria-hidden` falha a WCAG 4.1.2 e a regra `aria-hidden-focus` do axe.
 - **Celular:** a coluna empilhada continua.
   - Cada peça vira um cartão de 60 px numa espinha à esquerda, com o rótulo ao lado.
   - Embaixo, a espinha dobra e vira a faixa dos bots, longe do texto.
