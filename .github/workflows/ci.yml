@@ -107,6 +107,12 @@ jobs:
       - name: Tipos
         run: npm run check:tipos
 
+      # Os três motores dos testes de tela; do Chromium, só o modo sem janela, que é o que
+      # o Playwright usa sem tela. Vem antes dos testes unitários porque as provas do
+      # Playwright em tests/metas/ abrem o Chromium.
+      - name: Instalar os navegadores dos testes de tela
+        run: npm run navegadores
+
       - name: Testes unitários com cobertura
         run: npm run check:testes
 
@@ -154,6 +160,12 @@ jobs:
           AMBIENTE: producao
           SITE_URL: https://portfolio.test
           CF_ANALYTICS_TOKEN: token-falso
+
+      # CONSTRAINTS.md, "Testes de tela", "Acessibilidade", "Sem rastro de quem visita" e
+      # "Redirecionamentos fixos": nove projetos, sobre os dois builds das fixtures, que a
+      # preparação global do Playwright gera em cópias e serve com o wrangler dev.
+      - name: Testes de tela, nos três motores
+        run: npm run check:tela
 
       # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
       # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou
