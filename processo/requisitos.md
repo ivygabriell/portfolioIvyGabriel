@@ -236,6 +236,10 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
     | Sobre mim (R-19) | quem opera o sistema | o motivo da mudança de área |
     | Contato (R-06) | resposta | o convite para conversar |
 
+  - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e não verbais: cada uma se reconhece pela forma e por um ícone, com o mínimo de texto:
+    - tecnologias: a tela em React + TypeScript, a API em Java + Spring Boot, o banco PostgreSQL com linhas de tabela, e o contêiner Docker com o pipeline de CI;
+    - arquitetura: requisição e resposta com método, rota e status (por exemplo `POST /pagamentos → 201`), fila de eventos, autenticação com token, cache e logs.
+  - As peças usam ícones próprios, no estilo da identidade, sem logo de marca (escolha da pessoa). O texto se resume ao nome curto da tecnologia; o status é um selo com cor e símbolo, nunca só cor. Cada peça tem um nome acessível para o leitor de tela. Só aparecem tecnologias que a Ivy usa ou estuda, como no R-11, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
   - As ligações dizem algo verdadeiro: escolher uma tecnologia destaca os projetos e as experiências que a usam, e escolher um projeto destaca as tecnologias dele. Usam os dados do R-11.
   - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
   - A rolagem é a do navegador. O site não prende, não pula e não muda a velocidade.
@@ -256,13 +260,15 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Necessidade:** "quero pôr os projetos que estou criando agora conversando entre si." Pedido da pessoa em 2026-12-17.
 - **História:** como líder técnico, quero ver um pagamento passar pelos projetos, para entender o papel de cada um e como se encaixam.
 - **Regras de negócio:**
-  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
+  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta.
+  - O pagamento passa pelas peças técnicas do R-36: a tela envia a requisição, a autenticação libera, a API valida, o evento entra na fila para o IvyRisk, o banco grava e os logs registram cada passo, com o status de cada resposta à vista. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
   - Quem visita envia um pagamento fictício e escolhe entre dois exemplos: um comum, que é aprovado, e um suspeito, que é barrado no IvyRisk.
   - A demonstração diz "simulação, com dados fictícios", e cada projeto mostra o estado real (R-03). Enquanto a integração não existir no código, o texto diz que ela é **planejada**. Em 2026-12-17, o IvyPay e o IvyRisk ainda não têm código, e o IvyBanking roda no terminal.
   - Os projetos, a ordem no caminho e os textos vêm do conteúdo (R-04).
 - **Casos de erro:** com menos de dois projetos no caminho, a simulação some e os projetos continuam na lista. Sem JavaScript, o caminho aparece como um diagrama parado, com os passos em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O pagamento comum passa pelos três e termina aprovado; o suspeito para no IvyRisk. Cada passo também é anunciado em texto.
+  - [ ] `[auto]` Cada passo mostra a peça técnica por onde passa e o status da resposta, e o mesmo aparece no texto.
   - [ ] `[auto]` O aviso de simulação e o estado de cada projeto estão visíveis, e "planejada" aparece enquanto o conteúdo marcar a integração assim.
   - [ ] `[auto]` Nada é enviado para fora do site.
   - [ ] `[manual: pessoa]` Ela explica o caminho inteiro sem consulta.
@@ -278,13 +284,15 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Os bots são os papéis do IvyAIDevelopment que construíram este site: Lead, Designer, Builder e Revisão.
   - Eles caminham pelas ligações, levam as peças e as encaixam conforme a rolagem.
   - Escolher um bot mostra um balão curto (até 120 caracteres) com o que ele faz e o que fez neste site. As falas são escritas antes, vêm do conteúdo (R-04) e são verdadeiras.
+  - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
   - O site não dá a entender que há uma IA respondendo ao vivo.
   - Os bots nunca cobrem texto, link ou botão.
   - Um botão pausa o movimento, porque ele começa sozinho e continua (WCAG 2.2.2).
-- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares e continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+- **Casos de erro:** com movimento reduzido ou com o movimento pausado, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
-  - [ ] `[auto]` O botão para todo o movimento e o retoma.
+  - [ ] `[auto]` O botão para todo o movimento e o retoma, inclusive o dos olhos.
+  - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
   - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
   - [ ] `[manual: pessoa]` As falas são verdadeiras, e ela consegue explicá-las.
 - **Dependências:** R-04 e R-36.
@@ -447,6 +455,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
+
+**2026-12-19 (peças técnicas):**
+1. **Peças visuais:** mais ícones e linguagem não verbal, com ícones próprios no estilo da identidade, e não os logos oficiais.
+2. **Olhos que seguem o mouse:** os olhos dos bots acompanham o ponteiro (R-38).
+3. **Peças mais reais e visuais:** as peças do sistema são componentes técnicos (R-36): React + TypeScript, Java + Spring Boot, PostgreSQL, Docker e CI, requisição e resposta, fila de eventos, autenticação, cache e logs. O pagamento fictício passa por elas (R-37).
+4. **Referências:** do OpenBot, os bots adaptados à identidade dela; do Elias, as cores e o nome gigante com o avatar; do Orbit, algo que complemente; do javii.es, só o nível de animação. Primeiro a identidade, depois as telas.
 
 **2026-12-17 (site interativo):**
 1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
