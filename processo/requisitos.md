@@ -21,17 +21,23 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-06 | Contato | alto | P | médio | Padrão | 7 |
 | R-12 | Currículo para baixar | alto | P | médio | Padrão | 8 |
 | R-19 | Sobre mim e certificações | médio | P | baixo | Padrão | 9 |
-| R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 10 |
-| R-30 | Página não encontrada | médio | P | baixo | Padrão | 11 |
-| R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 12 |
-| R-15 | Domínio próprio | alto | P | médio | Profundo | 13 |
-| R-10 | Medir visitas | médio | P | baixo | Profundo | 14 |
+| R-36 | O sistema que se monta | alto | M | médio | Padrão | 10 |
+| R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
+| R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
+| R-39 | Sons | médio | M | baixo | Padrão | 13 |
+| R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 14 |
+| R-30 | Página não encontrada | médio | P | baixo | Padrão | 15 |
+| R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 16 |
+| R-15 | Domínio próprio | alto | P | médio | Profundo | 17 |
+| R-10 | Medir visitas | médio | P | baixo | Profundo | 18 |
 
 Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
 **Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim e certificações (R-19) · contato (R-06) · rodapé. É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
 **Visual novo (decisão da pessoa em 2026-12-15):** a identidade, o estilo e as telas recomeçam do zero, num arquivo novo do Penpot criado por ela. A Direção B, "Pista dupla", e as telas aprovadas em 2026-12-10 deixam de valer e ficam só como histórico. As referências e a identidade novas passam pela aprovação dela antes das telas.
+
+**Ideia do site (pedido da pessoa em 2026-12-17):** o site é um sistema que se monta. Cada seção é uma área dele, e as áreas se conectam aos poucos, na rolagem (R-36). Os projetos conversam entre si (R-37), bots caminham e constroem à vista (R-38), e há sons (R-39). O perfil dela no GitHub é só um exemplo da ideia, com peças de um sistema que se juntam: o desenho não repete o estilo, as cores nem os personagens de lá. A identidade continua nova e passa pela aprovação dela.
 
 **Regras que a Lead propõe manter no desenho novo (vêm de 2026-12-10 e não dependem da identidade):**
 - Pouco texto: título curto e frases curtas em cada seção.
@@ -214,6 +220,102 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Peso:** valor médio; esforço P; risco baixo.
 - **Fora do escopo:** biografia longa.
 
+## R-36 · O sistema que se monta
+
+- **Necessidade:** "quero um site interativo, com as seções conversando entre si, uma completando a outra a cada rolagem, como as áreas de um sistema se conectando aos poucos." Pedido da pessoa em 2026-12-17.
+- **História:** como recrutador, quero ver as partes do perfil se ligando enquanto desço a página, para entender como tudo se completa e lembrar deste portfólio.
+- **Regras de negócio:**
+  - Cada seção é uma peça do sistema. Ao chegar nela, a peça se encaixa na anterior, e no contato o sistema está completo:
+
+    | Seção | Área do sistema | O que passa para a próxima |
+    |---|---|---|
+    | Topo (R-01) | interface | a requisição de quem visita |
+    | Projetos (R-03) | serviços | as tecnologias que cada um usa |
+    | Habilidades (R-11) | ferramentas | onde cada uma foi usada |
+    | Experiência (R-05) | registros e monitoramento | a prática em sistemas reais |
+    | Sobre mim (R-19) | quem opera o sistema | o motivo da mudança de área |
+    | Contato (R-06) | resposta | o convite para conversar |
+
+  - As ligações dizem algo verdadeiro: escolher uma tecnologia destaca os projetos e as experiências que a usam, e escolher um projeto destaca as tecnologias dele. Usam os dados do R-11.
+  - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
+  - A rolagem é a do navegador. O site não prende, não pula e não muda a velocidade.
+  - Nenhum texto, link ou botão espera uma animação para aparecer ou funcionar. O topo continua cumprindo o R-01.
+- **Casos de erro:** sem JavaScript ou com movimento reduzido, o sistema aparece já montado, e todo o conteúdo está lá.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Ao chegar a cada seção, a peça dela fica ligada à anterior; no contato, todas estão ligadas.
+  - [ ] `[auto]` Escolher uma tecnologia destaca só os projetos e as experiências que a usam, com mouse, toque e teclado; o destaque não depende só da cor.
+  - [ ] `[auto]` Com `prefers-reduced-motion` ou sem JavaScript, nada se move e todo o conteúdo está visível.
+  - [ ] `[auto]` As metas do `CONSTRAINTS.md` passam sem mudança, inclusive os 100 KB de JavaScript.
+  - [ ] `[manual: pessoa]` No próprio celular e no computador, a rolagem é fluida e a ideia se entende sem explicação.
+- **Dependências:** R-03, R-05, R-11 e as telas.
+- **Peso:** valor alto (é o que diferencia o site); esforço M; risco médio (desempenho no celular e excesso de movimento).
+- **Fora do escopo:** 3D com câmera livre e jogo.
+
+## R-37 · Projetos que conversam
+
+- **Necessidade:** "quero pôr os projetos que estou criando agora conversando entre si." Pedido da pessoa em 2026-12-17.
+- **História:** como líder técnico, quero ver um pagamento passar pelos projetos, para entender o papel de cada um e como se encaixam.
+- **Regras de negócio:**
+  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
+  - Quem visita envia um pagamento fictício e escolhe entre dois exemplos: um comum, que é aprovado, e um suspeito, que é barrado no IvyRisk.
+  - A demonstração diz "simulação, com dados fictícios", e cada projeto mostra o estado real (R-03). Enquanto a integração não existir no código, o texto diz que ela é **planejada**. Em 2026-12-17, o IvyPay e o IvyRisk ainda não têm código, e o IvyBanking roda no terminal.
+  - Os projetos, a ordem no caminho e os textos vêm do conteúdo (R-04).
+- **Casos de erro:** com menos de dois projetos no caminho, a simulação some e os projetos continuam na lista. Sem JavaScript, o caminho aparece como um diagrama parado, com os passos em texto.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` O pagamento comum passa pelos três e termina aprovado; o suspeito para no IvyRisk. Cada passo também é anunciado em texto.
+  - [ ] `[auto]` O aviso de simulação e o estado de cada projeto estão visíveis, e "planejada" aparece enquanto o conteúdo marcar a integração assim.
+  - [ ] `[auto]` Nada é enviado para fora do site.
+  - [ ] `[manual: pessoa]` Ela explica o caminho inteiro sem consulta.
+- **Dependências:** R-03, R-04 e R-36.
+- **Peso:** valor alto (mostra raciocínio de sistema); esforço M; risco médio (parecer que os projetos já estão integrados).
+- **Fora do escopo:** chamar os projetos de verdade, que exige publicá-los.
+
+## R-38 · Bots do sistema
+
+- **Necessidade:** "quero a IA visível, com bots construindo ou caminhando pelo site, IAs interativas." Pedido da pessoa em 2026-12-17.
+- **História:** como líder técnico, quero ver os agentes de IA trabalhando no site, para entender como a Ivy usa IA no desenvolvimento.
+- **Regras de negócio:**
+  - Os bots são os papéis do IvyAIDevelopment que construíram este site: Lead, Designer, Builder e Revisão.
+  - Eles caminham pelas ligações, levam as peças e as encaixam conforme a rolagem.
+  - Escolher um bot mostra um balão curto (até 120 caracteres) com o que ele faz e o que fez neste site. As falas são escritas antes, vêm do conteúdo (R-04) e são verdadeiras.
+  - O site não dá a entender que há uma IA respondendo ao vivo.
+  - Os bots nunca cobrem texto, link ou botão.
+  - Um botão pausa o movimento, porque ele começa sozinho e continua (WCAG 2.2.2).
+- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares e continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
+  - [ ] `[auto]` O botão para todo o movimento e o retoma.
+  - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
+  - [ ] `[manual: pessoa]` As falas são verdadeiras, e ela consegue explicá-las.
+- **Dependências:** R-04 e R-36.
+- **Peso:** valor alto (mostra a IA no trabalho dela); esforço M; risco médio (distrair do contato e do currículo).
+- **Fora do escopo desta versão:** conversa ao vivo com uma IA. Exige servidor, chave secreta, custo por uso e proteção contra abuso, e muda a regra de não receber dados. Reavaliar depois de publicar.
+
+## R-39 · Sons
+
+- **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17; em 2026-12-19 ela pediu mais efeitos e escolheu os grupos abaixo.
+- **História:** como visitante, quero ligar os sons se eu quiser, para deixar a experiência mais viva sem levar susto no trabalho.
+- **Regras de negócio:**
+  - O som começa sempre desligado, e um botão no cabeçalho liga e desliga, com o estado em texto ou ícone.
+  - Todos os sons são efeitos curtos, de até 1 segundo. Não há som de fundo contínuo nem música (escolha da pessoa em 2026-12-19).
+  - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
+  - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
+  - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
+  - **Cliques e escolhas:** escolher uma tecnologia, abrir um projeto, trocar de idioma e ligar o som.
+  - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
+  - Trocar de idioma abre a outra página com o som desligado, porque a escolha não é guardada.
+  - O som nunca é a única forma de saber que algo aconteceu.
+  - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador de quem visita (R-10 e `CONSTRAINTS.md`).
+- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o botão não aparece, e o resto funciona.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` Nenhum som toca antes de a pessoa ligar; ligado, cada evento da lista toca o seu; desligado, para na hora.
+  - [ ] `[auto]` O mesmo som não toca duas vezes em menos de meio segundo.
+  - [ ] `[auto]` O botão funciona por teclado e informa o estado ao leitor de tela.
+  - [ ] `[auto]` Nada é gravado no navegador.
+- **Dependências:** R-36, R-37 e R-38.
+- **Peso:** valor médio; esforço M; risco baixo.
+- **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
+
 ## R-07 · Prévia do link e buscadores
 
 - **Necessidade:** "quando o link aparece no LinkedIn ou numa mensagem, ele precisa parecer profissional." Ligada ao canal confirmado em 2026-11-28.
@@ -340,10 +442,18 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - Continuam valendo: CSP restrita, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`, HSTS (R-15) e redirecionamentos só para caminhos fixos (R-02).
 - Saem ou mudam no `CONSTRAINTS.md`, com a aprovação da pessoa: as linhas sobre a conversa e o WhatsApp, e as que citam o Astro.
 - Entram no `CONSTRAINTS.md`: o tablet (768) nos testes de tela e os três motores de navegador (R-33).
+- Para o R-36 ao R-39, a spec decide como animar e gerar os sons sem biblioteca nova, se couber, e como dividir em ilhas. Nenhuma meta é afrouxada: se um efeito não couber, muda o efeito. O plano ganha as tarefas deles depois das seções prontas.
 - O `script` de dados estruturados (R-07) precisa conviver com a meta "Nada em linha" e com a CSP. A spec resolve isso sem afrouxar a regra para código executável; se não der, a decisão vai à pessoa.
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
+
+**2026-12-17 (site interativo):**
+1. **A ideia:** as áreas de um sistema que se conectam aos poucos, com as seções se completando na rolagem (R-36).
+2. **IA visível:** bots que caminham e constroem, e respondem a quem interage (R-38). A conversa ao vivo com uma IA fica fora desta versão, por proposta da Lead.
+3. **Projetos ligados:** IvyPay, IvyRisk, IvyBanking e IvyAIDevelopment conversam entre si (R-37).
+4. **Sons** (R-39), desligados no início por proposta da Lead. Em 2026-12-19 ela pediu mais efeitos: rolagem e seções, bots, projetos conversando e cliques, só efeitos curtos, sem som de fundo.
+5. **O perfil no GitHub é só um exemplo** da ideia, e não a base do visual. A decisão 5 de 2026-12-15 continua: a identidade é nova.
 
 **2026-12-15 (pivô para contratação):**
 1. **Objetivo:** portfólio para ser contratada como dev. Substitui a venda de serviços.
