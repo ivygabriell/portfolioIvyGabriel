@@ -8,23 +8,29 @@
 // https://playwright.dev/docs/accessibility-testing
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { TAGS_DO_AXE as TAGS } from '../apoio/axe';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
 test.use({ reducedMotion: 'reduce' });
 
-function analisar(pagina: Page) {
+// Antes de cada análise, o teste afirma que a página está com movimento reduzido.
+async function analisar(pagina: Page) {
+  const reduzido = await pagina.evaluate(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  expect(reduzido, 'movimento reduzido na página analisada').toBe(true);
   return new AxeBuilder({ page: pagina }).withTags(TAGS).analyze();
 }
 
-// Os scripts do site respondem vazios: a página fica como sem JavaScript, e o axe, que o
-// Playwright injeta por fora da página, continua rodando. Devolve os scripts bloqueados,
-// para o teste provar que a página pediu algum e que nenhum rodou.
+// Os scripts do site respondem vazios, pelo tipo do pedido e não pela extensão: a página
+// fica como sem JavaScript, e o axe, que o Playwright injeta por fora da página, continua
+// rodando. Devolve os scripts bloqueados, para o teste provar que a página pediu algum e
+// que nenhum rodou.
 async function bloquearScriptsDoSite(pagina: Page, site: string): Promise<string[]> {
   const bloqueados: string[] = [];
-  await pagina.route(`${site}/**/*.js`, (rota) => {
+  await pagina.route(`${site}/**`, (rota) => {
+    if (rota.request().resourceType() !== 'script') return rota.fallback();
     bloqueados.push(rota.request().url());
     return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
   });
@@ -114,6 +120,34 @@ test.describe('controle positivo', () => {
       'tags sem nenhuma regra',
     ).toEqual([]);
     expect(resultado.passes.length).toBeGreaterThan(0);
+  });
+
+  test('acusa a análise sem movimento reduzido', async ({ page }) => {
+    await page.goto(`${enderecoDe('previa')}/pt/`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    await expect(analisar(page)).rejects.toThrow('movimento reduzido na página analisada');
+  });
+
+  test('o bloqueio pega um script sem a extensão .js', async ({ page }) => {
+    const site = enderecoDe('previa');
+    const bloqueados = await bloquearScriptsDoSite(page, site);
+    await page.goto(`${site}/pt/`, { waitUntil: 'load' });
+
+    await page.evaluate(
+      (endereco) =>
+        new Promise((pronto) => {
+          const script = document.createElement('script');
+          script.src = endereco;
+          script.onload = pronto;
+          script.onerror = pronto;
+          document.head.append(script);
+        }),
+      `${site}/assets/sem-extensao`,
+    );
+
+    expect(bloqueados).toContainEqual(`${site}/assets/sem-extensao`);
   });
 
   test('o axe falha, e não passa, quando não consegue analisar', async ({ page }) => {
