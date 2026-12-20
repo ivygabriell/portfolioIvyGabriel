@@ -11,41 +11,52 @@
 
 import { matchesGlob } from 'node:path';
 
-// Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, o +55 ou 55 na
-// frente, separador antes dos últimos quatro dígitos, inclusive " - "), com o DDD
-// separado e o número inteiro, sem DDD (9NNNN-NNNN, 9NNNN NNNN, 9 NNNN-NNNN) e só com
-// dígitos (celular com o 9 ou fixo de 2 a 5). O hífen vale também nas formas
-// tipográficas: U+2010 a U+2015 e o sinal de menos, U+2212.
+// Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, com um zero na frente
+// ou não, o +55 ou 55 antes, separador antes dos últimos quatro dígitos, inclusive " - "),
+// com o DDD separado e o número inteiro, com uma barra entre o DDD e o número, em três
+// grupos de três dígitos, sem DDD (9NNNN-NNNN, 9NNNN NNNN, 9 NNNN-NNNN) e só com dígitos
+// (celular com o 9 ou fixo de 2 a 5). Entre os blocos cabem até três espaços. O hífen vale
+// também nas formas tipográficas: U+2010 a U+2015 e o sinal de menos, U+2212.
 // Só com dígitos, um "." com dígito antes indica casa decimal e não acusa; a vírgula é
 // separador (CSV) e acusa.
 // As partes formam o mesmo texto que está no .gitleaks.toml.
 
 // Dentro de uma classe: U+2010 a U+2015, o sinal de menos e o hífen comum, no fim.
 const HIFENS = '‐-―−-';
-const SEPARADOR = String.raw`[\s.${HIFENS}]`;
+const ESPACOS = String.raw`\s{1,3}`;
+const SEPARADOR = String.raw`(?:${ESPACOS}|[.${HIFENS}])`;
 const HIFEN_COM_ESPACOS = String.raw`\s*[${HIFENS}]\s*`;
 const DDI = String.raw`(?:\+?55${SEPARADOR}?)?`;
-const DDD = '[1-9][0-9]';
+const DDD = '0?[1-9][0-9]';
 const DDD_ENTRE_PARENTESES = String.raw`\(\s*${DDD}\s*\)`;
 const CELULAR = '9[0-9]{8}';
 const FIXO = '[2-5][0-9]{7}';
+// Com o DDD à parte, oito dígitos de 2 a 9: o fixo e o celular antigo, sem o 9.
+const OITO_DIGITOS = '[2-9][0-9]{7}';
 
 // (DD) 9NNNN-NNNN, DD 9 NNNN-NNNN, (DD) 9-NNNN-NNNN, (DD) NNNN-NNNN
-const EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|[\s.])[0-9]{4}`;
-// (DD) 9NNNNNNNN, (DD)NNNNNNNN, DD 9NNNNNNNN
-const COM_DDD_SEPARADO = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}\s?(?:${CELULAR}|${FIXO})|${DDD}${SEPARADOR}${CELULAR})`;
+const EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4}`;
+// (DD) 9NNNNNNNN, (DD)NNNNNNNN, DD 9NNNNNNNN, DD NNNNNNNN
+const COM_DDD_SEPARADO = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}(?:${ESPACOS})?|${DDD}${SEPARADOR})(?:${CELULAR}|${OITO_DIGITOS})`;
+// DD/9NNNNNNNN, DD / 9NNNN-NNNN, DD/NNNNNNNN, DD/NNNN-NNNN. O fixo só com hífen e sem
+// espaços em volta da barra, para não confundir com uma data.
+const COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4})|/(?:${OITO_DIGITOS}|[2-5][0-9]{3}${HIFEN_COM_ESPACOS}[0-9]{4}))`;
+// (DD) 9NN NNN NNN, DD 9NN.NNN.NNN e, sem DDD, 9NN NNN NNN e 9NN-NNN-NNN. Sem DDD, o ponto
+// fica de fora: é o separador de milhar.
+const EM_TRINCAS = String.raw`(?:${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?9[0-9]{2}${SEPARADOR}[0-9]{3}${SEPARADOR}[0-9]{3}|9[0-9]{2}(?:${ESPACOS}|[${HIFENS}])[0-9]{3}(?:${ESPACOS}|[${HIFENS}])[0-9]{3})`;
 // 9NNNN-NNNN, 9 NNNN-NNNN, 9-NNNN-NNNN
-const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|\s)[0-9]{4}`;
+const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS})[0-9]{4}`;
 // DD9NNNNNNNN, DDNNNNNNNN. O "/verify/" entra no achado para o CERTIFICADO o liberar.
 const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
 
-const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
 
 // As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
-// Mês e anos, como "10.2023-2024" num currículo: só com ponto e de 10 a 12, os meses que
-// parecem um DDD.
+// Mês e anos, como "10.2023-2024" ou "10/2023-2024" num currículo: só de 10 a 12, os meses
+// que parecem um DDD, e dois anos de 19xx ou 20xx, nunca de 20xx para 19xx.
+// Limite conhecido: um fixo de DDD 10 a 12 cujas metades pareçam esses anos também passa.
 const PERIODO = new RegExp(
-  String.raw`^[^0-9A-Za-z]?1[0-2]\.(?:19|20)[0-9]{2}${HIFEN_COM_ESPACOS}(?:19|20)[0-9]{2}[^0-9A-Za-z]?$`,
+  String.raw`^[^0-9A-Za-z]?1[0-2][./](?:19[0-9]{2}${HIFEN_COM_ESPACOS}(?:19|20)|20[0-9]{2}${HIFEN_COM_ESPACOS}20)[0-9]{2}[^0-9A-Za-z]?$`,
 );
 // O número de um certificado no caminho do endereço: só depois de "/verify/".
 const CERTIFICADO = /^\/verify\/[0-9]{10,13}[^0-9A-Za-z]?$/;

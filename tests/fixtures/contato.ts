@@ -72,15 +72,77 @@ export const TELEFONES_COM_HIFEN_DEPOIS_DO_9 = [
   COM_O_9_SEPARADO.join('-'),
 ];
 
+// Os formatos da revisão do PR #76 (issue #55). Acusam.
+const FIXO_JUNTO = FIXO.join('');
+const TRINCAS = ['987', '654', '321'];
+export const TELEFONES_DA_REVISAO = [
+  // O DDD separado e oito dígitos juntos.
+  `${DDD} ${FIXO_JUNTO}`,
+  `${DDD}-${FIXO_JUNTO}`,
+  `(${DDD}) ${['8765', SEGUNDA].join('')}`,
+  `+55 ${DDD} ${FIXO_JUNTO}`,
+  // O DDD com zero na frente.
+  `0${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `(0${DDD}) ${PRIMEIRA}${SEGUNDA}`,
+  `0${DDD}${PRIMEIRA}${SEGUNDA}`,
+  `0${DDD} ${FIXO.join('-')}`,
+  `0${DDD}${FIXO_JUNTO}`,
+  // Nove dígitos em três grupos de três, com e sem o DDD.
+  TRINCAS.join(' '),
+  TRINCAS.join('-'),
+  `${DDD} ${TRINCAS.join(' ')}`,
+  `(${DDD}) ${TRINCAS.join('.')}`,
+  `+55 ${DDD} ${TRINCAS.join('-')}`,
+  // A barra entre o DDD e o número.
+  `${DDD}/${PRIMEIRA}${SEGUNDA}`,
+  `${DDD}/${PRIMEIRA}-${SEGUNDA}`,
+  `${DDD} / ${PRIMEIRA} ${SEGUNDA}`,
+  `${DDD}/${FIXO.join('-')}`,
+  `${DDD}/${FIXO_JUNTO}`,
+  // Dois espaços entre os blocos.
+  `${DDD}  ${PRIMEIRA}  ${SEGUNDA}`,
+  `${DDD}  ${PRIMEIRA}${SEGUNDA}`,
+  `+55  (${DDD})  ${PRIMEIRA}  ${SEGUNDA}`,
+  `${PRIMEIRA}  ${SEGUNDA}`,
+];
+
 // Períodos de mês e anos, como num currículo: têm a forma de um fixo com DDD e não
-// acusam. Só com ponto depois do mês e de 10 a 12, os meses que parecem um DDD.
-export const PERIODOS = ['10.2023-2024', '11.2023\u20132024', '12.1999 - 2001'];
+// acusam. Só com ponto ou barra depois do mês, de 10 a 12, os meses que parecem um DDD.
+export const PERIODOS = [
+  '10.2023-2024',
+  '11.2023\u20132024',
+  '12.1999 - 2001',
+  '10/2023-2024',
+  '12/2023\u20132024',
+  '11/1999 - 2001',
+];
+
+// Outras datas de currículo, que nenhuma regra confunde com telefone.
+export const OUTRAS_DATAS = [
+  ...['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((mes) => `${mes}/2023-2024`),
+  '10/2022 - 12/2023',
+  '15/12/2023 2024',
+  '2021 - 2023',
+];
+
+// Limite conhecido: um fixo de DDD 10 a 12 cujas metades pareçam anos, o final igual ou
+// depois do inicial, é igual a um período e não acusa. Nenhuma expressão os separa.
+export const LIMITE_FIXO_IGUAL_A_PERIODO = '11/2023-2024';
 
 // Parecem um período, mas não são: acusam.
 export const TELEFONES_PARECIDOS_COM_PERIODO = [
   `${DDD}.2023-2024`,
   `${DDD}.${FIXO.join('-')}`,
   `55 ${DDD}.2023-2024`,
+  `${DDD}/2023-2024`,
+  // Montados por partes, para este arquivo não ser um achado.
+  ['55 11', '2023-2024'].join('/'),
+  // Do ano 20xx para o 19xx não é um período.
+  ['11', '2023-1999'].join('/'),
+  ['11', '2023-1999'].join('.'),
+  // As metades não são dois anos.
+  `11/${FIXO.join('-')}`,
+  ['11', '2023-3024'].join('/'),
 ];
 
 // O número de um certificado no caminho do endereço: não acusa, só depois de /verify/.
