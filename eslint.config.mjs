@@ -166,15 +166,25 @@ const SEM_TROCAR_A_GUARDA = {
     "CallExpression[callee.property.name='extend'] Property:matches([key.name='guarda'], [key.value='guarda'])",
   message: 'A guarda da tela não se troca num extend (CONSTRAINTS.md).',
 };
+// O objeto do extend é escrito ali, chave por chave, para a regra acima ver cada uma: numa
+// variável, importado, espalhado ou com a chave calculada, ele poderia trazer a guarda.
+const EXTEND = "CallExpression[callee.property.name='extend']";
+const SO_EXTEND_ESCRITO_ALI = {
+  selector: `${EXTEND}:not([arguments.0.type='ObjectExpression']), ${EXTEND} > ObjectExpression.arguments > :matches(SpreadElement, Property[computed=true])`,
+  message:
+    'Escreva o objeto do extend ali mesmo, chave por chave: assim a guarda da tela não se troca (CONSTRAINTS.md).',
+};
+// O consumir por qualquer caminho: chamado, entre colchetes, com call ou bind, ou desestruturado.
 const SEM_CONSUMIR = {
-  selector: "CallExpression[callee.property.name='consumir']",
+  selector:
+    "MemberExpression:matches([property.name='consumir'], [property.value='consumir']), MemberExpression > TemplateLiteral.property > TemplateElement[value.raw='consumir'], ObjectPattern > Property:matches([key.name='consumir'], [key.value='consumir'])",
   message: `O consumir() da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
 };
 const SEM_DESLIGAR_A_CSP = {
   selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
   message: `A CSP só se desliga nos controles de ${CONTROLES_DO_SEM_RASTRO}.`,
 };
-const sintaxeDosTestesDeTela = [SEM_IMPORT_DINAMICO, SEM_TROCAR_A_GUARDA];
+const sintaxeDosTestesDeTela = [SEM_IMPORT_DINAMICO, SEM_TROCAR_A_GUARDA, SO_EXTEND_ESCRITO_ALI];
 
 export default defineConfig(
   // O lint fica restrito ao código do site: processo/ fica de fora (CONSTRAINTS.md, piso).

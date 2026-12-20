@@ -283,7 +283,58 @@ describe('piso: as exceções da guarda da tela', () => {
       'no-restricted-syntax',
     ]);
   });
+
+  it('recusa o consumir com a chave entre colchetes em tests/seguranca/sem-rastro.spec.ts', async () => {
+    const codigo =
+      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda['consumir']('violacoes', /x/);\n});\n";
+    expect(await regrasAcionadas(codigo, 'tests/seguranca/sem-rastro.spec.ts')).toEqual([
+      'no-restricted-syntax',
+    ]);
+  });
 });
+
+// Os blocos de exceção do eslint.config.mjs reescrevem o no-restricted-syntax inteiro: cada
+// um precisa manter o piso e as regras dos testes de tela, menos a própria exceção.
+describe.each(['tests/tela/guarda.spec.ts', 'tests/seguranca/sem-rastro.spec.ts'])(
+  'piso: a exceção de %s mantém o resto',
+  (arquivo) => {
+    it('recusa uma nova tentativa no configure', async () => {
+      const codigo =
+        "import { test } from '../apoio/tela';\ntest.describe.configure({ retries: 2 });\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa test.skip', async () => {
+      const codigo = "import { test } from '../apoio/tela';\ntest.skip('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa o import dinâmico', async () => {
+      const codigo =
+        "const { test } = await import('@playwright/test');\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa trocar a guarda num extend', async () => {
+      const codigo =
+        "import { test as base } from '../apoio/tela';\nexport const test = base.extend({ guarda: async ({ page }, usar) => usar(page) });\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa trocar a guarda num extend com o objeto numa variável', async () => {
+      const codigo =
+        "import { test as base } from '../apoio/tela';\nconst trocas = { guarda: async ({ page }, usar) => usar(page) };\nexport const test = base.extend(trocas);\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa o test de @playwright/test', async () => {
+      const codigo = "import { test } from '@playwright/test';\ntest('x', async () => {});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+  },
+);
 
 // O test de @playwright/test não tem a guarda da tela (tests/apoio/tela.ts).
 describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
@@ -331,11 +382,49 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
     });
 
     it.each([
-      ['pelo nome', 'guarda: async ({}, usar) => usar(undefined)'],
-      ['entre aspas', "'guarda': async ({}, usar) => usar(undefined)"],
+      ['pelo nome', 'guarda: async ({ page }, usar) => usar(page)'],
+      ['entre aspas', "'guarda': async ({ page }, usar) => usar(page)"],
     ])('recusa trocar a guarda num extend, %s', async (_forma, propriedade) => {
       const codigo = `import { test as base } from '../apoio/tela';\nexport const test = base.extend({ ${propriedade} });\n`;
-      expect(await regrasAcionadas(codigo, arquivo)).toContain('no-restricted-syntax');
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      [
+        'numa variável',
+        'const trocas = { guarda: async ({ page }, usar) => usar(page) };',
+        'trocas',
+      ],
+      ['importado', "import { trocas } from '../apoio/trocas';", 'trocas'],
+      [
+        'espalhado',
+        'const trocas = { guarda: async ({ page }, usar) => usar(page) };',
+        '{ ...trocas }',
+      ],
+      [
+        'com a chave calculada',
+        "const nome = 'guarda';",
+        '{ [nome]: async ({ page }, usar) => usar(page) }',
+      ],
+    ])('recusa um extend com o objeto %s', async (_forma, antes, argumento) => {
+      const codigo = `import { test as base } from '../apoio/tela';\n${antes}\nexport const test = base.extend(${argumento});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('aceita um extend com fixtures novos escritos ali', async () => {
+      const codigo =
+        "import { test as base } from '../apoio/tela';\nexport const test = base.extend<{ site: string }>({\n  site: async ({ page }, usar) => usar(page.url()),\n});\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+
+    it.each([
+      ['entre colchetes', "guarda['consumir']('violacoes', /x/);"],
+      ['num template literal', "guarda[`consumir`]('violacoes', /x/);"],
+      ['pelo call', "guarda.consumir.call(guarda, 'violacoes', /x/);"],
+      ['desestruturado', 'const { consumir } = guarda;\n  void consumir;'],
+    ])('recusa o consumir %s', async (_forma, linha) => {
+      const codigo = `import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  ${linha}\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
     it('recusa desligar a CSP fora do sem rastro', async () => {
