@@ -3,7 +3,7 @@
 // tests/metas/guarda-da-tela.test.ts prova que a guarda faz o teste falhar quando ninguém
 // o consome.
 import { enderecoDe } from '../apoio/servidores-da-tela';
-import { expect, semOAvisoDo404, test, type Guarda } from '../apoio/tela';
+import { expect, test, type Guarda } from '../apoio/tela';
 
 // Os três motores também escrevem no console o bloqueio da CSP de um código rodado pelo
 // teste; a guarda vigia o evento e o console.
@@ -85,31 +85,21 @@ test('acusa um erro não tratado da página', async ({ page, guarda }) => {
   guarda.consumir('errosDaPagina', /erro de prova da página/);
 });
 
+// A regra do filtro, numa função pura, fica em tests/metas/aviso-do-404.test.ts.
 test('aceita o aviso do 404 da página afirmada como não encontrada', async ({ page, guarda }) => {
-  guarda.paginaNaoEncontrada(await page.goto(`${enderecoDe('previa')}/nao-existe`));
+  const naoEncontrada = `${enderecoDe('previa')}/nao-existe`;
+  guarda.paginaNaoEncontrada(await page.goto(naoEncontrada));
   await guarda.esperarAvisos();
 
-  expect(guarda.errosNoConsole()).toEqual([]);
-});
-
-test('o aviso do 404 só sai da página afirmada, e só com o texto do navegador', () => {
-  const aviso = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
-  const naoEncontrada = 'http://site.test/nao-existe';
-  const outroArquivo = 'http://site.test/assets/sumiu.js';
-
-  const erros = semOAvisoDo404(
-    [
-      { texto: aviso, endereco: naoEncontrada },
-      { texto: 'Erro qualquer com 404 no meio', endereco: naoEncontrada },
-      { texto: aviso, endereco: outroArquivo },
-    ],
-    new Set([naoEncontrada]),
-  );
-
-  expect(erros).toEqual([
-    `Erro qualquer com 404 no meio (${naoEncontrada})`,
-    `${aviso} (${outroArquivo})`,
+  // O aviso chegou ao console: sem ele, o filtro não teria o que retirar, e o teste
+  // passaria sem provar nada.
+  expect(guarda.console).toEqual([
+    {
+      texto: expect.stringMatching(/^Failed to load resource: .*\b404\b/),
+      endereco: naoEncontrada,
+    },
   ]);
+  expect(guarda.errosNoConsole()).toEqual([]);
 });
 
 test('consumir retira só o que casa com o padrão e falha se nada casar', async ({
