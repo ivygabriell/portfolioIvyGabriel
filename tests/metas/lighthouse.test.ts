@@ -13,6 +13,7 @@ import { randomBytes } from 'node:crypto';
 import {
   closeSync,
   cpSync,
+  existsSync,
   globSync,
   mkdirSync,
   mkdtempSync,
@@ -326,14 +327,20 @@ describe('a coleta espera o servidor', () => {
     });
     closeSync(saida);
     const neto = Number(readFileSync(join(projeto.raiz, 'neto.pid'), 'utf8'));
-    const vivo = (() => {
+    // O sinal leva um instante; um processo encerrado e ainda não recolhido (zumbi, "Z" no
+    // /proc do Linux) conta como encerrado.
+    const estaVivo = () => {
       try {
         process.kill(neto, 0);
-        return true;
       } catch {
         return false;
       }
-    })();
+      const estado = join('/proc', String(neto), 'stat');
+      return !(existsSync(estado) && / Z /.test(readFileSync(estado, 'utf8')));
+    };
+    const limite = Date.now() + 5_000;
+    while (estaVivo() && Date.now() < limite) spawnSync('sleep', ['0.1']);
+    const vivo = estaVivo();
     if (vivo) process.kill(neto, 'SIGKILL');
     expect(r.status, readFileSync(join(projeto.raiz, 'saida.txt'), 'utf8')).toBe(2);
     expect(vivo).toBe(false);
