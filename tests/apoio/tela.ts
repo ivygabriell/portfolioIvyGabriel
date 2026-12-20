@@ -49,16 +49,17 @@ export class Guarda {
     private readonly avisos: Avisos,
   ) {}
 
+  // Cada leitura é uma cópia: um teste que force o tipo e esvazie a lista não esvazia a guarda.
   get violacoes(): readonly string[] {
-    return this.avisos.violacoes;
+    return [...this.avisos.violacoes];
   }
 
   get console(): readonly ErroNoConsole[] {
-    return this.avisos.console;
+    return this.avisos.console.map((erro) => ({ ...erro }));
   }
 
   get errosDaPagina(): readonly string[] {
-    return this.avisos.errosDaPagina;
+    return [...this.avisos.errosDaPagina];
   }
 
   /** Afirma o 404 da página não encontrada e aceita o aviso do navegador sobre ele. */
