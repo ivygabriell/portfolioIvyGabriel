@@ -252,6 +252,14 @@ describe('data', () => {
     ]);
   });
 
+  it('com o fim malformado, acusa só o formato', () => {
+    const experiencia = { ...EXPERIENCIA, inicio: '2025-01', fim: '2024-13' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: fim: precisa estar no formato AAAA-MM, como 2025-03',
+    ]);
+  });
+
   it('aceita o fim no mesmo mês do início', () => {
     const experiencia = { ...EXPERIENCIA, inicio: '2024-06', fim: '2024-06' };
 
@@ -345,6 +353,16 @@ describe('todos os erros de uma vez', () => {
     expect(erros(lidos)).toEqual([
       'conteudo/habilidades/java.ts: nome: está vazio',
       'conteudo/projetos/loja.ts: inicio: precisa estar no formato AAAA-MM, como 2025-03',
+    ]);
+  });
+});
+
+describe('marca de exemplo', () => {
+  it('só aceita true, e diz como tirar a marca', () => {
+    const habilidade = { ...HABILIDADE, exemplo: false };
+
+    expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/habilidades/java.ts: exemplo: use exemplo: true, ou apague a linha',
     ]);
   });
 });

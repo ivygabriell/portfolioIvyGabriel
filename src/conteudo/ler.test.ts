@@ -1,6 +1,14 @@
 // A leitura da pasta do conteúdo: a variável CONTEUDO vira um caminho, e por isso só
 // aceita uma pasta dentro do repositório. Os casos usam pastas temporárias de verdade.
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -79,6 +87,15 @@ describe('pastaDoConteudo', () => {
     });
   });
 
+  it('recusa um link simbólico para a própria raiz do repositório', () => {
+    symlinkSync(raiz, join(raiz, 'conteudo'));
+
+    expect(pastaDoConteudo(raiz, 'conteudo')).toEqual({
+      ok: false,
+      erros: ['CONTEUDO: a pasta "conteudo" leva para fora do repositório.'],
+    });
+  });
+
   it('recusa um link simbólico que leva para fora do repositório', () => {
     const fora = realpathSync(mkdtempSync(join(tmpdir(), 'fora-')));
     symlinkSync(fora, join(raiz, 'conteudo'));
@@ -149,6 +166,61 @@ describe('lerPasta', () => {
       ok: false,
       erros: ['conteudo/site.ts: link simbólico não é aceito; use o arquivo de verdade'],
     });
+  });
+});
+
+describe('lerPasta não executa o que não devia', () => {
+  // Cada arquivo grava uma marca ao ser importado: sem a marca, ele não rodou.
+  const marcador = (marca: string) =>
+    `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marca)}, 'rodou');\nexport default {};\n`;
+
+  it('não entra numa pasta que é link simbólico, nem executa o que há nela', async () => {
+    const fora = realpathSync(mkdtempSync(join(tmpdir(), 'fora-')));
+    const marca = join(fora, 'marca');
+    writeFileSync(join(fora, 'p.ts'), marcador(marca));
+    mkdirSync(join(raiz, 'conteudo'));
+    symlinkSync(fora, join(raiz, 'conteudo/projetos'));
+
+    const resultado = await lerPasta(raiz, 'conteudo');
+    const rodou = existsSync(marca);
+    rmSync(fora, { recursive: true, force: true });
+
+    expect(resultado).toEqual({
+      ok: false,
+      erros: ['conteudo/projetos: link simbólico não é aceito; use o arquivo de verdade'],
+    });
+    expect(rodou).toBe(false);
+  });
+
+  it('com um link na pasta, não executa nenhum arquivo', async () => {
+    const marca = join(raiz, 'marca');
+    escrever('conteudo/site.ts', marcador(marca));
+    escrever('conteudo/outro.ts', 'export default {};\n');
+    symlinkSync(join(raiz, 'conteudo/outro.ts'), join(raiz, 'conteudo/projetos.ts'));
+
+    const resultado = await lerPasta(raiz, 'conteudo');
+
+    expect(resultado.ok).toBe(false);
+    expect(existsSync(marca)).toBe(false);
+  });
+
+  it('não executa o .ts que está fora do lugar, e o passa sem dados', async () => {
+    const marca = join(raiz, 'marca');
+    escrever('conteudo/outros/x.ts', marcador(marca));
+
+    const resultado = await lerPasta(raiz, 'conteudo');
+
+    expect(resultado).toEqual({ ok: true, valor: [{ caminho: 'outros/x.ts', dados: undefined }] });
+    expect(existsSync(marca)).toBe(false);
+  });
+
+  it('não executa o .ts com um nome que não serve de id', async () => {
+    const marca = join(raiz, 'marca');
+    escrever('conteudo/projetos/Loja.ts', marcador(marca));
+
+    await lerPasta(raiz, 'conteudo');
+
+    expect(existsSync(marca)).toBe(false);
   });
 });
 

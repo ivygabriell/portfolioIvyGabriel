@@ -30,17 +30,23 @@ const link = z
   });
 
 /** Mês no formato AAAA-MM, que também ordena certo como texto. */
+const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const mes = z
   .string({ error: seVeio('precisa estar no formato AAAA-MM, como 2025-03') })
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
+  .regex(MES, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
 
 /** Marca o item inventado, que o build de produção recusa. */
-const exemplo = z.literal(true).optional();
+const exemplo = z
+  .literal(true, { error: seVeio('use exemplo: true, ou apague a linha') })
+  .optional();
 
-/** Um período pode não ter fim (ainda em curso), mas nunca termina antes de começar. */
+/**
+ * Um período pode não ter fim (ainda em curso), mas nunca termina antes de começar. A data
+ * malformada já tem o erro dela, e não entra na comparação.
+ */
 function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.core.$RefinementCtx) {
   const { inicio, fim } = periodo;
-  if (inicio && fim && fim < inicio)
+  if (inicio && fim && MES.test(inicio) && MES.test(fim) && fim < inicio)
     ctx.addIssue({ code: 'custom', path: ['fim'], message: `vem antes do início (${inicio})` });
 }
 

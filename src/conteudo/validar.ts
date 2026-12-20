@@ -86,6 +86,15 @@ function validarArquivo<T>(esquema: z.ZodType<T>, arquivo: string, dados: unknow
   };
 }
 
+/**
+ * O arquivo está onde o conteúdo fica: é o site.ts, ou um item com um nome que serve de id.
+ * O ler.ts só executa os arquivos que passam aqui.
+ */
+export function estaNoLugar(caminho: string): boolean {
+  const [, tipo, id = ''] = ITEM.exec(caminho) ?? [];
+  return caminho === 'site.ts' || (tipo !== undefined && ID.test(id));
+}
+
 /** Um arquivo de item, já com o id tirado do nome. */
 interface ItemLido {
   readonly arquivo: string;
@@ -134,7 +143,8 @@ export function validarConteudo(
   let dadosDoSite: { dados: unknown } | undefined;
 
   // Separa os arquivos por pasta, em ordem, e acusa o que está fora do lugar.
-  const emOrdem = [...arquivos].sort((a, b) => a.caminho.localeCompare(b.caminho));
+  // A mesma ordem do ler.ts, que não depende do idioma da máquina.
+  const emOrdem = [...arquivos].sort((a, b) => (a.caminho < b.caminho ? -1 : 1));
   for (const { caminho, dados } of emOrdem) {
     const arquivo = `${pasta}/${caminho}`;
     const [, tipo, id = ''] = ITEM.exec(caminho) ?? [];
