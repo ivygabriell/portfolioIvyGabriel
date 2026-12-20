@@ -304,11 +304,11 @@ describe('a coleta espera o servidor', () => {
   }, 30_000);
 
   it('a espera nunca passa da do lhci', () => {
-    const projeto = projetoComServir(NUNCA_FICA_PRONTO);
+    const projeto = projetoComServir(SAI_COM_ZERO);
     const r = rodar(projeto.raiz, [SERVIDOR, '18917'], { ESPERA_DO_SERVIDOR: '999999' });
     expect(r.codigo, r.saida).toBe(2);
-    expect(r.saida).toContain('o servidor não ficou pronto em 25 s');
-  }, 60_000);
+    expect(r.saida).toContain('espera até 25 s');
+  });
 
   it('repassa o "Ready on" e segue com o servidor', () => {
     const projeto = projetoComServir(

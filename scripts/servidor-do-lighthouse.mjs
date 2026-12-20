@@ -32,6 +32,8 @@ function servir(porta) {
   // Para os testes, uma espera menor; nunca maior que a do lhci.
   const pedida = Number(process.env.ESPERA_DO_SERVIDOR);
   const espera = pedida > 0 ? Math.min(pedida, ESPERA_MAXIMA) : ESPERA_MAXIMA;
+  // Sem as palavras do padrão do lhci, que leria esta linha como o servidor pronto.
+  process.stderr.write(`Servidor do Lighthouse: espera até ${espera / 1000} s.\n`);
   const servidor = spawn(
     'npm',
     ['run', 'servir', '--', '--ip', '127.0.0.1', '--port', porta, '--inspector-port', '0'],
