@@ -361,6 +361,40 @@ test('um token do tokens.json sem $type aparece como inválido, sem "undefined"'
   );
 });
 
+test('uma cor que vira texto com o mesmo hex no export diverge', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50 = {
+      $extensions: { 'ai.storyteller.figcraft': { type: 'string' } },
+      $value: '#fbf7f0',
+    };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: "#fbf7f0"$/m);
+});
+
+test('um apelido do tokens.json com _ é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o['semantico/claro'].texto.principal.$value = '{cor_tinta_900}';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  texto\.principal  tokens\.json: \(inválido: apelido com _\)  export: /m,
+  );
+});
+
+test('um $type do export com caractere de controle sai escapado', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$type = 'cor\u001b[31m';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.ok(!r.saida.includes('\u001b'), 'a saída não pode trazer o ESC cru');
+  assert.match(r.saida, /export: \(inválido: tipo não conferido: cor\\u001b\[31m\)$/m);
+});
+
 test('dois valores inválidos iguais ainda divergem', () => {
   const origem = origemMudada((o) => {
     o.primitivos.cor.papel['50'].$value = 'papel';
@@ -525,6 +559,24 @@ test('um export com outra coleção além de Tokens é recusado com saída 2', (
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /sobrou Outra/);
+});
+
+test('um token na raiz da coleção Tokens, fora do grupo, é recusado com saída 2', () => {
+  const exportado = exportMudado((t, dados) => {
+    dados.Tokens.cor_x = { $type: 'color', $value: { hex: '#000000' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /sobrou cor_x/);
+});
+
+test('um token num subgrupo do grupo Tokens é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.sub = { cor_x: { $type: 'color', $value: { hex: '#000000' } } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /export: estrutura inesperada em sub\./);
 });
 
 test('um export com mais de um modo é recusado com saída 2', () => {

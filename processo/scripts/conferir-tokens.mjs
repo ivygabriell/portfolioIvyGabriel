@@ -155,7 +155,11 @@ function corDoExport(valor) {
 function normalizarDaOrigem(token) {
   const { $type: tipo, $value: valor } = token;
   const apelido = typeof valor === 'string' && APELIDO.exec(valor);
-  if (apelido) return { tipo: 'apelido', alvo: apelido[1].replaceAll('.', '_') };
+  if (apelido) {
+    // O apelido da origem usa pontos; um "_" faria {cor_tinta_900} bater com {cor.tinta.900}.
+    if (apelido[1].includes('_')) return invalido('apelido com _');
+    return { tipo: 'apelido', alvo: apelido[1].replaceAll('.', '_') };
+  }
   if (tipo === 'color') return cor(valor);
   if (TIPOS_NUMERICOS.has(tipo)) {
     if (typeof valor === 'number' && Number.isFinite(valor)) {
