@@ -1482,3 +1482,40 @@ describe('histórico: o committer dos merges do GitHub', () => {
     expect(r.saida).toMatch(/commit [0-9a-f]{12} \(mensagem, linha 3\): email-fora-da-lista/);
   });
 });
+
+describe('PDF: o rótulo colado no telefone, em itens separados', () => {
+  // O pdfjs-dist entrega cada pedaço desenhado à parte como um item. Sem espaço entre os
+  // itens, "(DD) 9NNNN-NNNNTelefone" não tem a borda que a regra pede depois do número.
+  const casos = {
+    // O número e, logo depois, o rótulo, encostado nele.
+    'rotulo-depois.pdf': [
+      { texto: TELEFONE_FORMATADO, x: 0 },
+      { texto: 'Telefone', x: 80 },
+    ],
+    // O rótulo fica antes na página, mas é desenhado depois do número.
+    'reverso.pdf': [
+      { texto: TELEFONE_FORMATADO, x: 60 },
+      { texto: 'Telefone', x: 0 },
+    ],
+    // Controle: o rótulo e, depois de um espaço, o número, na ordem da página.
+    'normal.pdf': [
+      { texto: 'Telefone', x: 0 },
+      { texto: TELEFONE_FORMATADO, x: 60 },
+    ],
+  };
+  const resultado = rodarAntes(() =>
+    Object.fromEntries(
+      Object.entries(casos).map(([nome, itens]) => [
+        `public/${nome}`,
+        criarPdf({ paginas: [['Ivy Gabriel', itens]] }),
+      ]),
+    ),
+  );
+
+  it.each(Object.keys(casos))('acusa o telefone em %s', (nome) => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida).toContain(`public/${nome} (página 1): telefone-br`);
+    expect(saida).not.toContain(TELEFONE_FORMATADO);
+  });
+});

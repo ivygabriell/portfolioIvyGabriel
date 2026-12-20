@@ -30,8 +30,9 @@
 // - o caminho de todo arquivo do repositório, do dist/ (inclusive páginas e SVG), dos PDFs
 //   citados e do histórico: a saída mostra o caminho com a parte acusada trocada por ***;
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
-//   quilobyte): o texto de cada página (como veio e com as letras espaçadas juntadas), os
-//   links e comentários, o índice e os metadados. Um PDF cifrado, cortado, salvo por cima
+//   quilobyte): o texto de cada página (como veio, com as letras espaçadas juntadas e com um
+//   espaço entre os itens que o pdfjs-dist entrega, como no HTML), os links e comentários, o
+//   índice e os metadados. Um PDF cifrado, cortado, salvo por cima
 //   (revisão incremental, que guarda a versão antiga; o linearizado também cai aqui), com
 //   uma página sem texto (só imagem) ou com arquivo anexado não passa. O currículo
 //   (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy no texto: é a prova
@@ -386,17 +387,24 @@ function semAcentosNemEspacos(texto) {
 }
 
 /**
- * O texto da página, por linha, como o pdfjs-dist o extrai.
+ * O texto da página, por linha, como o pdfjs-dist o extrai: com os itens colados, como ele
+ * os entrega, e com um espaço entre eles, como o HTML e o SVG. Cada pedaço desenhado à parte
+ * é um item, e um rótulo encostado no número ("(DD) 9NNNN-NNNNTelefone") só se separa assim.
  * @param {import('pdfjs-dist').PDFPageProxy} pagina
  */
 async function linhasDaPagina(pagina) {
-  const linhas = [''];
+  const coladas = [''];
+  const separadas = [''];
   for (const item of (await pagina.getTextContent()).items) {
     if (!('str' in item)) continue;
-    linhas[linhas.length - 1] += item.str;
-    if (item.hasEOL) linhas.push('');
+    coladas[coladas.length - 1] += item.str;
+    separadas[separadas.length - 1] += ` ${item.str}`;
+    if (item.hasEOL) {
+      coladas.push('');
+      separadas.push('');
+    }
   }
-  return linhas;
+  return { coladas, separadas };
 }
 
 /**
@@ -434,16 +442,16 @@ async function conferirPdf(resultado, caminho, bytes) {
     let texto = '';
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
-      const linhas = await linhasDaPagina(pagina);
+      const { coladas: linhas, separadas } = await linhasDaPagina(pagina);
       if (linhas.every((linha) => linha.trim() === ''))
         throw new Falha(`página ${numero} sem texto; um PDF só de imagem não dá para conferir`);
       texto += linhas.join('');
       const local = `${caminho} (página ${numero})`;
       // Com espaço entre as letras, o texto vem "T e l e f o n e": confere também juntado.
-      const juntadas = linhas.map(juntarLetras);
-      for (const versao of juntadas.join('\n') === linhas.join('\n')
-        ? [linhas]
-        : [linhas, juntadas])
+      const versoes = new Map();
+      for (const versao of [linhas, linhas.map(juntarLetras), separadas])
+        versoes.set(versao.join('\n'), versao);
+      for (const versao of versoes.values())
         for (const { regra } of dadosNasLinhas(caminho, versao, { publicado: true }))
           resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();

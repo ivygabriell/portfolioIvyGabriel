@@ -4,9 +4,31 @@
 import { createHash } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 
+/** Um pedaço de texto desenhado sozinho, na posição x da linha. */
+export interface ItemDaLinha {
+  texto: string;
+  x: number;
+}
+
+/** Os operadores de uma linha: o texto e, no fim, a volta para o começo da linha seguinte. */
+function operadoresDaLinha(linha: string | ItemDaLinha[]): string {
+  if (typeof linha === 'string') return `${cadeia(linha)} Tj 0 -20 Td`;
+  let x = 0;
+  const itens = linha.map((item) => {
+    const passo = item.x - x;
+    x = item.x;
+    return `${passo} 0 Td ${cadeia(item.texto)} Tj`;
+  });
+  return `${itens.join(' ')} ${-x} -20 Td`;
+}
+
 interface OpcoesDoPdf {
-  /** O texto de cada página, por linha. Uma página sem linhas é uma página só de desenho. */
-  paginas?: string[][];
+  /**
+   * O texto de cada página, por linha. Uma página sem linhas é uma página só de desenho. Uma
+   * linha com vários itens é desenhada item a item, na ordem da lista, cada um na posição x
+   * (em pontos, a partir do começo da linha): assim o leitor recebe os itens separados.
+   */
+  paginas?: Array<Array<string | ItemDaLinha[]>>;
   /** O destino de um link na primeira página. */
   link?: string;
   /** O texto de um comentário na primeira página. */
@@ -140,7 +162,7 @@ export function criarPdf({
     );
   }
   const folhas = paginas.map((linhas, i) => {
-    const texto = linhas.map((linha) => `${cadeia(linha)} Tj 0 -20 Td`).join('\n');
+    const texto = linhas.map(operadoresDaLinha).join('\n');
     const conteudo = fluxo(
       '',
       Buffer.from(
