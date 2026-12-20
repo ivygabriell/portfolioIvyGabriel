@@ -1,9 +1,10 @@
 // Prova de que o fechar() da hospedagem espera o grupo inteiro do wrangler sair (issue #96).
-// O "close" do wrangler chega quando a saída dele fecha, e um processo do grupo pode sair só
-// depois: no CI (Linux), o workerd fica como zumbi no grupo até o sistema recolhê-lo. Este
-// falso wrangler cria o mesmo atraso no Linux e no macOS, onde um zumbi não aparece no grupo:
-// um processo de fora do grupo entra nele depois do SIGKILL, só então solta a saída do
-// wrangler e sai sozinho `demoraMs` depois. Usa o perl, porque o node não tem setpgid.
+// No CI, o "close" do wrangler chegou com o workerd ainda como zumbi no grupo, e o teste de
+// controle o achou. O falso wrangler abaixo deixa um zumbi no grupo por `demoraMs`: o filho B
+// entra no grupo, e o pai A, fora dele, só o recolhe depois que o wrangler morre e a demora
+// passa. O zumbi aparece de um jeito em cada sistema: no Linux, o pgrep o lista e o kill o
+// conta; no macOS, o pgrep não o lista, e o kill(-grupo, 0) devolve EPERM. Por isso os testes
+// afirmam o grupo vazio pelos dois. O A é perl porque o node não tem setpgid.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,45 +19,52 @@ const guardarGrupo = (pid: number) => {
   grupo = pid;
 };
 
-// Os processos do grupo do wrangler.
+// Os processos do grupo do wrangler que o pgrep lista.
 function processosVivos(): string {
   return spawnSync('pgrep', ['-g', String(grupo)], { encoding: 'utf8' }).stdout.trim();
 }
 
-function criarWranglerQueDemora(demoraMs: number): void {
-  raiz = realpathSync(mkdtempSync(join(tmpdir(), 'wrangler-que-demora-')));
+// O pai A, com os argumentos grupo, demora em ms e abre (1 ou 0). Sem abrir, o B já é zumbi
+// quando o wrangler sai sozinho.
+const PAI_QUE_DEMORA = String.raw`
+my ($grupo, $demora, $abre) = @ARGV;
+pipe(my $leitura, my $escrita) or die "pipe: $!";
+my $filho = fork() // die "fork: $!";
+if ($filho == 0) {
+  close $leitura;
+  setpgrp(0, $grupo) or die "setpgrp: $!";
+  close $escrita;
+  sleep 60;
+  exit 0;
+}
+close $escrita;
+<$leitura>;
+setpgrp(0, 0) or die "setpgrp: $!";
+kill 'KILL', $filho unless $abre;
+$| = 1;
+print "pronto\n";
+<STDIN>;
+select(undef, undef, undef, $demora / 1000);
+kill 'KILL', $filho;
+waitpid($filho, 0);
+`;
+
+function criarWrangler({ demoraMs, abre }: { demoraMs: number; abre: boolean }): void {
+  raiz = realpathSync(mkdtempSync(join(tmpdir(), 'wrangler-com-zumbi-')));
   const pasta = join(raiz, 'node_modules/wrangler/bin');
   mkdirSync(pasta, { recursive: true });
   writeFileSync(
     join(pasta, 'wrangler.js'),
     `const { spawn } = require('node:child_process');
-const grupo = process.pid;
-// A: um grupo próprio. B: filho de A, no grupo do wrangler; o zumbi dele mantém o grupo
-// existindo depois do SIGKILL, para A poder entrar nele.
-const atrasado = \`
-  setpgrp(0, 0) or die "setpgrp: $!";
-  pipe(my $leitura, my $escrita) or die "pipe: $!";
-  my $filho = fork() // die "fork: $!";
-  if ($filho == 0) {
-    close $leitura;
-    setpgrp(0, \${grupo}) or die "setpgrp: $!";
-    close $escrita;
-    sleep 60;
-    exit 0;
-  }
-  close $escrita;
-  <$leitura>;
-  $| = 1;
-  print "Ready on http://127.0.0.1:1\\\\n";
-  <STDIN>;
-  setpgrp(0, \${grupo}) or die "setpgrp: $!";
-  close STDOUT;
-  close STDERR;
-  select(undef, undef, undef, ${demoraMs / 1000});
-  kill 'KILL', $filho;
-  waitpid($filho, 0);
-\`;
-spawn('perl', ['-e', atrasado], { stdio: ['pipe', 'inherit', 'inherit'] });
+const argumentos = [String(process.pid), '${demoraMs}', '${abre ? 1 : 0}'];
+const pai = spawn('perl', ['-e', ${JSON.stringify(PAI_QUE_DEMORA)}, ...argumentos], {
+  stdio: ['pipe', 'pipe', 'ignore'],
+});
+pai.stdout.on('data', () => {
+  if (${abre}) console.log('Ready on http://127.0.0.1:1');
+  else process.exit(1);
+});
+// Fica vivo até o SIGKILL do fechar().
 setInterval(() => {}, 1000);
 `,
   );
@@ -64,21 +72,35 @@ setInterval(() => {}, 1000);
 
 afterEach(() => rmSync(raiz, { recursive: true, force: true }));
 
-it('fechar espera o processo do grupo que sai depois da saída do wrangler fechar', async () => {
-  criarWranglerQueDemora(1000);
+it('fechar espera o zumbi do grupo ser recolhido', async () => {
+  criarWrangler({ demoraMs: 1000, abre: true });
   const hospedagem = await servir(raiz, { aoIniciar: guardarGrupo });
 
   await hospedagem.fechar();
 
   expect(processosVivos()).toBe('');
+  expect(() => process.kill(-grupo, 0)).toThrow('ESRCH');
 });
 
-it('fechar falha com o motivo quando o grupo não sai a tempo', async () => {
-  criarWranglerQueDemora(3000);
+it('falha com o motivo e espera o zumbi quando o wrangler sai antes de abrir', async () => {
+  criarWrangler({ demoraMs: 1000, abre: false });
+
+  await expect(servir(raiz, { aoIniciar: guardarGrupo })).rejects.toThrow(
+    'encerrou antes de ficar pronto',
+  );
+  expect(processosVivos()).toBe('');
+  expect(() => process.kill(-grupo, 0)).toThrow('ESRCH');
+});
+
+it('fechar falha com o motivo quando o grupo não esvazia a tempo', async () => {
+  criarWrangler({ demoraMs: 3000, abre: true });
   const hospedagem = await servir(raiz, { aoIniciar: guardarGrupo, limiteParaFecharMs: 300 });
 
   await expect(hospedagem.fechar()).rejects.toThrow(
     `wrangler dev: o grupo ${grupo} ainda tinha processos 300 ms depois do SIGKILL.`,
   );
-  await vi.waitFor(() => expect(processosVivos()).toBe(''), { timeout: 10_000, interval: 100 });
+  await vi.waitFor(() => expect(() => process.kill(-grupo, 0)).toThrow('ESRCH'), {
+    timeout: 10_000,
+    interval: 100,
+  });
 });

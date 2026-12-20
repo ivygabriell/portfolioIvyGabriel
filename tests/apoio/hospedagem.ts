@@ -20,17 +20,19 @@ export interface Hospedagem {
 }
 
 // Encerra o wrangler e o workerd. O workerd pode sobrar depois que o wrangler já saiu, então
-// o grupo é encerrado sempre; ESRCH quer dizer que não havia mais nenhum processo nele.
+// o grupo é encerrado sempre. ESRCH quer dizer que não havia mais nenhum processo nele; EPERM,
+// no macOS, que só havia zumbis, que não recebem sinal e o esperarGrupoVazio espera.
 function encerrarGrupo(pid: number): void {
   try {
     process.kill(-pid, 'SIGKILL');
   } catch (erro) {
-    if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro;
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code !== 'ESRCH' && code !== 'EPERM') throw erro;
   }
 }
 
-// ESRCH: o grupo está vazio. EPERM, logo depois do SIGKILL: no macOS, um processo do grupo
-// que está saindo já não aceita sinal, mas ainda conta no grupo.
+// ESRCH: o grupo está vazio. EPERM: no macOS, o grupo só tem zumbis; o kill não os sinaliza,
+// mas o grupo ainda existe.
 function grupoTemProcessos(pid: number): boolean {
   try {
     process.kill(-pid, 0);
@@ -44,8 +46,7 @@ function grupoTemProcessos(pid: number): boolean {
 }
 
 // O "close" do wrangler vem quando a saída dele fecha, e um processo do grupo pode sair só
-// depois: no Linux, o workerd fica como zumbi no grupo até o sistema recolhê-lo; no macOS,
-// fica no grupo enquanto termina de sair (issue #96).
+// depois: o workerd morto fica como zumbi no grupo até o sistema recolhê-lo (issue #96).
 async function esperarGrupoVazio(pid: number, limiteMs: number): Promise<void> {
   const prazo = Date.now() + limiteMs;
   while (grupoTemProcessos(pid)) {
