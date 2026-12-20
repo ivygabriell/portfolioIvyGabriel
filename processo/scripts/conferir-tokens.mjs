@@ -10,20 +10,30 @@
 // - nomes: no tokens.json, o caminho dentro do conjunto (sem "primitivos" ou "semantico/claro"),
 //   com "." trocado por "_"; no export, o nome da variável do grupo "Tokens" da coleção "Tokens",
 //   como está (cor.papel.50 e cor_papel_50 viram a mesma chave). A saída mostra o nome com ".";
-// - cores: o hex em minúsculas ("#FBF7F0" e {hex:"#fbf7f0"} batem);
-// - medidas e pesos: o número ("16" e {unit:"px", value:16} batem; outra unidade diverge);
-// - fontes: o texto (["Bricolage Grotesque"] e "Bricolage Grotesque" batem);
+// - cores: o hex em minúsculas ("#FBF7F0" e {hex:"#fbf7f0"} batem); a transparência do export
+//   (alpha menor que 1) entra no hex como o par final ("#fbf7f080");
+// - medidas e pesos: o número ("16" e {unit:"px", value:16} batem; outra unidade diverge); um
+//   token "number" do export também vale pelo número;
+// - fontes: o texto (["Bricolage Grotesque"] e "Bricolage Grotesque" com o tipo "string" em
+//   $extensions batem);
 // - apelidos: o token para onde apontam ({cor.tinta.900} e {Tokens.Tokens.cor_tinta_900} batem),
-//   e um apelido trocado por um valor solto diverge, mesmo com o mesmo valor.
+//   e um apelido trocado por um valor solto diverge, mesmo com o mesmo valor. Uma cadeia de mais
+//   de 64 apelidos fica como não resolvida.
 // O conjunto "movimento" só existe no tokens.json e fica fora da conferência (exceção declarada).
-import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+// Um conjunto que o script não conhece, um nome com "_" no tokens.json, mais de um modo no export
+// ou um lado sem tokens saem com 2: a conferência não segue com uma entrada que ela não cobre.
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const USO =
   'Uso: node processo/scripts/conferir-tokens.mjs --origem <tokens.json> --export <export.json>';
 const LIMITE_DE_BYTES = 1024 * 1024;
 const PROFUNDIDADE_MAXIMA = 32;
+const SALTOS_MAXIMOS = 64;
+const CONJUNTOS_CONFERIDOS = ['primitivos', 'semantico/claro'];
 const CONJUNTOS_FORA = ['movimento'];
+const EXTENSAO_DO_FIGCRAFT = 'ai.storyteller.figcraft';
 const PREFIXO_DO_EXPORT = 'Tokens.Tokens.';
 const TIPOS_NUMERICOS = new Set([
   'spacing',
@@ -31,8 +41,6 @@ const TIPOS_NUMERICOS = new Set([
   'fontWeights',
   'borderRadius',
   'borderWidth',
-  'dimension',
-  'number',
 ]);
 
 class ErroDeEntrada extends Error {}
@@ -41,42 +49,64 @@ class ErroDeEntrada extends Error {}
 // valores vêm de arquivos de fora.
 function escapar(texto) {
   return String(texto).replace(
-    /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
+    /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 }
 
 const comPontos = (chave) => chave.replaceAll('_', '.');
 
-// Abre sem seguir link simbólico, confere que é um arquivo comum de até 1 MiB e só então lê.
+// O caminho sai com "~" no lugar da pasta pessoal: a saída vai colada num PR público.
+function mostrarCaminho(caminho) {
+  const pessoal = homedir();
+  const dentro = pessoal && (caminho === pessoal || caminho.startsWith(`${pessoal}/`));
+  return escapar(dentro ? `~${caminho.slice(pessoal.length)}` : caminho);
+}
+
+// Lê o arquivo até 1 MiB e um byte: se encher, o arquivo é grande demais. O limite vale para o que
+// de fato foi lido, mesmo que o arquivo cresça depois de aberto.
+function lerAteOLimite(fd) {
+  const bytes = Buffer.alloc(LIMITE_DE_BYTES + 1);
+  let lidos = 0;
+  for (;;) {
+    const n = readSync(fd, bytes, lidos, bytes.length - lidos, null);
+    if (n === 0) return bytes.subarray(0, lidos);
+    lidos += n;
+    if (lidos > LIMITE_DE_BYTES) return null;
+  }
+}
+
+// Abre sem seguir link simbólico e sem esperar por um FIFO, confere pelo próprio descritor que é
+// um arquivo comum e só então lê, até 1 MiB.
 function lerJson(caminho, rotulo) {
+  const mostrado = mostrarCaminho(caminho);
   if (!caminho.endsWith('.json')) {
-    throw new ErroDeEntrada(`${rotulo}: o caminho precisa terminar em .json (${escapar(caminho)}).`);
+    throw new ErroDeEntrada(`${rotulo}: o caminho precisa terminar em .json (${mostrado}).`);
   }
   let fd;
   try {
-    fd = openSync(caminho, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    fd = openSync(
+      caminho,
+      constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+    );
   } catch (erro) {
     const motivo =
       erro.code === 'ELOOP' ? 'não é um arquivo comum (link simbólico)' : `não abre (${erro.code})`;
-    throw new ErroDeEntrada(`${rotulo}: ${motivo}: ${escapar(caminho)}.`);
+    throw new ErroDeEntrada(`${rotulo}: ${motivo}: ${mostrado}.`);
   }
   try {
-    const info = fstatSync(fd);
-    if (!info.isFile()) {
-      throw new ErroDeEntrada(`${rotulo}: não é um arquivo comum: ${escapar(caminho)}.`);
+    if (!fstatSync(fd).isFile()) {
+      throw new ErroDeEntrada(`${rotulo}: não é um arquivo comum: ${mostrado}.`);
     }
-    if (info.size > LIMITE_DE_BYTES) {
-      throw new ErroDeEntrada(`${rotulo}: o arquivo é maior que 1 MiB: ${escapar(caminho)}.`);
-    }
-    const bytes = readFileSync(fd);
-    if (bytes.length > LIMITE_DE_BYTES) {
-      throw new ErroDeEntrada(`${rotulo}: o arquivo é maior que 1 MiB: ${escapar(caminho)}.`);
+    const bytes = lerAteOLimite(fd);
+    if (bytes === null) {
+      throw new ErroDeEntrada(`${rotulo}: o arquivo é maior que 1 MiB: ${mostrado}.`);
     }
     try {
       return JSON.parse(bytes.toString('utf8'));
-    } catch (erro) {
-      throw new ErroDeEntrada(`${rotulo}: não é JSON válido (${escapar(erro.message)}).`);
+    } catch {
+      // A mensagem do JSON.parse traz um trecho do arquivo; aqui sai só o caminho.
+      throw new ErroDeEntrada(`${rotulo}: não é JSON válido: ${mostrado}.`);
     }
   } finally {
     closeSync(fd);
@@ -90,10 +120,23 @@ const APELIDO = /^\{([^{}]+)\}$/;
 
 const invalido = (motivo) => ({ tipo: 'invalido', valor: motivo });
 
+// O hex em minúsculas; o par final "ff" (opaco) cai, para "#rrggbbff" bater com "#rrggbb".
 function cor(texto) {
-  return typeof texto === 'string' && HEX.test(texto)
-    ? { tipo: 'cor', valor: texto.toLowerCase() }
-    : invalido('cor sem hex');
+  if (typeof texto !== 'string' || !HEX.test(texto)) return invalido('cor sem hex');
+  const hex = texto.toLowerCase();
+  return { tipo: 'cor', valor: hex.length === 9 && hex.endsWith('ff') ? hex.slice(0, 7) : hex };
+}
+
+// A cor do export: o hex e, se houver, a transparência (alpha de 0 a 1) como o par final.
+function corDoExport(valor) {
+  if (!ehObjeto(valor)) return invalido('cor não é objeto');
+  const { hex, alpha = 1 } = valor;
+  if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return invalido('cor sem hex');
+  if (typeof alpha !== 'number' || !(alpha >= 0 && alpha <= 1)) {
+    return invalido('transparência inválida');
+  }
+  const par = Math.round(alpha * 255).toString(16).padStart(2, '0');
+  return cor(`${hex}${par}`);
 }
 
 // Um token do tokens.json no formato comum.
@@ -131,7 +174,7 @@ function normalizarDoExport(token) {
       ? { tipo: 'apelido', alvo: alvo.slice(PREFIXO_DO_EXPORT.length) }
       : { tipo: 'apelido', alvo: null, rotulo: alvo };
   }
-  if (tipo === 'color') return ehObjeto(valor) ? cor(valor.hex) : invalido('cor sem hex');
+  if (tipo === 'color') return corDoExport(valor);
   if (tipo === 'dimension') {
     if (ehObjeto(valor) && typeof valor.value === 'number' && typeof valor.unit === 'string') {
       return { tipo: 'numero', valor: valor.value, unidade: valor.unit === 'px' ? '' : valor.unit };
@@ -141,7 +184,10 @@ function normalizarDoExport(token) {
   if (tipo === 'number' && typeof valor === 'number') {
     return { tipo: 'numero', valor, unidade: '' };
   }
-  if (tipo === undefined && typeof valor === 'string') return { tipo: 'texto', valor };
+  if (tipo === undefined && typeof valor === 'string') {
+    const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
+    return marcado ? { tipo: 'texto', valor } : invalido('texto sem o tipo string');
+  }
   return invalido(`tipo não conferido: ${tipo}`);
 }
 
@@ -161,6 +207,10 @@ function percorrer(no, caminho, tokens, profundidade) {
       throw new ErroDeEntrada(`tokens.json: estrutura inesperada em ${escapar([...caminho, chave].join('.'))}.`);
     }
     const nome = [...caminho, chave];
+    if (chave.includes('_')) {
+      // No export, "_" separa os grupos: um "_" no nome deixaria duas leituras possíveis.
+      throw new ErroDeEntrada(`tokens.json: nome com _ não se normaliza: ${escapar(nome.join('.'))}.`);
+    }
     if (Object.hasOwn(filho, '$value')) {
       guardar(tokens, nome.join('_'), nome.join('.'), normalizarDaOrigem(filho));
     } else {
@@ -180,10 +230,15 @@ function lerOrigem(dados) {
       const ignorados = new Map();
       percorrer(no, [], ignorados, 0);
       fora.push({ conjunto, total: ignorados.size });
-    } else {
+    } else if (CONJUNTOS_CONFERIDOS.includes(conjunto)) {
       percorrer(no, [], tokens, 0);
+    } else {
+      throw new ErroDeEntrada(
+        `tokens.json: conjunto não previsto: ${escapar(conjunto)}. Os conferidos são ${CONJUNTOS_CONFERIDOS.join(', ')}; um tema novo pede mudar este script.`,
+      );
     }
   }
+  if (tokens.size === 0) throw new ErroDeEntrada('tokens.json: nenhum token para conferir.');
   return { tokens, fora };
 }
 
@@ -201,6 +256,12 @@ function lerExport(dados) {
       `export: só a coleção "Tokens", grupo "Tokens", é conferida; sobrou ${escapar(outras.join(', '))}.`,
     );
   }
+  const modos = dados.Tokens.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.modes;
+  if (Array.isArray(modos) && modos.length > 1) {
+    throw new ErroDeEntrada(
+      `export: a coleção tem ${modos.length} modos, e só o modo padrão é conferido; um tema novo pede mudar este script.`,
+    );
+  }
   const tokens = new Map();
   for (const [chave, token] of Object.entries(grupo)) {
     if (chave.startsWith('$')) continue;
@@ -209,15 +270,18 @@ function lerExport(dados) {
     }
     guardar(tokens, chave, comPontos(chave), normalizarDoExport(token));
   }
+  if (tokens.size === 0) throw new ErroDeEntrada('export: nenhum token para conferir.');
   return tokens;
 }
 
-// Segue a cadeia de apelidos até um valor solto; ciclo ou alvo ausente dá null.
+// Segue a cadeia de apelidos até um valor solto; ciclo, alvo ausente ou mais de SALTOS_MAXIMOS
+// saltos dão null. O limite deixa a conferência linear mesmo num export com cadeias enormes.
 function resolver(tokens, valor) {
   const vistos = new Set();
   let atual = valor;
   while (atual.tipo === 'apelido') {
     if (atual.alvo === null || vistos.has(atual.alvo) || !tokens.has(atual.alvo)) return null;
+    if (vistos.size >= SALTOS_MAXIMOS) return null;
     vistos.add(atual.alvo);
     atual = tokens.get(atual.alvo).valor;
   }
@@ -241,7 +305,8 @@ function mostrar(tokens, valor) {
 
 function iguais(a, b) {
   if (a.tipo === 'apelido' || b.tipo === 'apelido') {
-    return a.tipo === b.tipo && a.alvo !== null && a.alvo === b.alvo;
+    // O alvo da origem nunca é null; um apelido de um lado só nunca bate.
+    return a.tipo === b.tipo && a.alvo === b.alvo;
   }
   if (a.tipo === 'invalido' || b.tipo === 'invalido') return false;
   return a.tipo === b.tipo && a.valor === b.valor && (a.unidade ?? '') === (b.unidade ?? '');
@@ -295,7 +360,7 @@ function principal() {
     const exportado = lerJson(valores.export, 'export');
     const { linhas, divergencias } = conferir(origem, exportado);
     process.stdout.write(
-      `Conferência dos tokens: ${escapar(valores.origem)} × ${escapar(valores.export)}\n${linhas.join('\n')}\n`,
+      `Conferência dos tokens: ${mostrarCaminho(valores.origem)} × ${mostrarCaminho(valores.export)}\n${linhas.join('\n')}\n`,
     );
     return divergencias === 0 ? 0 : 1;
   } catch (erro) {
