@@ -56,6 +56,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Regras de negócio:**
   - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). Tudo aparece sem rolar, no celular (360 × 640) e no desktop (1280 × 720).
   - Links para o GitHub e o LinkedIn ficam no topo e no contato.
+  - **Nicho financeiro** (pedido da pessoa em 2026-12-19): o topo deixa claro o foco em sistemas financeiros (pagamentos, análise de risco e banco), na frase ou numa linha curta ao lado do título. A frase diz foco e interesse, nunca experiência que ela não tem.
   - O menu leva às seções que existem. O link de uma seção vazia não aparece.
   - Os textos vêm do conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do GitHub ou do LinkedIn, ou PDF do currículo, ausente: o atalho some, e o resto continua.
@@ -63,6 +64,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - [ ] `[auto]` Nome, título, nível, modalidade, frase e botões visíveis sem rolar nos dois tamanhos e nos dois idiomas.
   - [ ] `[auto]` Sem um dos links no conteúdo, só aquele atalho some.
   - [ ] `[auto]` O menu leva a cada seção existente e não mostra seção vazia.
+  - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, sem rolar, nos dois tamanhos e nos dois idiomas.
   - [ ] `[manual: pessoa]` Título e frase aprovados por ela, e sustentáveis numa entrevista.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (decide os 30 segundos); esforço P; risco baixo.
@@ -122,6 +124,8 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Cada projeto mostra título, o problema (até 2 frases), o que a Ivy fez, uma decisão técnica que ela tomou, o que aprendeu (uma frase), as tecnologias, uma imagem com texto alternativo e os links do repositório e da demonstração, quando existirem.
   - Cada projeto tem um estado visível: `em construção`, `concluído` ou `arquivado`. Sem link de demonstração, o projeto diz "sem demonstração online".
   - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
+  - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques, e cada um diz, em uma linha, que problema de finanças resolve.
+  - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título.
   - Trabalho de freelance só cita o nome do cliente com o registro da autorização (data e forma); sem ele, o build falha.
 - **Casos de erro:** sem demonstração, o aviso entra no lugar do botão; sem repositório, só o botão do código some. Sem projetos, a seção e o item do menu somem.
@@ -455,6 +459,11 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
+
+**2026-12-19 (telas e nicho):**
+1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.
+2. **Sem Kafka:** a tecnologia sai do exemplo do IvyPay.
+3. **Nicho financeiro:** o site reforça a área financeira como nicho (R-01 e R-03), com foco e interesse e sem afirmar experiência que ela não tem.
 
 **2026-12-19 (peças técnicas):**
 1. **Peças visuais:** mais ícones e linguagem não verbal, com ícones próprios no estilo da identidade, e não os logos oficiais.
