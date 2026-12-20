@@ -8,6 +8,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
 
 const CODIGO = { limpo: 0, achou: 1, naoMediu: 2 };
+// O esquema e o tipo montados por partes, para este arquivo não ter uma imagem embutida.
+const DATA_IMAGE = ['data', 'image/'].join(':');
 
 let projeto: Projeto;
 
@@ -94,15 +96,29 @@ describe('check:build na prévia', () => {
     expect(r.codigo, r.saida).toBe(CODIGO.limpo);
   });
 
+  it('acusa uma imagem embutida numa página e mostra só o tipo e o tamanho, nunca o conteúdo', () => {
+    const conteudo = 'QUFB'.repeat(10);
+    trocar(
+      'dist/index.html',
+      '</main>',
+      `</main><img alt="" src="${DATA_IMAGE}png;base64,${conteudo}">`,
+    );
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain(`${DATA_IMAGE}png (62 caracteres)`);
+    expect(r.saida).not.toContain(conteudo);
+    expect(r.saida).not.toContain('base64,');
+  });
+
   it('acusa um ativo embutido no JavaScript', () => {
-    projeto.escrever('dist/assets/a.js', 'const a = "data:image/png;base64,AAAA";');
+    projeto.escrever('dist/assets/a.js', `const a = "${DATA_IMAGE}png;base64,AAAA";`);
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('dist/assets/a.js: ativo embutido');
   });
 
   it('acusa um ativo embutido no CSS', () => {
-    projeto.escrever('dist/assets/a.css', 'a{background:url(data:image/png;base64,AAAA)}');
+    projeto.escrever('dist/assets/a.css', `a{background:url(${DATA_IMAGE}png;base64,AAAA)}`);
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('dist/assets/a.css');

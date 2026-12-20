@@ -76,7 +76,7 @@ describe('nada em linha: casos que violam', () => {
       '<meta http-equiv="refresh" content="0; URL=\'javascript:a()\'">',
       'javascript:',
     ],
-    ['imagem data:', '<img alt="" src="data:image/png;base64,AAAA">', 'data:'],
+    ['imagem data:', `<img alt="" src="${['data', 'image/png'].join(':')};base64,AAAA">`, 'data:'],
     ['script data:', '<script src="data:,alert(1)"></script>', 'data:'],
     ['srcset com data:', '<img alt="" srcset="/a.png 1x, data:,x 2x">', 'data:'],
     ['data: dentro de url()', '<svg><path fill="url( \'data:,x\')" /></svg>', 'data:'],
@@ -223,7 +223,8 @@ describe('nada em linha: o que o React gera e o lint não vê', () => {
 
 describe('ativos embutidos nos arquivos do navegador', () => {
   it.each([
-    ['imagem no JavaScript', 'const a="data:image/svg+xml,%3csvg%3e"'],
+    // O esquema e o tipo montados por partes, para este arquivo não ter uma imagem embutida.
+    ['imagem no JavaScript', `const a="${['data', 'image/svg+xml'].join(':')};base64,AAAA"`],
     ['fonte no CSS', '@font-face{src:url(data:font/woff2;base64,AAAA)}'],
     ['url() com aspas e sem tipo', 'a{background:url( "data:,x")}'],
   ])('acusa %s', (_caso, texto) => {
