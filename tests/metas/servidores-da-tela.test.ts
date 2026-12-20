@@ -87,3 +87,15 @@ it('na falha do segundo wrangler, apaga o endereço do primeiro e fecha o servid
   expect(enderecos).toHaveLength(1);
   await expect(fetch(enderecos[0] ?? '')).rejects.toThrow('fetch failed');
 });
+
+it('a preparação global falha, sem deixar endereço, quando o build não roda', async () => {
+  // Sem o npm no PATH, o build não roda, e o wrangler nem chega a abrir. Fora do CI e sem
+  // um dist/ pronto, a preparação faz o build.
+  vi.stubEnv('PATH', '');
+  vi.stubEnv('GITHUB_ACTIONS', '');
+  vi.stubEnv(variavelDoDist('previa'), undefined);
+  vi.stubEnv(variavelDoEndereco('previa'), 'http://127.0.0.1:1');
+
+  await expect(criarPreparacao()()).rejects.toThrow('build "previa" falhou');
+  expect(process.env[variavelDoEndereco('previa')]).toBeUndefined();
+});
