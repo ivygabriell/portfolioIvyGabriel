@@ -154,9 +154,10 @@ test.describe('controle', () => {
     const pagina = await contexto.newPage();
     await redeDeFora.fechar();
 
-    // A mensagem de cada motor quando o proxy não responde: um erro de proxy ou de conexão.
+    // A mensagem de cada motor (o WebKit muda entre macOS e Linux) quando o proxy não
+    // responde: um erro de proxy ou de conexão.
     await expect(pagina.goto(`${siteQueSai}/sai`)).rejects.toThrow(
-      /ERR_PROXY_CONNECTION_FAILED|Could not connect to the server|NS_ERROR_PROXY_CONNECTION_REFUSED|NS_ERROR_CONNECTION_REFUSED/,
+      /ERR_PROXY_CONNECTION_FAILED|Could not connect to the server|Could not connect to proxy server|NS_ERROR_PROXY_CONNECTION_REFUSED|NS_ERROR_CONNECTION_REFUSED/,
     );
     await contexto.close();
   });
