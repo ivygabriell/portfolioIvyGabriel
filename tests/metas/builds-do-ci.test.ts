@@ -1,5 +1,6 @@
 // Prova de que o CI gera os três builds da tabela do CONSTRAINTS.md e confere cada um com
-// as mesmas variáveis, e de que o fim da tarefa faz o mesmo com a prévia.
+// as mesmas variáveis, com os dados pessoais e o Lighthouse nos builds da tabela, e de que o
+// fim da tarefa faz o mesmo com a prévia.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -33,7 +34,7 @@ function desligados(texto: string): string[] {
 }
 
 const COMANDO_EXATO =
-  /^(?:npm run [\w:-]+|npm ci --ignore-scripts|node scripts\/[\w-]+\.mjs(?: \w+)?|node "\$RUNNER_TEMP\/verificadores\/[\w-]+\.mjs")$/;
+  /^(?:npm run [\w:-]+|npm ci --ignore-scripts|node scripts\/[\w-]+\.mjs(?: \w+)?|node "\$RUNNER_TEMP\/verificadores\/[\w-]+\.mjs"(?: \w+)?)$/;
 
 // Os comandos de uma linha com algo a mais, como "|| :" ou "; true", que esconderia a falha.
 // O YAML junta ao comando as linhas seguintes com mais recuo, e por isso elas contam.
@@ -78,6 +79,14 @@ describe('passos do CI', () => {
   });
 });
 
+// Os passos na ordem do arquivo, e a posição do primeiro que traz o trecho.
+const passos = ci.split(/\n {6}- /);
+const indice = (trecho: string) => passos.findIndex((passo) => passo.includes(trecho));
+const indices = (trecho: string) =>
+  passos.flatMap((passo, i) => (passo.includes(trecho) ? [i] : []));
+const DADOS_PESSOAIS = 'run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"';
+const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"';
+
 describe('builds do CI', () => {
   it('gera a prévia do repositório, a prévia com as fixtures e a produção', () => {
     expect(variaveisDosPassos('npm run build')).toEqual([PREVIA, PREVIA, PRODUCAO]);
@@ -92,14 +101,7 @@ describe('builds do CI', () => {
   });
 
   it('os testes de tela servem a prévia e a produção que o conferir-build aprovou', () => {
-    const passos = ci.split(/\n {6}- /);
-    const indice = (trecho: string) => passos.findIndex((passo) => passo.includes(trecho));
-    const conferencias = passos
-      .map((passo, i) => [passo, i] as const)
-      .filter(([passo]) =>
-        passo.includes('run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"'),
-      )
-      .map(([, i]) => i);
+    const conferencias = indices(CONFERIR_BUILD);
 
     const [, previa = -2, producao = -2] = conferencias;
 
@@ -115,16 +117,44 @@ describe('builds do CI', () => {
     ]);
   });
 
+  it('confere os dados pessoais na prévia do repositório e na produção, depois de guardá-la', () => {
+    const [repositorio = -2, , producao = -2] = indices(CONFERIR_BUILD);
+    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 2]);
+  });
+
+  it('confere os dados pessoais do histórico logo depois do npm ci', () => {
+    expect(indices(`${DADOS_PESSOAIS} historico\n`)).toEqual([
+      indice('run: npm ci --ignore-scripts') + 1,
+    ]);
+  });
+
+  it('mede com o Lighthouse a prévia das fixtures e a produção, depois de guardá-las', () => {
+    expect(indices('run: npm run lhci\n')).toEqual([
+      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 1,
+      indice('cp -R dist "$RUNNER_TEMP/dist-producao"') + 2,
+    ]);
+    expect(variaveisDosPassos('npm run lhci')).toEqual([PREVIA, PRODUCAO]);
+  });
+
+  it('confere as dependências antes do npm ci, com o osv-scanner instalado antes', () => {
+    const instalar = indice('run: node scripts/instalar-osv-scanner.mjs\n');
+    const conferir = indice('run: node scripts/vulnerabilidades.mjs\n');
+    expect(instalar).toBeGreaterThan(0);
+    expect(conferir).toBe(instalar + 1);
+    expect(conferir).toBeLessThan(indice('run: npm ci --ignore-scripts'));
+  });
+
   it('desliga a telemetria do wrangler no job inteiro', () => {
     expect(ci).toMatch(/^ {6}WRANGLER_SEND_METRICS: 'false'$/m);
   });
 });
 
-it('o check:tarefa gera e confere a prévia', () => {
+it('o check:tarefa gera e confere a prévia, com os dados pessoais por último', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as {
     scripts: Record<string, string>;
   };
   expect(scripts['check:tarefa']).toMatch(
-    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build$/,
+    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build && npm run check:dados-pessoais$/,
   );
+  expect(scripts['check:dados-pessoais']).toBe('node scripts/dados-pessoais.mjs');
 });
