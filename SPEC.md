@@ -148,6 +148,44 @@ export function CopiarEmail({ email, textos }: { email: string; textos: TextosDe
 - Sem o atributo `style` e sem `dangerouslySetInnerHTML`: a CSP e o `CONSTRAINTS.md` proíbem estilo e HTML em linha.
 - Nenhuma regra do ESLint é desativada para um caso passar.
 
+### Princípios de código
+
+Decisão da pessoa em 2026-12-20: valem os princípios das skills do Agent Skills, o SOLID, os padrões de projeto e os demais princípios que fazem sentido aqui. O critério de desempate é o objetivo do site: **ela precisa conseguir explicar cada escolha numa entrevista.** Um princípio aplicado sem necessidade não passa na revisão.
+
+**Das skills do Agent Skills:**
+- Teste primeiro, em fatias finas, com uma mudança por PR.
+- A versão mais simples que resolve. Abstração só no terceiro uso.
+- Cada escolha de framework vem da documentação oficial da versão instalada, com o link.
+- O comentário explica o porquê, não o quê.
+- Na revisão, o código passa pelos cinco eixos: correção, leitura, arquitetura, segurança e desempenho.
+
+**SOLID, do jeito que cabe num site React com TypeScript:**
+
+| Princípio | Aqui quer dizer |
+|---|---|
+| Responsabilidade única | Ler o conteúdo, validar, montar o texto da seção e desenhar são partes separadas. A regra de negócio fica em função pura, fora do componente. |
+| Aberto e fechado | Um item, uma seção ou um idioma novo entram com um arquivo ou uma entrada num mapa, sem mexer numa cadeia de `if` ou `switch`. |
+| Substituição de Liskov | Tudo o que cumpre um mesmo tipo se comporta igual. Por exemplo, toda leitura de conteúdo devolve o mesmo formato de resultado, e nenhuma lança erro onde as outras devolvem. |
+| Segregação de interfaces | As props são pequenas e específicas. O componente recebe só o que usa, como os textos da própria seção, e não o dicionário inteiro. |
+| Inversão de dependência | Componentes e funções dependem de tipos, não do sistema de arquivos, da área de transferência ou da rede. Os efeitos ficam nas bordas e entram por parâmetro, o que deixa o teste simples. |
+
+**Padrões de projeto:** um padrão entra quando resolve um problema que já está no código. Ele aparece pelo nome num comentário curto e na descrição do PR. Os que combinam com este site:
+- **Adaptador:** o arquivo de conteúdo vira o tipo do domínio.
+- **Fachada:** uma porta única para ler o conteúdo.
+- **Estratégia como mapa de funções:** por idioma ou por seção.
+- **Composição de componentes:** no lugar de herança.
+- **Tipo de resultado:** `ok` ou `erro` com a mensagem, no lugar de exceção na validação.
+
+Não entram classes em hierarquia, Singleton, contêiner de injeção, nem uma biblioteca de estado global.
+
+**Os demais princípios:**
+- KISS, YAGNI e DRY pela regra do três: duplicar duas vezes é aceitável, e na terceira extrai.
+- Separação de responsabilidades e imutabilidade: `readonly`, sem alterar props nem o conteúdo lido.
+- Falhar cedo, com mensagem clara, no build e não no navegador.
+- Nomes em português, que digam o que a coisa é.
+
+**Como se confere:** o PR explica, em uma linha, o princípio ou o padrão por trás de cada escolha que não é óbvia. A persona `code-reviewer` recebe esta seção junto com o diff.
+
 ## Como cada parte funciona
 
 - **Idiomas (R-02):** o build gera `/pt/` e `/en/`. A raiz traz links para os dois e um script pequeno, sem React, que leva ao idioma do navegador.
@@ -205,7 +243,7 @@ As verificações de segredos, de piso, de testes pulados e de cobertura, o CI e
 
 1. **Conteúdo real**, que só a pessoa tem: frase do topo, projetos, experiências, certificações, habilidades, "sobre mim", PDFs do currículo, foto (opcional), e-mail profissional e links do GitHub e do LinkedIn. A construção começa com conteúdo de exemplo, que nunca vai à produção.
 2. **Identidade e telas:** esperam o arquivo novo do Penpot e as referências.
-3. **Princípios de código:** a pessoa define depois. Entram nesta spec antes da primeira tarefa que escreve código do site.
+3. ~~Princípios de código~~: definidos pela pessoa em 2026-12-20, na seção "Princípios de código", em Code Style.
 
 ## Fontes
 
