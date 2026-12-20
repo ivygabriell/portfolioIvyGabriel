@@ -360,6 +360,33 @@ describe.each([
       '@typescript-eslint/no-restricted-imports',
     ]);
   });
+
+  it('recusa importar o relator', async () => {
+    const codigo =
+      "import { MARCA_DA_GUARDA } from '../apoio/relator-da-tela';\nimport { test } from '../apoio/tela';\ntest('x', { annotation: MARCA_DA_GUARDA }, async () => {});\n";
+    expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+      '@typescript-eslint/no-restricted-imports',
+    ]);
+  });
+
+  it.each([
+    ['o test.use entre colchetes', "test['use']({ locale: 'pt-BR' });"],
+    [
+      'o console.error',
+      "test('x', async ({ page }) => {\n  await page.addInitScript(() => {\n    console.error = () => undefined;\n  });\n});",
+    ],
+    [
+      'o aviso da guarda',
+      "test('x', async ({ page }) => {\n  await page.evaluate(() => Reflect.deleteProperty(window, '__guardaDaTelaViolacao'));\n});",
+    ],
+    [
+      'o cabeçalho da CSP',
+      "test('x', async ({ page }) => {\n  void [page, 'content-security-policy'];\n});",
+    ],
+  ])('recusa %s', async (_forma, linhas) => {
+    const codigo = `import { test } from '../apoio/tela';\n${linhas}\n`;
+    expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+  });
 });
 
 // O test de @playwright/test não tem a guarda da tela (tests/apoio/tela.ts).
@@ -408,6 +435,10 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
       ['inteiro', "import * as modulo from '../apoio/consumir';", 'modulo'],
       ['de outra pasta', "import { consumir } from '../../tests/apoio/consumir';", 'consumir'],
       ['na reexportação', "export { consumir } from '../apoio/consumir';", 'test'],
+      ['com ./ no caminho', "import { consumir } from '../apoio/./consumir';", 'consumir'],
+      ['com .js', "import { consumir } from '../apoio/consumir.js';", 'consumir'],
+      ['com .mjs', "import { consumir } from '../apoio/consumir.mjs';", 'consumir'],
+      ['com .cjs', "import { consumir } from '../apoio/consumir.cjs';", 'consumir'],
     ])('recusa importar o consumir %s', async (_forma, linha, nome) => {
       const codigo = `${linha}\nimport { test } from '../apoio/tela';\ntest('x', async () => {\n  void ${nome};\n});\n`;
       expect(await regrasAcionadas(codigo, arquivo)).toEqual([
@@ -605,6 +636,75 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
   },
 );
 
+// Nos testes de tela, o ciclo 2 das revisões do PR #91: o import do relator (que traz a
+// marca), o test.use por outro caminho, o console.error, o aviso e o cabeçalho da CSP.
+describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
+  'piso: o ciclo 2 da guarda em %s',
+  (arquivo) => {
+    const TELA = "import { test } from '../apoio/tela';";
+
+    it.each([
+      ['pelo nome', "import { MARCA_DA_GUARDA } from '../apoio/relator-da-tela';"],
+      ['com .js', "import { MARCA_DA_GUARDA } from '../apoio/relator-da-tela.js';"],
+      ['com ./ no caminho', "import { MARCA_DA_GUARDA } from '../apoio/./relator-da-tela';"],
+    ])('recusa importar o relator %s', async (_forma, linha) => {
+      const codigo = `${linha}\n${TELA}\ntest('x', { annotation: MARCA_DA_GUARDA }, async () => {});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    const OPCOES = "{ locale: 'pt-BR' }";
+    it.each([
+      ['entre colchetes', `test['use'](${OPCOES});`],
+      ['num template', `test[\`use\`](${OPCOES});`],
+      ['pelo call', `test.use.call(test, ${OPCOES});`],
+      ['pelo apply', `test.use.apply(test, [${OPCOES}]);`],
+      ['pelo bind', `test.use.bind(test)(${OPCOES});`],
+      ['desestruturado', `const { use: usar } = test;\nusar(${OPCOES});`],
+      ['numa variável', `const usar = test.use;\nusar(${OPCOES});`],
+    ])('recusa o test.use chamado %s', async (_forma, linhas) => {
+      const codigo = `${TELA}\n${linhas}\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      ['pelo nome', 'console.error = () => undefined;'],
+      ['entre colchetes', "console['error'] = () => undefined;"],
+      ['pelo window', 'window.console.error = () => undefined;'],
+    ])('recusa trocar o console.error %s', async (_forma, linha) => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  await page.addInitScript(() => {\n    ${linha}\n  });\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('aceita chamar o console.error na página', async () => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  await page.evaluate(() => console.error('erro'));\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+
+    it.each([
+      ['num texto', "Reflect.deleteProperty(window, '__guardaDaTelaViolacao');"],
+      ['num template', 'Reflect.set(window, `__guardaDaTelaViolacao`, () => undefined);'],
+      [
+        'pelo nome',
+        'Reflect.set(window as unknown as { __guardaDaTelaViolacao: unknown }, "x", 1);',
+      ],
+    ])('recusa mexer no aviso da guarda %s', async (_forma, linha) => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  await page.evaluate(() => {\n    ${linha}\n  });\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      ['num texto', "const cabecalho = 'content-security-policy';"],
+      ['com maiúsculas', "const cabecalho = 'Content-Security-Policy';"],
+      ['num template', 'const cabecalho = `content-security-policy`;'],
+    ])('recusa o cabeçalho da CSP %s', async (_forma, linha) => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  ${linha}\n  await page.route('**', async (rota) => {\n    const resposta = await rota.fetch();\n    const headers = { ...resposta.headers() };\n    Reflect.deleteProperty(headers, cabecalho);\n    await rota.fulfill({ response: resposta, headers });\n  });\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+  },
+);
+
 // Os apoios dos testes (tests/apoio/) e os arquivos de tests/seguranca/ que não são spec: um
 // spec que os importa poderia receber deles o test do Playwright sem a guarda (issue #82).
 describe.each(['tests/apoio/caso.ts', 'tests/seguranca/caso.ts'])(
@@ -663,11 +763,34 @@ describe.each(['tests/apoio/caso.ts', 'tests/seguranca/caso.ts'])(
       expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
-    it('recusa importar o consumir', async () => {
-      const codigo = "export { consumir } from '../apoio/consumir';\n";
-      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+    it.each([
+      ['de outra pasta', "export { consumir } from '../apoio/consumir';"],
+      ['da mesma pasta', "export { consumir } from './consumir';"],
+      ['com .js', "export { consumir } from '../apoio/consumir.js';"],
+      ['inteiro', "export * from '../apoio/consumir';"],
+    ])('recusa reexportar o consumir %s', async (_forma, codigo) => {
+      expect(await regrasAcionadas(`${codigo}\n`, arquivo)).toEqual([
         '@typescript-eslint/no-restricted-imports',
       ]);
+    });
+
+    // O apoio roda dentro do teste que o chama: o que tira o teste da guarda vale ali também.
+    it.each([
+      [
+        'abrir outro contexto',
+        "import type { Browser } from '@playwright/test';\nexport const abrir = (navegador: Browser) => navegador.newContext();",
+      ],
+      ['desligar a CSP', 'export const opcoes = { bypassCSP: true };'],
+      [
+        'tirar os ouvintes da guarda',
+        "import type { BrowserContext } from '@playwright/test';\nexport const calar = (contexto: BrowserContext) => contexto.removeAllListeners('console');",
+      ],
+      [
+        'parar o evento da CSP',
+        'export const parar = (evento: Event) => evento.stopImmediatePropagation();',
+      ],
+    ])('recusa %s', async (_forma, codigo) => {
+      expect(await regrasAcionadas(`${codigo}\n`, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
     it('aceita o expect e os tipos de @playwright/test', async () => {
