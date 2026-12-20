@@ -13,3 +13,6 @@ playwright-report/
 .dev.vars
 .ferramentas/
 .eslintcache
+
+# Registro de MCP da máquina (caminhos locais); os servidores ficam no Claude Code de cada pessoa
+.mcp.json

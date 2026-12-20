@@ -13,7 +13,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 1. Identidade "Bancada" aprovada: cores, letras, nome gigante com avatar, bots, componentes e movimento.
 2. Peças do sistema: fica a v2, com ícones próprios e pouco texto. A v1 fica no Penpot como histórico, marcada "substituída pela v2".
 3. Os bots trabalham nas peças: carregam a peça até a porta, encaixam, a Revisão confere com a lupa e a linha liga.
-4. Avatar: a pessoa mandou a foto. Ela está só no Penpot, na prancheta 03, e entra no repositório depois da verificação de dados pessoais (T04, issue #55). Até lá, as capturas mostram o marcador "avatar a definir". O recorte fino do contorno (remoção do fundo) fica para o conteúdo real (T18).
+4. Avatar: a pessoa mandou a foto. Ela está só no arquivo do desenho (FigCraft; antes, Penpot), na prancheta 03, e entra no repositório depois da verificação de dados pessoais (T04, issue #55). Até lá, as capturas mostram o marcador "avatar a definir". O recorte fino do contorno (remoção do fundo) fica para o conteúdo real (T18).
 
 **Do Designer, dentro da identidade:**
 - O link não tem variante desativada: o R-01 manda esconder o que falta, e não mostrar desativado. Os botões de som e de pausa saíram do site em 2026-12-20 (seção "Ajustes finais").
@@ -168,7 +168,7 @@ O foco é um anel de tinta de 3 px, afastado 3 px (sinal.300 no fundo escuro), s
 - O nome é o h1, em Bricolage 800: 232 px no desktop, numa linha; 88 px no celular, em duas ("Ivy" e "Gabriel").
 - O avatar fica atrás das letras, sobre um círculo de sinal.500, e olha por cima delas. Ele nunca cobre o nome, a vaga, o currículo ou o contato.
 - Linhas finas de tinta.400 saem do nome, com uma porta de sinal depois do "l".
-- As capturas mostram o marcador "avatar a definir". A foto real está só no Penpot até a T04.
+- As capturas mostram o marcador "avatar a definir". A foto real está só no arquivo do desenho até a T04.
 - **Nome sobre a foto real:** a foto tem fundo e roupa escuros, e as letras são tinta.900. Vale uma das duas regras, nesta ordem:
   1. A foto termina antes do topo das letras, como na prancheta 03 do Penpot: o busto é cortado por uma máscara logo acima delas. Atrás do nome só há papel ou sinal.500 (tinta.900 sobre sinal.500 dá 4,93).
   2. Se a foto passar atrás das letras, elas ganham contorno papel.50 de 2 px por fora. O contorno claro separa a letra do fundo escuro (papel.50 contra tinta.900 dá 16,80), bem acima dos 3:1 do texto grande. Onde o fundo da foto for mais claro, a Builder mede o contraste no navegador.
@@ -272,7 +272,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 
 ## Telas (D2, issue #51)
 
-**Aprovadas pela pessoa em 2026-12-20**, na sessão da Lead. As telas usam só os tokens e os componentes acima. Estão no Penpot, na página "D2 · Telas", nos tamanhos 360, 768 e 1280. O conteúdo é de exemplo e diz isso: projetos, experiência, certificações e textos reais vêm na T18, e os e-mails terminam em `.test`.
+**Aprovadas pela pessoa em 2026-12-20**, na sessão da Lead. As telas usam só os tokens e os componentes acima. Estão no arquivo do desenho, na página "D2 · Telas", nos tamanhos 360, 768 e 1280. O conteúdo é de exemplo e diz isso: projetos, experiência, certificações e textos reais vêm na T18, e os e-mails terminam em `.test`.
 
 ### Decisões da prévia (pessoa, 2026-12-19)
 
@@ -326,7 +326,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 
 A pessoa pediu duas variações mais ousadas para cinco pontos, na página "D2 · Variações", e escolheu uma de cada. As escolhidas estão nas telas completas, nas três larguras, no lugar das seções antigas. Cada uma tem ao lado uma prancheta "Notas · …", com a tira do movimento e as notas de movimento reduzido, sem JavaScript e acessibilidade. Nada fica escondido sem JavaScript.
 
-O conteúdo real do sobre mim (o texto sobre a pessoa, as soft skills, o prêmio e os temas e o emissor dos cursos) está só no Penpot até a verificação de dados pessoais (T04, issue #55). As categorias e os itens de habilidades entram nas capturas como estão, porque são nomes de tecnologia e idiomas; a pessoa confere cada item antes de publicar (R-11). Este catálogo descreve os componentes, não o conteúdo.
+O conteúdo real do sobre mim (o texto sobre a pessoa, as soft skills, o prêmio e os temas e o emissor dos cursos) está só no arquivo do desenho até a verificação de dados pessoais (T04, issue #55). As categorias e os itens de habilidades entram nas capturas como estão, porque são nomes de tecnologia e idiomas; a pessoa confere cada item antes de publicar (R-11). Este catálogo descreve os componentes, não o conteúdo.
 
 | Ponto | Escolhida | Prancheta de notas |
 |---|---|---|
@@ -490,7 +490,7 @@ As pranchetas aprovadas têm alguns tamanhos de letra fora da escala de `tamanho
 
 Pedidos da pessoa ao revisar as telas completas. Com eles, ela considera as telas prontas.
 
-1. **Avatar maior no topo**, nas três larguras e nas duas dobras em inglês. Continua o marcador "avatar a definir"; a foto real fica só na biblioteca do Penpot até a T04.
+1. **Avatar maior no topo**, nas três larguras e nas duas dobras em inglês. Continua o marcador "avatar a definir"; a foto real fica só no arquivo do desenho até a T04.
 
    | Largura | Círculo (antes → agora) | Onde fica | O topo desce |
    |---|---|---|---|
