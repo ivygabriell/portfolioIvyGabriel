@@ -61,8 +61,10 @@
 // que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do CI
 // os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
 // imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes
-// do primeiro commit da branch (falha fechada: commite antes do check:tarefa); e o que
-// regras-de-dados-pessoais.mjs lista.
+// do primeiro commit da branch (falha fechada: commite antes do check:tarefa); o texto num
+// objeto do PDF que nenhuma página usa, que não é lido (por exemplo, num PDF salvo inteiro
+// sem limpar os objetos antigos; a regra que compensa: o PDF do currículo é exportado de
+// novo do zero, e não salvo por cima); e o que regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.
