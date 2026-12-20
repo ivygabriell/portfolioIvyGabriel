@@ -287,15 +287,22 @@ it('o npm run lhci coleta, afirma os limites e confere as medições, nesta orde
 });
 
 // Uma página que erra as quatro metas: JavaScript demais, que segura a primeira pintura, um
-// laço que trava a página depois dela e um bloco que chega tarde e empurra o resto.
+// laço que trava a página depois dela e blocos que chegam tarde e empurram o resto. São
+// quatro empurrões, em momentos diferentes: o CLS não depende de um só cair dentro do que o
+// Lighthouse grava (no CI, um empurrão único já ficou de fora).
 const SCRIPT_RUIM = `
-addEventListener('load', () => setTimeout(() => {
-  const inicio = performance.now();
-  while (performance.now() - inicio < 400);
-  const bloco = document.createElement('div');
-  bloco.textContent = 'Chegou depois e empurrou o resto da página para baixo. '.repeat(60);
-  document.body.prepend(bloco);
-}, 300));
+addEventListener('load', () => {
+  const empurrar = () => {
+    const bloco = document.createElement('div');
+    bloco.textContent = 'Chegou depois e empurrou o resto da página para baixo. '.repeat(60);
+    document.body.prepend(bloco);
+  };
+  for (const espera of [50, 150, 300, 600]) setTimeout(empurrar, espera);
+  setTimeout(() => {
+    const inicio = performance.now();
+    while (performance.now() - inicio < 400);
+  }, 300);
+});
 `;
 
 it('o Lighthouse de verdade acusa as quatro metas numa página ruim', () => {
