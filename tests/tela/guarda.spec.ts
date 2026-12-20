@@ -85,20 +85,34 @@ test('acusa um erro não tratado da página', async ({ page, guarda }) => {
   guarda.consumir('errosDaPagina', /erro de prova da página/);
 });
 
-// A regra do filtro, numa função pura, fica em tests/metas/aviso-do-404.test.ts.
-test('aceita o aviso do 404 da página afirmada como não encontrada', async ({ page, guarda }) => {
+// Quantos avisos do 404 cada motor escreve no console ao abrir a página não encontrada.
+// Observado no CI, run 50659964954 (commit 8d3ae05), nos três tamanhos: o Chromium e o WebKit
+// escrevem um; o Firefox não escreve nenhum. Por isso o filtro fica provado no Chromium, no
+// WebKit e em tests/metas/aviso-do-404.test.ts, e no Firefox o teste afirma que não há aviso.
+// Se um motor mudar, o teste acusa.
+const AVISOS_DO_404_POR_MOTOR: Record<string, number> = { chromium: 1, webkit: 1, firefox: 0 };
+
+test('aceita o aviso do 404 da página afirmada como não encontrada', async ({
+  page,
+  guarda,
+  browserName,
+}) => {
+  expect(Object.keys(AVISOS_DO_404_POR_MOTOR), 'motores da tabela do aviso do 404').toContain(
+    browserName,
+  );
   const naoEncontrada = `${enderecoDe('previa')}/nao-existe`;
   guarda.paginaNaoEncontrada(await page.goto(naoEncontrada));
   await guarda.esperarAvisos();
 
-  // O aviso chegou ao console: sem ele, o filtro não teria o que retirar, e o teste
-  // passaria sem provar nada.
-  expect(guarda.console).toEqual([
-    {
-      texto: expect.stringMatching(/^Failed to load resource: .*\b404\b/),
-      endereco: naoEncontrada,
-    },
-  ]);
+  // O que chegou ao console antes do filtro: sem o aviso, o filtro não teria o que retirar,
+  // e o teste passaria sem provar nada.
+  const aviso = {
+    texto: expect.stringMatching(/^Failed to load resource: .*\b404\b/),
+    endereco: naoEncontrada,
+  };
+  expect(guarda.console).toEqual(
+    Array.from({ length: AVISOS_DO_404_POR_MOTOR[browserName] ?? 0 }, () => aviso),
+  );
   expect(guarda.errosNoConsole()).toEqual([]);
 });
 
