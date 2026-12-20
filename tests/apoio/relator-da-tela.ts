@@ -5,7 +5,10 @@
 // - algum teste não rodar, ganhar nova tentativa ou for marcado para falhar (piso);
 // - algum teste de tela terminar sem exatamente uma marca da guarda, que o fim do fixture de
 //   tests/apoio/tela.ts anota depois das três afirmações. Sem ela, a guarda foi trocada (num
-//   test.use ou num extend) ou o teste não usa o test da guarda.
+//   test.use ou num extend) ou o teste não usa o test da guarda. Conta o arquivo do spec, e não
+//   o da declaração: um test() declarado num apoio e chamado do spec é teste de tela;
+// - algum teste trouxer a marca já na declaração (a anotação do test() ou do describe()), que
+//   só pode vir do fim do fixture.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
 // ou --shard, a execução falha de propósito. O CI roda os nove projetos num job só; para
 // dividir em partes, o relator precisa juntar os resultados antes de contar.
@@ -16,6 +19,7 @@ import type {
   FullConfig,
   FullResult,
   Reporter,
+  Suite,
   TestCase,
   TestResult,
 } from '@playwright/test/reporter';
@@ -40,6 +44,14 @@ export interface Opcoes {
   obrigatorios?: string[];
 }
 
+// O arquivo do spec que declarou o teste, pela suíte de arquivo: teste.location aponta para o
+// arquivo onde o test() foi escrito, que pode ser um apoio que o spec importou.
+function arquivoDoSpec(teste: TestCase): string {
+  let suite: Suite | undefined = teste.parent;
+  while (suite && suite.type !== 'file') suite = suite.parent;
+  return suite?.location?.file ?? teste.location.file;
+}
+
 export default class RelatorDaTela implements Reporter {
   private readonly obrigatorios: string[];
   private projetos: string[] = [];
@@ -55,6 +67,15 @@ export default class RelatorDaTela implements Reporter {
     this.projetos = config.projects.map((projeto) => projeto.name);
   }
 
+  // No começo do teste, as anotações são só as da declaração; no fim, trazem também as do
+  // fixture.
+  onTestBegin(teste: TestCase): void {
+    if (teste.annotations.some(({ type }) => type === MARCA_DA_GUARDA.type))
+      this.problemas.push(
+        `teste com a marca da guarda na declaração: ${teste.titlePath().filter(Boolean).join(' › ')}`,
+      );
+  }
+
   onTestEnd(teste: TestCase, resultado: TestResult): void {
     const projeto = teste.parent.project();
     const nome = projeto?.name ?? '(sem projeto)';
@@ -68,7 +89,7 @@ export default class RelatorDaTela implements Reporter {
       this.problemas.push(`teste que não rodou: ${titulo}`);
       return;
     }
-    const arquivo = relative(projeto?.testDir ?? '', teste.location.file)
+    const arquivo = relative(projeto?.testDir ?? '', arquivoDoSpec(teste))
       .split('\\')
       .join('/');
     const marcas = resultado.annotations.filter(({ type }) => type === MARCA_DA_GUARDA.type);
