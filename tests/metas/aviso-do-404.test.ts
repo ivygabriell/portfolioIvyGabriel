@@ -46,3 +46,11 @@ it('mantém, na página afirmada, o aviso de outro código', () => {
 
   expect(erros).toEqual([`${aviso500} (${NAO_ENCONTRADA})`]);
 });
+
+it('mantém, na página afirmada, um erro que traz o aviso do 404 depois do começo', () => {
+  const texto = `Erro da página: ${AVISO}`;
+
+  const erros = semOAvisoDo404([{ texto, endereco: NAO_ENCONTRADA }], new Set([NAO_ENCONTRADA]));
+
+  expect(erros).toEqual([`${texto} (${NAO_ENCONTRADA})`]);
+});
