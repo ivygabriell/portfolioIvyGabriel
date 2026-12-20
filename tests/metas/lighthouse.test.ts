@@ -265,26 +265,21 @@ describe('a coleta espera o servidor', () => {
   const SAI_COM_TRES = 'node -e "process.exit(3)" --';
   const NUNCA_FICA_PRONTO = 'node -e "setInterval(() => {}, 1000)" --';
 
-  it.each([
-    ['com zero', SAI_COM_ZERO],
-    ['com erro', SAI_COM_TRES],
-  ])(
-    'falha, sem medir, quando o servidor sai antes do "Ready on" %s',
-    (_caso, servir) => {
-      const projeto = projetoComServir(servir);
-      const r = rodar(projeto.raiz, [
-        LHCI,
-        'collect',
-        '--config=lighthouserc.mjs',
-        '--numberOfRuns=1',
-      ]);
-      expect(r.codigo, r.saida).not.toBe(0);
-      // O lhci não repassa a saída do servidor que falha: mostra só o código dele.
-      expect(r.saida).toContain('Command exited with code 2');
-      expect(globSync('.lighthouseci/lhr-*.json', { cwd: projeto.raiz })).toEqual([]);
-    },
-    60_000,
-  );
+  // A coleta de verdade com o servidor que sai com zero, o caso que o lhci aceitava; o que
+  // sai com erro o lhci já recusa, e o código dos dois está no teste seguinte.
+  it('falha, sem medir, quando o servidor sai com zero antes do "Ready on"', () => {
+    const projeto = projetoComServir(SAI_COM_ZERO);
+    const r = rodar(projeto.raiz, [
+      LHCI,
+      'collect',
+      '--config=lighthouserc.mjs',
+      '--numberOfRuns=1',
+    ]);
+    expect(r.codigo, r.saida).not.toBe(0);
+    // O lhci não repassa a saída do servidor que falha: mostra só o código dele.
+    expect(r.saida).toContain('Command exited with code 2');
+    expect(globSync('.lighthouseci/lhr-*.json', { cwd: projeto.raiz })).toEqual([]);
+  }, 60_000);
 
   it.each([
     ['com zero', SAI_COM_ZERO, 'código 0'],
