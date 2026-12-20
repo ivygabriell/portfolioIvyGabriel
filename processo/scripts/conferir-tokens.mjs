@@ -24,7 +24,9 @@
 //   e um apelido trocado por um valor solto diverge, mesmo com o mesmo valor. Uma cadeia de mais
 //   de 64 apelidos fica como não resolvida.
 // O conjunto "movimento" só existe no tokens.json e fica fora da conferência (exceção declarada).
-// O $type do grupo vale para os tokens dele que não têm o próprio (DTCG).
+// O $type de um grupo dos conjuntos do tokens.json vale para os tokens dele que não têm o
+// próprio (DTCG). O $type na raiz do tokens.json e no export não é herdado: lá todo token traz o
+// seu, e um token sem ele sai com 2.
 // Saem com 2, porque a conferência não segue com uma entrada que ela não cobre: um conjunto que o
 // script não conhece, um nome com "_" no tokens.json ou fora do padrão, um token (apelido ou não)
 // sem $type ou com um $type que o script não confere, um token com um filho fora do formato, uma
@@ -214,12 +216,15 @@ function normalizarDaOrigem(token, tipo, nome) {
     }
     return invalido(`número inválido em ${tipo}`);
   }
-  // Sobra o fontFamilies.
-  if (typeof valor === 'string') return { tipo: 'texto', valor };
-  if (Array.isArray(valor) && valor.every((v) => typeof v === 'string')) {
-    return { tipo: 'texto', valor: valor.join(', ') };
+  if (tipo === 'fontFamilies') {
+    if (typeof valor === 'string') return { tipo: 'texto', valor };
+    if (Array.isArray(valor) && valor.every((v) => typeof v === 'string')) {
+      return { tipo: 'texto', valor: valor.join(', ') };
+    }
+    return invalido('fonte inválida');
   }
-  return invalido('fonte inválida');
+  // Um tipo aceito acima sem um ramo aqui também sai com 2, em vez de virar fonte.
+  return recusarTipo('tokens.json', tipo, nome);
 }
 
 // Um token do export dtcg do FigCraft no formato comum. O FigCraft grava o texto sem $type, com
@@ -250,8 +255,11 @@ function normalizarDoExport(token, nome) {
       ? { tipo: 'numero', valor, unidade: '' }
       : invalido('número inválido');
   }
-  // Sobra o texto marcado.
-  return typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
+  if (texto) {
+    return typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
+  }
+  // Um tipo aceito acima sem um ramo aqui também sai com 2, em vez de virar texto.
+  return recusarTipo('export', tipo, nome);
 }
 
 function guardar(tokens, chave, nome, valor) {

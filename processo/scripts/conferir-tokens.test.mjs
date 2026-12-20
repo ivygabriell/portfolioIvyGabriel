@@ -832,6 +832,24 @@ test('um apelido do export sem $type é recusado com saída 2', () => {
   assert.match(r.erro, /^export: token sem \$type: texto\.principal\.$/m);
 });
 
+test('um apelido do export com um $type que o script não confere é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.texto_principal.$type = 'shadow';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: tipo não conferido: shadow em texto\.principal\.$/m);
+});
+
+test('um texto do export com $type string, mesmo marcado, é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.fonte_nome.$type = 'string';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: tipo não conferido: string em fonte\.nome\.$/m);
+});
+
 test('um $root no grupo Tokens do export é recusado com saída 2', () => {
   const exportado = exportMudado((t) => {
     t.$root = { $type: 'color', $value: { hex: '#123456' } };
