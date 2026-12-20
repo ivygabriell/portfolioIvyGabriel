@@ -33,7 +33,8 @@
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
 //   quilobyte): o texto de cada página (como veio, com as letras espaçadas juntadas e com um
 //   espaço entre os itens que o pdfjs-dist entrega, como no HTML), os links e comentários, o
-//   índice e os metadados. Um PDF cifrado, cortado, salvo por cima
+//   índice e os metadados. Sem a extensão .pdf, o que o pdfjs-dist não abre é lido como
+//   texto (um texto que fala do formato). Um PDF cifrado, cortado, salvo por cima
 //   (revisão incremental, que guarda a versão antiga; o linearizado também cai aqui), com
 //   uma página sem texto (só imagem) ou com arquivo anexado não passa. O currículo
 //   (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy no texto: é a prova
@@ -124,6 +125,8 @@ const ATRIBUTOS_NUMERICOS = new Set([
 ]);
 
 class Falha extends Error {}
+// O pdfjs-dist não abriu o arquivo: não é um PDF, ou está quebrado.
+class NaoAbre extends Falha {}
 
 /**
  * - citados: o caminho no site de cada PDF citado, e onde foi citado.
@@ -431,7 +434,7 @@ async function conferirPdf(resultado, caminho, bytes) {
   } catch (erro) {
     if (erro instanceof Error && erro.name === 'PasswordException')
       throw new Falha('cifrado, com senha; a verificação só lê PDF sem cifra');
-    throw new Falha(`não deu para ler (${mensagem(erro)})`);
+    throw new NaoAbre(`não deu para ler (${mensagem(erro)})`);
   }
   try {
     const { info, metadata } = await documento.getMetadata();
@@ -574,10 +577,25 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
   try {
     if (bytes.length > MAXIMO_POR_ARQUIVO)
       throw new Falha('grande demais (mais de 50 MB); a verificação não lê');
-    if (extname(caminho).toLowerCase() === '.pdf' || ehPdf(bytes)) {
+    if (extname(caminho).toLowerCase() === '.pdf') {
       resultado.pdfs += 1;
       await conferirPdf(resultado, caminho, bytes);
       return;
+    }
+    // Sem a extensão, um %PDF- no primeiro quilobyte faz o arquivo ser lido como PDF. Se o
+    // pdfjs-dist não o abre, é um texto que fala de PDF (ou um PDF quebrado sem a extensão)
+    // e é lido como texto: o binário de um PDF quebrado falha lá, por ter o byte zero.
+    if (ehPdf(bytes)) {
+      try {
+        await conferirPdf(resultado, caminho, bytes);
+        resultado.pdfs += 1;
+        return;
+      } catch (erro) {
+        if (!(erro instanceof NaoAbre)) {
+          resultado.pdfs += 1;
+          throw erro;
+        }
+      }
     }
     const formato = formatoDaImagem(caminho, bytes);
     if (formato) {
@@ -691,7 +709,9 @@ async function conferirArvore() {
   for (const caminho of [...doRepositorio, ...doDistQueSaoArquivos.map((item) => item.caminho)])
     conferirNome(resultado, caminho, 'nome de arquivo');
   for (const caminho of [...doRepositorio, ...outrosDoDist])
-    await conferirArquivo(resultado, caminho, readFileSync(caminho));
+    if (lstatSync(caminho).size > MAXIMO_POR_ARQUIVO)
+      resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
+    else await conferirArquivo(resultado, caminho, readFileSync(caminho));
 
   // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
   // caminho vem de um URL, já normalizado: nunca sai do dist/.

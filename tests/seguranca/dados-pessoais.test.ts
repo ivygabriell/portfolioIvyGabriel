@@ -8,7 +8,15 @@
 // vez, com um arquivo por caso, e cada caso confere a linha do seu arquivo: assim o teste
 // cabe nos 90 s do fim da tarefa. Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -1593,5 +1601,34 @@ describe('o conteúdo real: links de certificado e faixas numéricas', () => {
 
   it('acusa o fixo sem DDD de verdade (controle)', () => {
     expect(resultado().saida).toContain('conteudo/fixo.md:1: fixo-sem-ddd');
+  });
+});
+
+describe('um texto com %PDF- no começo, que não é PDF', () => {
+  const resultado = rodarAntes(() => ({
+    'docs/formato.md': `# O formato\n\nTodo PDF começa com %PDF-1.7.\nCPF ${CPF_FORMATADO}\n`,
+    // Controle: o mesmo texto sem dado passa.
+    'docs/limpo.md': '# O formato\n\nTodo PDF começa com %PDF-1.7.\n',
+  }));
+
+  it('lê como texto e acusa o dado, na linha dele', () => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida).toContain('docs/formato.md:4: cpf');
+  });
+
+  it('aceita o texto sem dado (controle)', () => {
+    expect(resultado().saida).not.toContain('docs/limpo.md');
+  });
+});
+
+describe('um arquivo grande demais na árvore', () => {
+  it('falha sem ler o arquivo, pelo tamanho', () => {
+    // Um arquivo esparso de 3 GB: não ocupa o disco, e o Node não consegue lê-lo inteiro.
+    const raiz = repositorio({ 'src/grande.txt': '' });
+    truncateSync(join(raiz, 'src/grande.txt'), 3 * 1024 ** 3);
+    const r = rodar(raiz);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(linhaDe(r.saida, 'src/grande.txt')).toContain('grande demais (mais de 50 MB)');
   });
 });
