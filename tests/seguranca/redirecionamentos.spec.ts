@@ -3,7 +3,9 @@
 // tests/seguranca/hospedagem.test.ts confere as mesmas respostas por HTTP, sem navegador.
 // Nada vai à rede de verdade: o route bloqueia toda outra origem, e todo pedido que não é do
 // site, inclusive o destino de um redirecionamento, que o route não vê, vai à rede de fora
-// (tests/apoio/rede-de-fora.ts), um proxy local que registra o pedido e responde 502.
+// (tests/apoio/rede-de-fora.ts), um proxy local que registra o pedido sem sair da máquina.
+// O route continua junto: ele recusa na hora um pedido direto a outra origem, e o proxy pega
+// o que o route não vê.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
 import type { BrowserContext, Page } from '@playwright/test';
 import {
@@ -92,8 +94,36 @@ for (const { caminho, pedido } of [
   });
 }
 
+// Controles no contexto do próprio teste, com o proxy e o route dos casos acima: sem o
+// proxy do fixture, ou com um route que nunca bloqueia, eles falham.
+test.describe('controle no contexto do teste', () => {
+  test('o proxy do contexto recebe o destino de um 302 para fora do site', async ({
+    page,
+    redeDeFora,
+    siteQueSai,
+  }) => {
+    await page.goto(`${siteQueSai}/sai`);
+
+    expect(redeDeFora.pedidos).toEqual(['http://evil.test/']);
+    expect(new URL(page.url()).origin).toBe('http://evil.test');
+  });
+
+  test('o route bloqueia um pedido direto a outra origem, antes do proxy', async ({
+    page,
+    context,
+    redeDeFora,
+  }) => {
+    const bloqueadas = await bloquearOutrasOrigens(context, enderecoDe('previa'));
+
+    await expect(page.goto('http://evil.test/')).rejects.toThrow();
+
+    expect(bloqueadas).toEqual(['http://evil.test/']);
+    expect(redeDeFora.pedidos).toEqual([]);
+  });
+});
+
 // Os controles rodam num contexto próprio, com a mesma rede de fora: a navegação para fora
-// do site responde 502, e o aviso do navegador sobre ele não passa pela guarda.
+// do site chega à página fixa da rede de fora, fora da guarda.
 test.describe('controle', () => {
   test('as mesmas afirmações acusam um 302 para fora do site, que só o proxy vê', async ({
     browser,
@@ -124,7 +154,10 @@ test.describe('controle', () => {
     const pagina = await contexto.newPage();
     await redeDeFora.fechar();
 
-    await expect(pagina.goto(`${siteQueSai}/sai`)).rejects.toThrow();
+    // A mensagem de cada motor quando o proxy não responde: um erro de proxy ou de conexão.
+    await expect(pagina.goto(`${siteQueSai}/sai`)).rejects.toThrow(
+      /ERR_PROXY_CONNECTION_FAILED|Could not connect to the server|NS_ERROR_PROXY_CONNECTION_REFUSED|NS_ERROR_CONNECTION_REFUSED/,
+    );
     await contexto.close();
   });
 });

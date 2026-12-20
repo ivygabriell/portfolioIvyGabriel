@@ -6,7 +6,13 @@
 // Apagar ou enfraquecer esta guarda é mudança de regra (CONSTRAINTS.md, piso).
 // https://playwright.dev/docs/test-fixtures#automatic-fixtures
 // https://developer.mozilla.org/en-US/docs/Web/API/SecurityPolicyViolationEvent
-import { test as base, expect, type BrowserContext, type Response } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Page,
+  type Response,
+} from '@playwright/test';
 
 export { expect };
 
@@ -71,20 +77,29 @@ export class Guarda {
    * (inclusive num setTimeout(0) da última ação) chega à guarda antes das afirmações.
    */
   async esperarAvisos(): Promise<void> {
+    const idaEVolta = (pagina: Page) =>
+      pagina.evaluate(
+        () =>
+          new Promise<void>((pronto) => {
+            setTimeout(() => requestAnimationFrame(() => setTimeout(() => pronto(), 0)), 0);
+          }),
+      );
     for (const pagina of this.contexto.pages()) {
       try {
-        await pagina.evaluate(
-          () =>
-            new Promise<void>((pronto) => {
-              setTimeout(() => requestAnimationFrame(() => setTimeout(() => pronto(), 0)), 0);
-            }),
-        );
-      } catch (erro) {
-        // Uma página fechada não avisa mais nada; qualquer outra falha deixa a guarda sem saber.
-        if (!pagina.isClosed())
-          throw new Error(`a guarda não conseguiu esperar os avisos de ${pagina.url()}`, {
-            cause: erro,
-          });
+        await idaEVolta(pagina);
+      } catch (primeira) {
+        // Uma página fechada não avisa mais nada. Uma navegação no meio (como a página de
+        // erro de um pedido bloqueado) troca o documento: espera carregar e tenta uma vez.
+        if (pagina.isClosed()) continue;
+        try {
+          await pagina.waitForLoadState();
+          await idaEVolta(pagina);
+        } catch (erro) {
+          if (!pagina.isClosed())
+            throw new Error(`a guarda não conseguiu esperar os avisos de ${pagina.url()}`, {
+              cause: new AggregateError([primeira, erro]),
+            });
+        }
       }
     }
   }

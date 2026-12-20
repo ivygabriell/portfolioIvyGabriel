@@ -1,5 +1,6 @@
 // A "rede de fora" dos testes de tela: um proxy local que recebe todo pedido do navegador
-// que não é do site, registra o endereço e responde 502, sem sair da máquina. O route do
+// que não é do site, registra o endereço e responde com uma página fixa (HTTP) ou recusa o
+// túnel com 502 (HTTPS), sem sair da máquina. O route do
 // Playwright não pega o destino de um redirecionamento (issue #54); o proxy pega, porque é
 // a rede do próprio navegador. Os três motores aceitam o proxy por contexto:
 // https://playwright.dev/docs/api/class-browser#browser-new-context-option-proxy
@@ -18,7 +19,11 @@ export async function abrirRedeDeFora(): Promise<RedeDeFora> {
   const pedidos: string[] = [];
   const servidor = createServer((pedido, resposta) => {
     pedidos.push(pedido.url ?? '(sem endereço)');
-    resposta.writeHead(502, { 'content-type': 'text/plain' }).end('fora do site');
+    // Uma página fixa, e não um erro: um 4xx ou 5xx iria ao console, e a guarda o acusaria
+    // antes de o teste afirmar o registro. O HTTPS continua recusado no CONNECT.
+    resposta
+      .writeHead(200, { 'content-type': 'text/html' })
+      .end('<!doctype html><title>fora do site</title>');
   });
   servidor.on('connect', (pedido, socket) => {
     pedidos.push(`CONNECT ${pedido.url ?? '(sem endereço)'}`);
