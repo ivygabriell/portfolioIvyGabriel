@@ -64,8 +64,8 @@ pai.stdout.on('data', () => {
   if (${abre}) console.log('Ready on http://127.0.0.1:1');
   else process.exit(1);
 });
-// Fica vivo até o SIGKILL do fechar().
-setInterval(() => {}, 1000);
+// Fica vivo até o SIGKILL do fechar(), ou 60 s se o teste for interrompido antes.
+setTimeout(() => process.exit(), 60_000);
 `,
   );
 }
@@ -75,30 +75,49 @@ afterEach(() => rmSync(raiz, { recursive: true, force: true }));
 it('fechar espera o zumbi do grupo ser recolhido', async () => {
   criarWrangler({ demoraMs: 1000, abre: true });
   const hospedagem = await servir(raiz, { aoIniciar: guardarGrupo });
+  const inicio = Date.now();
 
   await hospedagem.fechar();
 
+  // Controle: o zumbi existiu, e o fechar() esperou o pai recolhê-lo.
+  expect(Date.now() - inicio).toBeGreaterThanOrEqual(900);
   expect(processosVivos()).toBe('');
   expect(() => process.kill(-grupo, 0)).toThrow('ESRCH');
 });
 
 it('falha com o motivo e espera o zumbi quando o wrangler sai antes de abrir', async () => {
   criarWrangler({ demoraMs: 1000, abre: false });
+  const inicio = Date.now();
 
   await expect(servir(raiz, { aoIniciar: guardarGrupo })).rejects.toThrow(
     'encerrou antes de ficar pronto',
   );
+  // Controle: o zumbi existiu, e o fechar() esperou o pai recolhê-lo.
+  expect(Date.now() - inicio).toBeGreaterThanOrEqual(900);
   expect(processosVivos()).toBe('');
   expect(() => process.kill(-grupo, 0)).toThrow('ESRCH');
 });
 
 it('fechar falha com o motivo quando o grupo não esvazia a tempo', async () => {
-  criarWrangler({ demoraMs: 3000, abre: true });
+  criarWrangler({ demoraMs: 2000, abre: true });
   const hospedagem = await servir(raiz, { aoIniciar: guardarGrupo, limiteParaFecharMs: 300 });
 
   await expect(hospedagem.fechar()).rejects.toThrow(
     `wrangler dev: o grupo ${grupo} ainda tinha processos 300 ms depois do SIGKILL.`,
   );
+  await vi.waitFor(() => expect(() => process.kill(-grupo, 0)).toThrow('ESRCH'), {
+    timeout: 10_000,
+    interval: 100,
+  });
+});
+
+it('mantém o motivo da falha ao abrir quando o grupo também não esvazia', async () => {
+  criarWrangler({ demoraMs: 2000, abre: false });
+
+  const falha = servir(raiz, { aoIniciar: guardarGrupo, limiteParaFecharMs: 300 });
+
+  await expect(falha).rejects.toThrow('encerrou antes de ficar pronto');
+  await expect(falha).rejects.toThrow('ainda tinha processos 300 ms depois do SIGKILL');
   await vi.waitFor(() => expect(() => process.kill(-grupo, 0)).toThrow('ESRCH'), {
     timeout: 10_000,
     interval: 100,

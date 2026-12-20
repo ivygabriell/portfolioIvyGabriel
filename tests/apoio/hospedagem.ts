@@ -115,8 +115,11 @@ export async function servir(
     processo.stdout.on('data', ler);
     processo.stderr.on('data', ler);
   });
-  const base = await aberto.catch(async (erro: unknown) => {
-    await fechar();
+  const base = await aberto.catch(async (erro: Error) => {
+    // Se o grupo também não esvaziar, o erro leva os dois motivos.
+    await fechar().catch((erroAoFechar: Error) => {
+      throw new Error(`${erro.message}\n${erroAoFechar.message}`, { cause: erro });
+    });
     throw erro;
   });
 
