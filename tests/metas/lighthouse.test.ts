@@ -11,10 +11,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
+  closeSync,
   cpSync,
   globSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -173,10 +175,12 @@ function pastaCom(relatorios: unknown[]): string {
 }
 
 function rodar(cwd: string, args: string[], env: Record<string, string> = {}) {
+  // Com prazo: um processo que não sai falha o teste em vez de travar a suíte.
   const r = spawnSync(process.execPath, args, {
     cwd,
     encoding: 'utf8',
     env: { ...process.env, CI: '', ...env },
+    timeout: 120_000,
   });
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
 }
@@ -296,6 +300,43 @@ describe('a coleta espera o servidor', () => {
     const r = rodar(projeto.raiz, [SERVIDOR, '18917'], { ESPERA_DO_SERVIDOR: '1000' });
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('o servidor não ficou pronto em 1 s');
+  }, 30_000);
+
+  it('no prazo, encerra o servidor inteiro, inclusive o que ele abriu, e sai', () => {
+    // Um servidor que abre outro processo com a mesma saída: encerrar só o primeiro deixaria
+    // o segundo vivo, segurando a saída (assim travou o CI no Linux).
+    const projeto = projetoComServir('node teimoso.cjs --');
+    projeto.escrever(
+      'teimoso.cjs',
+      [
+        "const { spawn } = require('node:child_process');",
+        "const neto = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });",
+        "require('node:fs').writeFileSync('neto.pid', String(neto.pid));",
+        'setInterval(() => {}, 1000);',
+      ].join('\n'),
+    );
+    // A saída num arquivo: com pipes, o spawnSync esperaria o processo que sobrou.
+    const saida = openSync(join(projeto.raiz, 'saida.txt'), 'w');
+    const r = spawnSync(process.execPath, [SERVIDOR, '18917'], {
+      cwd: projeto.raiz,
+      env: { ...process.env, ESPERA_DO_SERVIDOR: '2000' },
+      stdio: ['ignore', saida, saida],
+      timeout: 15_000,
+      killSignal: 'SIGKILL',
+    });
+    closeSync(saida);
+    const neto = Number(readFileSync(join(projeto.raiz, 'neto.pid'), 'utf8'));
+    const vivo = (() => {
+      try {
+        process.kill(neto, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    if (vivo) process.kill(neto, 'SIGKILL');
+    expect(r.status, readFileSync(join(projeto.raiz, 'saida.txt'), 'utf8')).toBe(2);
+    expect(vivo).toBe(false);
   }, 30_000);
 
   it('a espera nunca passa da do lhci', () => {
