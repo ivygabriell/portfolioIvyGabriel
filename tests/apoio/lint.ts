@@ -11,6 +11,8 @@ const CASOS = [
   'src/Caso.test.tsx',
   'tests/unit/caso.test.ts',
   'tests/e2e/caso.spec.ts',
+  'tests/tela/caso.spec.ts',
+  'tests/seguranca/caso.spec.ts',
 ];
 
 const eslint = new ESLint({

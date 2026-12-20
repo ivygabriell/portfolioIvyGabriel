@@ -166,10 +166,14 @@ export function ehConfiguracaoAninhada(caminho) {
   return aninhado(caminho) && CONFIGURACAO.test(nome(caminho));
 }
 
-// Os testes que algum comando roda: o Vitest (o include do vite.config.ts) e o passo da
-// política no CI. A T03 acrescenta a pasta do Playwright. Um teste compara as listas.
+// Os testes que algum comando roda: o Vitest (o include do vite.config.ts), o passo da
+// política no CI e o Playwright (o testMatch do playwright.config.ts). Testes comparam as
+// listas com as configurações.
 export const TESTES_DO_VITEST = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'];
 export const TESTES_DA_POLITICA = ['processo/scripts/*.test.mjs', 'processo/hooks/*.test.mjs'];
+export const TESTES_DO_PLAYWRIGHT = ['tests/tela/**/*.spec.ts', 'tests/seguranca/**/*.spec.ts'];
+// Pasta só do Playwright: um *.test.* nela o Vitest rodaria como teste de unidade.
+const SO_DO_PLAYWRIGHT = 'tests/tela/';
 
 /**
  * Um *.test.* ou *.spec.* de código fora das listas: nunca roda, e ninguém avisa.
@@ -178,7 +182,10 @@ export const TESTES_DA_POLITICA = ['processo/scripts/*.test.mjs', 'processo/hook
 export function ehTesteQueNaoRoda(caminho) {
   if (!/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(caminho)) return false;
   // No macOS o matchesGlob ignora maiúsculas, e no Linux do CI não: ".Test.ts" não roda lá.
+  if (/\.spec\.[a-z]+$/.test(caminho))
+    return !TESTES_DO_PLAYWRIGHT.some((padrao) => matchesGlob(caminho, padrao));
   if (!/\.test\.[a-z]+$/.test(caminho)) return true;
+  if (caminho.startsWith(SO_DO_PLAYWRIGHT)) return true;
   return ![...TESTES_DO_VITEST, ...TESTES_DA_POLITICA].some((padrao) =>
     matchesGlob(caminho, padrao),
   );

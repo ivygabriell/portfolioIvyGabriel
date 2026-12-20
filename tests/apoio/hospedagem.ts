@@ -13,6 +13,8 @@ export interface Resposta {
 }
 
 export interface Hospedagem {
+  /** O endereço do servidor, como http://127.0.0.1:porta, para o navegador. */
+  endereco: string;
   pedir: (caminho: string) => Promise<Resposta>;
   fechar: () => Promise<void>;
 }
@@ -102,5 +104,5 @@ export async function servir(
         .end();
     });
 
-  return { pedir, fechar };
+  return { endereco: base, pedir, fechar };
 }
