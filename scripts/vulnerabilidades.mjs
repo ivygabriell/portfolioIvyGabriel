@@ -5,13 +5,14 @@
 //
 // Uso: node scripts/vulnerabilidades.mjs [--alvo <pasta>]   (padrão: a pasta atual)
 // Código 0: nada com CVSS 7 ou mais. Código 1: achou. Código 2: não deu para medir (rede,
-// ferramenta, relatório inválido, pacote do package-lock.json que o osv-scanner não leu ou
-// controle positivo sem a vulnerabilidade conhecida).
+// ferramenta, relatório inválido, pacote do package-lock.json que o osv-scanner não leu,
+// controle positivo sem a vulnerabilidade conhecida ou osv-scanner.toml com entradas).
 //
 // - Antes do projeto, toda execução confere um package-lock.json de controle, com uma
 //   vulnerabilidade conhecida: se ela não aparecer, a consulta não está medindo nada.
 // - O binário só é usado com a soma SHA-256 fixada. Só dentro do Vitest, com
 //   OSV_ACEITAR_BINARIO_DE_TESTE=1, --binario aceita um falso, para os testes dos erros.
+// - O osv-scanner.toml fica só com comentários; qualquer entrada falha.
 // - O osv-scanner manda à api.osv.dev só o nome e a versão dos pacotes.
 // Referências: https://google.github.io/osv-scanner/usage/scan-source
 // https://google.github.io/osv-scanner/output/#json e /output/#return-codes
@@ -146,6 +147,19 @@ function pacotesDoLock(pasta) {
     );
 }
 
+// O osv-scanner.toml fica sem entradas: um [[IgnoredVulns]] ou um [[PackageOverrides]]
+// esconderia do projeto uma vulnerabilidade que o controle não cobre. Uma exceção aprovada
+// pela pessoa muda também este script.
+function conferirConfiguracao() {
+  const entradas = readFileSync(CONFIG, 'utf8')
+    .split('\n')
+    .filter((linha) => linha.trim() && !linha.trim().startsWith('#'));
+  if (entradas.length > 0)
+    throw new Error(
+      `o osv-scanner.toml tem ${entradas.length} linha(s) de configuração; ele fica só com comentários.`,
+    );
+}
+
 function conferirControle() {
   const pasta = mkdtempSync(join(tmpdir(), 'osv-controle-'));
   try {
@@ -186,6 +200,7 @@ function conferirProjeto(pasta) {
 }
 
 try {
+  conferirConfiguracao();
   conferirControle();
   const { graves, abaixo, pacotes } = conferirProjeto(resolve(opcao('--alvo', '.')));
   const lido = `${pacotes} pacote(s), ${abaixo} abaixo de CVSS ${CVSS_QUE_BARRA}, controle acusado`;

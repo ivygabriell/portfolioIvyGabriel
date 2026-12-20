@@ -5,7 +5,15 @@
 // não depender da rede. O de verdade roda no CI, e o controle com o minimist 1.2.5 faz
 // parte de toda execução. Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -79,9 +87,29 @@ process.exit(saida.codigo);
   return caminho;
 }
 
+// Uma cópia do script com outro osv-scanner.toml ao lado, porque ele lê o da raiz.
+function scriptCom(toml: string): string {
+  const raiz = pasta();
+  mkdirSync(join(raiz, 'scripts'));
+  for (const nome of [
+    'vulnerabilidades.mjs',
+    'apoio.mjs',
+    'gitleaks-fixado.mjs',
+    'osv-scanner-fixado.mjs',
+  ])
+    cpSync(resolve('scripts', nome), join(raiz, 'scripts', nome));
+  writeFileSync(join(raiz, 'osv-scanner.toml'), toml);
+  return join(raiz, 'scripts', 'vulnerabilidades.mjs');
+}
+
 function conferir(
   projeto: Saida,
-  { noLock = projeto.pacotes ?? [], controle = CONTROLE_ACHADO, env = {} } = {},
+  {
+    noLock = projeto.pacotes ?? [],
+    controle = CONTROLE_ACHADO,
+    env = {},
+    script = SCRIPT,
+  }: { noLock?: Pacote[]; controle?: Saida; env?: Record<string, string>; script?: string } = {},
 ): { codigo: number | null; saida: string } {
   const alvo = pasta();
   const packages = Object.fromEntries(
@@ -93,7 +121,7 @@ function conferir(
   );
   const r = spawnSync(
     process.execPath,
-    [SCRIPT, '--alvo', alvo, '--binario', osvFalso(projeto, controle)],
+    [script, '--alvo', alvo, '--binario', osvFalso(projeto, controle)],
     { encoding: 'utf8', env: { ...process.env, OSV_ACEITAR_BINARIO_DE_TESTE: '1', ...env } },
   );
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
@@ -221,6 +249,47 @@ describe('vulnerabilidades: erros que falham', () => {
     );
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('controle');
+  });
+
+  it.each([
+    ['com outro identificador', 'GHSA-outro-0000-0000', '9.8'],
+    ['sem nota', 'GHSA-xvch-5gv4-984h', ''],
+  ])('o controle positivo acusado %s', (_caso, id, nota) => {
+    const r = conferir(
+      { codigo: 0, pacotes: [limpo('a')] },
+      {
+        controle: {
+          codigo: 1,
+          pacotes: [
+            {
+              package: { name: 'minimist', version: '1.2.5' },
+              groups: [{ ids: [id], max_severity: nota }],
+              vulnerabilities: [{ id }],
+            },
+          ],
+        },
+      },
+    );
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('o controle falhou');
+  });
+
+  it.each([
+    ['uma vulnerabilidade ignorada', '[[IgnoredVulns]]\nid = "GHSA-a"\nreason = "x"\n'],
+    ['um pacote ignorado', '[[PackageOverrides]]\nname = "a"\nignore = true\n'],
+    ['qualquer outra entrada', '# comentário\nGoVersionOverride = "1.22"\n'],
+  ])('um osv-scanner.toml com %s, mesmo sem nada a achar', (_caso, toml) => {
+    const r = conferir({ codigo: 0, pacotes: [limpo('a')] }, { script: scriptCom(toml) });
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('osv-scanner.toml');
+  });
+
+  it('o osv-scanner.toml só com comentários passa', () => {
+    const r = conferir(
+      { codigo: 0, pacotes: [limpo('a')] },
+      { script: scriptCom('# só comentário\n\n  # recuado\n') },
+    );
+    expect(r.codigo, r.saida).toBe(0);
   });
 
   it('um binário com a soma SHA-256 diferente da fixada', () => {
