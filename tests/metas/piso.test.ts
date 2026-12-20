@@ -2,8 +2,15 @@
 // configuração do próprio projeto sobre um trecho que viola e um trecho limpo.
 // O controle positivo é a regra esperada (ruleId) no achado: prova que o teste
 // exercitou a regra que diz medir, e não um erro qualquer.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { regrasAcionadas } from '../apoio/lint';
+
+// O primeiro lint do arquivo monta o programa do TypeScript. Com a máquina carregada, ele já
+// passou dos 20 s de um teste (issue #82): roda aqui, com o tempo explícito.
+const TEMPO_DO_PRIMEIRO_LINT = 60_000;
+beforeAll(async () => {
+  await regrasAcionadas('export {};\n', 'src/caso.ts');
+}, TEMPO_DO_PRIMEIRO_LINT);
 
 describe('piso: comentários que silenciam verificações', () => {
   it('recusa @ts-ignore', async () => {
