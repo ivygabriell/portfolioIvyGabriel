@@ -1,0 +1,318 @@
+// PDFs e imagens falsos, gerados em tempo de execução: nenhum documento ou foto de verdade
+// entra no repositório (CONSTRAINTS.md, piso). Os arquivos são mínimos, só com o que a
+// verificação de dados pessoais lê.
+import { createHash } from 'node:crypto';
+import { crc32, deflateSync } from 'node:zlib';
+
+interface OpcoesDoPdf {
+  /** O texto de cada página, por linha. Uma página sem linhas é uma página só de desenho. */
+  paginas?: string[][];
+  /** O destino de um link na primeira página. */
+  link?: string;
+  /** O texto de um comentário na primeira página. */
+  comentario?: string;
+  /** Os campos do dicionário de informações, como Title e Author. */
+  informacoes?: Record<string, string>;
+  /** O XML dos metadados XMP. */
+  xmp?: string;
+  /** Um arquivo anexado. */
+  anexo?: string;
+  /** Cifrado: abre sem senha, ou só com uma senha que ninguém informou. */
+  cifra?: 'sem senha' | 'com senha';
+  /** Bytes de uma imagem, guardados como estão. */
+  imagem?: Buffer;
+}
+
+// O preenchimento da senha vazia no algoritmo padrão (ISO 32000-1, 7.6.3.3).
+const PREENCHIMENTO = Buffer.from(
+  '28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a',
+  'hex',
+);
+const ID = Buffer.from('identificador-01');
+
+function md5(...partes: Buffer[]): Buffer {
+  return createHash('md5').update(Buffer.concat(partes)).digest();
+}
+
+function rc4(chave: Buffer, dados: Buffer): Buffer {
+  const s = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const em = (i: number) => s[i & 255] ?? 0;
+  const trocar = (i: number, j: number) => ([s[i], s[j]] = [em(j), em(i)]);
+  for (let i = 0, j = 0; i < 256; i += 1) {
+    j = (j + em(i) + (chave[i % chave.length] ?? 0)) & 255;
+    trocar(i, j);
+  }
+  let i = 0;
+  let j = 0;
+  return Buffer.from(
+    dados.map((byte) => {
+      i = (i + 1) & 255;
+      j = (j + em(i)) & 255;
+      trocar(i, j);
+      return byte ^ em(em(i) + em(j));
+    }),
+  );
+}
+
+// Uma cadeia de texto do PDF, em hexadecimal, para não precisar de escapes.
+function cadeia(texto: string | Buffer): string {
+  return `<${Buffer.from(texto as string, 'latin1').toString('hex')}>`;
+}
+
+export function criarPdf({
+  paginas = [['Ivy Gabriel', 'Full Stack Developer']],
+  link,
+  comentario,
+  informacoes = { Title: 'Currículo', CreationDate: "D:20261215103045-03'00'" },
+  xmp,
+  anexo,
+  cifra,
+  imagem,
+}: OpcoesDoPdf = {}): Buffer {
+  const objetos: Array<Buffer | null> = [];
+  // Os números começam em 1, e cada objeto é gravado depois que os que ele cita têm número.
+  const reservar = () => objetos.push(null);
+  const gravar = (numero: number, conteudo: string) => {
+    objetos[numero - 1] = Buffer.from(conteudo, 'latin1');
+    return numero;
+  };
+  const dono = Buffer.alloc(32, cifra === 'com senha' ? 7 : 3);
+  const permissoes = Buffer.from([0xfc, 0xff, 0xff, 0xff]);
+  const chaveDoArquivo = md5(PREENCHIMENTO, dono, permissoes, ID).subarray(0, 5);
+  const cifrar = (numero: number, dados: Buffer) =>
+    cifra
+      ? rc4(
+          md5(chaveDoArquivo, Buffer.from([numero & 255, numero >> 8, 0, 0, 0])).subarray(0, 10),
+          dados,
+        )
+      : dados;
+  const fluxo = (dicionario: string, dados: Buffer) => {
+    const numero = reservar();
+    const bytes = cifrar(numero, dados);
+    objetos[numero - 1] = Buffer.concat([
+      Buffer.from(`<< ${dicionario} /Length ${bytes.length} >>\nstream\n`),
+      bytes,
+      Buffer.from('\nendstream'),
+    ]);
+    return numero;
+  };
+
+  const catalogo = reservar();
+  const arvore = reservar();
+  const fonte = gravar(
+    reservar(),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  );
+  const anotacoes: number[] = [];
+  if (link !== undefined) {
+    const numero = reservar();
+    const uri = cadeia(cifrar(numero, Buffer.from(link, 'latin1')));
+    anotacoes.push(
+      gravar(
+        numero,
+        `<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /A << /S /URI /URI ${uri} >> >>`,
+      ),
+    );
+  }
+  if (comentario !== undefined) {
+    const numero = reservar();
+    const texto = cadeia(cifrar(numero, Buffer.from(comentario, 'latin1')));
+    anotacoes.push(
+      gravar(numero, `<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ${texto} >>`),
+    );
+  }
+  const folhas = paginas.map((linhas, i) => {
+    const texto = linhas.map((linha) => `${cadeia(linha)} Tj 0 -20 Td`).join('\n');
+    const conteudo = fluxo(
+      '',
+      Buffer.from(linhas.length ? `BT /F1 12 Tf 72 700 Td\n${texto}\nET` : '0 0 99 99 re f'),
+    );
+    const daPagina = i === 0 && anotacoes.length ? anotacoes.map((n) => `${n} 0 R`).join(' ') : '';
+    return gravar(
+      reservar(),
+      `<< /Type /Page /Parent ${arvore} 0 R /MediaBox [0 0 612 792] /Contents ${conteudo} 0 R /Resources << /Font << /F1 ${fonte} 0 R >> >> /Annots [${daPagina}] >>`,
+    );
+  });
+  gravar(
+    arvore,
+    `<< /Type /Pages /Kids [${folhas.map((n) => `${n} 0 R`).join(' ')}] /Count ${folhas.length} >>`,
+  );
+  const metadados =
+    xmp === undefined
+      ? ''
+      : `/Metadata ${fluxo('/Type /Metadata /Subtype /XML', Buffer.from(xmp))} 0 R`;
+  let nomes = '';
+  if (anexo !== undefined) {
+    const arquivo = fluxo('/Type /EmbeddedFile', Buffer.from(anexo));
+    nomes = `/Names << /EmbeddedFiles << /Names [(a.txt) << /Type /Filespec /F (a.txt) /EF << /F ${arquivo} 0 R >> >>] >> >>`;
+  }
+  if (imagem) fluxo('/Type /XObject /Subtype /Image /Width 8 /Height 8 /Filter /DCTDecode', imagem);
+  gravar(catalogo, `<< /Type /Catalog /Pages ${arvore} 0 R ${metadados} ${nomes} >>`);
+  const info = reservar();
+  const campos = Object.entries(informacoes).map(
+    ([nome, valor]) => `/${nome} ${cadeia(cifrar(info, Buffer.from(valor, 'latin1')))}`,
+  );
+  gravar(info, `<< ${campos.join(' ')} >>`);
+  const usuario = cifra === 'com senha' ? Buffer.alloc(32, 1) : rc4(chaveDoArquivo, PREENCHIMENTO);
+  const cifragem = cifra
+    ? `/Encrypt << /Filter /Standard /V 1 /R 2 /O ${cadeia(dono)} /U ${cadeia(usuario)} /P -4 >>`
+    : '';
+
+  const partes = [Buffer.from('%PDF-1.7\n')];
+  let tamanho = partes[0]?.length ?? 0;
+  const posicoes = objetos.map((conteudo, i) => {
+    const posicao = tamanho;
+    const bytes = Buffer.concat([
+      Buffer.from(`${i + 1} 0 obj\n`),
+      conteudo ?? Buffer.from('null'),
+      Buffer.from('\nendobj\n'),
+    ]);
+    partes.push(bytes);
+    tamanho += bytes.length;
+    return `${String(posicao).padStart(10, '0')} 00000 n \n`;
+  });
+  const total = objetos.length + 1;
+  partes.push(
+    Buffer.from(
+      `xref\n0 ${total}\n0000000000 65535 f \n${posicoes.join('')}trailer\n<< /Size ${total} /Root ${catalogo} 0 R /Info ${info} 0 R /ID [${cadeia(ID)} ${cadeia(ID)}] ${cifragem} >>\nstartxref\n${tamanho}\n%%EOF\n`,
+    ),
+  );
+  return Buffer.concat(partes);
+}
+
+// Um bloco EXIF (TIFF, big-endian) com a localização 1° 2' 3" N, 4° 5' 6" E, ou só com o
+// nome da câmera. https://www.cipa.jp/std/documents/e/DC-008-Translation-2023-E.pdf
+export function criarExif({ comLocalizacao }: { comLocalizacao: boolean }): Buffer {
+  const u16 = (n: number) => Buffer.from([n >> 8, n & 255]);
+  const u32 = (n: number) => Buffer.from([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255]);
+  const entrada = (codigo: number, tipo: number, quantos: number, valor: Buffer) =>
+    Buffer.concat([u16(codigo), u16(tipo), u32(quantos), valor]);
+  const ifd = (...entradas: Buffer[]) => Buffer.concat([u16(entradas.length), ...entradas, u32(0)]);
+  const cabecalho = Buffer.concat([Buffer.from('MM'), u16(42), u32(8)]);
+  if (!comLocalizacao)
+    return Buffer.concat([cabecalho, ifd(entrada(0x010f, 2, 4, Buffer.from('Cam\0')))]);
+  // Cabeçalho (8), IFD0 com uma entrada (18), IFD do GPS com quatro (54), os graus (48).
+  const graus = [1, 2, 3, 4, 5, 6].map((n) => Buffer.concat([u32(n), u32(1)]));
+  return Buffer.concat([
+    cabecalho,
+    ifd(entrada(0x8825, 4, 1, u32(26))),
+    ifd(
+      entrada(1, 2, 2, Buffer.from('N\0\0\0')),
+      entrada(2, 5, 3, u32(80)),
+      entrada(3, 2, 2, Buffer.from('E\0\0\0')),
+      entrada(4, 5, 3, u32(104)),
+    ),
+    ...graus,
+  ]);
+}
+
+export const XMP_COM_LOCALIZACAO =
+  '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="1,2N" exif:GPSLongitude="4,5E"/></rdf:RDF></x:xmpmeta>';
+
+interface Metadados {
+  exif?: Buffer;
+  xmp?: string;
+}
+
+export function criarJpeg({ exif, xmp }: Metadados = {}): Buffer {
+  const segmento = (marca: number, dados: Buffer) =>
+    Buffer.concat([
+      Buffer.from([0xff, marca, (dados.length + 2) >> 8, (dados.length + 2) & 255]),
+      dados,
+    ]);
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    ...(exif ? [segmento(0xe1, Buffer.concat([Buffer.from('Exif\0\0'), exif]))] : []),
+    ...(xmp ? [segmento(0xe1, Buffer.from(`http://ns.adobe.com/xap/1.0/\0${xmp}`))] : []),
+    segmento(0xc0, Buffer.from([8, 0, 8, 0, 8, 1, 1, 0x11, 0])),
+    segmento(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
+    Buffer.from([0x00, 0xff, 0xd9]),
+  ]);
+}
+
+export function criarPng({ exif, xmp }: Metadados = {}): Buffer {
+  const bloco = (tipo: string, dados: Buffer) => {
+    const corpo = Buffer.concat([Buffer.from(tipo), dados]);
+    const saida = Buffer.alloc(corpo.length + 8);
+    saida.writeUInt32BE(dados.length, 0);
+    corpo.copy(saida, 4);
+    saida.writeUInt32BE(crc32(corpo), corpo.length + 4);
+    return saida;
+  };
+  return Buffer.concat([
+    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
+    bloco('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0])),
+    ...(xmp
+      ? [
+          bloco(
+            'zTXt',
+            Buffer.concat([Buffer.from('XML:com.adobe.xmp\0\0'), deflateSync(Buffer.from(xmp))]),
+          ),
+        ]
+      : []),
+    bloco('IDAT', deflateSync(Buffer.from([0, 0]))),
+    // Depois da imagem, que é onde alguns programas o guardam.
+    ...(exif ? [bloco('eXIf', exif)] : []),
+    bloco('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+export function criarWebp({ exif, xmp }: Metadados = {}): Buffer {
+  const bloco = (tipo: string, dados: Buffer) => {
+    const cabeca = Buffer.alloc(8);
+    cabeca.write(tipo);
+    cabeca.writeUInt32LE(dados.length, 4);
+    return Buffer.concat([cabeca, dados, Buffer.alloc(dados.length % 2)]);
+  };
+  const sinais = (exif ? 8 : 0) | (xmp ? 4 : 0);
+  return bloco(
+    'RIFF',
+    Buffer.concat([
+      Buffer.from('WEBP'),
+      bloco('VP8X', Buffer.from([sinais, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+      bloco('VP8L', Buffer.from([0x2f, 0, 0, 0, 0, 0])),
+      ...(exif ? [bloco('EXIF', exif)] : []),
+      ...(xmp ? [bloco('XMP ', Buffer.from(xmp))] : []),
+    ]),
+  );
+}
+
+export function criarAvif({ exif }: Metadados = {}): Buffer {
+  const u16 = (n: number) => Buffer.from([n >> 8, n & 255]);
+  const u32 = (n: number) => Buffer.concat([u16(n >>> 16), u16(n & 0xffff)]);
+  const caixa = (tipo: string, ...dados: Buffer[]) => {
+    const corpo = Buffer.concat(dados);
+    return Buffer.concat([u32(corpo.length + 8), Buffer.from(tipo), corpo]);
+  };
+  const versao = (n: number) => Buffer.from([n, 0, 0, 0]);
+  const item = (numero: number, tipo: string) =>
+    caixa('infe', versao(2), u16(numero), u16(0), Buffer.from(`${tipo}\0`));
+  // O item do EXIF começa com a posição do TIFF dentro dele (ISO/IEC 23008-12, A.2.1).
+  const dados = [Buffer.from([0x12, 0]), ...(exif ? [Buffer.concat([u32(0), exif])] : [])];
+  const marca = caixa('ftyp', Buffer.from('avif'), u32(0), Buffer.from('avifmif1miaf'));
+  const meta = (inicio: number) => {
+    let posicao = inicio;
+    const extensoes = dados.map((bytes, i) => {
+      const local = Buffer.concat([u16(i + 1), u16(0), u16(1), u32(posicao), u32(bytes.length)]);
+      posicao += bytes.length;
+      return local;
+    });
+    return caixa(
+      'meta',
+      versao(0),
+      caixa('hdlr', versao(0), u32(0), Buffer.from('pict'), Buffer.alloc(13)),
+      caixa('pitm', versao(0), u16(1)),
+      caixa('iloc', versao(0), Buffer.from([0x44, 0]), u16(dados.length), ...extensoes),
+      caixa(
+        'iinf',
+        versao(0),
+        u16(dados.length),
+        item(1, 'av01'),
+        ...(exif ? [item(2, 'Exif')] : []),
+      ),
+      caixa('iprp', caixa('ipco', caixa('ispe', versao(0), u32(8), u32(8)))),
+    );
+  };
+  const tamanhoDoMeta = meta(0).length;
+  return Buffer.concat([marca, meta(marca.length + tamanhoDoMeta + 8), caixa('mdat', ...dados)]);
+}

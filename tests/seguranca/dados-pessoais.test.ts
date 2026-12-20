@@ -1,0 +1,627 @@
+// Prova da linha "Sem telefone nem dado pessoal" do CONSTRAINTS.md, no scripts/dados-pessoais.mjs:
+// - telefone, CPF, tel:, wa.me e e-mail fora da lista no HTML do dist/, no conteúdo e no
+//   texto, nos links e nos metadados dos PDFs, e localização nas imagens, são acusados;
+// - períodos, links de certificado e as datas do PDF não são;
+// - um PDF ou uma imagem que não dá para ler falha, e nunca passa em silêncio;
+// - no histórico, o que já foi apagado também é acusado.
+// Os arquivos vêm de tests/fixtures/, gerados na hora. Cada grupo de casos roda o script uma
+// vez, com um arquivo por caso, e cada caso confere a linha do seu arquivo: assim o teste
+// cabe nos 90 s do fim da tarefa. Apagar ou enfraquecer este teste é mudança de regra.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  CAMINHOS_COM_NUMERO,
+  EMAIL_DO_GIT_DE_TESTE,
+  EMAIL_FORA_DA_LISTA,
+  EMAIL_RESERVADO,
+  LINK_WHATSAPP,
+  OUTRAS_DATAS,
+  PERIODOS,
+  TELEFONE_E164,
+  TELEFONE_FORMATADO,
+  TELEFONES_COM_TRACO_TIPOGRAFICO,
+  TELEFONES_DA_REVISAO,
+} from '../fixtures/contato';
+import {
+  criarAvif,
+  criarExif,
+  criarJpeg,
+  criarPdf,
+  criarPng,
+  criarWebp,
+  XMP_COM_LOCALIZACAO,
+} from '../fixtures/documentos';
+import {
+  CELULAR_SEM_DDD,
+  CPF_COM_ESPACOS,
+  CPF_FORMATADO,
+  CPF_SO_DIGITOS,
+  FIXO_SEM_DDD,
+  ONZE_DIGITOS_QUE_NAO_SAO_CPF,
+} from '../fixtures/pessoais';
+
+const SCRIPT = resolve('scripts/dados-pessoais.mjs');
+const COM_LOCALIZACAO = criarExif({ comLocalizacao: true });
+const SO_A_CAMERA = criarExif({ comLocalizacao: false });
+const CURRICULO = 'public/curriculo/ivy-pt.pdf';
+const TEMPO_DE_UM_GRUPO = 60_000;
+const pastas: string[] = [];
+
+type Arquivos = Record<string, string | Buffer>;
+interface Resultado {
+  codigo: number | null;
+  saida: string;
+}
+
+function git(raiz: string, ...args: string[]): void {
+  const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+}
+
+function escrever(raiz: string, arquivos: Arquivos): void {
+  for (const [arquivo, conteudo] of Object.entries(arquivos)) {
+    mkdirSync(join(raiz, arquivo, '..'), { recursive: true });
+    writeFileSync(join(raiz, arquivo), conteudo);
+  }
+}
+
+function commitar(raiz: string, mensagem: string): void {
+  git(raiz, 'add', '-A');
+  git(raiz, 'commit', '-qm', mensagem);
+}
+
+function pagina(corpo: string): string {
+  return `<!doctype html><html lang="pt-BR"><head><title>Ivy Gabriel</title></head><body><main>${corpo}</main></body></html>`;
+}
+
+// Um repositório na branch "trabalho", com uma página no dist/, que o Git não rastreia.
+function repositorio(arquivos: Arquivos = {}): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'dados-pessoais-'));
+  pastas.push(raiz);
+  symlinkSync(resolve('node_modules'), join(raiz, 'node_modules'));
+  escrever(raiz, {
+    '.gitignore': 'node_modules\ndist/\n',
+    'dist/index.html': pagina('<p>Olá</p>'),
+  });
+  git(raiz, 'init', '-q', '-b', 'base');
+  git(raiz, 'config', 'user.name', 'Teste');
+  git(raiz, 'config', 'user.email', EMAIL_DO_GIT_DE_TESTE);
+  commitar(raiz, 'início');
+  git(raiz, 'switch', '-qc', 'trabalho');
+  escrever(raiz, arquivos);
+  return raiz;
+}
+
+function rodar(raiz: string, ...args: string[]): Resultado {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: raiz, encoding: 'utf8' });
+  return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+}
+
+function conferir(arquivos: Arquivos): Resultado {
+  return rodar(repositorio(arquivos));
+}
+
+// Roda o script uma vez, antes dos casos do grupo, e devolve o resultado para eles.
+function rodarAntes(arquivos: () => Arquivos): () => Resultado {
+  let resultado: Resultado = { codigo: null, saida: '' };
+  beforeAll(() => {
+    resultado = conferir(arquivos());
+  }, TEMPO_DE_UM_GRUPO);
+  return () => resultado;
+}
+
+// A linha da saída que fala do arquivo, para conferir o motivo dela.
+function linhaDe(saida: string, arquivo: string): string {
+  return saida.split('\n').find((linha) => linha.includes(`${arquivo}:`)) ?? '';
+}
+
+function pdfComLinhas(...linhas: string[]): Buffer {
+  return criarPdf({ paginas: [['Ivy Gabriel', ...linhas]] });
+}
+
+afterAll(() => {
+  for (const raiz of pastas.splice(0)) rmSync(raiz, { recursive: true, force: true });
+});
+
+describe('HTML do dist/ e conteúdo: o que viola', () => {
+  const NO_TEXTO: Array<[string, string]> = [
+    ['telefone-br', TELEFONE_FORMATADO],
+    ['telefone-e164', TELEFONE_E164],
+    ['email-fora-da-lista', EMAIL_FORA_DA_LISTA],
+    ['cpf', CPF_FORMATADO],
+    ['cpf', CPF_SO_DIGITOS],
+    ['cpf', CPF_COM_ESPACOS],
+    ['celular-sem-ddd', CELULAR_SEM_DDD],
+    ['fixo-sem-ddd', FIXO_SEM_DDD],
+  ];
+  // [caso, HTML, regra]
+  const NA_PAGINA: Array<[string, string, string]> = [
+    ...NO_TEXTO.map(([regra, valor]): [string, string, string] => [
+      `${regra} no texto`,
+      `<p>Contato: ${valor}</p>`,
+      regra,
+    ]),
+    ...TELEFONES_COM_TRACO_TIPOGRAFICO.map((fone): [string, string, string] => [
+      `${fone}, com um traço tipográfico`,
+      `<p>Contato ${fone}</p>`,
+      'telefone-br',
+    ]),
+    ['um espaço que não quebra', TELEFONE_FORMATADO.replace(' ', '&nbsp;'), 'telefone-br'],
+    [
+      'um espaço de largura zero no meio',
+      TELEFONE_FORMATADO.replace('-', '-&#8203;'),
+      'telefone-br',
+    ],
+    [
+      'dígitos de largura inteira',
+      '\uff12\uff10 \uff19\uff18\uff17\uff16\uff15-4321',
+      'telefone-br',
+    ],
+    [
+      'as partes em elementos na mesma linha',
+      '<b>20</b> <i>98765</i><span>-4321</span>',
+      'telefone-br',
+    ],
+    ['um atributo', `<img alt="${TELEFONE_FORMATADO}" src="/a.png">`, 'telefone-br'],
+    ['um comentário', `<!-- ${TELEFONE_FORMATADO} -->`, 'telefone-br'],
+    ['um <template>', `<template><p>${TELEFONE_FORMATADO}</p></template>`, 'telefone-br'],
+    [
+      'os dados estruturados',
+      `<script type="application/ld+json">{"telephone":"${TELEFONE_E164}"}</script>`,
+      'telefone-e164',
+    ],
+    [
+      'um endereço codificado',
+      `<a href="https://a.test/?fone=${encodeURIComponent(TELEFONE_E164)}">oi</a>`,
+      'telefone-e164',
+    ],
+    [
+      'um mailto: codificado',
+      `<a href="mailto:${EMAIL_FORA_DA_LISTA.replace('@', '%40')}">oi</a>`,
+      'email-fora-da-lista',
+    ],
+    ['tel: sem número completo', '<a href="tel:190">ligar</a>', 'link-de-telefone'],
+    ['TEL: em maiúsculas', '<a href=" TEL:190">ligar</a>', 'link-de-telefone'],
+    ['sms:', '<a href="sms:190">mensagem</a>', 'link-de-telefone'],
+    ['wa.me sem número', '<a href="https://wa.me/message/ABC">oi</a>', 'link-de-telefone'],
+    ['wa.me com número', `<a href="${LINK_WHATSAPP}">oi</a>`, 'link-de-telefone'],
+    [
+      'api.whatsapp.com',
+      '<a href="https://api.whatsapp.com/send?text=oi">oi</a>',
+      'link-de-telefone',
+    ],
+    ['whatsapp://', '<a href="whatsapp://send?text=oi">oi</a>', 'link-de-telefone'],
+    ['wa.me no texto', '<p>Fale em wa.me/ivy</p>', 'link-de-telefone'],
+  ];
+  const NO_CONTEUDO: Array<[string, string]> = [
+    ['cpf', CPF_FORMATADO],
+    ['celular-sem-ddd', CELULAR_SEM_DDD],
+    ['fixo-sem-ddd', FIXO_SEM_DDD],
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(
+      NA_PAGINA.map(([, html], i) => [`dist/caso-${i}/index.html`, pagina(`<p>Olá</p>${html}`)]),
+    ),
+    ...Object.fromEntries(
+      NO_CONTEUDO.map(([, valor], i) => [
+        `conteudo/caso-${i}.ts`,
+        `export const a = 1;\nexport const b = '${valor}';\n`,
+      ]),
+    ),
+    'dist/midia/a.svg': `<svg xmlns="http://www.w3.org/2000/svg"><text>${TELEFONE_FORMATADO}</text></svg>`,
+  }));
+
+  it('sai com o código de achado', () => {
+    expect(resultado().codigo, resultado().saida).toBe(1);
+  });
+
+  it('não mostra nenhum valor', () => {
+    const valores = [...NO_TEXTO.map(([, valor]) => valor), ...TELEFONES_COM_TRACO_TIPOGRAFICO];
+    expect(valores.filter((valor) => resultado().saida.includes(valor))).toEqual([]);
+  });
+
+  it.each(NA_PAGINA.map(([caso, , regra], i) => [caso, regra, i] as const))(
+    'acha %s na página (%s)',
+    (_caso, regra, i) => {
+      expect(resultado().saida).toContain(`dist/caso-${i}/index.html: ${regra}`);
+    },
+  );
+
+  it.each(NO_CONTEUDO.map(([regra], i) => [regra, i] as const))(
+    'acha %s no conteúdo, com o número da linha',
+    (regra, i) => {
+      expect(resultado().saida).toContain(`conteudo/caso-${i}.ts:2: ${regra}`);
+    },
+  );
+
+  it('acha o dado num SVG do dist/', () => {
+    expect(resultado().saida).toContain('dist/midia/a.svg: telefone-br');
+  });
+});
+
+describe('PDF: o que viola', () => {
+  const NO_TEXTO: Array<[string, string]> = [
+    ['telefone-br', TELEFONE_FORMATADO],
+    ['telefone-e164', TELEFONE_E164],
+    ['email-fora-da-lista', EMAIL_FORA_DA_LISTA],
+    ['cpf', CPF_FORMATADO],
+    ['celular-sem-ddd', CELULAR_SEM_DDD],
+    ['fixo-sem-ddd', FIXO_SEM_DDD],
+    ['link-de-telefone', 'wa.me/ivy'],
+  ];
+  // [caso, PDF, o que vem depois do arquivo na saída]
+  const CASOS: Array<[string, Buffer, string]> = [
+    ...NO_TEXTO.map(([regra, valor]): [string, Buffer, string] => [
+      `${regra} no texto da segunda página`,
+      criarPdf({ paginas: [['Ivy Gabriel'], ['Contato', valor]] }),
+      ` (página 2): ${regra}`,
+    ]),
+    ...TELEFONES_DA_REVISAO.map((fone): [string, Buffer, string] => [
+      `${fone}, um formato da revisão do PR #76`,
+      pdfComLinhas(`Contato: ${fone}`),
+      ' (página 1): telefone-br',
+    ]),
+    [
+      'um telefone quebrado em duas linhas',
+      pdfComLinhas('Fone 20 98765', '4321'),
+      ' (página 1): telefone-br',
+    ],
+    ['um link tel:', criarPdf({ link: 'tel:190' }), ' (página 1): link-de-telefone'],
+    ['um link do WhatsApp', criarPdf({ link: LINK_WHATSAPP }), ' (página 1): link-de-telefone'],
+    [
+      'um link mailto:',
+      criarPdf({ link: `mailto:${EMAIL_FORA_DA_LISTA}` }),
+      ' (página 1): email-fora-da-lista',
+    ],
+    ['um comentário', criarPdf({ comentario: TELEFONE_FORMATADO }), ' (página 1): telefone-br'],
+    [
+      'o dado nas informações',
+      criarPdf({ informacoes: { Author: EMAIL_FORA_DA_LISTA } }),
+      ' (metadados): email-fora-da-lista',
+    ],
+    [
+      'o dado num campo próprio das informações',
+      criarPdf({ informacoes: { Fone: TELEFONE_FORMATADO } }),
+      ' (metadados): telefone-br',
+    ],
+    [
+      'o dado no XMP',
+      criarPdf({ xmp: XMP_COM_LOCALIZACAO.replace('1,2N', TELEFONE_FORMATADO) }),
+      ' (metadados): telefone-br',
+    ],
+    ['a localização no XMP', criarPdf({ xmp: XMP_COM_LOCALIZACAO }), ': localização'],
+    [
+      'a localização de uma foto dentro do PDF',
+      criarPdf({ imagem: criarJpeg({ exif: COM_LOCALIZACAO }) }),
+      ': localização',
+    ],
+    ['um anexo, que a verificação não lê', criarPdf({ anexo: 'oi' }), ': arquivo anexado'],
+  ];
+  const arquivo = (i: number) => `public/curriculo/caso-${i}.pdf`;
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(CASOS.map(([, pdf], i) => [arquivo(i), pdf])),
+    'docs/rascunho': criarPdf({ paginas: [[TELEFONE_FORMATADO]] }),
+  }));
+
+  it('sai com o código de achado, sem mostrar os valores', () => {
+    expect(resultado().codigo, resultado().saida).toBe(1);
+    const valores = [...NO_TEXTO.map(([, valor]) => valor), ...TELEFONES_DA_REVISAO];
+    expect(valores.filter((valor) => resultado().saida.includes(valor))).toEqual([]);
+  });
+
+  it.each(CASOS.map(([caso, , esperado], i) => [caso, esperado, i] as const))(
+    'acha %s',
+    (_caso, esperado, i) => {
+      expect(resultado().saida).toContain(`${arquivo(i)}${esperado}`);
+    },
+  );
+
+  it('acha o dado num PDF fora de public/curriculo/ e sem a extensão', () => {
+    expect(resultado().saida).toContain('docs/rascunho (página 1): telefone-br');
+  });
+});
+
+describe('PDF: o que falha sem dar para conferir', () => {
+  const CASOS: Array<[string, Buffer, string]> = [
+    ['não é um PDF', Buffer.from('um texto qualquer'), 'não é um PDF'],
+    ['está cortado', criarPdf().subarray(0, 120), 'não deu para ler'],
+    ['pede senha', criarPdf({ cifra: 'com senha' }), 'cifrado'],
+    ['é cifrado e abre sem senha', criarPdf({ cifra: 'sem senha' }), 'cifrado'],
+    ['só tem desenho', criarPdf({ paginas: [[]] }), 'página 1 sem texto'],
+    ['tem uma página só de desenho', criarPdf({ paginas: [['Ivy Gabriel'], []] }), 'página 2 sem'],
+    ['não traz o nome', criarPdf({ paginas: [['Outra pessoa']] }), 'nome da Ivy'],
+  ];
+  const arquivo = (i: number) => `public/curriculo/caso-${i}.pdf`;
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(CASOS.map(([, pdf], i) => [arquivo(i), pdf])),
+    'conteudo/site.ts': "export const pdf = '/curriculo/falta-no-conteudo.pdf';\n",
+    'dist/pt/index.html': pagina('<p>Olá</p><a href="/curriculo/falta-na-pagina.pdf">CV</a>'),
+  }));
+
+  it('sai com o código de erro', () => {
+    expect(resultado().codigo, resultado().saida).toBe(2);
+  });
+
+  it.each(CASOS.map(([caso, , motivo], i) => [caso, motivo, i] as const))(
+    'um currículo que %s',
+    (_caso, motivo, i) => {
+      expect(linhaDe(resultado().saida, arquivo(i))).toContain(motivo);
+    },
+  );
+
+  it.each([
+    ['no conteúdo', 'falta-no-conteudo.pdf, citado em conteudo/site.ts'],
+    ['numa página', 'falta-na-pagina.pdf, citado em dist/pt/index.html'],
+  ])('um PDF citado %s e que não existe', (_caso, falta) => {
+    expect(resultado().saida).toContain(`falta o public/curriculo/${falta}`);
+  });
+});
+
+describe('imagens', () => {
+  const FORMATOS = [
+    ['jpg', criarJpeg],
+    ['png', criarPng],
+    ['webp', criarWebp],
+    ['avif', criarAvif],
+  ] as const;
+  // [caso, arquivo, bytes]
+  const COM_LOCALIZACAO_NA_IMAGEM: Array<[string, string, Buffer]> = [
+    ...FORMATOS.map(([extensao, criar]): [string, string, Buffer] => [
+      `no EXIF de um .${extensao}`,
+      `public/midia/exif.${extensao}`,
+      criar({ exif: COM_LOCALIZACAO }),
+    ]),
+    ...FORMATOS.slice(0, 3).map(([extensao, criar]): [string, string, Buffer] => [
+      `no XMP de um .${extensao}`,
+      `public/midia/xmp.${extensao}`,
+      criar({ xmp: XMP_COM_LOCALIZACAO }),
+    ]),
+    [
+      'numa segunda foto dentro do mesmo arquivo',
+      'public/midia/duas.jpg',
+      Buffer.concat([criarJpeg({ exif: SO_A_CAMERA }), criarJpeg({ exif: COM_LOCALIZACAO })]),
+    ],
+    [
+      'numa imagem fora de public/midia/ e sem a extensão',
+      'docs/foto',
+      criarJpeg({ exif: COM_LOCALIZACAO }),
+    ],
+  ];
+  const QUE_FALHAM: Array<[string, string, Buffer]> = [
+    ['um texto com a extensão de imagem', 'texto.jpg', Buffer.from('um texto')],
+    ['um arquivo vazio', 'vazio.png', Buffer.alloc(0)],
+    ['um formato que o site não usa', 'imagem.bmp', Buffer.from('BM000000')],
+    ['um JPEG cortado', 'cortado.jpg', criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, 60)],
+    ['um PNG cortado', 'cortado.png', criarPng({ exif: COM_LOCALIZACAO }).subarray(0, 70)],
+    ['um WebP cortado', 'cortado.webp', criarWebp({ exif: COM_LOCALIZACAO }).subarray(0, 50)],
+    ['um AVIF cortado', 'cortado.avif', criarAvif({ exif: COM_LOCALIZACAO }).subarray(0, 230)],
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(COM_LOCALIZACAO_NA_IMAGEM.map(([, arquivo, bytes]) => [arquivo, bytes])),
+    ...Object.fromEntries(QUE_FALHAM.map(([, nome, bytes]) => [`public/midia/${nome}`, bytes])),
+  }));
+
+  it('sai com o código de erro, pelas que não dá para ler', () => {
+    expect(resultado().codigo, resultado().saida).toBe(2);
+  });
+
+  it.each(COM_LOCALIZACAO_NA_IMAGEM)('acha a localização %s', (_caso, arquivo) => {
+    expect(resultado().saida).toContain(`${arquivo}: localização`);
+  });
+
+  it.each(QUE_FALHAM)('falha com %s', (_caso, nome) => {
+    expect(linhaDe(resultado().saida, `public/midia/${nome}`)).not.toBe('');
+    expect(linhaDe(resultado().saida, `public/midia/${nome}`)).not.toContain('localização');
+  });
+});
+
+describe('o que passa', () => {
+  it('um repositório sem PDF nem imagem, e diz o que leu', () => {
+    const r = conferir({});
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 página(s), 0 PDF(s), 0 imagem(ns)');
+  });
+
+  it('um currículo, uma foto e páginas sem dado pessoal', () => {
+    const r = conferir({
+      [CURRICULO]: criarPdf({ link: 'https://exemplo.test/projeto' }),
+      'public/midia/foto.jpg': criarJpeg(),
+      'conteudo/site.ts': "export const pdf = '/curriculo/ivy-pt.pdf';\n",
+      'dist/pt/index.html': pagina(
+        `<p>Ivy</p><a href="/curriculo/ivy-pt.pdf">CV</a><a href="mailto:${EMAIL_RESERVADO}">E-mail</a>`,
+      ),
+    });
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('2 página(s), 1 PDF(s), 1 imagem(ns)');
+  });
+
+  // [caso, arquivo, bytes]
+  const LIMPOS: Array<[string, string, Buffer]> = [
+    ...[...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO, ONZE_DIGITOS_QUE_NAO_SAO_CPF].map(
+      (texto, i): [string, string, Buffer] => [
+        `${texto} no texto do PDF`,
+        `public/curriculo/texto-${i}.pdf`,
+        pdfComLinhas(texto.replace('\u2013', '\x96')),
+      ],
+    ),
+    [
+      'um período logo depois de um número, em outra linha',
+      'public/curriculo/periodos.pdf',
+      pdfComLinhas('Java 21', '2023 - 2024', 'React 19', '2021 \x96 2022'),
+    ],
+    [
+      'as datas do PDF, nas informações e no XMP',
+      'public/curriculo/datas.pdf',
+      criarPdf({
+        informacoes: { CreationDate: "D:20261015103045-03'00'", ModDate: 'D:20261015103045Z' },
+        xmp: '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreateDate>2026-10-15T10:30:45-03:00</xmp:CreateDate></rdf:Description></rdf:RDF></x:xmpmeta>',
+      }),
+    ],
+    [
+      'o nome escrito com espaços entre as letras',
+      'public/curriculo/espacado.pdf',
+      criarPdf({ paginas: [['I V Y  G A B R I E L', 'Dev']] }),
+    ],
+    [
+      'um link de certificado no PDF',
+      'public/curriculo/certificado.pdf',
+      criarPdf({ link: `https://certificados.test/verify/${CAMINHOS_COM_NUMERO[0]?.slice(8)}` }),
+    ],
+    ...(
+      [
+        ['jpg', criarJpeg],
+        ['png', criarPng],
+        ['webp', criarWebp],
+        ['avif', criarAvif],
+      ] as const
+    ).map(([extensao, criar]): [string, string, Buffer] => [
+      `um .${extensao} só com o nome da câmera`,
+      `public/midia/camera.${extensao}`,
+      criar({ exif: SO_A_CAMERA }),
+    ]),
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(LIMPOS.map(([, arquivo, bytes]) => [arquivo, bytes])),
+    'conteudo/site.ts': "export const pdf = 'https://certificados.test/a/b.pdf';\n",
+  }));
+
+  it('um lote de PDFs, imagens e conteúdo sem dado pessoal, e um PDF de outro site citado', () => {
+    expect(resultado().codigo, resultado().saida).toBe(0);
+    expect(resultado().saida).toContain(`${LIMPOS.length - 4} PDF(s), 4 imagem(ns)`);
+  });
+
+  it.each(LIMPOS)('%s', (_caso, arquivo) => {
+    expect(resultado().saida).not.toContain(arquivo);
+  });
+});
+
+describe('histórico do PR', () => {
+  it('acha um PDF e uma imagem que entraram e saíram', () => {
+    const raiz = repositorio({
+      [CURRICULO]: pdfComLinhas(TELEFONE_FORMATADO),
+      'public/midia/foto.jpg': criarJpeg({ exif: COM_LOCALIZACAO }),
+    });
+    commitar(raiz, 'entra');
+    rmSync(join(raiz, 'public'), { recursive: true });
+    commitar(raiz, 'sai');
+
+    expect(rodar(raiz).codigo).toBe(0);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`${CURRICULO} (página 1): telefone-br`);
+    expect(r.saida).toContain('public/midia/foto.jpg: localização');
+    expect(r.saida).not.toContain(TELEFONE_FORMATADO);
+  });
+
+  it('acha a versão antiga de um PDF trocado por outro limpo', () => {
+    const raiz = repositorio({ [CURRICULO]: pdfComLinhas(TELEFONE_FORMATADO) });
+    commitar(raiz, 'com telefone');
+    escrever(raiz, { [CURRICULO]: criarPdf() });
+    commitar(raiz, 'sem telefone');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('telefone-br');
+  });
+
+  it('acha um dado no conteúdo de um commit, mesmo já corrigido', () => {
+    const raiz = repositorio({ 'conteudo/site.ts': `export const cpf = '${CPF_FORMATADO}';\n` });
+    commitar(raiz, 'com cpf');
+    escrever(raiz, { 'conteudo/site.ts': 'export const cpf = null;\n' });
+    commitar(raiz, 'sem cpf');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('conteudo/site.ts:1: cpf');
+  });
+
+  it('falha com um PDF antigo que não dá para ler', () => {
+    const raiz = repositorio({ [CURRICULO]: criarPdf({ cifra: 'sem senha' }) });
+    commitar(raiz, 'cifrado');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('cifrado');
+  });
+
+  it('aceita um histórico limpo, e diz quantos arquivos leu', () => {
+    const raiz = repositorio({ [CURRICULO]: criarPdf(), 'public/midia/foto.jpg': criarJpeg() });
+    commitar(raiz, 'limpos');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 commit(s)');
+    expect(r.saida).toContain('1 PDF(s), 1 imagem(ns)');
+  });
+
+  it.each([
+    ['o intervalo está vazio', 'HEAD', 'está vazio'],
+    ['a base não existe', 'nao-existe', 'não existe'],
+  ])('falha quando %s', (_caso, base, motivo) => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    commitar(raiz, 'muda');
+    const r = rodar(raiz, 'historico', '--base', base);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain(motivo);
+  });
+});
+
+describe('erros que falham', () => {
+  it('sem o dist/', () => {
+    const raiz = repositorio();
+    rmSync(join(raiz, 'dist'), { recursive: true });
+    const r = rodar(raiz);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('falta o dist/');
+  });
+
+  it('com um dist/ sem nenhuma página', () => {
+    const raiz = repositorio();
+    rmSync(join(raiz, 'dist/index.html'));
+    const r = rodar(raiz);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('nenhuma página');
+  });
+
+  it('com uma página sem texto', () => {
+    const r = conferir({ 'dist/pt/index.html': '<!doctype html><html><body></body></html>' });
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('dist/pt/index.html: página sem texto');
+  });
+
+  it('com um modo desconhecido', () => {
+    const r = rodar(repositorio(), 'outro');
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('modo desconhecido');
+  });
+
+  it('fora de um repositório Git', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'dados-pessoais-sem-git-'));
+    pastas.push(raiz);
+    escrever(raiz, { 'dist/index.html': pagina('<p>Olá</p>') });
+    const r = rodar(raiz);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+});
+
+describe('dependências da verificação', () => {
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
+    packages: Record<string, { version?: string; dev?: boolean }>;
+  };
+
+  it('são só de desenvolvimento, nas versões aprovadas', () => {
+    expect(lock.packages['node_modules/pdfjs-dist']).toMatchObject({
+      version: '6.5.438',
+      dev: true,
+    });
+    expect(lock.packages['node_modules/exifreader']).toMatchObject({
+      version: '4.58.0',
+      dev: true,
+    });
+  });
+
+  it('não trazem o @napi-rs/canvas, que só serve para desenhar', () => {
+    expect(Object.keys(lock.packages).filter((nome) => nome.includes('@napi-rs/canvas'))).toEqual(
+      [],
+    );
+  });
+});
