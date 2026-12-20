@@ -29,18 +29,23 @@ function encerrarGrupo(pid: number): void {
   }
 }
 
+// ESRCH: o grupo está vazio. EPERM, logo depois do SIGKILL: no macOS, um processo do grupo
+// que está saindo já não aceita sinal, mas ainda conta no grupo.
 function grupoTemProcessos(pid: number): boolean {
   try {
     process.kill(-pid, 0);
     return true;
   } catch (erro) {
-    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code === 'ESRCH') return false;
+    if (code === 'EPERM') return true;
     throw erro;
   }
 }
 
 // O "close" do wrangler vem quando a saída dele fecha, e um processo do grupo pode sair só
-// depois: no Linux, o workerd fica como zumbi no grupo até o sistema recolhê-lo (issue #96).
+// depois: no Linux, o workerd fica como zumbi no grupo até o sistema recolhê-lo; no macOS,
+// fica no grupo enquanto termina de sair (issue #96).
 async function esperarGrupoVazio(pid: number, limiteMs: number): Promise<void> {
   const prazo = Date.now() + limiteMs;
   while (grupoTemProcessos(pid)) {
