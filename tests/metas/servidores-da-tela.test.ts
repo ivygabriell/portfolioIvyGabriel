@@ -101,10 +101,11 @@ it('a preparação global falha, sem deixar endereço, quando o build não roda'
 });
 
 // Um wrangler falso, para o teste escolher qual fechar() falha. Guarda as cópias do projeto
-// que recebeu e as que mandou fechar.
+// que recebeu e as que mandou fechar, e se cada cópia ainda existia quando o fechar() veio.
 function servidoresFalsos(falhaAoFechar: (numero: number) => string | undefined) {
   const raizes: string[] = [];
   const fechados: string[] = [];
+  const copiaExistiaAoFechar: boolean[] = [];
   // A cópia de um servidor que não fechou fica para trás; o teste a apaga no fim.
   onTestFinished(() => {
     for (const raiz of raizes) rmSync(raiz, { recursive: true, force: true });
@@ -117,19 +118,20 @@ function servidoresFalsos(falhaAoFechar: (numero: number) => string | undefined)
       pedir: () => Promise.reject(new Error('o teste não pede nada')),
       fechar: () => {
         fechados.push(raiz);
+        copiaExistiaAoFechar.push(existsSync(raiz));
         const motivo = falhaAoFechar(numero);
         return motivo ? Promise.reject(new Error(motivo)) : Promise.resolve();
       },
     });
   };
-  return { raizes, fechados, servirFalso };
+  return { raizes, fechados, copiaExistiaAoFechar, servirFalso };
 }
 
 it('quando o primeiro fechar() falha, fecha os outros servidores e o erro leva o motivo', async () => {
   vi.stubEnv(variavelDoDist('previa'), distPronto('marca-da-previa'));
   vi.stubEnv(variavelDoDist('producao'), distPronto('marca-da-producao'));
-  // Fecham na ordem inversa: o da produção, o segundo a abrir, fecha primeiro e falha.
-  const { raizes, fechados, servirFalso } = servidoresFalsos((numero) =>
+  // O laço antigo fechava na ordem inversa: a falha da produção impedia o fechar() da prévia.
+  const { raizes, fechados, copiaExistiaAoFechar, servirFalso } = servidoresFalsos((numero) =>
     numero === 2 ? 'o servidor da produção não fechou' : undefined,
   );
   const fechar = await criarPreparacao({ servir: servirFalso })();
@@ -140,7 +142,10 @@ it('quando o primeiro fechar() falha, fecha os outros servidores e o erro leva o
   );
 
   expect([...fechados].sort()).toEqual([...raizes].sort());
+  // A cópia só sai depois de o servidor fechar, e a do que não fechou fica.
+  expect(copiaExistiaAoFechar).toEqual([true, true]);
   expect(existsSync(raizes[0] ?? '')).toBe(false);
+  expect(existsSync(raizes[1] ?? '')).toBe(true);
   expect(erro).toBeInstanceOf(AggregateError);
   expect((erro as AggregateError).errors).toEqual([new Error('o servidor da produção não fechou')]);
 });
@@ -165,6 +170,7 @@ it('quando todos os fechar() falham, o erro junta os motivos de todos', async ()
     'o servidor 2 não fechou',
   ]);
   expect((erro as AggregateError).message).toContain('o servidor 1 não fechou');
+  expect((erro as AggregateError).message).toContain('o servidor 2 não fechou');
 });
 
 it('na falha ao abrir, o erro leva o motivo da abertura e o de cada fechar() que falhou', async () => {
@@ -187,4 +193,6 @@ it('na falha ao abrir, o erro leva o motivo da abertura e o de cada fechar() que
     new Error('a produção não abriu'),
     new Error('a prévia não fechou'),
   ]);
+  expect((erro as AggregateError).message).toContain('a produção não abriu');
+  expect((erro as AggregateError).message).toContain('a prévia não fechou');
 });

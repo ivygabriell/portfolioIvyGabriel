@@ -59,18 +59,21 @@ function juntarMotivos(motivos: unknown[], resumo: string): AggregateError {
 export function criarPreparacao({ servir: servirBuild = servir } = {}) {
   return async function prepararServidores(): Promise<() => Promise<void>> {
     const abertos: Array<{ projeto: Projeto; hospedagem?: Hospedagem }> = [];
-    // Fecha todos, mesmo quando um falha, e junta num só erro o motivo de cada falha. A cópia
-    // de um servidor que não fechou fica, porque o wrangler dela ainda pode estar vivo.
-    const fechar = async () => {
+    // Fecha todos, mesmo quando um falha, e devolve o motivo de cada falha. A cópia de um
+    // servidor que não fechou fica, porque o wrangler dela ainda pode estar vivo.
+    const fecharTodos = async (): Promise<unknown[]> => {
       const resultados = await Promise.allSettled(
         abertos.splice(0).map(async ({ projeto, hospedagem }) => {
           await hospedagem?.fechar();
           projeto.remover();
         }),
       );
-      const motivos = resultados.flatMap((resultado) =>
+      return resultados.flatMap((resultado) =>
         resultado.status === 'rejected' ? [resultado.reason as unknown] : [],
       );
+    };
+    const fechar = async () => {
+      const motivos = await fecharTodos();
       if (motivos.length > 0) throw juntarMotivos(motivos, 'servidores da tela não fecharam');
     };
     try {
@@ -86,9 +89,8 @@ export function criarPreparacao({ servir: servirBuild = servir } = {}) {
       for (const build of Object.keys(BUILDS) as Build[])
         Reflect.deleteProperty(process.env, variavelDoEndereco(build));
       // Se algum servidor também não fechar, o erro leva o motivo da abertura e os do fechar().
-      await fechar().catch((erroAoFechar: AggregateError) => {
-        throw juntarMotivos([erro, ...erroAoFechar.errors], 'a preparação falhou');
-      });
+      const motivos = await fecharTodos();
+      if (motivos.length > 0) throw juntarMotivos([erro, ...motivos], 'a preparação falhou');
       throw erro;
     }
     return fechar;
