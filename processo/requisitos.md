@@ -43,7 +43,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - Pouco texto: título curto e frases curtas em cada seção.
 - Fugir do comum: o site não pode parecer feito a partir de um template. Evita grade de três cartões iguais, seções todas centralizadas e a estética genérica de IA. A Builder segue o desenho aprovado à risca e pergunta à Lead em vez de simplificar.
 - Mobile-first: o desenho, os estilos e os testes começam em 360 px.
-- O que não se quebra: contato e currículo visíveis e claros, leitura óbvia, WCAG 2.2 AA (teclado e `prefers-reduced-motion`) e desempenho no celular.
+- O que não se quebra: contato e currículo visíveis e claros, leitura óbvia, WCAG 2.2 AA (teclado e `prefers-reduced-motion`) e desempenho no celular. Exceção decidida pela pessoa em 2026-12-20: o movimento dos bots não tem botão de pausa (critério 2.2.2; ver R-38).
 
 **Stack do site (pedido da pessoa em 2026-12-15):** usar o que está no roadmap de estudos dela. A Lead propõe React com TypeScript, com as páginas geradas no build, e leva a escolha à aprovação na spec. Não há servidor próprio nesta versão, porque nenhum requisito precisa de um.
 
@@ -305,11 +305,11 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
   - O site não dá a entender que há uma IA respondendo ao vivo.
   - Os bots nunca cobrem texto, link ou botão.
-  - Um botão pausa o movimento, porque ele começa sozinho e continua (WCAG 2.2.2).
-- **Casos de erro:** com movimento reduzido ou com o movimento pausado, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+  - Não há botão de pausa: os bots se mexem o tempo todo (decisão da pessoa em 2026-12-20). Isso deixa de cumprir o critério 2.2.2 da WCAG ("Pausar, parar, ocultar"), e o site registra a exceção. O ajuste "reduzir movimento" do aparelho de quem visita continua valendo.
+- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
-  - [ ] `[auto]` O botão para todo o movimento e o retoma, inclusive o dos olhos.
+  - [ ] `[auto]` Com movimento reduzido, nenhum bot se move sozinho, inclusive os olhos.
   - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
   - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
   - [ ] `[manual: pessoa]` Ela aprovou as falas, e nenhuma delas trata do método.
@@ -320,26 +320,27 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 ## R-39 · Sons
 
 - **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17; em 2026-12-19 ela pediu mais efeitos e escolheu os grupos abaixo.
-- **História:** como visitante, quero ligar os sons se eu quiser, para deixar a experiência mais viva sem levar susto no trabalho.
+- **História:** como visitante, quero ouvir efeitos suaves enquanto uso o site, para a experiência ficar mais viva sem incomodar.
 - **Regras de negócio:**
-  - O som começa sempre desligado, e um botão no cabeçalho liga e desliga, com o estado em texto ou ícone.
+  - O som fica sempre ligado, sem botão para ligar ou desligar (decisão da pessoa em 2026-12-20).
+  - Os sons são suaves: volume baixo, sem estalo, pico ou som agudo e alto. Todos passam pelo mesmo volume, limitado no código.
+  - Os navegadores só deixam tocar som depois da primeira interação de quem visita (clique, toque ou tecla). Antes disso, nada toca, e a página não pede permissão.
   - Todos os sons são efeitos curtos, de até 1 segundo. Não há som de fundo contínuo nem música (escolha da pessoa em 2026-12-19).
   - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
   - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
   - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
-  - **Cliques e escolhas:** abrir um projeto, trocar de idioma e ligar o som.
+  - **Cliques e escolhas:** abrir um projeto e trocar de idioma.
   - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
-  - Trocar de idioma abre a outra página com o som desligado, porque a escolha não é guardada.
   - O som nunca é a única forma de saber que algo aconteceu.
-  - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador de quem visita (R-10 e `CONSTRAINTS.md`).
-- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o botão não aparece, e o resto funciona.
+- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o site fica sem som, e o resto funciona.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nenhum som toca antes de a pessoa ligar; ligado, cada evento da lista toca o seu; desligado, para na hora.
+  - [ ] `[auto]` Nenhum som toca antes da primeira interação; depois dela, cada evento da lista toca o seu.
+  - [ ] `[auto]` Nenhum som passa do volume máximo definido no código.
   - [ ] `[auto]` O mesmo som não toca duas vezes em menos de meio segundo.
-  - [ ] `[auto]` O botão funciona por teclado e informa o estado ao leitor de tela.
+  - [ ] `[manual: pessoa]` Ela ouviu todos os sons e nenhum soa estourado.
   - [ ] `[auto]` Nada é gravado no navegador.
 - **Dependências:** R-36, R-37 e R-38.
-- **Peso:** valor médio; esforço M; risco baixo.
+- **Peso:** valor médio; esforço M; risco médio (quem abre o site no trabalho não tem como calar o site, só o aparelho).
 - **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
 
 ## R-07 · Prévia do link e buscadores
@@ -451,7 +452,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições no GitHub:** a pessoa pediu os dois em 2026-11-28. Exigem uma chave do GitHub guardada como segredo e republicação diária, duas áreas sensíveis. A proposta é publicar sem eles, com o link do GitHub visível, e acrescentá-los numa tarefa própria, Profunda. O texto completo está na versão de 2026-11-28.
 - **Filtros de projetos por tecnologia ou categoria:** com 2 a 6 projetos, atrapalham mais do que ajudam. Reavaliar por volta de 10.
-- **Tema claro e escuro:** dobra as telas para desenhar e testar. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
+- **Tema claro e escuro:** a pessoa pediu e desistiu em 2026-12-20; o site sai só no tema claro. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
 
 ## Avaliados e não incluídos em 2026-12-15
 
@@ -481,6 +482,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 4. **Sobre mim:** crachá, com soft skills, prêmio e certificações, sem foto nesta parte e sem o nome do time (R-19).
 5. **Rodapé:** fim da linha, com "Voltar ao topo" e sem dizer como o site foi feito (R-06).
 6. **Experiência provisória:** a seção pode ir ao ar antes dos dados completos, e ela ajusta depois (R-05).
+7. **Ajustes finais:** avatar maior no topo; sem botão de pausa, com os bots sempre em movimento, mesmo deixando de cumprir o critério 2.2.2 da WCAG (R-38); sons sempre ligados e suaves, sem botão (R-39). No mesmo dia ela pediu e depois tirou o tema claro e escuro, que volta para "Depois de publicar".
 
 **2026-12-19 (telas e nicho):**
 1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.
