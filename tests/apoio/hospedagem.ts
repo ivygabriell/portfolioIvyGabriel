@@ -21,7 +21,8 @@ export interface Hospedagem {
 
 // Encerra o wrangler e o workerd. O workerd pode sobrar depois que o wrangler já saiu, então
 // o grupo é encerrado sempre. ESRCH quer dizer que não havia mais nenhum processo nele; EPERM,
-// no macOS, que só havia zumbis, que não recebem sinal e o esperarGrupoVazio espera.
+// que só havia o que não recebe sinal (no macOS, zumbis; ou um processo de outro usuário), e
+// o esperarGrupoVazio decide.
 function encerrarGrupo(pid: number): void {
   try {
     process.kill(-pid, 'SIGKILL');
@@ -31,8 +32,8 @@ function encerrarGrupo(pid: number): void {
   }
 }
 
-// ESRCH: o grupo está vazio. EPERM: no macOS, o grupo só tem zumbis; o kill não os sinaliza,
-// mas o grupo ainda existe.
+// ESRCH: o grupo está vazio. EPERM: o grupo ainda existe, mas só com o que não recebe sinal
+// (no macOS, zumbis; ou um processo de outro usuário).
 function grupoTemProcessos(pid: number): boolean {
   try {
     process.kill(-pid, 0);
