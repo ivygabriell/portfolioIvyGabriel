@@ -29,14 +29,39 @@ function encerrarGrupo(pid: number): void {
   }
 }
 
+function grupoTemProcessos(pid: number): boolean {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    throw erro;
+  }
+}
+
+// O "close" do wrangler vem quando a saída dele fecha, e um processo do grupo pode sair só
+// depois: no Linux, o workerd fica como zumbi no grupo até o sistema recolhê-lo (issue #96).
+async function esperarGrupoVazio(pid: number, limiteMs: number): Promise<void> {
+  const prazo = Date.now() + limiteMs;
+  while (grupoTemProcessos(pid)) {
+    if (Date.now() >= prazo)
+      throw new Error(
+        `wrangler dev: o grupo ${pid} ainda tinha processos ${limiteMs} ms depois do SIGKILL.`,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
 interface Opcoes {
   limiteMs?: number;
+  /** Quanto o fechar() espera o grupo esvaziar depois do SIGKILL. */
+  limiteParaFecharMs?: number;
   aoIniciar?: (pid: number) => void;
 }
 
 export async function servir(
   raiz: string,
-  { limiteMs = 30_000, aoIniciar }: Opcoes = {},
+  { limiteMs = 30_000, limiteParaFecharMs = 5_000, aoIniciar }: Opcoes = {},
 ): Promise<Hospedagem> {
   const wrangler = join(raiz, 'node_modules/wrangler/bin/wrangler.js');
   const processo = spawn(
@@ -63,6 +88,7 @@ export async function servir(
   const fechar = async () => {
     encerrarGrupo(pid);
     await fim;
+    await esperarGrupoVazio(pid, limiteParaFecharMs);
   };
 
   let saida = '';
