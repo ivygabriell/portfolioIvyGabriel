@@ -15,6 +15,7 @@ import {
   type Response,
   type WebError,
 } from '@playwright/test';
+import { ligarAvisos, type Avisos } from './consumir';
 
 export { expect };
 
@@ -34,13 +35,6 @@ export function semOAvisoDo404(
   return erros
     .filter(({ texto, endereco }) => !(paginas404.has(endereco) && AVISO_DO_404.test(texto)))
     .map(({ texto, endereco }) => `${texto} (${endereco})`);
-}
-
-// As listas que só a guarda escreve. O teste as lê pela Guarda, em cópias.
-interface Avisos {
-  violacoes: string[];
-  console: ErroNoConsole[];
-  errosDaPagina: string[];
 }
 
 /**
@@ -77,7 +71,8 @@ async function esperarAvisos(contexto: BrowserContext): Promise<void> {
 
 // O que o teste vê da guarda. As listas ficam em campos privados de verdade, e a instância e
 // o protótipo ficam congelados. O fim do fixture não passa por aqui: lê as listas da closure.
-export class Guarda {
+// O módulo exporta só o tipo; o consumir dos controles fica em tests/apoio/consumir.ts.
+class Guarda {
   readonly #contexto: BrowserContext;
   readonly #avisos: Avisos;
   readonly #paginas404: Set<string>;
@@ -117,25 +112,9 @@ export class Guarda {
   esperarAvisos(): Promise<void> {
     return esperarAvisos(this.#contexto);
   }
-
-  /**
-   * Só para os controles positivos: afirma que há pelo menos um aviso do tipo que
-   * casa com o padrão e retira só esses. O resto continua e faz o teste falhar.
-   */
-  consumir(tipo: 'violacoes' | 'console' | 'errosDaPagina', padrao: RegExp): void {
-    const lista: Array<string | ErroNoConsole> = this.#avisos[tipo];
-    // Um erro do console casa pelo texto seguido do endereço, como em errosNoConsole().
-    const texto = (item: string | ErroNoConsole) =>
-      typeof item === 'string' ? item : `${item.texto} (${item.endereco})`;
-    const restantes = lista.filter((item) => !padrao.test(texto(item)));
-    expect(
-      lista.length - restantes.length,
-      `avisos em ${tipo} que casam com ${padrao}`,
-    ).toBeGreaterThan(0);
-    lista.splice(0, lista.length, ...restantes);
-  }
 }
 Object.freeze(Guarda.prototype);
+export type { Guarda };
 
 // O nome da função que a página chama para avisar a guarda.
 const AVISO = '__guardaDaTelaViolacao';
@@ -175,7 +154,9 @@ export const test = base.extend<{ guarda: Guarda }>({
       context.on('console', ouvintes.console);
       context.on('weberror', ouvintes.weberror);
 
-      await use(new Guarda(context, avisos, paginas404));
+      const guarda = new Guarda(context, avisos, paginas404);
+      ligarAvisos(guarda, avisos);
+      await use(guarda);
 
       // Daqui em diante, só a closure: o teste não alcança estas listas nem estas funções.
       await esperarAvisos(context);

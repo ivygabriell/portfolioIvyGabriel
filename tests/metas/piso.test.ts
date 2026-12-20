@@ -260,7 +260,7 @@ describe('piso: testes do Playwright', () => {
 describe('piso: as exceções da guarda da tela', () => {
   it('aceita o consumir em tests/tela/guarda.spec.ts', async () => {
     const codigo =
-      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
+      "import { consumir } from '../apoio/consumir';\nimport { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  consumir(guarda, 'violacoes', /x/);\n});\n";
     expect(await regrasAcionadas(codigo, 'tests/tela/guarda.spec.ts')).toEqual([]);
   });
 
@@ -278,17 +278,9 @@ describe('piso: as exceções da guarda da tela', () => {
 
   it('recusa o consumir em tests/seguranca/sem-rastro.spec.ts', async () => {
     const codigo =
-      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
+      "import { consumir } from '../apoio/consumir';\nimport { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  consumir(guarda, 'violacoes', /x/);\n});\n";
     expect(await regrasAcionadas(codigo, 'tests/seguranca/sem-rastro.spec.ts')).toEqual([
-      'no-restricted-syntax',
-    ]);
-  });
-
-  it('recusa o consumir com a chave entre colchetes em tests/seguranca/sem-rastro.spec.ts', async () => {
-    const codigo =
-      "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda['consumir']('violacoes', /x/);\n});\n";
-    expect(await regrasAcionadas(codigo, 'tests/seguranca/sem-rastro.spec.ts')).toEqual([
-      'no-restricted-syntax',
+      '@typescript-eslint/no-restricted-imports',
     ]);
   });
 });
@@ -375,10 +367,18 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
       expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
-    it('recusa o consumir fora dos controles da guarda', async () => {
-      const codigo =
-        "import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  guarda.consumir('violacoes', /x/);\n});\n";
-      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    it.each([
+      ['pelo nome', "import { consumir } from '../apoio/consumir';", 'consumir'],
+      ['com a extensão', "import { consumir } from '../apoio/consumir.ts';", 'consumir'],
+      ['com outro nome', "import { consumir as tirar } from '../apoio/consumir';", 'tirar'],
+      ['inteiro', "import * as modulo from '../apoio/consumir';", 'modulo'],
+      ['de outra pasta', "import { consumir } from '../../tests/apoio/consumir';", 'consumir'],
+      ['na reexportação', "export { consumir } from '../apoio/consumir';", 'test'],
+    ])('recusa importar o consumir %s', async (_forma, linha, nome) => {
+      const codigo = `${linha}\nimport { test } from '../apoio/tela';\ntest('x', async () => {\n  void ${nome};\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
     });
 
     it.each([
@@ -415,16 +415,6 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
       const codigo =
         "import { test as base } from '../apoio/tela';\nexport const test = base.extend<{ site: string }>({\n  site: async ({ page }, usar) => usar(page.url()),\n});\n";
       expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
-    });
-
-    it.each([
-      ['entre colchetes', "guarda['consumir']('violacoes', /x/);"],
-      ['num template literal', "guarda[`consumir`]('violacoes', /x/);"],
-      ['pelo call', "guarda.consumir.call(guarda, 'violacoes', /x/);"],
-      ['desestruturado', 'const { consumir } = guarda;\n  void consumir;'],
-    ])('recusa o consumir %s', async (_forma, linha) => {
-      const codigo = `import { test } from '../apoio/tela';\ntest('x', async ({ guarda }) => {\n  ${linha}\n});\n`;
-      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
     it('recusa desligar a CSP fora do sem rastro', async () => {

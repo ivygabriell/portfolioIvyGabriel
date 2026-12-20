@@ -173,14 +173,12 @@ const SO_EXTEND_ESCRITO_ALI = {
   message:
     'Escreva o objeto do extend ali mesmo, chave por chave: assim a guarda da tela não se troca (CONSTRAINTS.md).',
 };
-// O consumir por qualquer caminho: chamado, entre colchetes, com call ou bind, ou desestruturado.
-const SEM_CONSUMIR = {
-  selector: [
-    "MemberExpression:matches([property.name='consumir'], [property.value='consumir'])",
-    "MemberExpression > TemplateLiteral.property > TemplateElement[value.raw='consumir']",
-    "ObjectPattern > Property:matches([key.name='consumir'], [key.value='consumir'])",
-  ].join(', '),
-  message: `O consumir() da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
+// O consumir da guarda é uma função de tests/apoio/consumir.ts, e só os controles dela a
+// importam. O import de tipos não alcança as listas da guarda.
+const SEM_IMPORTAR_O_CONSUMIR = {
+  regex: '(^|/)apoio/consumir(\\.ts)?$',
+  allowTypeImports: true,
+  message: `O consumir da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
 };
 const SEM_DESLIGAR_A_CSP = {
   selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
@@ -280,12 +278,14 @@ export default defineConfig(
   {
     files: TESTES_DE_TELA,
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: SEM_O_TEST_DO_PLAYWRIGHT }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { paths: SEM_O_TEST_DO_PLAYWRIGHT, patterns: [SEM_IMPORTAR_O_CONSUMIR] },
+      ],
       'no-restricted-syntax': [
         'error',
         ...sintaxeProibida,
         ...sintaxeDosTestesDeTela,
-        SEM_CONSUMIR,
         SEM_DESLIGAR_A_CSP,
       ],
     },
@@ -293,23 +293,13 @@ export default defineConfig(
   {
     files: [CONTROLES_DA_GUARDA],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...sintaxeProibida,
-        ...sintaxeDosTestesDeTela,
-        SEM_DESLIGAR_A_CSP,
-      ],
+      '@typescript-eslint/no-restricted-imports': ['error', { paths: SEM_O_TEST_DO_PLAYWRIGHT }],
     },
   },
   {
     files: [CONTROLES_DO_SEM_RASTRO],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...sintaxeProibida,
-        ...sintaxeDosTestesDeTela,
-        SEM_CONSUMIR,
-      ],
+      'no-restricted-syntax': ['error', ...sintaxeProibida, ...sintaxeDosTestesDeTela],
     },
   },
 );

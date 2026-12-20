@@ -1,14 +1,15 @@
 // Controles positivos da guarda de tests/apoio/tela.ts, nos nove projetos: cada tipo de
 // problema é acusado em cada motor. Cada teste consome só o aviso que afirmou; o
 // tests/metas/guarda-da-tela.test.ts prova que a guarda faz o teste falhar quando ninguém
-// o consome.
+// o consome. Este é o único arquivo que importa o consumir (eslint.config.mjs).
+import { consumir } from '../apoio/consumir';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test, type Guarda } from '../apoio/tela';
 
 // Os três motores também escrevem no console o bloqueio da CSP de um código rodado pelo
 // teste; a guarda vigia o evento e o console.
 function consumirOBloqueioNoConsole(guarda: Guarda): void {
-  guarda.consumir('console', /Content[- ]Security[- ]Policy/);
+  consumir(guarda, 'console', /Content[- ]Security[- ]Policy/);
 }
 
 function inserirScriptEmLinha(texto: string): void {
@@ -31,7 +32,7 @@ test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({ page, gu
   });
 
   await expect.poll(() => guarda.violacoes).toEqual([expect.stringMatching(/^img-src /)]);
-  guarda.consumir('violacoes', /^img-src /);
+  consumir(guarda, 'violacoes', /^img-src /);
   consumirOBloqueioNoConsole(guarda);
 });
 
@@ -40,7 +41,7 @@ test('acusa um script em linha, que a CSP bloqueia', async ({ page, guarda }) =>
 
   await expect.poll(() => guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
   await expect(page).not.toHaveTitle('em linha');
-  guarda.consumir('violacoes', /^script-src/);
+  consumir(guarda, 'violacoes', /^script-src/);
   consumirOBloqueioNoConsole(guarda);
 });
 
@@ -59,7 +60,7 @@ test('a ida e volta pega, sem espera, a violação de um setTimeout(0) da últim
   await guarda.esperarAvisos();
 
   expect(guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
-  guarda.consumir('violacoes', /^script-src/);
+  consumir(guarda, 'violacoes', /^script-src/);
   consumirOBloqueioNoConsole(guarda);
 });
 
@@ -69,7 +70,7 @@ test('acusa um erro no console', async ({ page, guarda }) => {
   await expect
     .poll(() => guarda.errosNoConsole())
     .toEqual([expect.stringContaining('erro de prova no console')]);
-  guarda.consumir('console', /^erro de prova no console /);
+  consumir(guarda, 'console', /^erro de prova no console /);
 });
 
 test('acusa um erro não tratado da página', async ({ page, guarda }) => {
@@ -82,24 +83,25 @@ test('acusa um erro não tratado da página', async ({ page, guarda }) => {
   await expect
     .poll(() => guarda.errosDaPagina)
     .toEqual([expect.stringContaining('erro de prova da página')]);
-  guarda.consumir('errosDaPagina', /erro de prova da página/);
+  consumir(guarda, 'errosDaPagina', /erro de prova da página/);
 });
 
 // Quantos avisos do 404 cada motor escreve no console ao abrir a página não encontrada.
 // Observado no CI, run 50659964954 (commit 8d3ae05), nos três tamanhos: o Chromium e o WebKit
 // escrevem um; o Firefox não escreve nenhum. Por isso o filtro fica provado no Chromium, no
 // WebKit e em tests/metas/aviso-do-404.test.ts, e no Firefox o teste afirma que não há aviso.
-// Se um motor mudar, o teste acusa.
-const AVISOS_DO_404_POR_MOTOR: Record<string, number> = { chromium: 1, webkit: 1, firefox: 0 };
+// Se um motor mudar, o teste acusa; um motor fora da tabela não compila.
+const AVISOS_DO_404_POR_MOTOR: Record<'chromium' | 'firefox' | 'webkit', number> = {
+  chromium: 1,
+  webkit: 1,
+  firefox: 0,
+};
 
 test('aceita o aviso do 404 da página afirmada como não encontrada', async ({
   page,
   guarda,
   browserName,
 }) => {
-  expect(Object.keys(AVISOS_DO_404_POR_MOTOR), 'motores da tabela do aviso do 404').toContain(
-    browserName,
-  );
   const naoEncontrada = `${enderecoDe('previa')}/nao-existe`;
   guarda.paginaNaoEncontrada(await page.goto(naoEncontrada));
   await guarda.esperarAvisos();
@@ -111,7 +113,7 @@ test('aceita o aviso do 404 da página afirmada como não encontrada', async ({
     endereco: naoEncontrada,
   };
   expect(guarda.console).toEqual(
-    Array.from({ length: AVISOS_DO_404_POR_MOTOR[browserName] ?? 0 }, () => aviso),
+    Array.from({ length: AVISOS_DO_404_POR_MOTOR[browserName] }, () => aviso),
   );
   expect(guarda.errosNoConsole()).toEqual([]);
 });
@@ -131,10 +133,63 @@ test('consumir retira só o que casa com o padrão e falha se nada casar', async
     .poll(() => guarda.violacoes)
     .toEqual([expect.stringMatching(/^img-src /), expect.stringMatching(/^script-src/)]);
 
-  expect(() => guarda.consumir('violacoes', /^font-src /)).toThrow(/casam com/);
-  guarda.consumir('violacoes', /^img-src /);
+  expect(() => consumir(guarda, 'violacoes', /^font-src /)).toThrow(/casam com/);
+  consumir(guarda, 'violacoes', /^img-src /);
 
   expect(guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
-  guarda.consumir('violacoes', /^script-src/);
+  consumir(guarda, 'violacoes', /^script-src/);
   consumirOBloqueioNoConsole(guarda);
+});
+
+// Cada leitura da guarda é uma cópia: um teste que force o tipo e mude o que leu não muda a
+// guarda, nem o que o fim do fixture confere.
+test.describe('cada leitura da guarda é uma cópia', () => {
+  test('esvaziar as violações lidas não esvazia a guarda', async ({ page, guarda }) => {
+    await page.evaluate(inserirScriptEmLinha, 'document.title = "em linha"');
+    await expect.poll(() => guarda.violacoes).toHaveLength(1);
+
+    (guarda.violacoes as string[]).length = 0;
+
+    expect(guarda.violacoes).toEqual([expect.stringMatching(/^script-src/)]);
+    consumir(guarda, 'violacoes', /^script-src/);
+    consumirOBloqueioNoConsole(guarda);
+  });
+
+  test('esvaziar o console lido não esvazia a guarda', async ({ page, guarda }) => {
+    await page.evaluate(() => console.error('erro de prova no console'));
+    await expect.poll(() => guarda.console).toHaveLength(1);
+
+    (guarda.console as unknown[]).splice(0);
+
+    expect(guarda.errosNoConsole()).toEqual([expect.stringContaining('erro de prova no console')]);
+    consumir(guarda, 'console', /^erro de prova no console /);
+  });
+
+  test('mudar o texto de um erro do console lido não muda a guarda', async ({ page, guarda }) => {
+    await page.evaluate(() => console.error('erro de prova no console'));
+    await expect.poll(() => guarda.console).toHaveLength(1);
+
+    const lidos = guarda.console;
+    lidos.forEach((erro) => {
+      erro.texto = 'texto trocado';
+    });
+
+    expect(lidos).toEqual([{ texto: 'texto trocado', endereco: expect.any(String) }]);
+    expect(guarda.errosNoConsole()).toEqual([expect.stringContaining('erro de prova no console')]);
+    consumir(guarda, 'console', /^erro de prova no console /);
+  });
+
+  test('esvaziar os erros da página lidos não esvazia a guarda', async ({ page, guarda }) => {
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('erro de prova da página');
+      });
+    });
+    await expect.poll(() => guarda.errosDaPagina).toHaveLength(1);
+
+    (guarda.errosDaPagina as string[]).pop();
+
+    expect(guarda.errosDaPagina).toEqual([expect.stringContaining('erro de prova da página')]);
+    consumir(guarda, 'errosDaPagina', /erro de prova da página/);
+  });
 });
