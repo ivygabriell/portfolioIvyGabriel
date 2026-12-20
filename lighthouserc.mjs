@@ -1,11 +1,32 @@
 // Lighthouse CI (CONSTRAINTS.md, "Carregamento", "Estabilidade", "Resposta" e "JavaScript na
-// abertura"): perfil de celular, três medições de /pt/ e de /en/, no dist/ servido pelo
-// wrangler dev. Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
+// abertura"): perfil de celular, três medições de /, de /pt/ e de /en/, no dist/ servido
+// pelo wrangler dev. Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 // O scripts/conferir-lighthouse.mjs confere depois se as medições valem, porque o
 // "lhci assert" passa quando não há nenhuma.
 // Referência: https://googlechrome.github.io/lighthouse-ci/docs/configuration.html
+import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 
-const SERVIDOR = 'http://127.0.0.1:8917';
+// Uma porta livre, para duas cópias do projeto medirem ao mesmo tempo, ou a de
+// PORTA_DO_LIGHTHOUSE. O lhci lê este arquivo com require(), que não espera uma promessa:
+// por isso a porta vem de outro processo.
+function porta() {
+  const pedida = process.env.PORTA_DO_LIGHTHOUSE;
+  if (pedida) {
+    if (!/^[1-9][0-9]{3,4}$/.test(pedida) || Number(pedida) > 65_535)
+      throw new Error(`PORTA_DO_LIGHTHOUSE="${pedida}" não é uma porta.`);
+    return Number(pedida);
+  }
+  return Number(
+    execFileSync(process.execPath, [
+      '-e',
+      "const s = require('node:net').createServer().listen(0, '127.0.0.1', () => { console.log(s.address().port); s.close(); });",
+    ]).toString(),
+  );
+}
+
+const PORTA = porta();
+const SERVIDOR = `http://127.0.0.1:${PORTA}`;
 
 /** @param {number} limite */
 function ate(limite) {
@@ -16,10 +37,10 @@ export default {
   ci: {
     collect: {
       // Com a porta ocupada, o wrangler sai com erro e a coleta para: nunca mede outro site.
-      startServerCommand: 'npm run servir -- --ip 127.0.0.1 --port 8917 --inspector-port 0',
+      startServerCommand: `npm run servir -- --ip 127.0.0.1 --port ${PORTA} --inspector-port 0`,
       startServerReadyPattern: 'Ready on',
       startServerReadyTimeout: 30_000,
-      url: [`${SERVIDOR}/pt/`, `${SERVIDOR}/en/`],
+      url: [`${SERVIDOR}/`, `${SERVIDOR}/pt/`, `${SERVIDOR}/en/`],
       numberOfRuns: 3,
       settings: {
         formFactor: 'mobile',

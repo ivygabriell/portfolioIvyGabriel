@@ -2,11 +2,21 @@
 // CONSTRAINTS.md:
 // - o "lhci assert" de verdade, com o lighthouserc.mjs, barra cada número acima do limite;
 // - o scripts/conferir-lighthouse.mjs barra uma medição que não vale (nenhum relatório,
-//   endereço faltando, perfil errado, script sem compressão, medição sem carregar);
-// - o Lighthouse de verdade, numa página ruim de propósito, acusa as quatro metas.
-import { spawnSync } from 'node:child_process';
+//   endereço faltando, perfil errado, script sem compressão, medição sem carregar) e mostra
+//   os números da medição que o "lhci assert" afirmou;
+// - o Lighthouse de verdade, numa página ruim de propósito, acusa as quatro metas, numa porta
+//   livre, para duas cópias do projeto medirem ao mesmo tempo.
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -16,7 +26,9 @@ import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto'
 const LHCI = resolve('node_modules/@lhci/cli/src/cli.js');
 const CONFERIR = resolve('scripts/conferir-lighthouse.mjs');
 const CONFIG = resolve('lighthouserc.mjs');
+// O endereço dos relatórios montados aqui; a coleta de verdade usa uma porta livre.
 const SITE = 'http://127.0.0.1:8917';
+const PAGINAS = ['/', '/pt/', '/en/'];
 const MEDICAO = 'https://static.cloudflareinsights.com/beacon.min.js';
 const pastas: string[] = [];
 const projetos: Projeto[] = [];
@@ -47,6 +59,8 @@ const DA_MEDICAO: Pedido = {
 interface Medida {
   caminho?: string;
   final?: string;
+  fcp?: number;
+  interactive?: number;
   lcp?: number;
   cls?: number;
   tbt?: number;
@@ -54,12 +68,15 @@ interface Medida {
   somaDosScripts?: number;
   formFactor?: string;
   throttlingMethod?: string;
+  runtimeError?: { code: string; message: string };
 }
 
 // Um relatório do Lighthouse só com o que o "lhci assert" e o verificador leem.
 function relatorio({
   caminho = '/pt/',
   final = caminho,
+  fcp = 700,
+  interactive = 900,
   lcp = 800,
   cls = 0,
   tbt = 0,
@@ -67,6 +84,7 @@ function relatorio({
   somaDosScripts = scripts.reduce((soma, { transferSize }) => soma + transferSize, 0),
   formFactor = 'mobile',
   throttlingMethod = 'simulate',
+  runtimeError,
 }: Medida = {}) {
   const medida = (numericValue: number) => ({
     score: 1,
@@ -79,10 +97,11 @@ function relatorio({
     finalUrl: `${SITE}${final}`,
     finalDisplayedUrl: `${SITE}${final}`,
     configSettings: { formFactor, throttlingMethod },
+    ...(runtimeError ? { runtimeError } : {}),
     categories: {},
     audits: {
-      'first-contentful-paint': medida(700),
-      interactive: medida(900),
+      'first-contentful-paint': medida(fcp),
+      interactive: medida(interactive),
       'largest-contentful-paint': medida(lcp),
       'cumulative-layout-shift': medida(cls),
       'total-blocking-time': medida(tbt),
@@ -104,16 +123,45 @@ function relatorio({
 type Relatorio = ReturnType<typeof relatorio>;
 
 // Três medições de cada endereço, como a coleta de verdade faz.
-function seisMedidas(medida: Medida = {}): Relatorio[] {
-  return ['/pt/', '/pt/', '/pt/', '/en/', '/en/', '/en/'].map((caminho) =>
-    relatorio({ caminho, ...medida }),
+function noveMedidas(medida: Medida = {}): Relatorio[] {
+  return PAGINAS.flatMap((caminho) => [1, 2, 3].map(() => relatorio({ caminho, ...medida })));
+}
+
+// As três medições de um endereço, com os números de cada uma.
+function medidasDe(caminho: string, medidas: Medida[]): Relatorio[] {
+  return medidas.map((medida) => relatorio({ caminho, ...medida }));
+}
+
+// Uma porta livre agora, achada por outro processo, como a configuração faz.
+function portaLivre(): number {
+  return Number(
+    execFileSync(process.execPath, [
+      '-e',
+      "const s = require('node:net').createServer().listen(0, '127.0.0.1', () => { console.log(s.address().port); s.close(); });",
+    ]).toString(),
   );
+}
+
+// A configuração lida por outro processo, como o lhci lê, com as variáveis pedidas.
+function configuracaoCom(env: Record<string, string>) {
+  const saida = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import c from ${JSON.stringify(CONFIG)}; console.log(JSON.stringify(c.ci.collect));`,
+    ],
+    { env: { ...process.env, PORTA_DO_LIGHTHOUSE: '', ...env } },
+  ).toString();
+  return JSON.parse(saida) as { url: string[]; startServerCommand: string };
 }
 
 function pastaCom(relatorios: unknown[]): string {
   const raiz = mkdtempSync(join(tmpdir(), 'lighthouse-'));
   pastas.push(raiz);
   mkdirSync(join(raiz, '.lighthouseci'));
+  // O verificador carrega o lhci do projeto, a pasta onde roda.
+  symlinkSync(resolve('node_modules'), join(raiz, 'node_modules'));
   relatorios.forEach((r, i) =>
     writeFileSync(join(raiz, '.lighthouseci', `lhr-${1000 + i}.json`), JSON.stringify(r)),
   );
@@ -158,9 +206,10 @@ describe('lighthouserc.mjs', () => {
     });
   });
 
-  it('mede /pt/ e /en/ três vezes, no celular simulado, sem enviar a medição de visitas', () => {
+  it('mede /, /pt/ e /en/ três vezes, no celular simulado, sem enviar a medição de visitas', () => {
     const { url, numberOfRuns, settings } = configuracao.ci.collect;
-    expect(url).toEqual([`${SITE}/pt/`, `${SITE}/en/`]);
+    const { origin } = new URL(url[0] ?? '');
+    expect(url).toEqual(PAGINAS.map((pagina) => `${origin}${pagina}`));
     expect(numberOfRuns).toBe(3);
     expect(settings).toEqual({
       formFactor: 'mobile',
@@ -171,11 +220,33 @@ describe('lighthouserc.mjs', () => {
   });
 });
 
+describe('lighthouserc.mjs: a porta', () => {
+  it('sem PORTA_DO_LIGHTHOUSE, serve e mede numa porta livre, a mesma no servidor e nos endereços', () => {
+    const { url, startServerCommand } = configuracaoCom({});
+    const porta = Number(new URL(url[0] ?? '').port);
+    expect(porta).toBeGreaterThan(1023);
+    expect(url).toEqual(PAGINAS.map((pagina) => `http://127.0.0.1:${porta}${pagina}`));
+    expect(startServerCommand).toBe(
+      `npm run servir -- --ip 127.0.0.1 --port ${porta} --inspector-port 0`,
+    );
+  });
+
+  it('com PORTA_DO_LIGHTHOUSE, usa a porta pedida', () => {
+    const { url, startServerCommand } = configuracaoCom({ PORTA_DO_LIGHTHOUSE: '18917' });
+    expect(url[0]).toBe('http://127.0.0.1:18917/');
+    expect(startServerCommand).toContain('--port 18917 ');
+  });
+
+  it('com PORTA_DO_LIGHTHOUSE que não é porta, falha', () => {
+    expect(() => configuracaoCom({ PORTA_DO_LIGHTHOUSE: '8917; rm' })).toThrow();
+  });
+});
+
 describe('lhci assert, com o lighthouserc.mjs', () => {
   it('passa nos limites exatos', () => {
-    const r = afirmarMetas(seisMedidas({ lcp: 2500, cls: 0.1, tbt: 200, somaDosScripts: 102_400 }));
+    const r = afirmarMetas(noveMedidas({ lcp: 2500, cls: 0.1, tbt: 200, somaDosScripts: 102_400 }));
     expect(r.codigo, r.saida).toBe(0);
-    expect(r.saida).toContain('2 URL(s), 6 total run(s)');
+    expect(r.saida).toContain('3 URL(s), 9 total run(s)');
   });
 
   it.each([
@@ -184,15 +255,15 @@ describe('lhci assert, com o lighthouserc.mjs', () => {
     ['total-blocking-time', { tbt: 201 }],
     ['resource-summary', { somaDosScripts: 102_401 }],
   ])('barra %s acima do limite', (auditoria, medida) => {
-    const r = afirmarMetas(seisMedidas(medida));
+    const r = afirmarMetas(noveMedidas(medida));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(auditoria);
   });
 
   it('barra quando só o /en/ passa do limite', () => {
     const r = afirmarMetas([
-      ...seisMedidas().slice(0, 3),
-      ...seisMedidas({ caminho: '/en/', lcp: 2501 }).slice(3),
+      ...noveMedidas().slice(0, 6),
+      ...noveMedidas({ caminho: '/en/', lcp: 2501 }).slice(6),
     ]);
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(`${SITE}/en/`);
@@ -201,42 +272,106 @@ describe('lhci assert, com o lighthouserc.mjs', () => {
 
 describe('conferir-lighthouse: medições que valem', () => {
   it('na prévia, com o script do site', () => {
-    const r = conferir(seisMedidas());
+    const r = conferir(noveMedidas());
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('/pt/');
     expect(r.saida).toContain('/en/');
   });
 
   it('na produção, com o script da medição contando nos 100 KB', () => {
-    const r = conferir(seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] }), PRODUCAO);
+    const r = conferir(noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] }), PRODUCAO);
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('80000 bytes');
+  });
+
+  it('com um script pequeno, em que os cabeçalhos pesam mais que a compressão economiza', () => {
+    const pequeno = {
+      ...DO_SITE,
+      url: `${SITE}/assets/a.js`,
+      transferSize: 450,
+      resourceSize: 300,
+    };
+    const r = conferir(noveMedidas({ scripts: [DO_SITE, pequeno] }));
+    expect(r.codigo, r.saida).toBe(0);
+  });
+});
+
+// O "lhci assert" afirma os limites na medição representativa de cada endereço: a mais
+// perto da mediana do FCP e do tempo até a interação. A saída mostra os números dela, e não
+// a mediana de cada número, que pode vir de medições diferentes.
+describe('conferir-lighthouse: os números mostrados', () => {
+  const TRES = [
+    { fcp: 600, interactive: 800, lcp: 2400, cls: 0, tbt: 150 },
+    { fcp: 700, interactive: 900, lcp: 800, cls: 0.09, tbt: 10 },
+    { fcp: 800, interactive: 1000, lcp: 1000, cls: 0.02, tbt: 190 },
+  ];
+
+  it('são os da medição que o lhci assert afirmou', () => {
+    const relatorios = PAGINAS.flatMap((pagina) => medidasDe(pagina, TRES));
+    const r = conferir(relatorios);
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('LCP 800 ms · CLS 0.090 · TBT 10 ms');
+    expect(r.saida).not.toContain('LCP 1000 ms');
+  });
+
+  it('controle: o lhci assert barra pela medição representativa, não pela mediana de cada número', () => {
+    // A mediana do CLS é 0,02, mas a medição representativa tem 0,11.
+    const ruins = TRES.map((medida, i) => ({ ...medida, cls: [0, 0.11, 0.02][i] ?? 0 }));
+    const r = afirmarMetas(PAGINAS.flatMap((pagina) => medidasDe(pagina, ruins)));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('cumulative-layout-shift');
   });
 });
 
 describe('conferir-lighthouse: medições que não valem', () => {
   it.each([
-    ['nenhum relatório', [], 'esperava 3 medições de /pt/ e veio 0'],
-    ['só /pt/', seisMedidas().slice(0, 3), 'esperava 3 medições de /en/ e veio 0'],
-    ['duas medições de /en/', seisMedidas().slice(0, 5), 'esperava 3 medições de /en/ e veio 2'],
-    ['uma página a mais', [...seisMedidas(), relatorio({ caminho: '/' })], 'página inesperada: /'],
-    ['um endereço que levou a outro', seisMedidas({ final: '/outra/' }), 'terminou em /outra/'],
-    ['o perfil de desktop', seisMedidas({ formFactor: 'desktop' }), 'perfil desktop'],
-    ['sem rede simulada', seisMedidas({ throttlingMethod: 'provided' }), 'provided'],
-    ['nenhum script do site', seisMedidas({ scripts: [] }), 'nenhum script do site'],
+    ['nenhum relatório', [], 'esperava 3 medições de / e veio 0'],
+    ['só / e /pt/', noveMedidas().slice(0, 6), 'esperava 3 medições de /en/ e veio 0'],
+    ['sem /', noveMedidas().slice(3), 'esperava 3 medições de / e veio 0'],
+    ['duas medições de /en/', noveMedidas().slice(0, 8), 'esperava 3 medições de /en/ e veio 2'],
+    [
+      'quatro medições de /pt/',
+      [...noveMedidas(), relatorio({ caminho: '/pt/' })],
+      'esperava 3 medições de /pt/ e veio 4',
+    ],
+    [
+      'uma página a mais',
+      [...noveMedidas(), relatorio({ caminho: '/outra/' })],
+      'página inesperada: /outra/',
+    ],
+    [
+      'uma medição que o Lighthouse não terminou',
+      [
+        ...noveMedidas().slice(0, 8),
+        relatorio({
+          caminho: '/en/',
+          runtimeError: { code: 'NO_FCP', message: 'a página não pintou nada' },
+        }),
+      ],
+      '/en/: o Lighthouse não terminou: a página não pintou nada',
+    ],
+    ['um endereço que levou a outro', noveMedidas({ final: '/outra/' }), 'terminou em /outra/'],
+    ['o perfil de desktop', noveMedidas({ formFactor: 'desktop' }), 'perfil desktop'],
+    ['sem rede simulada', noveMedidas({ throttlingMethod: 'provided' }), 'provided'],
+    ['nenhum script do site', noveMedidas({ scripts: [] }), 'nenhum script do site'],
     [
       'o script do site com erro',
-      seisMedidas({ scripts: [{ ...DO_SITE, statusCode: 404 }] }),
+      noveMedidas({ scripts: [{ ...DO_SITE, statusCode: 404 }] }),
       'não carregou (código 404)',
     ],
     [
       'o script do site sem compressão',
-      seisMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_300 }] }),
+      noveMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_300 }] }),
+      'sem compressão',
+    ],
+    [
+      'o script do site com o tamanho transferido igual ao do arquivo',
+      noveMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_000 }] }),
       'sem compressão',
     ],
     [
       'a soma do Lighthouse diferente dos scripts que carregaram',
-      seisMedidas({ somaDosScripts: 10 }),
+      noveMedidas({ somaDosScripts: 10 }),
       'a soma dos scripts',
     ],
     ['um arquivo que não é um relatório', [{}], 'não é um relatório'],
@@ -252,26 +387,26 @@ describe('conferir-lighthouse: medições que não valem', () => {
     ['bloqueado', [DO_SITE, { ...DA_MEDICAO, statusCode: -1 }], 'não carregou (código -1)'],
     ['com tamanho zero', [DO_SITE, { ...DA_MEDICAO, transferSize: 0 }], 'veio com zero bytes'],
   ])('na produção, o script da medição %s', (_caso, scripts, motivo) => {
-    const r = conferir(seisMedidas({ scripts }), PRODUCAO);
+    const r = conferir(noveMedidas({ scripts }), PRODUCAO);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain(motivo);
   });
 
   it('na produção, o script da medição ausente numa só medição', () => {
-    const boas = seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] });
-    const r = conferir([...boas.slice(0, 5), relatorio({ caminho: '/en/' })], PRODUCAO);
+    const boas = noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] });
+    const r = conferir([...boas.slice(0, 8), relatorio({ caminho: '/en/' })], PRODUCAO);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('sem o script da medição');
   });
 
   it('na prévia, um script de fora do site', () => {
-    const r = conferir(seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] }));
+    const r = conferir(noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] }));
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain(`script de fora do site: ${MEDICAO}`);
   });
 
   it('sem o AMBIENTE', () => {
-    const r = conferir(seisMedidas(), { AMBIENTE: '' });
+    const r = conferir(noveMedidas(), { AMBIENTE: '' });
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('AMBIENTE');
   });
@@ -288,8 +423,9 @@ it('o npm run lhci coleta, afirma os limites e confere as medições, nesta orde
 
 // Uma página que erra as quatro metas: JavaScript demais, que segura a primeira pintura, um
 // laço que trava a página depois dela e blocos que chegam tarde e empurram o resto. São
-// quatro empurrões, em momentos diferentes: o CLS não depende de um só cair dentro do que o
-// Lighthouse grava (no CI, um empurrão único já ficou de fora).
+// nove empurrões, a cada 100 ms no primeiro segundo depois do load, que o Lighthouse sempre
+// grava: o CLS não depende de um só cair dentro da gravação (no CI, um empurrão único já
+// ficou de fora).
 const SCRIPT_RUIM = `
 addEventListener('load', () => {
   const empurrar = () => {
@@ -297,7 +433,7 @@ addEventListener('load', () => {
     bloco.textContent = 'Chegou depois e empurrou o resto da página para baixo. '.repeat(60);
     document.body.prepend(bloco);
   };
-  for (const espera of [50, 150, 300, 600]) setTimeout(empurrar, espera);
+  for (let espera = 50; espera < 900; espera += 100) setTimeout(empurrar, espera);
   setTimeout(() => {
     const inicio = performance.now();
     while (performance.now() - inicio < 400);
@@ -320,13 +456,18 @@ it('o Lighthouse de verdade acusa as quatro metas numa página ruim', () => {
     '<!doctype html><html lang="pt-BR"><head><title>Ruim</title><meta name="viewport" content="width=device-width"><script src="/ruim.js"></script></head><body><main><h1>Página ruim</h1><p>Texto da página.</p></main></body></html>',
   );
 
-  const coleta = rodar(projeto.raiz, [
-    LHCI,
-    'collect',
-    '--config=lighthouserc.mjs',
-    '--numberOfRuns=1',
-    `--url=${SITE}/pt/`,
-  ]);
+  const porta = String(portaLivre());
+  const coleta = rodar(
+    projeto.raiz,
+    [
+      LHCI,
+      'collect',
+      '--config=lighthouserc.mjs',
+      '--numberOfRuns=1',
+      `--url=http://127.0.0.1:${porta}/pt/`,
+    ],
+    { PORTA_DO_LIGHTHOUSE: porta },
+  );
   expect(coleta.codigo, coleta.saida).toBe(0);
 
   const r = rodar(projeto.raiz, [LHCI, 'assert', '--config=lighthouserc.mjs']);

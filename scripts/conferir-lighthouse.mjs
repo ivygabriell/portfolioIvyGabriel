@@ -4,22 +4,36 @@
 // mediu o que devia, porque ele passa com zero relatórios. Mudar este arquivo para uma meta
 // passar vale como mudar o CONSTRAINTS.md.
 //
-// Uso: npm run lhci, com as mesmas variáveis do build que gerou o dist/.
+// Uso: npm run lhci, com as mesmas variáveis do build que gerou o dist/. No CI, este script
+// e o lighthouserc.mjs rodam da cópia feita antes do código do PR.
 // Código 0: as medições valem, e a saída traz os números. Código 2: não valem.
 //
-// - Três medições de /pt/ e três de /en/, e nenhuma de outra página, no perfil de celular.
+// - Três medições de /, de /pt/ e de /en/, e nenhuma de outra página, no perfil de celular.
 // - O script do site carregou, comprimido. Na produção, o da medição também: código 200 e
 //   tamanho acima de zero. Na prévia, nenhum script de fora do site.
 // - A soma dos scripts que carregaram é a que o Lighthouse comparou com os 100 KB.
+// - Os números mostrados são os da medição que o "lhci assert" afirmou (median-run): a
+//   representativa de cada endereço, escolhida pela mesma função do lhci.
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { lerAmbiente } from './ambiente.mjs';
 import { mensagem } from './apoio.mjs';
 import { SCRIPT_DA_MEDICAO } from './conferir-medicao.mjs';
 
 const PASTA = '.lighthouseci';
-const PAGINAS = ['/pt/', '/en/'];
+const PAGINAS = ['/', '/pt/', '/en/'];
 const MEDICOES_POR_PAGINA = 3;
+// Abaixo disto, os cabeçalhos da resposta podem pesar mais que o que a compressão economiza,
+// e um script comprimido chega com mais bytes que o arquivo. O tamanho medido conta os
+// cabeçalhos, então um script pequeno sem compressão não esconde nada do limite.
+const MENOR_COMPRIMIVEL = 4096;
+
+// A função que o "lhci assert" usa para escolher a medição de cada endereço, do projeto (a
+// pasta atual), porque no CI este script roda de uma cópia fora do repositório.
+const { computeRepresentativeRuns } = createRequire(join(process.cwd(), 'package.json'))(
+  '@lhci/utils/src/representative-runs.js',
+);
 
 /**
  * @typedef {{ url: string, statusCode: number, transferSize: number, resourceSize: number, resourceType: string }} Pedido
@@ -103,7 +117,8 @@ function problemasDe(relatorio, ambiente) {
   for (const { url, statusCode, transferSize, resourceSize } of scripts) {
     if (statusCode !== 200) problemas.push(`${url} não carregou (código ${statusCode})`);
     else if (!(transferSize > 0)) problemas.push(`${url} veio com zero bytes`);
-    else if (transferSize >= resourceSize) problemas.push(`${url} veio sem compressão`);
+    else if (transferSize >= resourceSize && resourceSize >= MENOR_COMPRIMIVEL)
+      problemas.push(`${url} veio sem compressão`);
   }
   for (const { url } of deFora)
     if (ambiente !== 'producao' || url !== SCRIPT_DA_MEDICAO)
@@ -117,32 +132,28 @@ function problemasDe(relatorio, ambiente) {
   return problemas;
 }
 
-/** @param {number[]} valores */
-function mediana(valores) {
-  return valores.toSorted((a, b) => a - b)[Math.floor(valores.length / 2)] ?? Number.NaN;
-}
-
 /**
+ * Os números da medição que o "lhci assert" afirmou para o endereço.
  * @param {string} pagina
  * @param {Relatorio[]} relatorios
  */
 function resumo(pagina, relatorios) {
+  /** @type {[Relatorio]} */
+  const [representativa] = computeRepresentativeRuns([
+    relatorios.map((relatorio) => [relatorio, relatorio]),
+  ]);
   /** @param {string} auditoria */
-  const valor = (auditoria) =>
-    mediana(relatorios.map(({ audits }) => audits[auditoria]?.numericValue ?? Number.NaN));
-  const total = relatorios.map((relatorio) =>
-    Number(
-      itensDe(relatorio, 'resource-summary').find(({ resourceType }) => resourceType === 'total')
-        ?.transferSize,
-    ),
-  );
+  const valor = (auditoria) => representativa.audits[auditoria]?.numericValue ?? Number.NaN;
+  const total = itensDe(representativa, 'resource-summary').find(
+    ({ resourceType }) => resourceType === 'total',
+  )?.transferSize;
   return [
     `  ${pagina}`,
     `LCP ${Math.round(valor('largest-contentful-paint'))} ms`,
     `CLS ${valor('cumulative-layout-shift').toFixed(3)}`,
     `TBT ${Math.round(valor('total-blocking-time'))} ms`,
-    `JavaScript ${mediana(relatorios.map((relatorio) => somar(scriptsDe(relatorio))))} bytes`,
-    `página ${mediana(total)} bytes`,
+    `JavaScript ${somar(scriptsDe(representativa))} bytes`,
+    `página ${Number(total)} bytes`,
   ].join(' · ');
 }
 
@@ -173,7 +184,7 @@ try {
   if (problemas.length > 0)
     throw new Error(`as medições não valem:\n${problemas.map((p) => `  ${p}`).join('\n')}`);
   console.log(
-    `Lighthouse conferido (AMBIENTE=${ambiente}), mediana de ${MEDICOES_POR_PAGINA} medições:\n${contagem
+    `Lighthouse conferido (AMBIENTE=${ambiente}), a medição representativa de ${MEDICOES_POR_PAGINA}:\n${contagem
       .map(({ pagina, doEndereco }) => resumo(pagina, doEndereco))
       .join('\n')}`,
   );
