@@ -75,6 +75,16 @@ async function esperarAvisos(contexto: BrowserContext): Promise<void> {
   }
 }
 
+// As afirmações da guarda comparam e lançam o erro elas mesmas, sem o expect, que o teste
+// também alcança (um expect.extend, por exemplo).
+function afirmar(condicao: boolean, mensagem: string): void {
+  if (!condicao) throw new Error(mensagem);
+}
+
+function afirmarVazio(nome: string, itens: readonly string[]): void {
+  afirmar(itens.length === 0, `${nome}:\n  ${itens.join('\n  ')}`);
+}
+
 // O aviso do 404 que o teste afirmou vale só na página daquela navegação: cada erro do
 // console guarda a página de onde veio.
 class AvisosDo404 {
@@ -146,9 +156,10 @@ class Guarda {
    * página daquela navegação.
    */
   paginaNaoEncontrada(resposta: Response | null): void {
-    expect(resposta?.status(), 'código da página não encontrada').toBe(404);
+    const codigo = resposta?.status();
+    afirmar(codigo === 404, `código da página não encontrada: ${codigo}, e não 404`);
     const pagina = paginaDaNavegacao(resposta, this.#contexto);
-    expect(pagina, 'a resposta é a navegação de uma página do contexto').toBeDefined();
+    afirmar(pagina !== undefined, 'a resposta é a navegação de uma página do contexto');
     if (resposta && pagina) this.#avisosDo404.liberar(pagina, resposta.url());
   }
 
@@ -298,15 +309,16 @@ export const test = base.extend<{ guarda: Guarda }>({
       // os tipos não declaram o listeners(): se ele sumir, este fim quebra em todo teste.
       const emissor = context as unknown as Pick<NodeJS.EventEmitter, 'listeners'>;
       for (const evento of ['console', 'weberror', 'response'] as const)
-        expect(emissor.listeners(evento), `ouvinte da guarda em ${evento}`).toContain(
-          ouvintes[evento],
+        afirmar(
+          emissor.listeners(evento).includes(ouvintes[evento]),
+          `ouvinte da guarda em ${evento}`,
         );
       if (!CONTROLES_COM_OUTRO_CONTEXTO.includes(arquivoDoTeste(testInfo)))
-        expect(outrosContextos.size, 'contextos fora da guarda').toBe(0);
-      expect(semCsp, 'páginas do site sem a CSP').toEqual([]);
-      expect(avisos.violacoes, 'violações da CSP').toEqual([]);
-      expect(avisosDo404.restantes(avisos.console), 'erros no console').toEqual([]);
-      expect(avisos.errosDaPagina, 'erros da página').toEqual([]);
+        afirmar(outrosContextos.size === 0, `contextos fora da guarda: ${outrosContextos.size}`);
+      afirmarVazio('páginas do site sem a CSP', semCsp);
+      afirmarVazio('violações da CSP', avisos.violacoes);
+      afirmarVazio('erros no console', avisosDo404.restantes(avisos.console));
+      afirmarVazio('erros da página', avisos.errosDaPagina);
       // Só depois das afirmações: o relator da tela reprova o teste de tela sem esta marca.
       testInfo.annotations.push({ ...MARCA_DA_GUARDA });
     },
