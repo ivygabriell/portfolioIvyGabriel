@@ -13,13 +13,14 @@ import {
   abrirSiteQueSai,
   proxyPara,
   type RedeDeFora,
+  type SiteQueSai,
 } from '../apoio/rede-de-fora';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test as base } from '../apoio/tela';
 
 // O Playwright exige o primeiro argumento desestruturado, e o ESLint recusa o padrão vazio:
 // os dois fixtures pedem o browserName, que não muda nada neles.
-const test = base.extend<{ redeDeFora: RedeDeFora; siteQueSai: string }>({
+const test = base.extend<{ redeDeFora: RedeDeFora; siteQueSai: SiteQueSai }>({
   redeDeFora: async ({ browserName }, usar) => {
     void browserName;
     const rede = await abrirRedeDeFora();
@@ -34,7 +35,7 @@ const test = base.extend<{ redeDeFora: RedeDeFora; siteQueSai: string }>({
   siteQueSai: async ({ browserName }, usar) => {
     void browserName;
     const saida = await abrirSiteQueSai('http://evil.test/');
-    await usar(saida.endereco);
+    await usar(saida);
     await saida.fechar();
   },
 });
@@ -102,7 +103,7 @@ test.describe('controle no contexto do teste', () => {
     redeDeFora,
     siteQueSai,
   }) => {
-    await page.goto(`${siteQueSai}/sai`);
+    await page.goto(`${siteQueSai.endereco}/sai`);
 
     expect(redeDeFora.pedidos).toEqual(['http://evil.test/']);
     expect(new URL(page.url()).origin).toBe('http://evil.test');
@@ -130,17 +131,19 @@ test.describe('controle', () => {
     redeDeFora,
     siteQueSai,
   }) => {
-    const contexto = await browser.newContext({ proxy: proxyPara(redeDeFora, siteQueSai) });
-    const bloqueadas = await bloquearOutrasOrigens(contexto, siteQueSai);
+    const contexto = await browser.newContext({
+      proxy: proxyPara(redeDeFora, siteQueSai.endereco),
+    });
+    const bloqueadas = await bloquearOutrasOrigens(contexto, siteQueSai.endereco);
     const pagina = await contexto.newPage();
 
-    await pagina.goto(`${siteQueSai}/sai`);
+    await pagina.goto(`${siteQueSai.endereco}/sai`);
 
     expect(redeDeFora.pedidos).toEqual(['http://evil.test/']);
     // O route não vê o destino de um redirecionamento; por isso a rede de fora existe.
     expect(bloqueadas).toEqual([]);
     expect(() =>
-      afirmarQueFicouNoSite({ pagina, site: siteQueSai, rede: redeDeFora, bloqueadas }),
+      afirmarQueFicouNoSite({ pagina, site: siteQueSai.endereco, rede: redeDeFora, bloqueadas }),
     ).toThrow('pedidos que chegaram à rede de fora');
     await contexto.close();
   });
@@ -150,15 +153,20 @@ test.describe('controle', () => {
     redeDeFora,
     siteQueSai,
   }) => {
-    const contexto = await browser.newContext({ proxy: proxyPara(redeDeFora, siteQueSai) });
+    const contexto = await browser.newContext({
+      proxy: proxyPara(redeDeFora, siteQueSai.endereco),
+    });
     const pagina = await contexto.newPage();
     await redeDeFora.fechar();
 
     // A mensagem de cada motor (o WebKit muda entre macOS e Linux) quando o proxy não
     // responde: um erro de proxy ou de conexão.
-    await expect(pagina.goto(`${siteQueSai}/sai`)).rejects.toThrow(
+    await expect(pagina.goto(`${siteQueSai.endereco}/sai`)).rejects.toThrow(
       /ERR_PROXY_CONNECTION_FAILED|Could not connect to the server|Could not connect to proxy server|NS_ERROR_PROXY_CONNECTION_REFUSED|NS_ERROR_CONNECTION_REFUSED/,
     );
+    // O erro de conexão também viria de um site fora do ar: o site respondeu o 302, e quem
+    // faltou foi a rede de fora.
+    expect(siteQueSai.redirecionados).toEqual(['/sai']);
     await contexto.close();
   });
 });

@@ -56,17 +56,25 @@ export function proxyPara(rede: RedeDeFora, site: string) {
  * Para os controles: um site local que responde a qualquer caminho com um 302 para o
  * destino, como faria um redirecionamento aberto. O route do WebKit não responde com 3xx.
  */
-export async function abrirSiteQueSai(destino: string): Promise<{
+export interface SiteQueSai {
+  /** O endereço do site, como http://127.0.0.1:porta. */
   endereco: string;
+  /** O caminho de cada pedido que o site respondeu com o 302. */
+  redirecionados: string[];
   fechar: () => Promise<void>;
-}> {
-  const servidor = createServer((_pedido, resposta) => {
+}
+
+export async function abrirSiteQueSai(destino: string): Promise<SiteQueSai> {
+  const redirecionados: string[] = [];
+  const servidor = createServer((pedido, resposta) => {
     resposta.writeHead(302, { location: destino }).end();
+    redirecionados.push(pedido.url ?? '(sem endereço)');
   });
   await new Promise<void>((pronto) => servidor.listen(0, '127.0.0.1', pronto));
   const { port } = servidor.address() as AddressInfo;
   return {
     endereco: `http://127.0.0.1:${port}`,
+    redirecionados,
     fechar: () => fecharServidor(servidor),
   };
 }
