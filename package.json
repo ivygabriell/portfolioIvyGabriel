@@ -23,6 +23,7 @@
     "check:testes": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest.json",
     "check:cobertura": "npm run check:testes && node scripts/testes-pulados.mjs && node scripts/cobertura-do-diff.mjs",
     "check:tarefa": "npm run check:buscas && npm run check:segredos && npm run check:lint && npm run check:formato && npm run check:tipos && npm run check:cobertura && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build",
+    "lhci": "lhci collect --config=lighthouserc.mjs && lhci assert --config=lighthouserc.mjs && node scripts/conferir-lighthouse.mjs",
     "ferramentas": "node scripts/instalar-gitleaks.mjs",
     "navegadores": "playwright install --with-deps --only-shell chromium firefox webkit"
   },
