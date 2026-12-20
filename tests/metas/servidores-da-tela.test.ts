@@ -1,11 +1,11 @@
 // Prova da preparação global dos testes de tela (tests/apoio/servidores-da-tela.ts): no CI,
 // ela serve o dist/ que o conferir-build aprovou, nunca um build feito por fora; quando
 // falha no meio, não deixa endereço nem servidor para trás.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { servir } from '../apoio/hospedagem';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
+import { servir, type Hospedagem } from '../apoio/hospedagem';
 import { criarPreparacao, variavelDoDist, variavelDoEndereco } from '../apoio/servidores-da-tela';
 
 let pasta: string;
@@ -98,4 +98,94 @@ it('a preparação global falha, sem deixar endereço, quando o build não roda'
 
   await expect(criarPreparacao()()).rejects.toThrow('build "previa" falhou');
   expect(process.env[variavelDoEndereco('previa')]).toBeUndefined();
+});
+
+// Um wrangler falso, para o teste escolher qual fechar() falha. Guarda as cópias do projeto
+// que recebeu e as que mandou fechar.
+function servidoresFalsos(falhaAoFechar: (numero: number) => string | undefined) {
+  const raizes: string[] = [];
+  const fechados: string[] = [];
+  // A cópia de um servidor que não fechou fica para trás; o teste a apaga no fim.
+  onTestFinished(() => {
+    for (const raiz of raizes) rmSync(raiz, { recursive: true, force: true });
+  });
+  const servirFalso = (raiz: string): Promise<Hospedagem> => {
+    raizes.push(raiz);
+    const numero = raizes.length;
+    return Promise.resolve({
+      endereco: `http://127.0.0.1:${String(numero)}`,
+      pedir: () => Promise.reject(new Error('o teste não pede nada')),
+      fechar: () => {
+        fechados.push(raiz);
+        const motivo = falhaAoFechar(numero);
+        return motivo ? Promise.reject(new Error(motivo)) : Promise.resolve();
+      },
+    });
+  };
+  return { raizes, fechados, servirFalso };
+}
+
+it('quando o primeiro fechar() falha, fecha os outros servidores e o erro leva o motivo', async () => {
+  vi.stubEnv(variavelDoDist('previa'), distPronto('marca-da-previa'));
+  vi.stubEnv(variavelDoDist('producao'), distPronto('marca-da-producao'));
+  // Fecham na ordem inversa: o da produção, o segundo a abrir, fecha primeiro e falha.
+  const { raizes, fechados, servirFalso } = servidoresFalsos((numero) =>
+    numero === 2 ? 'o servidor da produção não fechou' : undefined,
+  );
+  const fechar = await criarPreparacao({ servir: servirFalso })();
+
+  const erro: unknown = await fechar().then(
+    () => undefined,
+    (motivo: unknown) => motivo,
+  );
+
+  expect([...fechados].sort()).toEqual([...raizes].sort());
+  expect(existsSync(raizes[0] ?? '')).toBe(false);
+  expect(erro).toBeInstanceOf(AggregateError);
+  expect((erro as AggregateError).errors).toEqual([new Error('o servidor da produção não fechou')]);
+});
+
+it('quando todos os fechar() falham, o erro junta os motivos de todos', async () => {
+  vi.stubEnv(variavelDoDist('previa'), distPronto('marca-da-previa'));
+  vi.stubEnv(variavelDoDist('producao'), distPronto('marca-da-producao'));
+  const { raizes, fechados, servirFalso } = servidoresFalsos(
+    (numero) => `o servidor ${String(numero)} não fechou`,
+  );
+  const fechar = await criarPreparacao({ servir: servirFalso })();
+
+  const erro: unknown = await fechar().then(
+    () => undefined,
+    (motivo: unknown) => motivo,
+  );
+
+  expect([...fechados].sort()).toEqual([...raizes].sort());
+  expect(erro).toBeInstanceOf(AggregateError);
+  expect(
+    (erro as AggregateError).errors.map((motivo: Error) => motivo.message).sort(),
+  ).toEqual(['o servidor 1 não fechou', 'o servidor 2 não fechou']);
+  expect((erro as AggregateError).message).toContain('o servidor 1 não fechou');
+});
+
+it('na falha ao abrir, o erro leva o motivo da abertura e o de cada fechar() que falhou', async () => {
+  vi.stubEnv(variavelDoDist('previa'), distPronto('marca-da-previa'));
+  vi.stubEnv(variavelDoDist('producao'), distPronto('marca-da-producao'));
+  // O primeiro abre e não fecha; o segundo nem abre.
+  const { raizes, fechados, servirFalso } = servidoresFalsos(() => 'a prévia não fechou');
+  const servirComFalha = (raiz: string) =>
+    raizes.length === 1
+      ? Promise.reject(new Error('a produção não abriu'))
+      : servirFalso(raiz);
+
+  const erro: unknown = await criarPreparacao({ servir: servirComFalha })().then(
+    () => undefined,
+    (motivo: unknown) => motivo,
+  );
+
+  expect(fechados).toEqual(raizes);
+  expect(process.env[variavelDoEndereco('previa')]).toBeUndefined();
+  expect(erro).toBeInstanceOf(AggregateError);
+  expect((erro as AggregateError).errors).toEqual([
+    new Error('a produção não abriu'),
+    new Error('a prévia não fechou'),
+  ]);
 });
