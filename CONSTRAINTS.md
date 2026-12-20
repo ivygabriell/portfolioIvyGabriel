@@ -31,7 +31,7 @@ Ainda não há código. A primeira tarefa do plano instala as ferramentas, cria 
 
 **Conferido por:** ESLint (`@typescript-eslint/ban-ts-comment` com descrição obrigatória, `no-explicit-any`, `no-empty`, `reportUnusedDisableDirectives` e as regras de teste pulado ou isolado do Vitest e do Playwright), `forbidOnly` e `retries: 0` no Playwright do CI, uma busca por `istanbul ignore` e `v8 ignore`, e a revisão da Lead e do `code-reviewer` no diff contra a base. O lint e o Prettier ficam restritos ao código do site: `processo/` fica de fora.
 
-**Arquivos que sustentam as metas:** `public/_headers` e o que o gera por ambiente, `public/_redirects`, `wrangler.jsonc`, os scripts do `package.json`, `.github/workflows/**`, a configuração das ferramentas (ESLint e os seus `ignores`, Prettier e o `.prettierignore`, `tsconfig`, Vite, Vitest, Playwright com `testIgnore` e `grep`, Lighthouse CI, `.gitleaks.toml`, `osv-scanner.toml`), os scripts de `scripts/` que dão o veredito e os testes das linhas de segurança. Mudar um deles para uma meta passar vale como mudar este arquivo, assim como `continue-on-error` ou `|| true` num passo de verificação. Esses caminhos estão na área "regras" de `processo/aprovacoes.json`, que pede a aprovação da pessoa (PR #40); os que faltam estão na issue #43.
+**Arquivos que sustentam as metas:** `public/_headers` e o que o gera por ambiente, `public/_redirects`, `wrangler.jsonc`, os scripts do `package.json`, `.github/workflows/**`, a configuração das ferramentas (ESLint e os seus `ignores`, Prettier e o `.prettierignore`, `tsconfig`, Vite, Vitest, Playwright com `testIgnore` e `grep`, Lighthouse CI, `.gitleaks.toml`, `osv-scanner.toml`), os scripts de `scripts/` que dão o veredito e os testes das linhas de segurança. Mudar um deles para uma meta passar vale como mudar este arquivo, assim como `continue-on-error` ou `|| true` num passo de verificação. Esses caminhos estão na área "regras" de `processo/aprovacoes.json`, que pede a aprovação da pessoa (PR #40), com a guarda e o relator dos testes de tela, as provas das metas (`tests/metas/**` e `tests/tela/acessibilidade.spec.ts`) e as fixtures desde a T05 (#56). Os que faltam estão nas issues #107 e #108.
 
 ## Cobrado com número
 
@@ -104,13 +104,13 @@ O HSTS fica fora desta tabela até a pessoa confirmar que o HTTPS do domínio es
 
 ## Medido, ainda não cobrado
 
-Os valores de partida entram num PR de regras logo depois da primeira tarefa. A partir daí, não podem piorar mais que 0,5 ponto percentual (ou 0,5% do valor, nas medidas em bytes) sem explicação no PR, conferido pela Lead na revisão.
+Os valores de partida entraram na T05 (#56), em 2026-12-20. A partir daí, não podem piorar mais que 0,5 ponto percentual (ou 0,5% do valor, nas medidas em bytes) sem explicação no PR, conferido pela Lead na revisão.
 
 | Métrica | Hoje | Direção |
 |---|---|---|
-| Cobertura do projeto (`src/**/*.{ts,tsx}`) | a medir | não cai |
-| JavaScript total do `dist/`, comprimido (inclui o que carrega depois) | a medir | não cresce sem motivo no PR |
-| Peso da página inicial | a medir, com o conteúdo de exemplo | não cresce sem motivo no PR |
+| Cobertura do projeto (`src/**/*.{ts,tsx}`) | 100% das linhas (29 de 29), somando `LF` e `LH` dos arquivos de `src/` no `coverage/lcov.info` do `npx vitest run --coverage`, que só grava o arquivo com a suíte inteira verde; ramos 87,5% (7 de 8) e funções 91,67% (11 de 12), que também não caem; no commit 91a2bf1, em 2026-12-20 (página de prova da T02) | não cai |
+| JavaScript total do `dist/`, comprimido (inclui o que carrega depois) | 67.271 bytes (um arquivo, `assets/ilhas-*.js`, com 218.373 bytes sem compressão), no build `AMBIENTE=previa` do commit 91a2bf1, em 2026-12-20. Medida: a soma, sobre cada `.js` de `dist/assets/`, do tamanho que `gzip -9 -n -c <arquivo>` escreve, com o gzip do macOS (outra implementação dá alguns bytes a mais ou a menos) | não cresce sem motivo no PR |
+| Peso da página inicial | 67.714 bytes para `/pt/` (HTML 395, CSS 48 e JavaScript 67.271), no mesmo build e com a mesma medida, somando o HTML e cada arquivo que ele carrega, em 2026-12-20. É a página de prova: a T06 explica no próprio PR o crescimento com o conteúdo de exemplo, e a Lead grava o valor novo aqui num PR de regras. Esta medida é do arquivo, e não da compressão do servidor que o Lighthouse vê na meta do JavaScript na abertura | não cresce sem motivo no PR |
 | INP de visitas reais, no painel de Core Web Vitals do Cloudflare Web Analytics | a medir depois da publicação | até 200 ms (decisão da pessoa) |
 
 ## Exceções
