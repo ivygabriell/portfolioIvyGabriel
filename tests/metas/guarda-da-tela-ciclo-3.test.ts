@@ -136,6 +136,22 @@ test('trezentos', async ({ page }) => {
     expect(r.saida).toContain('Error: páginas do site sem a CSP');
   });
 
+  // O Chromium e o WebKit não seguem o 300 nem o 399, mesmo com o Location: mostram o corpo.
+  // Os dois passavam no 53100a0.
+  it.each([300, 399])('falha com um %i com Location, que o navegador não segue', (status) => {
+    const r = rodar({
+      teste: `${TELA}
+test('não redireciona', async ({ page }) => {
+  ${documento('http://site.test/', `{ location: '/fim' }`, SCRIPT_EM_LINHA, status)}
+  await page.goto('http://site.test/');
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: páginas do site sem a CSP');
+  });
+
   // O route não responde ao destino de um redirecionamento: o caso abre um servidor local.
   it('controle: passa com um redirecionamento de verdade, que traz o Location', () => {
     const r = rodar({

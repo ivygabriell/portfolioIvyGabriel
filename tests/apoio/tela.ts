@@ -203,14 +203,16 @@ function cspDesligada(contexto: BrowserContext): boolean {
   return opcoes?.bypassCSP === true;
 }
 
-// Uma resposta que de fato redireciona: um 3xx com o cabeçalho Location. Ela não mostra
-// documento nenhum, e o WebKit avisa a resposta dela. Um 3xx sem o Location não redireciona,
-// e o Chromium mostra o corpo dele como documento.
+// Os códigos que o navegador segue quando a resposta traz o Location.
+// https://fetch.spec.whatwg.org/#redirect-status
+const REDIRECIONAMENTOS = [301, 302, 303, 307, 308];
+
+// Uma resposta que de fato redireciona: um dos cinco códigos, com o cabeçalho Location. Ela não
+// mostra documento nenhum, e o WebKit avisa a resposta dela. Os outros 3xx (como o 300 e o 399)
+// e um redirecionamento sem o Location não redirecionam: o navegador mostra o corpo.
 function redireciona(resposta: Response): boolean {
   return (
-    resposta.status() >= 300 &&
-    resposta.status() < 400 &&
-    resposta.headers()['location'] !== undefined
+    REDIRECIONAMENTOS.includes(resposta.status()) && resposta.headers()['location'] !== undefined
   );
 }
 
