@@ -26,9 +26,11 @@
 // O conjunto "movimento" só existe no tokens.json e fica fora da conferência (exceção declarada).
 // O $type do grupo vale para os tokens dele que não têm o próprio (DTCG).
 // Saem com 2, porque a conferência não segue com uma entrada que ela não cobre: um conjunto que o
-// script não conhece, um nome com "_" no tokens.json ou fora do padrão, um token sem $type ou com
-// um $type que o script não confere, um token com um filho fora do formato, mais de um modo no
-// export, outra coleção ou grupo no export e um lado sem tokens.
+// script não conhece, um nome com "_" no tokens.json ou fora do padrão, um token (apelido ou não)
+// sem $type ou com um $type que o script não confere, um token com um filho fora do formato, uma
+// chave com "$" fora dos metadados, mais de um modo ou modos fora de uma lista no export, outra
+// coleção ou grupo no export e um lado sem tokens. A lista completa está no passo "Confira as
+// duas fontes" de processo/agentes/designer.md.
 // Limite conhecido: o export não guarda o tipo dos números, então um fontWeights e um spacing com
 // o mesmo número batem.
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
@@ -45,6 +47,7 @@ const CONJUNTOS_FORA = ['movimento'];
 const EXTENSAO_DO_FIGCRAFT = 'ai.storyteller.figcraft';
 const PREFIXO_DO_EXPORT = 'Tokens.Tokens.';
 const CHAVES_DE_GRUPO = ['$type', '$description', '$extensions', '$deprecated'];
+const CHAVES_DA_RAIZ = ['$themes', '$metadata', ...CHAVES_DE_GRUPO];
 const TIPOS_NUMERICOS = new Set([
   'spacing',
   'fontSizes',
@@ -146,6 +149,18 @@ function recusarTipo(lado, tipo, nome) {
   throw new ErroDeEntrada(`${lado}: tipo não conferido: ${escapar(descrito)} em ${escapar(nome)}.`);
 }
 
+// Num grupo, as chaves com "$" são metadados; outra (como um token "$root" do DTCG 2025.10)
+// seria um token que a conferência deixaria de fora.
+function conferirChavesComDolar(lado, no, caminho, permitidas) {
+  for (const chave of Object.keys(no)) {
+    if (chave.startsWith('$') && !permitidas.includes(chave)) {
+      throw new ErroDeEntrada(
+        `${lado}: chave com $ fora do formato: ${escapar([...caminho, chave].join('.'))}.`,
+      );
+    }
+  }
+}
+
 // Um token só tem as chaves do formato, que começam com "$". Outra chave seria um token dentro de
 // outro, que a conferência deixaria de fora.
 function conferirFilhos(lado, token, nome) {
@@ -176,8 +191,12 @@ function corDoExport(valor) {
   return cor(`${hex}${par}`);
 }
 
-// Um token do tokens.json no formato comum; o tipo já vem com o herdado do grupo.
+// Um token do tokens.json no formato comum; o tipo já vem com o herdado do grupo. O tipo é
+// conferido antes do apelido, para um apelido sem $type ou de um tipo novo também sair com 2.
 function normalizarDaOrigem(token, tipo, nome) {
+  if (tipo !== 'color' && tipo !== 'fontFamilies' && !TIPOS_NUMERICOS.has(tipo)) {
+    recusarTipo('tokens.json', tipo, nome);
+  }
   const valor = token.$value;
   const apelido = typeof valor === 'string' && APELIDO.exec(valor);
   if (apelido) {
@@ -195,19 +214,23 @@ function normalizarDaOrigem(token, tipo, nome) {
     }
     return invalido(`número inválido em ${tipo}`);
   }
-  if (tipo === 'fontFamilies') {
-    if (typeof valor === 'string') return { tipo: 'texto', valor };
-    if (Array.isArray(valor) && valor.every((v) => typeof v === 'string')) {
-      return { tipo: 'texto', valor: valor.join(', ') };
-    }
-    return invalido('fonte inválida');
+  // Sobra o fontFamilies.
+  if (typeof valor === 'string') return { tipo: 'texto', valor };
+  if (Array.isArray(valor) && valor.every((v) => typeof v === 'string')) {
+    return { tipo: 'texto', valor: valor.join(', ') };
   }
-  return recusarTipo('tokens.json', tipo, nome);
+  return invalido('fonte inválida');
 }
 
-// Um token do export dtcg do FigCraft no formato comum.
+// Um token do export dtcg do FigCraft no formato comum. O FigCraft grava o texto sem $type, com
+// o tipo "string" em $extensions. O tipo é conferido antes do apelido, como na origem.
 function normalizarDoExport(token, nome) {
   const { $type: tipo, $value: valor } = token;
+  const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
+  const texto = tipo === undefined && marcado;
+  if (!texto && tipo !== 'color' && tipo !== 'dimension' && tipo !== 'number') {
+    recusarTipo('export', tipo, nome);
+  }
   const apelido = typeof valor === 'string' && APELIDO.exec(valor);
   if (apelido) {
     const alvo = apelido[1];
@@ -227,12 +250,8 @@ function normalizarDoExport(token, nome) {
       ? { tipo: 'numero', valor, unidade: '' }
       : invalido('número inválido');
   }
-  // O FigCraft grava o texto sem $type, com o tipo "string" em $extensions.
-  const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
-  if (tipo === undefined && marcado) {
-    return typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
-  }
-  return recusarTipo('export', tipo, nome);
+  // Sobra o texto marcado.
+  return typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
 }
 
 function guardar(tokens, chave, nome, valor) {
@@ -247,14 +266,9 @@ function guardar(tokens, chave, nome, valor) {
 function percorrer(no, caminho, aoAchar, profundidade, tipoHerdado) {
   if (profundidade > PROFUNDIDADE_MAXIMA) throw new ErroDeEntrada('tokens.json: grupos fundos demais.');
   const tipoDoGrupo = Object.hasOwn(no, '$type') ? no.$type : tipoHerdado;
+  conferirChavesComDolar('tokens.json', no, caminho, CHAVES_DE_GRUPO);
   for (const [chave, filho] of Object.entries(no)) {
-    if (chave.startsWith('$')) {
-      // Só os metadados de grupo do DTCG; um "$root" (DTCG 2025.10) seria um token que some.
-      if (CHAVES_DE_GRUPO.includes(chave)) continue;
-      throw new ErroDeEntrada(
-        `tokens.json: chave com $ fora do formato: ${escapar([...caminho, chave].join('.'))}.`,
-      );
-    }
+    if (chave.startsWith('$')) continue;
     if (!ehObjeto(filho)) {
       throw new ErroDeEntrada(`tokens.json: estrutura inesperada em ${escapar([...caminho, chave].join('.'))}.`);
     }
@@ -278,6 +292,7 @@ function percorrer(no, caminho, aoAchar, profundidade, tipoHerdado) {
 
 function lerOrigem(dados) {
   if (!ehObjeto(dados)) throw new ErroDeEntrada('tokens.json: o arquivo não é um objeto.');
+  conferirChavesComDolar('tokens.json', dados, [], CHAVES_DA_RAIZ);
   const tokens = new Map();
   const fora = [];
   for (const [conjunto, no] of Object.entries(dados)) {
@@ -321,6 +336,9 @@ function lerExport(dados) {
       `export: só a coleção "Tokens", grupo "Tokens", é conferida; sobrou ${escapar(outras.join(', '))}.`,
     );
   }
+  conferirChavesComDolar('export', dados, [], CHAVES_DE_GRUPO);
+  conferirChavesComDolar('export', dados.Tokens, ['Tokens'], CHAVES_DE_GRUPO);
+  conferirChavesComDolar('export', grupo, ['Tokens', 'Tokens'], CHAVES_DE_GRUPO);
   const modos = dados.Tokens.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.modes;
   if (modos !== undefined && !Array.isArray(modos)) {
     throw new ErroDeEntrada('export: os modos da coleção não vêm numa lista.');

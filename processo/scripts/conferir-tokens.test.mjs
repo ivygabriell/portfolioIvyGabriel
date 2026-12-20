@@ -111,6 +111,42 @@ test('as chaves com $ nos grupos do tokens.json são metadados e ficam de fora',
   assert.equal(r.status, 0, r.saida + r.erro);
 });
 
+test('os metadados $extensions e $deprecated nos grupos do tokens.json ficam de fora', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.$extensions = { 'com.exemplo': { nota: 'x' } };
+    o.primitivos.cor.papel.$deprecated = false;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 0, r.saida + r.erro);
+});
+
+test('um número negativo em texto no tokens.json é lido como número', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = '-16';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: -16  export: 16$/m);
+});
+
+test('um número em texto terminado em ponto no tokens.json é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = '16.';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+});
+
+test('uma transparência negativa no export é inválida e diverge', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$value.alpha = -0.5;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+});
+
 // --- Controles positivos do lado do export ---
 
 test('controle positivo: um valor mudado no export faz falhar com a linha "diverge"', () => {
@@ -767,6 +803,87 @@ test('um export com os modos fora de uma lista é recusado com saída 2', () => 
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /^export: os modos da coleção não vêm numa lista\.$/m);
+});
+
+test('um apelido do tokens.json sem $type, nem no grupo, é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    delete o['semantico/claro'].texto.principal.$type;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: token sem \$type: texto\.principal\.$/m);
+});
+
+test('um apelido do tokens.json com um $type que o script não confere é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o['semantico/claro'].texto.principal.$type = 'shadow';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: tipo não conferido: shadow em texto\.principal\.$/m);
+});
+
+test('um apelido do export sem $type é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    delete t.texto_principal.$type;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: token sem \$type: texto\.principal\.$/m);
+});
+
+test('um $root no grupo Tokens do export é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.$root = { $type: 'color', $value: { hex: '#123456' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: chave com \$ fora do formato: Tokens\.Tokens\.\$root\.$/m);
+});
+
+test('um $root na coleção Tokens do export é recusado com saída 2', () => {
+  const exportado = exportMudado((t, dados) => {
+    dados.Tokens.$root = { $type: 'color', $value: { hex: '#123456' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: chave com \$ fora do formato: Tokens\.\$root\.$/m);
+});
+
+test('um $root na raiz do export é recusado com saída 2', () => {
+  const exportado = exportMudado((t, dados) => {
+    dados.$root = { $type: 'color', $value: { hex: '#123456' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: chave com \$ fora do formato: \$root\.$/m);
+});
+
+test('um export com os modos nulos é recusado com saída 2', () => {
+  const exportado = exportMudado((t, dados) => {
+    dados.Tokens.$extensions['ai.storyteller.figcraft'].modes = null;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: os modos da coleção não vêm numa lista\.$/m);
+});
+
+test('um $root na raiz do tokens.json é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o.$root = { $type: 'color', $value: '#123456' };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: chave com \$ fora do formato: \$root\.$/m);
+});
+
+test('um token do conjunto movimento também passa pelas regras de nome', () => {
+  const origem = origemMudada((o) => {
+    o.movimento.curva.saida_lenta = { $type: 'cubicBezier', $value: [0, 0, 1, 1] };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: nome com _ não se normaliza: curva\.saida_lenta\.$/m);
 });
 
 test('um export sem tokens é recusado com saída 2', () => {
