@@ -5,11 +5,14 @@
 //   endereço faltando, perfil errado, script sem compressão, medição sem carregar) e mostra
 //   os números da medição que o "lhci assert" afirmou;
 // - o Lighthouse de verdade, numa página ruim de propósito, acusa as quatro metas, numa porta
-//   livre, para duas cópias do projeto medirem ao mesmo tempo.
+//   livre, para duas cópias do projeto medirem ao mesmo tempo;
+// - a coleta só mede depois do "Ready on" do servidor: se ele sai antes, com qualquer código,
+//   ou não fica pronto a tempo, a coleta falha.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   cpSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -26,6 +29,7 @@ import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto'
 const LHCI = resolve('node_modules/@lhci/cli/src/cli.js');
 const CONFERIR = resolve('scripts/conferir-lighthouse.mjs');
 const CONFIG = resolve('lighthouserc.mjs');
+const SERVIDOR = resolve('scripts/servidor-do-lighthouse.mjs');
 // O endereço dos relatórios montados aqui; a coleta de verdade usa uma porta livre.
 const SITE = 'http://127.0.0.1:8917';
 const PAGINAS = ['/', '/pt/', '/en/'];
@@ -226,19 +230,93 @@ describe('lighthouserc.mjs: a porta', () => {
     const porta = Number(new URL(url[0] ?? '').port);
     expect(porta).toBeGreaterThan(1023);
     expect(url).toEqual(PAGINAS.map((pagina) => `http://127.0.0.1:${porta}${pagina}`));
-    expect(startServerCommand).toBe(
-      `npm run servir -- --ip 127.0.0.1 --port ${porta} --inspector-port 0`,
-    );
+    expect(startServerCommand).toBe(`"${process.execPath}" "${SERVIDOR}" ${porta}`);
   });
 
   it('com PORTA_DO_LIGHTHOUSE, usa a porta pedida', () => {
     const { url, startServerCommand } = configuracaoCom({ PORTA_DO_LIGHTHOUSE: '18917' });
     expect(url[0]).toBe('http://127.0.0.1:18917/');
-    expect(startServerCommand).toContain('--port 18917 ');
+    expect(startServerCommand).toMatch(/ 18917$/);
   });
 
   it('com PORTA_DO_LIGHTHOUSE que não é porta, falha', () => {
     expect(() => configuracaoCom({ PORTA_DO_LIGHTHOUSE: '8917; rm' })).toThrow();
+  });
+});
+
+describe('a coleta espera o servidor', () => {
+  // Uma cópia do projeto em que o "npm run servir" é o comando pedido, e nenhum dist/.
+  function projetoComServir(servir: string) {
+    const projeto = copiarProjeto();
+    projetos.push(projeto);
+    const pacote = JSON.parse(readFileSync(join(projeto.raiz, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    pacote.scripts.servir = servir;
+    projeto.escrever('package.json', JSON.stringify(pacote));
+    cpSync(CONFIG, join(projeto.raiz, 'lighthouserc.mjs'));
+    mkdirSync(join(projeto.raiz, 'scripts'), { recursive: true });
+    cpSync(SERVIDOR, join(projeto.raiz, 'scripts/servidor-do-lighthouse.mjs'));
+    return projeto;
+  }
+
+  // O "--" no fim leva as opções do npm run servir ao script, e não ao node.
+  const SAI_COM_ZERO = 'node -e "process.exit(0)" --';
+  const SAI_COM_TRES = 'node -e "process.exit(3)" --';
+  const NUNCA_FICA_PRONTO = 'node -e "setInterval(() => {}, 1000)" --';
+
+  it.each([
+    ['com zero', SAI_COM_ZERO],
+    ['com erro', SAI_COM_TRES],
+  ])(
+    'falha, sem medir, quando o servidor sai antes do "Ready on" %s',
+    (_caso, servir) => {
+      const projeto = projetoComServir(servir);
+      const r = rodar(projeto.raiz, [
+        LHCI,
+        'collect',
+        '--config=lighthouserc.mjs',
+        '--numberOfRuns=1',
+      ]);
+      expect(r.codigo, r.saida).not.toBe(0);
+      // O lhci não repassa a saída do servidor que falha: mostra só o código dele.
+      expect(r.saida).toContain('Command exited with code 2');
+      expect(globSync('.lighthouseci/lhr-*.json', { cwd: projeto.raiz })).toEqual([]);
+    },
+    60_000,
+  );
+
+  it.each([
+    ['com zero', SAI_COM_ZERO, 'código 0'],
+    ['com erro', SAI_COM_TRES, 'código 3'],
+  ])('o servidor que sai antes do "Ready on" %s dá o código 2', (_caso, servir, codigo) => {
+    const projeto = projetoComServir(servir);
+    const r = rodar(projeto.raiz, [SERVIDOR, '18917']);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain(`o servidor saiu antes de ficar pronto (${codigo})`);
+  });
+
+  it('falha, sem medir, quando o servidor não fica pronto a tempo', () => {
+    const projeto = projetoComServir(NUNCA_FICA_PRONTO);
+    const r = rodar(projeto.raiz, [SERVIDOR, '18917'], { ESPERA_DO_SERVIDOR: '1000' });
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('o servidor não ficou pronto em 1 s');
+  }, 30_000);
+
+  it('a espera nunca passa da do lhci', () => {
+    const projeto = projetoComServir(NUNCA_FICA_PRONTO);
+    const r = rodar(projeto.raiz, [SERVIDOR, '18917'], { ESPERA_DO_SERVIDOR: '999999' });
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('o servidor não ficou pronto em 25 s');
+  }, 60_000);
+
+  it('repassa o "Ready on" e segue com o servidor', () => {
+    const projeto = projetoComServir(
+      'node -e "console.log(\'Ready on http://x\'); setTimeout(() => {}, 1000)" --',
+    );
+    const r = rodar(projeto.raiz, [SERVIDOR, '18917']);
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('Ready on http://x');
   });
 });
 

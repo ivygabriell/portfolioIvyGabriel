@@ -5,6 +5,8 @@
 // "lhci assert" passa quando não há nenhuma.
 // Referência: https://googlechrome.github.io/lighthouse-ci/docs/configuration.html
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 
 // Uma porta livre, para duas cópias do projeto medirem ao mesmo tempo, ou a de
@@ -26,6 +28,13 @@ function porta() {
 }
 
 const PORTA = porta();
+// O scripts/servidor-do-lighthouse.mjs, ao lado deste arquivo na cópia dos verificadores do
+// CI, ou em scripts/ no repositório.
+const AO_LADO = fileURLToPath(new URL('servidor-do-lighthouse.mjs', import.meta.url));
+const NO_REPOSITORIO = fileURLToPath(
+  new URL('scripts/servidor-do-lighthouse.mjs', import.meta.url),
+);
+const SERVIDOR_DA_COLETA = existsSync(AO_LADO) ? AO_LADO : NO_REPOSITORIO;
 const SERVIDOR = `http://127.0.0.1:${PORTA}`;
 
 /** @param {number} limite */
@@ -36,8 +45,9 @@ function ate(limite) {
 export default {
   ci: {
     collect: {
-      // Com a porta ocupada, o wrangler sai com erro e a coleta para: nunca mede outro site.
-      startServerCommand: `npm run servir -- --ip 127.0.0.1 --port ${PORTA} --inspector-port 0`,
+      // O npm run servir, que só deixa medir depois do "Ready on". Com a porta ocupada, o
+      // wrangler sai com erro e a coleta para: nunca mede outro site.
+      startServerCommand: `"${process.execPath}" "${SERVIDOR_DA_COLETA}" ${PORTA}`,
       startServerReadyPattern: 'Ready on',
       startServerReadyTimeout: 30_000,
       url: [`${SERVIDOR}/`, `${SERVIDOR}/pt/`, `${SERVIDOR}/en/`],
