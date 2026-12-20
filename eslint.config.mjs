@@ -151,7 +151,8 @@ const sintaxeProibida = [
 // engano: estas regras fecham o que um teste escrito com pressa, ou para ficar verde, faria.
 const TESTES_DE_TELA = ['tests/tela/**', 'tests/seguranca/**/*.spec.ts'];
 // Os arquivos que um teste de tela importa: um deles poderia entregar o test sem a guarda.
-const APOIOS_DOS_TESTES = ['tests/apoio/**', 'tests/seguranca/**/*.{ts,tsx}'];
+const PASTA_DOS_APOIOS = 'tests/apoio/**';
+const APOIOS_DOS_TESTES = [PASTA_DOS_APOIOS, 'tests/seguranca/**/*.{ts,tsx}'];
 const GUARDA = 'tests/apoio/tela.ts';
 const CONTROLES_DA_GUARDA = 'tests/tela/guarda.spec.ts';
 const CONTROLES_DO_SEM_RASTRO = 'tests/seguranca/sem-rastro.spec.ts';
@@ -185,6 +186,22 @@ const SEM_IMPORTAR_O_RELATOR = {
   allowTypeImports: true,
   message:
     'A marca da guarda é só dela: o relator da tela confere que o fim do fixture a anotou (CONSTRAINTS.md).',
+};
+
+// Um teste de tela importa só de tests/apoio/, e um apoio, só da própria pasta: um apoio em
+// outra pasta (tests/fixtures/, tests/metas/, src/) não passa por estas regras. Vale para todo
+// caminho relativo, absoluto ou file://, menos o nome de um arquivo da pasta, com ou sem a
+// extensão. Um ./ no meio continua na pasta; um ../ no meio sai dela. Os testes de tela ficam
+// um nível abaixo de tests/: ../apoio/ e ../../tests/apoio/ são a mesma pasta.
+const ARQUIVO_DA_PASTA = '(\\./)*[\\w-]+(\\.[cm]?[jt]sx?)?$';
+const PASTA_DOS_APOIOS_DE_UM_NIVEL = '(\\.\\./|\\.\\./\\.\\./tests/)apoio/';
+const SO_IMPORTAR_DE_TESTS_APOIO = {
+  regex: `^(?!${PASTA_DOS_APOIOS_DE_UM_NIVEL}${ARQUIVO_DA_PASTA})(\\.|/|file:)`,
+  message: 'Um teste de tela importa só de tests/apoio/, onde o lint da guarda da tela vale.',
+};
+const SO_IMPORTAR_DA_PROPRIA_PASTA = {
+  regex: `^(?!(\\./|${PASTA_DOS_APOIOS_DE_UM_NIVEL})${ARQUIVO_DA_PASTA})(\\.|/|file:)`,
+  message: 'Um apoio importa só de tests/apoio/, onde o lint da guarda da tela vale.',
 };
 
 // Sintaxe dos testes de tela e dos apoios.
@@ -237,6 +254,18 @@ const SEM_OUTRO_CONTEXTO = {
   ].join(', '),
   message: `Outro contexto fica fora da guarda da tela; os controles que precisam dele estão em ${CONTROLES_DOS_REDIRECIONAMENTOS}.`,
 };
+// O fixture playwright e o connect abrem outro navegador, e o newCDPSession fala com ele por
+// fora do Playwright: os três ficam fora da guarda.
+const SEM_OUTRO_NAVEGADOR = {
+  selector: [
+    propriedade("'playwright'"),
+    propriedade('/^connect(OverCDP)?$/'),
+    "ObjectPattern > Property:matches([key.name='playwright'], [key.value='playwright'])",
+    propriedade("'newCDPSession'"),
+    "ObjectPattern > Property:matches([key.name='newCDPSession'], [key.value='newCDPSession'])",
+  ].join(', '),
+  message: 'Outro navegador e a sessão do CDP ficam fora da guarda da tela (CONSTRAINTS.md).',
+};
 const SEM_DESLIGAR_A_CSP = {
   selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
   message: `A CSP só se desliga nos controles de ${CONTROLES_DO_SEM_RASTRO}.`,
@@ -250,6 +279,7 @@ const sintaxeDosApoios = [
   SEM_TIRAR_OS_OUVINTES,
   SEM_PARAR_O_EVENTO,
   SEM_OUTRO_CONTEXTO,
+  SEM_OUTRO_NAVEGADOR,
   SEM_DESLIGAR_A_CSP,
 ];
 
@@ -289,9 +319,13 @@ const sintaxeDosTestesDeTela = [
 // As regras de um grupo de arquivos, menos as exceções de um arquivo. Um bloco do ESLint
 // troca a lista inteira de uma regra: as exceções saem da lista, e o resto fica.
 const DOS_APOIOS = { sintaxe: sintaxeDosApoios, padroes: [SEM_IMPORTAR_O_CONSUMIR] };
+const DA_PASTA_DOS_APOIOS = {
+  sintaxe: sintaxeDosApoios,
+  padroes: [SEM_IMPORTAR_O_CONSUMIR, SO_IMPORTAR_DA_PROPRIA_PASTA],
+};
 const DOS_TESTES_DE_TELA = {
   sintaxe: sintaxeDosTestesDeTela,
-  padroes: [SEM_IMPORTAR_O_CONSUMIR, SEM_IMPORTAR_O_RELATOR],
+  padroes: [SEM_IMPORTAR_O_CONSUMIR, SEM_IMPORTAR_O_RELATOR, SO_IMPORTAR_DE_TESTS_APOIO],
 };
 function regrasDaGuarda({ sintaxe, padroes }, ...excecoes) {
   const semAsExcecoes = (regras) => regras.filter((regra) => !excecoes.includes(regra));
@@ -397,12 +431,16 @@ export default defineConfig(
     },
   },
   { files: APOIOS_DOS_TESTES, rules: regrasDaGuarda(DOS_APOIOS) },
+  { files: [PASTA_DOS_APOIOS], rules: regrasDaGuarda(DA_PASTA_DOS_APOIOS) },
   { files: TESTES_DE_TELA, rules: regrasDaGuarda(DOS_TESTES_DE_TELA) },
   // Cada exceção tem um arquivo, e cada arquivo tira só a própria.
   {
     files: [GUARDA],
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: SEM_O_MODULE }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { paths: SEM_O_MODULE, patterns: [SO_IMPORTAR_DA_PROPRIA_PASTA] },
+      ],
       'no-restricted-syntax': [
         'error',
         ...sintaxeProibida,

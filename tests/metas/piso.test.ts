@@ -554,15 +554,16 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
         'browser',
         'const { newContext } = browser;\n  void newContext;',
       ],
+      // O fixture playwright, que a rodada final também recusa, ficaria com dois achados.
       [
-        'chromium.launch',
-        'playwright',
-        'const outro = await playwright.chromium.launch();\n  await outro.close();',
+        'browserType().launch',
+        'browser',
+        'const outro = await browser.browserType().launch();\n  await outro.close();',
       ],
       [
-        'chromium.launchPersistentContext',
-        'playwright',
-        "const outro = await playwright.chromium.launchPersistentContext('');\n  await outro.close();",
+        'browserType().launchPersistentContext',
+        'browser',
+        "const outro = await browser.browserType().launchPersistentContext('');\n  await outro.close();",
       ],
     ])('recusa outro contexto, fora da guarda: %s', async (_forma, fixture, linha) => {
       const codigo = `${TELA}\ntest('x', async ({ ${fixture} }) => {\n  ${linha}\n});\n`;
@@ -740,16 +741,21 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
     });
 
     it.each([
-      [
-        'desestruturado',
-        "test('x', async ({ playwright }) => {\n  await playwright.chromium.connect('ws://x');\n});",
-      ],
+      ['desestruturado', "test('x', async ({ playwright }) => {\n  void playwright;\n});"],
       [
         'pelo objeto dos fixtures',
         "test('x', async (fixtures) => {\n  void fixtures.playwright;\n});",
       ],
     ])('recusa o fixture playwright %s', async (_forma, linhas) => {
       const codigo = `${TELA}\n${linhas}\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      ['pelo connect', "await browser.browserType().connect('ws://x');"],
+      ['pelo connectOverCDP', "await browser.browserType().connectOverCDP('http://x');"],
+    ])('recusa outro navegador %s', async (_forma, linha) => {
+      const codigo = `${TELA}\ntest('x', async ({ browser }) => {\n  ${linha}\n});\n`;
       expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
     });
 
