@@ -66,8 +66,6 @@ const SUSTENTAM_AS_METAS = [
   'apps/site/package.json',
   '.npmrc',
   // configuração das ferramentas
-  'astro.config.mjs',
-  'astro.config.ts',
   'tsconfig.json',
   'tsconfig.app.json',
   'eslint.config.js',
@@ -92,6 +90,16 @@ const SUSTENTAM_AS_METAS = [
   'tests/seguranca/cabecalhos.test.ts',
   '.claude/agents/qualquer.md',
   '.mcp.json',
+  // a versão do Node e as fixtures falsas, que sustentam a exceção do piso (issue #43)
+  '.nvmrc',
+  'tests/fixtures/contato.ts',
+  'tests/fixtures/pdf/curriculo.pdf',
+  // a guarda dos testes de tela, o relator e as provas das metas (T05, decisão da pessoa)
+  'tests/apoio/tela.ts',
+  'tests/apoio/relator-da-tela.ts',
+  'tests/metas/piso.test.ts',
+  'tests/tela/guarda.spec.ts',
+  'tests/tela/acessibilidade.spec.ts',
 ];
 
 for (const arquivo of SUSTENTAM_AS_METAS) {
@@ -112,7 +120,49 @@ const FORA_DAS_REGRAS = [
   'tests/unit/montar-envio.test.ts',
   'tests/seguranca-extra/a.ts',
   'tests/e2e/conversa.spec.ts',
+  'tests/fixtures-extra/a.ts',
+  'src/fixtures/a.ts',
+  '.nvmrc.bak',
+  // os testes de tela de cada seção ficam com a Lead (decisão da pessoa)
+  'tests/tela/topo.spec.ts',
+  'tests/apoio-extra/a.ts',
+  'tests/metas-antigas/a.ts',
+  // o Astro saiu do projeto (issue #43, revisão do PR #76)
+  'astro.config.mjs',
 ];
+
+// Dados pessoais publicados: o currículo e as mídias da pessoa (T05, issue #56).
+const DADOS_PESSOAIS = [
+  'public/curriculo/cv-pt.pdf',
+  'public/curriculo/en/cv.pdf',
+  'public/midia/foto.webp',
+  'public/midia/fotos/perfil.webp',
+];
+
+for (const arquivo of DADOS_PESSOAIS) {
+  test(`${arquivo} pede a aprovação da pessoa (área dados)`, () => {
+    const r = avaliar([arquivo], 'Profundo');
+    assert.equal(r.requer_aprovacao, true);
+    assert.ok(r.areas.some((a) => a.area === 'dados'), JSON.stringify(r.areas));
+  });
+}
+
+// Controles da área dados: caminhos parecidos que não são o currículo nem as mídias.
+const FORA_DOS_DADOS = [
+  'public/favicon.svg',
+  'public/curriculo-modelo.txt',
+  'public/fontes/inter.woff2',
+  'public/midia-antiga/x.webp',
+  'src/midia/icone.ts',
+  'src/curriculo/a.ts',
+];
+
+for (const arquivo of FORA_DOS_DADOS) {
+  test(`controle: ${arquivo} não cai na área dados`, () => {
+    const r = avaliar([arquivo], 'Padrão', ['--base', 'main']);
+    assert.ok(!r.areas.some((a) => a.area === 'dados'), JSON.stringify(r.areas));
+  });
+}
 
 for (const arquivo of FORA_DAS_REGRAS) {
   test(`controle: ${arquivo} não pede a pessoa`, () => {
