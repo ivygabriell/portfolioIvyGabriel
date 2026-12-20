@@ -20,9 +20,13 @@ export async function abrirRedeDeFora(): Promise<RedeDeFora> {
   const servidor = createServer((pedido, resposta) => {
     pedidos.push(pedido.url ?? '(sem endereço)');
     // Uma página fixa, e não um erro: um 4xx ou 5xx iria ao console, e a guarda o acusaria
-    // antes de o teste afirmar o registro. O HTTPS continua recusado no CONNECT.
+    // antes de o teste afirmar o registro. Ela vem com a CSP, como todo documento de topo que a
+    // guarda aceita. O HTTPS continua recusado no CONNECT.
     resposta
-      .writeHead(200, { 'content-type': 'text/html' })
+      .writeHead(200, {
+        'content-type': 'text/html',
+        'content-security-policy': "default-src 'none'",
+      })
       .end('<!doctype html><title>fora do site</title>');
   });
   servidor.on('connect', (pedido, socket) => {

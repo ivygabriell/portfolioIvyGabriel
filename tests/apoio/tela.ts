@@ -4,8 +4,10 @@
 // testes de tela"). A única
 // exceção é o aviso do navegador sobre o código 404 da própria página não encontrada,
 // e só depois de o teste afirmar esse código com paginaNaoEncontrada().
-// O teste também falha se abrir outro contexto, fora da guarda, ou se uma página do site
-// chegar sem o cabeçalho da CSP.
+// O teste também falha se abrir outro contexto, fora da guarda, se uma página do site chegar
+// sem o cabeçalho da CSP, ou se um documento de topo, de qualquer origem, ficar sem a CSP (um
+// setContent, um data: e um file:// também). A única exceção é a página em branco sem conteúdo
+// de uma página nova.
 // Apagar ou enfraquecer esta guarda é mudança de regra (CONSTRAINTS.md, piso).
 // https://playwright.dev/docs/test-fixtures#automatic-fixtures
 // https://developer.mozilla.org/en-US/docs/Web/API/SecurityPolicyViolationEvent
@@ -237,9 +239,15 @@ export const test = base.extend<{ guarda: Guarda }>({
         );
       const avisos: Avisos = { violacoes: [], console: [], errosDaPagina: [] };
       const avisosDo404 = new AvisosDo404();
+      const semCsp: string[] = [];
+      const documentosSemCsp: string[] = [];
       await context.exposeBinding(AVISO, (_origem, tipo: string, texto: string) => {
-        (tipo === 'erro' ? avisos.errosDaPagina : avisos.violacoes).push(texto);
+        if (tipo === 'erro') avisos.errosDaPagina.push(texto);
+        else if (tipo === 'documento') documentosSemCsp.push(texto);
+        else avisos.violacoes.push(texto);
       });
+      // Uma página aberta antes da guarda teria o documento atual sem o script.
+      afirmar(context.pages().length === 0, 'a guarda da tela começou depois de uma página');
       // O primeiro script de cada documento do contexto, antes de qualquer script da página.
       // - No window e na captura, os ouvintes da guarda são os primeiros a receber o evento:
       //   um stopPropagation de outro ouvinte não os esconde.
@@ -267,7 +275,7 @@ export const test = base.extend<{ guarda: Guarda }>({
         } catch (erro) {
           erroNoConsole(`a guarda da tela não travou o console da página: ${String(erro)}`);
         }
-        const enviar = (tipo: 'violacao' | 'erro', texto: string) => {
+        const enviar = (tipo: 'violacao' | 'erro' | 'documento', texto: string) => {
           if (typeof avisar !== 'function') {
             erroNoConsole(`a guarda da tela não achou o aviso dela: ${texto}`);
             return;
@@ -310,8 +318,28 @@ export const test = base.extend<{ guarda: Guarda }>({
           },
           { capture: true },
         );
+        // Um documento de topo fora do http(s), como o data:, o file:// ou a página em branco com o
+        // conteúdo de um setContent, não tem a CSP do site: avisa a guarda quando ganha conteúdo.
+        // Só a página em branco sem conteúdo (html, head e body) fica de fora; a página de erro do
+        // Chromium, depois de uma navegação bloqueada, também não tem conteúdo.
+        if (window === window.top && !/^https?:$/.test(location.protocol)) {
+          let avisado = false;
+          const conferir = () => {
+            const vazio =
+              document.querySelectorAll('*').length <= 3 &&
+              (document.documentElement?.textContent ?? '') === '';
+            if (avisado || vazio) return;
+            avisado = true;
+            enviar('documento', location.href);
+          };
+          new MutationObserver(conferir).observe(document, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+          });
+          conferir();
+        }
       }, AVISO);
-      const semCsp: string[] = [];
       const outrosContextos = new Set<BrowserContext>();
       const ouvintes = {
         console: (mensagem: ConsoleMessage) => {
@@ -324,15 +352,15 @@ export const test = base.extend<{ guarda: Guarda }>({
         weberror: (erro: WebError) => {
           avisos.errosDaPagina.push(erro.error().message);
         },
-        // Um documento do site sem a CSP: um route que tira o cabeçalho esconde as violações.
+        // Um documento sem a CSP: um route que tira o cabeçalho esconde as violações. Conta cada
+        // documento do site, em qualquer frame, e cada documento de topo, de qualquer origem.
         response: (resposta: Response) => {
-          if (
-            resposta.request().resourceType() === 'document' &&
-            !redireciona(resposta) &&
-            site.includes(new URL(resposta.url()).origin) &&
-            resposta.headers()['content-security-policy'] === undefined
-          )
-            semCsp.push(`${resposta.status()} ${resposta.url()}`);
+          const pedido = resposta.request();
+          if (pedido.resourceType() !== 'document' || redireciona(resposta)) return;
+          if (resposta.headers()['content-security-policy'] !== undefined) return;
+          const documento = `${resposta.status()} ${resposta.url()}`;
+          if (site.includes(new URL(resposta.url()).origin)) semCsp.push(documento);
+          else if (pedido.frame().parentFrame() === null) documentosSemCsp.push(documento);
         },
         // Outro contexto do mesmo navegador, mesmo que o teste o feche antes do fim.
         context: (contexto: BrowserContext) => {
@@ -365,6 +393,7 @@ export const test = base.extend<{ guarda: Guarda }>({
       if (!CONTROLES_COM_OUTRO_CONTEXTO.includes(arquivo))
         afirmar(outrosContextos.size === 0, `contextos fora da guarda: ${outrosContextos.size}`);
       afirmarVazio('páginas do site sem a CSP', semCsp);
+      afirmarVazio('documentos de topo sem a CSP', documentosSemCsp);
       afirmarVazio('violações da CSP', avisos.violacoes);
       afirmarVazio('erros no console', avisosDo404.restantes(avisos.console));
       afirmarVazio('erros da página', avisos.errosDaPagina);
