@@ -153,7 +153,7 @@ export function CopiarEmail({ email, textos }: { email: string; textos: TextosDe
 - **Idiomas (R-02):** o build gera `/pt/` e `/en/`. A raiz traz links para os dois e um script pequeno, sem React, que leva ao idioma do navegador.
 - **Redirecionamentos (R-02):** uma lista curta e fixa em `_redirects` leva outros idiomas, como `/es`, a `/pt/`. O destino nunca é montado a partir do endereço pedido.
 - **Página não encontrada (R-30):** `404.html` em português na raiz e `en/404.html` em inglês. A Cloudflare serve o `404.html` mais próximo do endereço, com o código 404.
-- **Conteúdo (R-04, R-11):** o build lê os arquivos, valida com Zod e confere as ligações. Uma habilidade "usei em projeto" sem projeto ou experiência ligada faz o build falhar, com o arquivo e o campo. O build de produção também falha se sobrar algum item marcado como exemplo.
+- **Conteúdo (R-04, R-11):** o build lê os arquivos, valida com Zod e confere as ligações. Um item de habilidade repetido na mesma categoria faz o build falhar, com o arquivo e o campo. O build de produção também falha se sobrar algum item marcado como exemplo.
 - **Sem JavaScript:** todo o conteúdo, o menu, o currículo e os links de contato funcionam. "Copiar e-mail" só aparece quando a ilha carrega.
 - **Dados estruturados (R-07):** um bloco `application/ld+json`, montado pelo `gerar.tsx` com `JSON.stringify` e `<` escapado. Pelo padrão HTML, esse bloco é dado e não é executado. Ele precisa de uma exceção estreita na meta "Nada em linha", só para esse tipo. A fundação prova no navegador que a CSP não muda.
 - **Currículo (R-12):** PDFs em `public/curriculo/`, um por idioma. Uma verificação do CI extrai o texto e falha se achar telefone.

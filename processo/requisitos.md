@@ -4,7 +4,7 @@ Fase 2 do método. Escritos pela Lead com o guia do Product. **Situação: reesc
 
 Quem usa o site: recrutadores e líderes técnicos que chegam pelo LinkedIn, pelo currículo ou por uma candidatura e decidem em cerca de 30 segundos se continuam. O site leva ao convite para entrevista, numa vaga de **dev full stack júnior, com Java e React, remota ou híbrida**. Quem mantém o site: a própria Ivy, que troca projetos, habilidades e textos com frequência.
 
-**Honestidade acima de tudo.** O site só afirma o que a Ivy consegue sustentar numa entrevista. O que está em estudo aparece como estudo, e nunca como domínio. Essa regra vale para todo texto e é conferida no build onde dá (R-11).
+**Honestidade acima de tudo.** O site só afirma o que a Ivy consegue sustentar numa entrevista. As habilidades são listadas por categoria, sem separar o que está em estudo (decisão da pessoa em 2026-12-20), e ela confirma que consegue falar de cada item. Nos projetos, o que ainda não existe continua marcado como "planejada" (R-03 e R-37). Essa regra vale para todo texto.
 
 Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTRAINTS.md`.
 
@@ -16,11 +16,11 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-02 | Site em português e inglês | alto | M | médio | Padrão | 2 |
 | R-04 | Atualizar o conteúdo por arquivo | alto | P | baixo | Padrão | 3 |
 | R-03 | Projetos | alto | M | baixo | Padrão | 4 |
-| R-11 | Habilidades: em projeto e estudando | alto | P | baixo | Padrão | 5 |
+| R-11 | Habilidades por categoria | alto | P | médio | Padrão | 5 |
 | R-05 | Experiência | alto | P | baixo | Padrão | 6 |
 | R-06 | Contato | alto | P | médio | Padrão | 7 |
 | R-12 | Currículo para baixar | alto | P | médio | Padrão | 8 |
-| R-19 | Sobre mim e certificações | médio | P | baixo | Padrão | 9 |
+| R-19 | Sobre mim: jeito de trabalhar, prêmio e certificações | alto | M | baixo | Padrão | 9 |
 | R-36 | O sistema que se monta | alto | M | médio | Padrão | 10 |
 | R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
 | R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
@@ -33,7 +33,7 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 
 Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
-**Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim e certificações (R-19) · contato (R-06) · rodapé. É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
+**Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim (R-19) · contato e rodapé (R-06). É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
 **Visual novo (decisão da pessoa em 2026-12-15):** a identidade, o estilo e as telas recomeçam do zero, num arquivo novo do Penpot criado por ela. A Direção B, "Pista dupla", e as telas aprovadas em 2026-12-10 deixam de valer e ficam só como histórico. As referências e a identidade novas passam pela aprovação dela antes das telas.
 
@@ -139,24 +139,26 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Premissas:** a primeira versão sai com os projetos que ela já tem; os do roadmap entram quando ficarem prontos, e são construídos fora deste trabalho.
 - **Fora do escopo:** página de detalhe por projeto, filtros e busca (ver "Depois de publicar").
 
-## R-11 · Habilidades: em projeto e estudando
+## R-11 · Habilidades por categoria
 
-- **Necessidade:** "quero comparar rápido a stack da pessoa com a da vaga, e saber o que ela já usou de verdade." Pedido da pessoa em 2026-12-15: o site segue as stacks que ela estuda.
-- **História:** como recrutador, quero ver o que a pessoa já usou e o que está estudando, para comparar com a vaga sem me enganar.
+- **Necessidade:** "quero comparar rápido a stack da pessoa com a da vaga." Em 2026-12-20, a pessoa trocou as listas "usei em projeto" e "estudando agora" por categorias, sem esses rótulos.
+- **História:** como recrutador, quero ver as habilidades agrupadas por categoria, para comparar com a vaga em poucos segundos.
 - **Regras de negócio:**
-  - Duas listas: **usei em projeto** e **estudando agora**. Cada tecnologia está em uma só.
-  - Toda tecnologia em "usei em projeto" aponta para pelo menos um projeto (R-03) ou uma experiência (R-05) cadastrados, e a página mostra essa ligação. Sem isso, o build falha.
-  - Agrupadas por área: back-end, front-end, dados, infraestrutura e nuvem, IA.
-  - Sem barras, porcentagens ou notas.
-- **Casos de erro:** lista vazia: só aquela lista some. Sem nenhuma habilidade: a seção e o item do menu somem.
+  - As categorias, os itens e a ordem são os que a pessoa define no conteúdo (R-04).
+  - Nenhum item leva rótulo de "estudando", "usei em projeto" ou nível. Também não há barras, porcentagens nem notas.
+  - A pessoa confirma que sustenta cada item numa entrevista antes de ele ir ao ar. O estado real de cada projeto continua no R-03.
+  - Cada categoria é um módulo da bancada, com ícone próprio, nome e número de itens. A categoria de IA tem um módulo maior, com os itens ligados em rede.
+  - Todos os itens ficam à vista, em texto de verdade. Nenhum depende de abrir, passar o mouse ou esperar a animação.
+- **Casos de erro:** categoria vazia: só ela some. Sem nenhuma habilidade: a seção e o item do menu somem.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Uma habilidade "usei em projeto" sem projeto ou experiência ligada faz o build falhar.
-  - [ ] `[auto]` A mesma tecnologia nas duas listas faz o build falhar.
-  - [ ] `[auto]` A ligação leva ao projeto ou à experiência certa, com teclado também.
-- **Dependências:** R-03, R-04 e R-05.
-- **Peso:** valor alto (é como o recrutador filtra); esforço P; risco baixo.
-- **Premissas:** a pessoa define o conteúdo inicial; o roadmap dela serve de ponto de partida para "estudando agora".
-- **Fora do escopo:** ligação automática com o painel do roadmap, cujo progresso fica só no navegador dela.
+  - [ ] `[auto]` As categorias e os itens aparecem na ordem do conteúdo, nos dois idiomas, com a contagem certa, também sem JavaScript.
+  - [ ] `[auto]` O mesmo item duas vezes na mesma categoria faz o build falhar.
+  - [ ] `[auto]` Uma categoria vazia some sem deixar buraco; sem nenhuma, somem a seção e o item do menu.
+  - [ ] `[manual: pessoa]` Antes da publicação, ela confere a lista e consegue falar de cada item numa entrevista.
+- **Dependências:** R-04.
+- **Peso:** valor alto (é como o recrutador filtra); esforço P; risco médio (sem os rótulos, quem lê entende que ela domina tudo o que está na lista).
+- **Premissas:** a pessoa define o conteúdo.
+- **Fora do escopo:** ligação automática com o painel do roadmap, cujo progresso fica só no navegador dela; ligação de cada item com um projeto.
 
 ## R-05 · Experiência
 
@@ -167,10 +169,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - A experiência em suporte mostra o que serve para desenvolvimento, como diagnóstico, contato com usuários e conhecimento de sistemas.
   - A de desenvolvimento vem antes da de suporte; dentro de cada grupo, da mais recente à mais antiga.
   - Nome de empresa ou cliente só entra quando a pessoa confirmar que pode.
-- **Casos de erro:** sem data de fim, aparece "atual" ("present" em inglês).
+  - A seção muda conforme a rolagem (pedido da pessoa em 2026-12-20): cada experiência sai impressa num rolo de logs, e rolar de volta enrola o papel. O texto de todas já está na página desde o início.
+- **Casos de erro:** com movimento reduzido ou sem JavaScript, o papel aparece inteiro, com todas as experiências em lista. Sem data de fim, aparece "atual" ("present" em inglês).
 - **Critérios de sucesso:**
   - [ ] `[auto]` Papel, vínculo, período e descrição aparecem nos dois idiomas, na ordem definida.
   - [ ] `[auto]` Sem data de fim, aparece "atual" ou "present".
+  - [ ] `[auto]` A impressão acompanha a rolagem nos dois sentidos; com movimento reduzido ou sem JavaScript, todas as experiências estão visíveis.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto; esforço P; risco baixo.
 - **Fora do escopo:** linha do tempo completa; o currículo (R-12) tem o resto.
@@ -183,10 +187,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - A seção traz o e-mail profissional em texto, com link `mailto:` e "copiar e-mail", o LinkedIn e o GitHub.
   - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece no site.
   - Não há formulário nem conversa: o site não recebe nem guarda dados de quem visita.
+  - O rodapé traz o nome e o título, o contato rápido (e-mail, LinkedIn e GitHub), o seletor de idioma e "Voltar ao topo". Não diz como o site foi feito nem as tecnologias dele; isso fica no README.
 - **Casos de erro:** navegador sem permissão de copiar: o e-mail fica selecionável, com a mensagem "copie manualmente". Sem JavaScript, os links funcionam.
 - **Critérios de sucesso:**
   - [ ] `[auto]` E-mail, LinkedIn e GitHub têm o destino certo, também sem JavaScript.
   - [ ] `[auto]` "Copiar e-mail" copia e confirma com uma mensagem visível e anunciada a leitores de tela; sem permissão, mostra a alternativa.
+  - [ ] `[auto]` "Voltar ao topo" leva a rolagem e o foco ao topo, também sem JavaScript; com movimento reduzido, vai direto.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (é a conversão); esforço P; risco médio (o e-mail público recebe spam).
 - **Fora do escopo:** formulário, agendamento e WhatsApp.
@@ -208,20 +214,24 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Premissas:** a pessoa fornece os PDFs.
 - **Fora do escopo:** gerar o PDF a partir do site.
 
-## R-19 · Sobre mim e certificações
+## R-19 · Sobre mim: jeito de trabalhar, prêmio e certificações
 
-- **Necessidade:** "quero saber quem é a pessoa e como ela aprende." Junta o "sobre mim", aprovado em 2026-12-10, e as certificações, de 2026-11-28.
-- **História:** como recrutador, quero conhecer a pessoa e a formação complementar dela, para avaliar o potencial.
+- **Necessidade:** "quero saber quem é a pessoa, como ela trabalha e como aprende." Refeito a pedido da pessoa em 2026-12-20.
+- **História:** como recrutador, quero conhecer a pessoa, o que ela já conquistou e a formação complementar, para avaliar o potencial.
 - **Regras de negócio:**
-  - Uma foto, se a pessoa quiser, e um texto curto (até 400 caracteres) sobre a passagem do suporte para o desenvolvimento.
-  - Cada certificação mostra nome, emissor, mês e ano e o link de verificação, quando existir. Só entra certificação já obtida.
-  - Com mais de 6 certificações, aparecem 6, e "ver todas" mostra o resto.
-- **Casos de erro:** sem foto, só o texto. Sem certificações, essa parte some.
+  - Esta parte não tem foto. O avatar continua no topo.
+  - Um texto curto (até 400 caracteres) diz quem ela é, com as palavras dela.
+  - As soft skills aparecem em destaque, como itens de um crachá de acesso.
+  - O prêmio aparece em destaque: colocação, evento, duração, valor e link para a publicação dela. O nome do time não aparece.
+  - As certificações mostram o emissor, o total de horas e os temas, todos à vista. Só entra curso concluído.
+  - As chaves do crachá e os furos do cartão são só desenho: o leitor de tela lê listas, e não controles.
+- **Casos de erro:** sem soft skills, sem prêmio ou sem certificações, só aquela parte some. Prêmio sem link: o link some, e o resto fica.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Texto, foto com texto alternativo e certificações aparecem nos dois idiomas; sem foto ou sem certificações, só aquela parte some.
-  - [ ] `[auto]` Com 7 certificações, aparecem 6, e "ver todas" mostra a sétima.
+  - [ ] `[auto]` Texto, soft skills, prêmio e certificações aparecem nos dois idiomas, também sem JavaScript; sem uma das partes, só ela some.
+  - [ ] `[auto]` O link do prêmio leva à publicação, sem parâmetros de rastreamento.
+  - [ ] `[auto]` Nenhum elemento decorativo do crachá ou do cartão recebe foco ou é anunciado como controle.
 - **Dependências:** R-02 e R-04.
-- **Peso:** valor médio; esforço P; risco baixo.
+- **Peso:** valor alto (mostra resultado e jeito de trabalhar); esforço M; risco baixo.
 - **Fora do escopo:** biografia longa.
 
 ## R-36 · O sistema que se monta
@@ -235,27 +245,27 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
     |---|---|---|
     | Topo (R-01) | interface | a requisição de quem visita |
     | Projetos (R-03) | serviços | as tecnologias que cada um usa |
-    | Habilidades (R-11) | ferramentas | onde cada uma foi usada |
+    | Habilidades (R-11) | ferramentas | o que ela usa para construir |
     | Experiência (R-05) | registros e monitoramento | a prática em sistemas reais |
-    | Sobre mim (R-19) | quem opera o sistema | o motivo da mudança de área |
+    | Sobre mim (R-19) | quem opera o sistema | o jeito de trabalhar e os resultados |
     | Contato (R-06) | resposta | o convite para conversar |
 
   - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e não verbais: cada uma se reconhece pela forma e por um ícone, com o mínimo de texto:
     - tecnologias: a tela em React + TypeScript, a API em Java + Spring Boot, o banco PostgreSQL com linhas de tabela, e o contêiner Docker com o pipeline de CI;
     - arquitetura: requisição e resposta com método, rota e status (por exemplo `POST /pagamentos → 201`), fila de eventos, autenticação com token, cache e logs.
-  - As peças usam ícones próprios, no estilo da identidade, sem logo de marca (escolha da pessoa). O texto se resume ao nome curto da tecnologia; o status é um selo com cor e símbolo, nunca só cor. Cada peça tem um nome acessível para o leitor de tela. Só aparecem tecnologias que a Ivy usa ou estuda, como no R-11, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
-  - As ligações dizem algo verdadeiro: escolher uma tecnologia destaca os projetos e as experiências que a usam, e escolher um projeto destaca as tecnologias dele. Usam os dados do R-11.
+  - As peças usam ícones próprios, no estilo da identidade, sem logo de marca (escolha da pessoa). O texto se resume ao nome curto da tecnologia; o status é um selo com cor e símbolo, nunca só cor. Cada peça tem um nome acessível para o leitor de tela. Só aparecem tecnologias que a Ivy usa ou estuda, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
+  - As ligações dizem algo verdadeiro: as tecnologias de cada projeto vêm dos dados do R-03. Os itens de Habilidades são só texto e não destacam projetos (escolha da pessoa em 2026-12-20).
   - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
-  - A rolagem é a do navegador. O site não prende, não pula e não muda a velocidade.
+  - A rolagem é a do navegador. O site não pula, não muda a velocidade nem bloqueia a rolagem. Só a Experiência (R-05) fica parada na tela enquanto o rolo imprime, por cerca de uma tela e meia de rolagem, e rolar sempre avança.
   - Nenhum texto, link ou botão espera uma animação para aparecer ou funcionar. O topo continua cumprindo o R-01.
 - **Casos de erro:** sem JavaScript ou com movimento reduzido, o sistema aparece já montado, e todo o conteúdo está lá.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Ao chegar a cada seção, a peça dela fica ligada à anterior; no contato, todas estão ligadas.
-  - [ ] `[auto]` Escolher uma tecnologia destaca só os projetos e as experiências que a usam, com mouse, toque e teclado; o destaque não depende só da cor.
+  - [ ] `[auto]` A posição da rolagem só muda por ação de quem visita, e a Experiência solta a tela ao terminar de imprimir.
   - [ ] `[auto]` Com `prefers-reduced-motion` ou sem JavaScript, nada se move e todo o conteúdo está visível.
   - [ ] `[auto]` As metas do `CONSTRAINTS.md` passam sem mudança, inclusive os 100 KB de JavaScript.
   - [ ] `[manual: pessoa]` No próprio celular e no computador, a rolagem é fluida e a ideia se entende sem explicação.
-- **Dependências:** R-03, R-05, R-11 e as telas.
+- **Dependências:** R-03, R-05 e as telas.
 - **Peso:** valor alto (é o que diferencia o site); esforço M; risco médio (desempenho no celular e excesso de movimento).
 - **Fora do escopo:** 3D com câmera livre e jogo.
 
@@ -265,7 +275,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **História:** como líder técnico, quero ver um pagamento passar pelos projetos, para entender o papel de cada um e como se encaixam.
 - **Regras de negócio:**
   - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta.
-  - O pagamento passa pelas peças técnicas do R-36: a tela envia a requisição, a autenticação libera, a API valida, o evento entra na fila para o IvyRisk, o banco grava e os logs registram cada passo, com o status de cada resposta à vista. O **IvyAIDevelopment** (método com agentes de IA) aparece como quem constrói os outros.
+  - O pagamento passa pelas peças técnicas do R-36: a tela envia a requisição, a autenticação libera, a API valida, o evento entra na fila para o IvyRisk, o banco grava e os logs registram cada passo, com o status de cada resposta à vista, em selos. Os passos em texto ficam só para o leitor de tela (pedido da pessoa em 2026-12-20); sem JavaScript, ficam visíveis. O **IvyAIDevelopment** continua na lista de projetos (R-03) e não entra nesta demonstração.
   - Quem visita envia um pagamento fictício e escolhe entre dois exemplos: um comum, que é aprovado, e um suspeito, que é barrado no IvyRisk.
   - A demonstração diz "simulação, com dados fictícios", e cada projeto mostra o estado real (R-03). Enquanto a integração não existir no código, o texto diz que ela é **planejada**. Em 2026-12-17, o IvyPay e o IvyRisk ainda não têm código, e o IvyBanking roda no terminal.
   - Os projetos, a ordem no caminho e os textos vêm do conteúdo (R-04).
@@ -283,11 +293,12 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 ## R-38 · Bots do sistema
 
 - **Necessidade:** "quero a IA visível, com bots construindo ou caminhando pelo site, IAs interativas." Pedido da pessoa em 2026-12-17.
-- **História:** como líder técnico, quero ver os agentes de IA trabalhando no site, para entender como a Ivy usa IA no desenvolvimento.
+- **História:** como líder técnico, quero ver os agentes de IA trabalhando no site, para lembrar que a Ivy trabalha com IA.
 - **Regras de negócio:**
-  - Os bots são os papéis do IvyAIDevelopment que construíram este site: Lead, Designer, Builder e Revisão.
-  - Eles caminham pelas ligações, levam as peças e as encaixam conforme a rolagem.
-  - Escolher um bot mostra um balão curto (até 120 caracteres) com o que ele faz e o que fez neste site. As falas são escritas antes, vêm do conteúdo (R-04) e são verdadeiras.
+  - São quatro bots: Lead, Designer, Builder e Revisão.
+  - A parte "Quem constrói" mostra só os bots interagindo, sem texto sobre o método nem sobre o IvyAIDevelopment (pedido da pessoa em 2026-12-20). Eles montam uma peça juntos, numa linha de montagem: um traz, outro encaixa, outro confere e o último liga.
+  - No resto da página, caminham pelas ligações e levam as peças conforme a rolagem.
+  - Escolher um bot faz ele pular e abre um balão curto (até 120 caracteres), com uma fala sobre a peça que está montando. As falas são escritas antes e vêm do conteúdo (R-04).
   - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
   - O site não dá a entender que há uma IA respondendo ao vivo.
   - Os bots nunca cobrem texto, link ou botão.
@@ -298,7 +309,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - [ ] `[auto]` O botão para todo o movimento e o retoma, inclusive o dos olhos.
   - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
   - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
-  - [ ] `[manual: pessoa]` As falas são verdadeiras, e ela consegue explicá-las.
+  - [ ] `[manual: pessoa]` Ela aprovou as falas, e nenhuma delas trata do método.
 - **Dependências:** R-04 e R-36.
 - **Peso:** valor alto (mostra a IA no trabalho dela); esforço M; risco médio (distrair do contato e do currículo).
 - **Fora do escopo desta versão:** conversa ao vivo com uma IA. Exige servidor, chave secreta, custo por uso e proteção contra abuso, e muda a regra de não receber dados. Reavaliar depois de publicar.
@@ -313,7 +324,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
   - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
   - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
-  - **Cliques e escolhas:** escolher uma tecnologia, abrir um projeto, trocar de idioma e ligar o som.
+  - **Cliques e escolhas:** abrir um projeto, trocar de idioma e ligar o som.
   - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
   - Trocar de idioma abre a outra página com o som desligado, porque a escolha não é guardada.
   - O som nunca é a única forma de saber que algo aconteceu.
@@ -459,6 +470,13 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
 
 ## Decisões da pessoa
+
+**2026-12-20 (escolha das variações):** entre duas variações por ponto, ela escolheu:
+1. **Quem constrói:** linha de montagem, só com os bots interagindo e nada sobre o método (R-38). A lista visível de passos do pagamento sai (R-37).
+2. **Habilidades:** bancada de módulos, com as categorias dela e sem "estudando" nem "usei em projeto" (R-11). Substitui a separação em duas listas, de 2026-12-15.
+3. **Experiência:** rolo de logs, que imprime conforme a rolagem (R-05 e R-36).
+4. **Sobre mim:** crachá, com soft skills, prêmio e certificações, sem foto nesta parte e sem o nome do time (R-19).
+5. **Rodapé:** fim da linha, com "Voltar ao topo" e sem dizer como o site foi feito (R-06).
 
 **2026-12-19 (telas e nicho):**
 1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.

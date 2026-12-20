@@ -59,7 +59,7 @@ O trabalho corre em duas frentes até a Fase 3. **Desenho:** a pessoa e o Design
 
 - [ ] **T06 · Conteúdo por arquivo (R-04)** (#57; Builder, Padrão, Lead integra; depende da T05 e dos princípios de código). Esquemas, leitura e mensagens de erro, com conteúdo de exemplo marcado e o guia `docs/conteudo.md`.
   - **Aceite:** cada regra de validação do R-04 tem uma fixture que faz o build falhar, citando o arquivo e o campo; item marcado como exemplo barra o build de produção.
-- [ ] **T07 · Ligações entre os itens (R-11, R-03)** (#58; Builder, Padrão, Lead integra; depende da T06). Habilidade "usei em projeto" ligada a projeto ou experiência, ordem dos projetos e autorização do nome de cliente.
+- [ ] **T07 · Ligações entre os itens (R-11, R-03)** (#58; Builder, Padrão, Lead integra; depende da T06). Categorias de habilidades sem item repetido, ordem dos projetos e autorização do nome de cliente.
   - **Aceite:** os critérios `[auto]` de validação do R-03 e do R-11 passam.
 - [ ] **T08 · Idiomas e página não encontrada (R-02, R-30)** (#59; Builder, Padrão, Lead integra; depende da T06). Rotas `/pt/` e `/en/`, detecção na raiz, troca de idioma na mesma seção e as duas 404.
   - **Aceite:** os critérios `[auto]` do R-02 e do R-30 passam, também sem JavaScript.
@@ -75,13 +75,13 @@ O trabalho corre em duas frentes até a Fase 3. **Desenho:** a pessoa e o Design
 - [ ] **T11 · Projetos (R-03)** (#62; Builder, Padrão, Lead integra; depende das T07 e T09).
   - **Aceite:** os critérios `[auto]` do R-03 passam, com os três estados e "sem demonstração online".
 - [ ] **T12 · Habilidades (R-11)** (#63; Builder, Padrão, Lead integra; depende das T07 e T09).
-  - **Aceite:** a ligação leva ao projeto ou à experiência certa, com teclado também.
+  - **Aceite:** categorias, itens e contagem certos nos dois idiomas, também sem JavaScript; categoria vazia some.
 - [ ] **T13 · Experiência (R-05)** (#64; Builder, Padrão, Lead integra; depende da T09).
-  - **Aceite:** ordem, vínculo e "atual" ou "present" certos nos dois idiomas.
+  - **Aceite:** ordem, vínculo e "atual" ou "present" certos nos dois idiomas; o rolo acompanha a rolagem, e tudo fica visível com movimento reduzido ou sem JavaScript.
 - [ ] **T14 · Contato e currículo (R-06, R-12)** (#65; Builder, Padrão, Lead integra; depende da T09). Ilha "copiar e-mail" e botões do PDF, com um PDF de fixture.
   - **Aceite:** copiar funciona, avisa e tem alternativa; sem o PDF de um idioma, o botão some só nele.
-- [ ] **T15 · Sobre mim e certificações (R-19)** (#66; Builder, Padrão, Lead integra; depende da T09).
-  - **Aceite:** com sete certificações aparecem seis, e "ver todas" mostra a sétima; sem foto, o texto continua.
+- [ ] **T15 · Sobre mim, prêmio e certificações (R-19)** (#66; Builder, Padrão, Lead integra; depende da T09).
+  - **Aceite:** texto, soft skills, prêmio e certificações aparecem nos dois idiomas; sem uma das partes, só ela some.
 - [ ] **T16 · Prévia do link e buscadores (R-07)** (#67; Builder, Padrão, Lead integra; depende da T10).
   - **Aceite:** Open Graph, mapa do site, `robots.txt` e dados estruturados certos nos dois idiomas, sem o e-mail.
 
