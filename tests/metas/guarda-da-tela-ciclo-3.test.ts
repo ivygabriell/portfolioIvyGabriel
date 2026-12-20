@@ -119,6 +119,56 @@ test('afirma no console', async ({ page }) => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('Error: erros no console');
   });
+
+  // Passava no 53100a0 sem a trava do console.assert.
+  it('acusa um console.assert que falha depois de a página trocar o console.assert', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('cala o console.assert', async ({ page }) => {
+  ${documento('http://site.test/', COM_CSP, '<main>limpa</main>')}
+  await page.addInitScript(() => {
+    Object.defineProperty(console, 'assert', { value: () => undefined });
+  });
+  await page.goto('http://site.test/');
+  await page.evaluate(() => console.assert(false, 'afirmação que falhou'));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: erros no console');
+  });
+
+  it('controle: um console.assert que passa não é acusado', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('afirma no console', async ({ page }) => {
+  ${documento('http://site.test/', COM_CSP, '<main>limpa</main>')}
+  await page.goto('http://site.test/');
+  await page.evaluate(() => console.assert(true, 'afirmação que passou'));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
+
+  it('controle: ler o console.error na página não é acusado', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('lê o console', async ({ page }) => {
+  ${documento('http://site.test/', COM_CSP, '<main>limpa</main>')}
+  await page.goto('http://site.test/');
+  const tipo = await page.evaluate(() => typeof console.error);
+  if (tipo !== 'function') throw new Error(\`console.error: \${tipo}\`);
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
 });
 
 describe('a guarda da tela, contra os documentos sem a CSP', () => {
