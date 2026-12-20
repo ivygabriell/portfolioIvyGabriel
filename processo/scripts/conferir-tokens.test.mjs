@@ -86,9 +86,16 @@ test('uma cor opaca com alpha 1 no export bate com o hex de 6 dígitos', () => {
   assert.equal(r.status, 0, r.saida + r.erro);
 });
 
-test('no tokens.json, um número em JSON e uma fonte em texto batem com o export', () => {
+test('no tokens.json, um número em JSON bate com a medida do export', () => {
   const origem = origemMudada((o) => {
     o.primitivos.espaco['4'].$value = 16;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 0, r.saida + r.erro);
+});
+
+test('no tokens.json, uma fonte em texto bate com a fonte do export', () => {
+  const origem = origemMudada((o) => {
     o.primitivos.fonte.nome.$value = 'Bricolage Grotesque';
   });
   const r = conferir(origem, EXPORT);
@@ -342,6 +349,19 @@ test('controle positivo: um apelido do tokens.json para um token que não existe
   );
 });
 
+test('o apelido do tokens.json é resolvido no próprio tokens.json, não no export', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.sinal['800'] = { $type: 'color', $value: '#7A1F08' };
+    o['semantico/claro'].texto.principal.$value = '{cor.sinal.800}';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  texto\.principal  tokens\.json: \{cor\.sinal\.800\} = #7a1f08  export: \{cor\.tinta\.900\} = #1b1613$/m,
+  );
+});
+
 test('uma lista de fontes no tokens.json vira um texto com vírgulas', () => {
   const origem = origemMudada((o) => {
     o.primitivos.fonte.nome.$value = ['Bricolage Grotesque', 'sans-serif'];
@@ -376,6 +396,26 @@ test('o nome com marca de direção do texto sai escapado', () => {
   assert.match(r.saida, /^sobra    cor\.\\u202ex  /m);
 });
 
+test('o controle C1 de 8 bits (CSI) no nome sai escapado', () => {
+  const exportado = exportMudado((t) => {
+    t['cor_\u009b31mx'] = { $type: 'color', $value: { hex: '#000000' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.ok(!r.saida.includes('\u009b'), 'a saída não pode trazer o CSI cru');
+  assert.match(r.saida, /^sobra    cor\.\\u009b31mx  /m);
+});
+
+test('o apelido do export para outra coleção sai com o nome escapado', () => {
+  const exportado = exportMudado((t) => {
+    t.texto_principal.$value = '{Outra.\u001b[31m}';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.ok(!r.saida.includes('\u001b'), 'a saída não pode trazer o ESC cru');
+  assert.match(r.saida, /export: \{Outra\.\\u001b\[31m\} = \(não resolvido\)$/m);
+});
+
 test('o caminho dentro da pasta pessoal sai com ~, sem o nome do usuário', () => {
   const r = conferir(ORIGEM, EXPORT, { HOME: dirname(EXPORT) });
   assert.equal(r.status, 0, r.saida + r.erro);
@@ -391,6 +431,12 @@ test('uma chave __proto__ no export não contamina os objetos do script', () => 
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(r.saida, /^sobra    \.\.proto\.\.  tokens\.json: \(ausente\)  export: #000000$/m);
+});
+
+test('a pasta pessoal com barra no fim também sai como ~', () => {
+  const r = conferir(ORIGEM, EXPORT, { HOME: `${dirname(EXPORT)}/` });
+  assert.equal(r.status, 0, r.saida + r.erro);
+  assert.match(r.saida, /× ~\/tokens-figcraft\.dtcg\.json$/m);
 });
 
 // --- Entrada recusada (saída 2) ---

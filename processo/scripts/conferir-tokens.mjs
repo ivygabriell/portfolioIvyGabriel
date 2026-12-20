@@ -58,7 +58,7 @@ const comPontos = (chave) => chave.replaceAll('_', '.');
 
 // O caminho sai com "~" no lugar da pasta pessoal: a saída vai colada num PR público.
 function mostrarCaminho(caminho) {
-  const pessoal = homedir();
+  const pessoal = homedir().replace(/\/+$/, '');
   const dentro = pessoal && (caminho === pessoal || caminho.startsWith(`${pessoal}/`));
   return escapar(dentro ? `~${caminho.slice(pessoal.length)}` : caminho);
 }
