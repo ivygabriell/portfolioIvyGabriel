@@ -32,6 +32,16 @@ const FORA_DO_LUGAR =
 const ID_INVALIDO =
   'o nome do arquivo é o id do item: use só letras minúsculas, números e hífen, como loja-virtual.ts';
 
+// Os nomes dos tipos do Zod em português.
+const TIPOS: Partial<Record<string, string>> = {
+  string: 'texto, entre aspas',
+  number: 'um número',
+  int: 'um número inteiro',
+  boolean: 'true ou false',
+  array: 'uma lista, entre [ ]',
+  object: 'um objeto, entre { }',
+};
+
 /**
  * As mensagens do Zod em português, para quem edita o conteúdo. As mensagens próprias de
  * esquemas.ts (link, data, e-mail e horas) vêm antes deste mapa.
@@ -43,7 +53,7 @@ function emPortugues(problema: z.core.$ZodRawIssue): string | undefined {
     case 'too_small':
       return problema.origin === 'array' ? 'precisa de pelo menos um item' : 'está vazio';
     case 'invalid_type':
-      return `precisa ser ${problema.expected}`;
+      return `precisa ser ${TIPOS[problema.expected] ?? problema.expected}`;
     case 'invalid_value':
       return `precisa ser um destes: ${problema.values.map((valor) => JSON.stringify(valor)).join(', ')}`;
     case 'unrecognized_keys':
@@ -76,6 +86,13 @@ function validarArquivo<T>(esquema: z.ZodType<T>, arquivo: string, dados: unknow
   };
 }
 
+/** Um arquivo de item, já com o id tirado do nome. */
+interface ItemLido {
+  readonly arquivo: string;
+  readonly id: string;
+  readonly dados: unknown;
+}
+
 /** Os itens válidos de uma pasta, cada um com o id do nome do arquivo. */
 function validarPasta<T>(
   esquema: z.ZodType<T>,
@@ -102,12 +119,6 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
   });
 }
 
-interface ItemLido {
-  readonly arquivo: string;
-  readonly id: string;
-  readonly dados: unknown;
-}
-
 export function validarConteudo(
   pasta: string,
   arquivos: readonly ArquivoLido[],
@@ -130,6 +141,7 @@ export function validarConteudo(
     if (caminho === 'site.ts') dadosDoSite = { dados };
     else if (!tipo) erros.push(`${arquivo}: ${FORA_DO_LUGAR}`);
     else if (!ID.test(id)) erros.push(`${arquivo}: ${ID_INVALIDO}`);
+    // O ITEM só casa com o nome de uma das pastas.
     else porPasta[tipo as Pasta].push({ arquivo, id, dados });
   }
 

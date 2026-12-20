@@ -166,11 +166,19 @@ describe('campo obrigatório faltando', () => {
 });
 
 describe('valor do tipo errado', () => {
+  it('acusa um texto no lugar da lista', () => {
+    const projeto = { ...PROJETO, tecnologias: 'Java' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: tecnologias: precisa ser uma lista, entre [ ]',
+    ]);
+  });
+
   it('acusa um número no lugar do texto', () => {
     const habilidade = { ...HABILIDADE, nome: 42 };
 
     expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
-      'conteudo/habilidades/java.ts: nome: precisa ser string',
+      'conteudo/habilidades/java.ts: nome: precisa ser texto, entre aspas',
     ]);
   });
 
