@@ -1617,7 +1617,7 @@ describe('um texto com %PDF- no começo, que não é PDF', () => {
     expect(saida).toContain('docs/formato.md:4: cpf');
   });
 
-  it('aceita o texto sem dado (controle)', () => {
+  it('aceita o mesmo texto sem dado', () => {
     expect(resultado().saida).not.toContain('docs/limpo.md');
   });
 });
