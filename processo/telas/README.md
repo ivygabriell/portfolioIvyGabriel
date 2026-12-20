@@ -23,7 +23,7 @@ Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](ht
   - as duas capturas da prancheta 03 foram para `historico-2026-12-19/`: o avatar cresceu, e o topo agora segue as capturas 1, 3, 5, 7 e 8 das telas;
   - na captura 06, os botões de som e de pausa não valem mais, e o resto (botões, link e etiquetas) continua;
   - na captura 07, a menção ao botão de pausa não vale mais, e os cinco efeitos continuam.
-- Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot (53 primitivos e 35 semânticos, dimensões em px; `raio.2` e `traco.modulo` entraram com as telas, em 2026-12-20). Catálogo, fontes, contraste e regras: `design-system.md`.
+- Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot (53 primitivos e 40 semânticos, dimensões em px; com as telas, em 2026-12-20, entraram `raio.2`, `traco.modulo`, cinco semânticos e o conjunto `movimento`). Catálogo, fontes, contraste e regras: `design-system.md`.
 
 ## Telas · aprovadas em 2026-12-20
 
@@ -61,9 +61,18 @@ Leia nesta ordem. A página é uma só, de cima para baixo; as partes 1 e 2 de c
 - o texto sobre a pessoa, as soft skills ("Qualidade A" a "E"), o prêmio ("Xº lugar no Evento Exemplo", "00 horas de exemplo", "Prêmio de exemplo"), o link do post, o emissor e as horas dos cursos e os 25 temas ("Tema 01" a "Tema 25") são textos de exemplo, com o mesmo número de linhas;
 - o avatar continua o marcador "avatar a definir", e o e-mail é `ivy@exemplo.test`;
 - LinkedIn e GitHub são só rótulos, sem endereço;
-- as habilidades, o nome, o título e o nicho ficam como estão: são nomes de tecnologia ou já estão no repositório. "Claude Code" fica: é nome de ferramenta e aparece em outros arquivos daqui.
+- o nome, o título e o nicho ficam como estão: já estão no repositório;
+- a lista de habilidades entra como está, nas capturas e no catálogo: são nomes de tecnologia e idiomas, previstos no despacho. "Claude Code" fica, porque é nome de ferramenta e aparece em outros arquivos daqui. A pessoa confere cada item antes de publicar (R-11).
 
 O layout, as cores e o movimento das cópias são os das originais. Se uma prancheta original mudar, a cópia muda junto antes de uma nova captura.
+
+**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo. As capturas se corrigem no Penpot, e são exportadas de novo, quando ele voltar (estava em manutenção no registro, em 2026-12-20).
+- **"Planejada":** vale nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto". A captura 5 (360) marca também o passo 6, e a captura 1 (1280) põe a etiqueta nas ligações, e não nos passos.
+- **Ícone do passo 7 no 402:** no rolo de Logs da captura 3 (768), o passo 7 do caso 402 mostra o envelope com o selo ✓ verde. Vale o selo ✕ 402 em `estado.erro`, igual ao texto "✕ 7 · 402".
+- **Idioma com o menu aberto:** nas capturas 9 e 10, o cabeçalho perde o idioma, e a lista do menu tem "English". Vale o idioma fixo no cabeçalho, como em todas as outras telas, e a lista do menu sem o idioma.
+- **Foco de "Voltar ao topo":** a captura 21 diz que o foco vai "para o link do salto". Vale o catálogo: rolagem e foco vão para o h1 (`id="topo"`, `tabindex="-1"`).
+- **Tokens no Penpot:** os cinco semânticos novos (`destaque.sinal-no-escuro`, `nivel.*` e `enfeite.*`) estão só no `tokens.json`. Entram no Penpot quando ele voltar. O conjunto `movimento` fica só no arquivo.
+- **Medidas do catálogo:** o nome fluido, os tamanhos de letra, os espaços e os textos de acessibilidade seguem o `design-system.md`, mesmo onde as pranchetas mostram outro valor.
 
 **Outras notas:**
 - Em 2026-12-20 a pessoa escolheu cinco variações (página "D2 · Variações"): 1A Linha de montagem (quem constrói), 2A Bancada de módulos (habilidades), 3A Rolo de Logs (experiência), 4B Crachá (sobre mim) e 5A Fim da linha (rodapé). As regras estão em `design-system.md`, "Variações escolhidas".

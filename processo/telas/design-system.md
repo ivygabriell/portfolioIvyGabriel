@@ -29,7 +29,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 
 ## Tokens
 
-Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o conjunto `primitivos` (53 tokens; `raio.2` e `traco.modulo` entraram com as telas, em 2026-12-20), o conjunto `semantico/claro` (35) e o tema `modo/claro`. As dimensões (espaço, tamanhos de letra, raio e traço) estão em px, sem unidade no arquivo, como o Penpot exporta. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
+Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o conjunto `primitivos` (53 tokens; `raio.2` e `traco.modulo` entraram com as telas, em 2026-12-20), o conjunto `semantico/claro` (40; cinco entraram com as telas, em 2026-12-20), o tema `modo/claro` e o conjunto `movimento` (seção "Tokens de movimento"), que fica só neste arquivo porque o Penpot não tem tipo para duração e curva. As dimensões (espaço, tamanhos de letra, raio e traço) estão em px, sem unidade no arquivo, como o Penpot exporta. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
 
 ### Cor
 
@@ -58,6 +58,11 @@ Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o 
 | `destaque.sinal` · `fundo` · `linha-ligada` · `linha-solta` | sinal.500 · sinal.100 · sinal.500 · tinta.400 | ligação, etiqueta, linha ligada, linha solta |
 | `estado.ok` · `erro` · `atencao` · `info` | ok.700 · erro.700 · mostarda.700 · cobalto.500 | selos 201, 402, 500 e informação |
 | `bot.lead` · `designer` · `builder` · `revisao` | sinal.500 · mostarda.400 · cobalto.500 · verdete.600 | corpo de cada bot |
+| `destaque.sinal-no-escuro` | sinal.300 | sinal sobre fundo escuro: contorno das pílulas da IA, sublinhado e rótulos do rodapé (2026-12-20) |
+| `nivel.desenvolvimento` · `suporte` | sinal.500 · cobalto.500 | quadrado e círculo do nível na experiência e no rolo (2026-12-20) |
+| `enfeite.ouro` · `chave` | mostarda.400 · verdete.600 | medalha e vagoneta; chaves do crachá. Só enfeite, nunca texto (2026-12-20) |
+
+O "✓ liberado" do crachá usa `estado.ok` (ok.700), que já existia. Com esses cinco, nenhuma tela usa um primitivo direto. Os cinco ainda não estão no Penpot, que estava em manutenção no registro: entram lá na próxima sessão do Designer (README, "Divergências conhecidas das capturas").
 
 **Regra:** nenhuma informação só pela cor. Estado, bot e ligação sempre levam forma, ícone ou texto junto.
 
@@ -86,12 +91,17 @@ A escala tem razão 1,25 a partir de 16 px (`tamanho.1` a `tamanho.7`: 13, 16, 2
 
 | Largura | Linhas | Regra | Exemplos |
 |---|---|---|---|
-| até 767 px | duas ("Ivy" e "Gabriel") | `clamp(4.5rem, 30vw - 1rem, 5.5rem)` | 320 → 80 px · 360 → 88 px |
-| a partir de 768 px | uma | `clamp(7rem, 20vw - 1.625rem, 14.5rem)` | 768 → 128 px · 1024 → 179 px · 1280 → 230 px |
+| até 767 px | duas ("Ivy" e "Gabriel") | `clamp(72px, 29.5vw - 15px, 88px)` | 320 → 79,4 px · 349 em diante → 88 px |
+| a partir de 768 px | uma | `clamp(112px, 20vw - 26px, 232px)` | 768 → 127,6 px · 1024 → 178,8 px · 1280 → 230 px · 1290 em diante → 232 px |
 
 - **Por quê:** a 88 px, "Gabriel" mede cerca de 294 px e transborda em 320 px. Os 232 px de "Ivy Gabriel" medem cerca de 1.151 px e não cabem em 1024 px.
 - **Conta:** as regras partem da largura medida no Penpot, com margens de 24 px no celular e 64 px no desktop. "Gabriel" mede cerca de 3,34 vezes o tamanho da letra, e "Ivy Gabriel" cerca de 4,96 vezes, em Bricolage 800 com espaçamento −3%.
-- **Conferência:** a Builder confere no navegador, de 320 a 1440 px, que nenhuma linha transborda.
+  - **Celular (L de 320 a 767):** cabe quando 3,34 × letra ≤ L − 48, ou seja, letra ≤ 0,299 L − 14,4. A regra dá 0,295 L − 15, sempre abaixo: a folga é 0,0147 L + 2,1 px, positiva em toda a faixa. No teto de 88 px, "Gabriel" mede 293,9 px e precisa de L ≥ 342; o teto só começa em L = 349.
+  - **Desktop (L de 768 a 1440):** cabe quando 4,96 × letra ≤ L − 128, ou seja, letra ≤ 0,2016 L − 25,8. A regra dá 0,20 L − 26, sempre abaixo: a folga é 0,008 L + 1 px. No teto de 232 px, "Ivy Gabriel" mede 1.150,7 px e precisa de L ≥ 1.279; o teto só começa em L = 1.290.
+  - **Raiz em 16 ou 20 px:** os mínimos e a conta estão em px e vw, então o tamanho de letra do navegador não muda o nome. A regra antiga, em rem, transbordava com a raiz em 20 px (de 320 a 348 e de 768 a 821, pela conta do `test-engineer` no PR #89). O zoom do navegador continua aumentando o nome, porque escala px e vw juntos.
+- **Nome acessível:** o nome acessível do h1 é exatamente "Ivy Gabriel". As letras que sobem ficam em `<span aria-hidden="true">`, e o nome inteiro vai num `<span>` escondido visualmente no mesmo h1. Os atrasos por letra vêm de classes ou de propriedades do CSS (por exemplo `.letra:nth-child(n)`), nunca de `style=` no HTML (`CONSTRAINTS.md`, "Nada em linha").
+- **Âncora do topo:** o h1 tem `id="topo"` e `tabindex="-1"`. É o destino de "Voltar ao topo" (seção "Variações escolhidas", 5A).
+- **Conferência:** a Builder confere no navegador, de 320 a 1440 px, com a raiz em 16 e em 20 px e depois de `document.fonts.ready`, que nenhuma linha transborda.
 
 ### Espaço, raio e traço
 
@@ -139,7 +149,9 @@ WCAG 2.2, pela fórmula de luminância relativa.
 
 ## Componentes
 
-Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, afastado 3 px (sinal.300 no fundo escuro), só com teclado (`:focus-visible`), nunca removido e nunca coberto pelo cabeçalho.
+**Alvo de toque:** botões e controles (botões, rádios, bots, "Detalhes", Menu, "Copiar e-mail") têm pelo menos 44 × 44 px. Links dentro de texto e links soltos seguem o critério 2.5.8 da WCAG: 24 × 24 px, ou um espaçamento que deixe um círculo de 24 px de diâmetro, centrado no alvo, sem tocar o círculo de outro alvo. **Como o teste mede:** em 360, 768 e 1280, o teste lê o `getBoundingClientRect()` de cada botão e controle e exige 44 × 44; para cada link, exige 24 × 24 ou, se for menor, confere que o círculo de 24 px dele não cruza o de nenhum outro alvo.
+
+O foco é um anel de tinta de 3 px, afastado 3 px (sinal.300 no fundo escuro), só com teclado (`:focus-visible`), nunca removido e nunca coberto pelo cabeçalho.
 
 | Componente | Variantes no Penpot | Elemento e padrão do APG | Regras |
 |---|---|---|---|
@@ -177,7 +189,7 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 - **Tamanho:** 104 px de altura no desktop e 80 px no celular. A esclera tem sempre 16 px e a pupila 7 px.
 - **Balão:** até 120 caracteres.
   - Abre ao escolher o bot (clique, toque, Enter ou Espaço) e fecha com Esc, com um clique fora ou ao escolher o bot de novo.
-  - O bot é um `<button aria-expanded>` ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)), e o balão fica numa região `aria-live="polite"`.
+  - O bot é um `<button aria-expanded>` ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)), e o balão fica numa região `role="status"`, sem `aria-live` junto (o `status` já é educado).
   - A fala é escrita antes e é verdadeira. O balão abre para o lado com espaço livre e nunca cobre texto, link ou botão.
 - **Olhos:** só a pupila se move, numa camada própria, até 4 px do centro.
   - Com mouse, olha para o ponteiro; com toque, para o último ponto tocado; com teclado, para o elemento com foco.
@@ -206,6 +218,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
   - **solta:** contorno tracejado cinza, peça torta (−4°), portas ocas cinza;
   - **encaixando:** quase reta (−1,5°), portas ocas laranja, linha se desenhando, tracejada;
   - **ligada:** reta, portas cheias e linha contínua de sinal.500.
+  - **Gancho de teste:** a peça e a ligação levam `data-estado="solta|encaixando|ligada"`, que o teste lê sem depender do desenho. Com movimento reduzido ou sem JavaScript, o HTML já sai com `data-estado="ligada"`, sem passar pelos outros dois.
 - **Selos de status:** ✓ 201 (`estado.ok`), ✕ 402 (`estado.erro`) e ! 500 (`estado.atencao`), sempre com cor, símbolo e número.
 - **Linhas:** laranja é a rota do pagamento simulado; cinza tracejado é uma ligação de apoio. "Planejada" é palavra, não cor.
 - **Fluxo do pagamento (R-37):**
@@ -222,7 +235,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
   2. O Designer a encaixa.
   3. A Revisão confere com a lupa.
   4. Só então o Lead liga a linha.
-- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação. Cada passo diz a peça por onde passa e, depois de uma simulação, o status em texto, com símbolo e palavra (nunca só cor):
+- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML. Quando ela aparece na tela depende da largura e do caso ("Visibilidade do fluxo", na seção "Telas"). Cada passo diz a peça por onde passa e, depois de uma simulação, o status em texto, com símbolo e palavra (nunca só cor):
 
   | Passo | Exemplo comum (201) | Exemplo suspeito (402) |
   |---|---|---|
@@ -238,21 +251,22 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 - **O que fica escondido do leitor de tela:** `aria-hidden` cobre só o decorativo: o pacote que viaja, as linhas e os selos animados.
   - As peças, com nome acessível, e os bots, que são `<button>`, ficam fora da região escondida.
   - Um elemento que recebe foco dentro de `aria-hidden` falha a WCAG 4.1.2 e a regra `aria-hidden-focus` do axe.
-- **Celular e 768:** o fluxo vira uma espinha de cartões de 60 px, um por passo, com o número, o texto e o status ao lado (seção "Telas"). O trilho fica à direita, como no desktop. Não há rolagem lateral.
+- **Celular e 768:** o diagrama toma a forma estreita, uma espinha de cartões de 60 px, um por passo, com o número, um rótulo curto e o status ao lado (seção "Telas"). O trilho fica à direita, como no desktop. Não há rolagem lateral.
 - **Mapa das seções (R-36), decidido nas telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs (a mesma peça vira a impressora do rolo), sobre mim → Autenticação (o cordão do crachá sai dela), contato → Requisição e resposta (201). Logs aparece duas vezes, de propósito: na experiência, como peça da seção, e dentro do fluxo dos projetos, como o rolo que registra cada passo.
 
 ## Movimento (prancheta 07)
 
 | Efeito | Gatilho | Duração e curva | Sem movimento | JavaScript |
 |---|---|---|---|---|
-| 1 · O nome se monta | abertura da página, uma vez | 700 ms ao todo, 35 ms entre letras, `cubic-bezier(.16,1,.3,1)`; sobem 0,35 em, sem começar invisíveis | o nome aparece parado e inteiro | 0 KB, só CSS |
-| 2 · O avatar espia | depois do nome (500 ms); a inclinação só com mouse | sobe 24 px em 500 ms; inclina até 4° com mola, 400 ms, `cubic-bezier(.34,1.56,.64,1)` | parado, já no lugar | cerca de 1 KB, ilha depois da abertura |
-| 3 · A peça encaixa | a seção entra na tela (30% visível), uma vez | linha em 500 ms; peça de −4° a 0° em 300 ms, `cubic-bezier(.34,1.56,.64,1)` | a peça já aparece ligada, também sem JavaScript | cerca de 1 KB, ilha do sistema |
-| 4 · O bot caminha | enquanto a área dele está na tela; para fora da tela | 80 px/s, passada em dois tempos (`steps(2)`, 250 ms); para com 200 ms de saída suave | parado no lugar, ainda respondendo à escolha | na ilha do sistema, cerca de 2 KB a mais |
-| 5 · O pagamento viaja | quem visita envia o pagamento fictício (clique, toque, Enter ou Espaço) | 600 ms por trecho, parada de 400 ms no IvyRisk, o selo carimba em 200 ms | os passos aparecem em texto, um a um | ilha da simulação, carregada quando a seção chega perto |
+| 1 · O nome se monta | abertura da página, uma vez | `duracao.nome` ao todo, `duracao.nome-letra` entre letras, `curva.saida`; sobem 0,35 em, sem começar invisíveis | o nome aparece parado e inteiro | 0 KB, só CSS |
+| 2 · O avatar espia | depois do nome (500 ms); a inclinação só com mouse | sobe 24 px em `duracao.avatar`; inclina até 4° em `duracao.avatar-inclina`, com `curva.mola` | parado, já no lugar | cerca de 1 KB, ilha depois da abertura |
+| 3 · A peça encaixa | `limiar.secao` (30% da seção visível), uma vez | linha em `duracao.linha`; peça de −4° a 0° em `duracao.encaixe`, `curva.mola` | a peça já aparece ligada, também sem JavaScript | cerca de 1 KB, ilha do sistema |
+| 4 · O bot caminha | quando a área dele entra (`limiar.presenca`); anda até a peça e para ao chegar, sem repetir | `velocidade.bot-px-por-s`, passada em dois tempos (`steps(2)`, `duracao.bot-passada`); para em `duracao.bot-parada`, `curva.suave` | parado no lugar, ainda respondendo à escolha | na ilha do sistema, cerca de 2 KB a mais |
+| 5 · O pagamento viaja | quem visita envia o pagamento fictício (clique, toque, Enter ou Espaço) | `duracao.trecho` por trecho, `duracao.parada-risco` no IvyRisk, o selo carimba em `duracao.selo` | os passos aparecem em texto, um a cada `duracao.passo-texto` | ilha da simulação, carregada quando a seção está a `carga.margem-telas` (uma tela) de entrar |
 
 - Os efeitos 1 e 2 (sem a inclinação) são só CSS. O resto vive em ilhas pequenas, sem biblioteca de animação, carregadas depois da abertura: nada disso entra nos 100 KB do primeiro carregamento.
-- Só `transform` e `opacity` animam. A rolagem é a do navegador.
+- Só `transform` e `opacity` animam. A rolagem é a do navegador: nenhum código sequestra, trava ou muda a velocidade da rolagem. A rolagem suave do salto (`scroll-behavior: smooth`) só vale com `prefers-reduced-motion: no-preference`.
+- Os nomes `duracao.*`, `curva.*`, `limiar.*`, `carga.*` e `velocidade.*` são do conjunto `movimento` de `tokens.json` (seção "Tokens de movimento").
 - Nenhum texto, link ou botão espera uma animação. Com `prefers-reduced-motion` ou sem JavaScript, tudo aparece montado e parado. Não há botão de pausa (R-38).
 - Os pesos são estimativa de desenho; a Builder mede.
 
@@ -265,7 +279,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 1. **Trilho à direita em todos os tamanhos.** A peça de cada seção se liga a ele por uma linha de sinal. O trilho termina na peça do contato.
 2. **Projetos em linhas.** O destaque fica aberto. Os outros mostram o nome, o estado, uma linha com o problema, as tecnologias e o botão "Detalhes" ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)).
 3. **Simulação:** dois rádios (Comum, R$ 120,00; Suspeito, R$ 9.800,00), o botão "Enviar pagamento fictício" e a caixa de resultado (`role="status"`). As telas mostram o 201 em 1280, o 402 em 768 e o estado antes do envio em 360, com os Logs vazios: "Cada passo vai ganhar uma linha aqui, com o nível escrito."
-4. **O fluxo em 1280** tem três partes separadas: o diagrama, o rolo de Logs e a lista em texto. **Em 768 e 360**, vira uma espinha de cartões, com o número, o texto e o status de cada passo.
+4. **O fluxo em 1280** é o diagrama com o rolo de Logs. **Em 768 e 360**, o diagrama toma a forma estreita, uma espinha de cartões, com o número, um rótulo curto e o status de cada passo. Onde fica a `<ol>` dos passos: "Visibilidade do fluxo".
 5. **Bots:** a faixa "Quem constrói" fecha a seção de projetos. Desde 2026-12-20 ela é a linha de montagem (seção "Variações escolhidas").
 6. **Links externos** abrem na mesma aba, com ↗.
 7. **Nicho financeiro (R-01 e R-03).** O topo diz "Foco em sistemas financeiros: pagamentos, análise de risco e banco." ("Focused on financial systems: payments, risk analysis and banking."), com "sistemas financeiros" em sinal.700 e negrito (6,49:1). A frase cabe na dobra nos três tamanhos e nos dois idiomas. A abertura dos projetos diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco". Os financeiros vêm primeiro (IvyBanking, IvyPay, IvyRisk) e o IvyAIDevelopment por último. Cada um diz, numa linha, que problema de finanças resolve. A história do suporte foi para "Sobre mim".
@@ -287,32 +301,32 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 
 | Componente | Elemento e padrão do APG | Regras |
 |---|---|---|
-| Menu (até 1023 px) | `<button aria-expanded aria-controls>` com `<nav>`; [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) | Abre por baixo do cabeçalho, que fica fixo com o idioma. O botão vira "Fechar". Tem os links das seções que existem, o currículo e o outro idioma. Esc ou um link fecham o menu, e o foco volta ao botão. A partir de 1024 px, os links ficam no cabeçalho. |
+| Menu (até 1023 px) | `<button aria-expanded aria-controls>` com `<nav>`; [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) | Abre por baixo do cabeçalho, que fica fixo com o idioma. O botão vira "Fechar". Tem os links das seções que existem e o currículo. Esc fecha o menu e devolve o foco ao botão. Escolher um link fecha o menu e leva o foco à seção de destino (o h2 dela, com `tabindex="-1"`). O idioma fica no cabeçalho, que continua à vista; a lista do menu não o repete. A partir de 1024 px, os links ficam no cabeçalho. |
 | Escolha do exemplo | `<fieldset>` com `<legend>` e dois `<input type="radio">`; [Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) | Tab entra no grupo e as setas trocam a opção. A opção marcada tem borda de 3 px e o ponto cheio, não só a cor. |
-| Botão de envio | `<button type="button">` | "Enviar pagamento fictício". Durante o envio, vira "Enviando…" com `aria-disabled="true"` (o foco fica nele), e os rádios ficam `disabled`. |
+| Botão de envio | `<button type="button">` | "Enviar pagamento fictício". Durante o envio, vira "Enviando…", em tinta.700 sobre papel.200 (9,30:1), com `aria-disabled="true"` (o foco fica nele), e os rádios ficam `disabled`. |
 | Caixa de resultado | `<div role="status">` | Mostra o selo, a frase do resultado e, durante o envio, "Passo N de 7". É a região que anuncia (decisão R1). |
 | Linha de projeto | `<article>` com `<h3>` | Nome, selo de estado, problema, tecnologias e links. Os detalhes ficam num [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) "Detalhes" (`<button aria-expanded>`), fechado por padrão. |
 | Selo de estado do projeto | texto | "Em construção", "Concluído" ou "Arquivado": ícone e palavra em tinta.900 sobre papel.50 (16,80:1). O ícone completa o sentido, mas sozinho não basta. |
 | Chip de tecnologia do projeto | `<li>` numa `<ul>` | Estático. Contorno contínuo quando usada. Tracejado quando estudada, seguido da etiqueta "planejada". |
-| Item de habilidade | `<li>` numa `<ul>` | Texto parado, sem foco e sem ação: não destaca projetos (decisão da pessoa em 2026-12-20, que tirou "usei em projeto" e "estudando"). Pílula com contorno de tinta, letra `tamanho.2` (15 px no desenho; ver "Valores fora da escala"), 14 px de respiro dos lados e canto `raio.pilula`; texto que não cabe quebra em duas linhas, com canto `raio.2` (16 px). |
-| Registro de experiência | `<article>` com `<h3>`, dentro de uma `<ol>` | Nível pela forma e pela palavra (quadrado sinal.500 "desenvolvimento", círculo cobalto.500 "suporte"), cargo e de 1 a 3 frases. Período e vínculo são opcionais (R-05, PR #85): sem eles, a linha some e o resto sobe. No suporte, "Serve para o código" é opcional. Fica no papel do rolo de Logs (seção "Variações escolhidas"). |
-| Cartão da espinha (768 e 360) | `<li>` da `<ol>` do fluxo | A peça a 60 px, o número do passo num círculo de 26 px, o texto e o status. É a mesma lista da versão em texto, não uma cópia. |
+| Item de habilidade | `<li>` numa `<ul>` | Texto parado, sem foco e sem ação: não destaca projetos (decisão da pessoa em 2026-12-20, que tirou "usei em projeto" e "estudando"). Pílula com contorno `borda.forte`, letra `tamanho.2` (15 px no desenho; ver "Valores fora da escala"), respiro `espaco.3` dos lados (14 px no desenho) e canto `raio.pilula`; texto que não cabe quebra em duas linhas, com canto `raio.2` (16 px). |
+| Registro de experiência | `<article>` com `<h3>`, dentro de uma `<ol>` | Nível pela forma e pela palavra (quadrado `nivel.desenvolvimento` "desenvolvimento", círculo `nivel.suporte` "suporte"), cargo e de 1 a 3 frases. Período e vínculo são opcionais (R-05, PR #85): sem eles, a linha some e o resto sobe. "Serve para o código" é opcional só no texto provisório; com os dados reais, o registro de suporte mostra a linha (R-05). Fica no papel do rolo de Logs (seção "Variações escolhidas"). |
+| Cartão da espinha (768 e 360) | parte do diagrama, `aria-hidden` | A forma estreita do diagrama, aprovada pela pessoa: a peça a 60 px, o número do passo num círculo de 26 px, um rótulo curto e o status. A `<ol>` completa dos passos fica no HTML, escondida visualmente com JavaScript ("Visibilidade do fluxo"). |
 | Copiar e-mail | `<button>` com a mensagem em `role="status"` | O resultado aparece ao lado: "E-mail copiado." com ✓ (estado.ok, 6,07:1). Sem permissão, o e-mail fica selecionado e o texto diz "Não deu para copiar. Copie manualmente: o e-mail já está selecionado." Sem JavaScript, o botão não aparece, e o `mailto:` funciona. |
-| Rodapé | `<footer>` | É o "Fim da linha" (seção "Variações escolhidas"). O mini-mapa do contato e a frase "Como foi feito" saíram por pedido da pessoa. |
-| Módulo da bancada (2A) | `<section>` com `<h3>` e `<ul>` | Corpo papel.100, contorno de tinta `traco.modulo`, caixa de ícone de 56 px, h3 e a contagem em rótulo ("7 itens"). Os itens usam o componente "Item de habilidade". Ícone, portas e linhas: `aria-hidden`. Não recebe foco. |
-| Rede da IA (2A) | o mesmo módulo, com corpo tinta.900 | Para a categoria longa. Pílulas papel.50 sobre tinta.900, contorno sinal.300; a linha de sinal liga os itens na ordem de leitura do HTML. Em 360 vira uma espinha vertical, um item por linha. A linha é enfeite. |
-| Rolo de Logs (3A) | `<ol>` de `<article>` com `<h3>`; impressora em `<div aria-hidden="true">` | A impressora tem o contador "N de T registros", a barra e o LED, que o JavaScript cria. O contador não é região viva: a lista inteira já está no HTML. O papel rasgado é desenho. |
-| Crachá (4B) | `<div>` com o texto e uma `<ul>` "Acessos liberados" | Faixa tinta.900 com o rótulo, texto curto e as soft skills. Cada item: chave desenhada (`aria-hidden`) e "✓ liberado" escrito. Em 360, só o "✓" à vista, com "liberado" em texto escondido visualmente. Não é controle: as chaves não se clicam. |
-| Medalha (4B) | `<figure>` com `<figcaption>` | A medalha é desenho (`aria-hidden`); a `<figcaption>` tem o h3 do prêmio, a frase, a etiqueta do valor e o link do post. Some quando não há prêmio (R-19). |
-| Cartão perfurado (4B) | `<ul>` de temas, num bloco com o h3 "Certificações" | Canto cortado, um furo por tema e a régua de números: enfeite. Os temas ficam em 5, 3 ou 2 colunas (1280, 768 e 360). Some quando não há certificações. |
+| Rodapé | `<footer>` | É o "Fim da linha" (seção "Variações escolhidas"). O mini-mapa do contato e a frase "Como foi feito" saíram por pedido da pessoa. Links com sublinhado `destaque.sinal-no-escuro`. |
+| Módulo da bancada (2A) | `<section>` com `<h3>` e `<ul>` | Corpo papel.100, contorno de tinta `traco.modulo`, caixa de ícone de 56 px, h3 e a contagem em rótulo, no singular com um item ("1 item", "7 itens"). Os itens usam o componente "Item de habilidade". Ícone, portas e linhas: `aria-hidden`. Não recebe foco. |
+| Rede da IA (2A) | o mesmo módulo, com corpo tinta.900 | Para a categoria de IA, marcada por um campo do conteúdo (o nome do campo fica para a T07). Uma regra só: não depende do tamanho da lista. Pílulas papel.50 sobre tinta.900, contorno `destaque.sinal-no-escuro`; a linha de sinal liga os itens na ordem de leitura do HTML. Em 360 vira uma espinha vertical, um item por linha. A linha é enfeite. |
+| Rolo de Logs (3A) | `<ol>` de `<article>` com `<h3>`; impressora em `<div aria-hidden="true">` | A impressora tem o contador "N de T registros", a barra e o LED, que o JavaScript cria. O contador não é região viva: a lista inteira já está no HTML. O papel rasgado é desenho. A regra de impressão está em "3A". |
+| Crachá (4B) | `<div>` com o texto e uma `<ul>` "Acessos liberados" | Faixa tinta.900 com o rótulo, texto curto e as soft skills. Cada item: chave desenhada (`enfeite.chave`, `aria-hidden`) e "✓ liberado" escrito em `estado.ok`. Em 360, só o "✓" à vista, com "liberado" em texto escondido visualmente. Não é controle: as chaves não se clicam. |
+| Medalha (4B) | `<figure>` com `<figcaption>` | A medalha é desenho (`aria-hidden`); a `<figcaption>` tem o h3 do prêmio, a frase, a etiqueta do valor e o link do post. Some quando não há prêmio (R-19). Sem link, só o link some. Cor `enfeite.ouro`. |
+| Cartão perfurado (4B) | `<ul>` de temas, num bloco com o h3 "Certificações" | Canto cortado, um furo por tema e a régua de números: enfeite. A `<ul>` segue a ordem do conteúdo, e o CSS a distribui em 5, 3 ou 2 colunas (1280, 768 e 360), de cima para baixo em cada coluna. Ao lado do h3, uma linha com o emissor e as horas ("Emissor · N horas de cursos"); sem horas, só o emissor. Some quando não há certificações. |
 | Estação final (5A) | parte do `<footer>`, em `<div aria-hidden="true">` | Papel.100 com o para-choque (sinal.500 com listras de tinta e contorno `traco.modulo`), a curva do trilho e os quatro bots parados. Sem JavaScript, "Até logo!" aparece em texto ao lado do Lead. |
-| Vagoneta (5A) | enfeite, `aria-hidden` | Só anda quando quem visita escolhe "Voltar ao topo", que é um `<a href="#topo">` comum. Com movimento reduzido, não aparece andando: o salto é direto. |
+| Vagoneta (5A) | enfeite, `aria-hidden`, cor `enfeite.ouro` | Só anda quando quem visita escolhe "Voltar ao topo", que é um `<a href="#topo">` comum. O link leva a rolagem e o foco até o h1 (`id="topo"`, `tabindex="-1"`). Com movimento reduzido, não aparece andando: o salto é direto. |
 
 ### Variações escolhidas (pessoa, 2026-12-20)
 
 A pessoa pediu duas variações mais ousadas para cinco pontos, na página "D2 · Variações", e escolheu uma de cada. As escolhidas estão nas telas completas, nas três larguras, no lugar das seções antigas. Cada uma tem ao lado uma prancheta "Notas · …", com a tira do movimento e as notas de movimento reduzido, sem JavaScript e acessibilidade. Nada fica escondido sem JavaScript.
 
-O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pessoa, as soft skills, o prêmio e os temas dos cursos) está só no Penpot até a verificação de dados pessoais (T04, issue #55). Este catálogo descreve os componentes, não o conteúdo.
+O conteúdo real do sobre mim (o texto sobre a pessoa, as soft skills, o prêmio e os temas e o emissor dos cursos) está só no Penpot até a verificação de dados pessoais (T04, issue #55). As categorias e os itens de habilidades entram nas capturas como estão, porque são nomes de tecnologia e idiomas; a pessoa confere cada item antes de publicar (R-11). Este catálogo descreve os componentes, não o conteúdo.
 
 | Ponto | Escolhida | Prancheta de notas |
 |---|---|---|
@@ -326,41 +340,49 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 - Os quatro bots ficam numa esteira e montam uma peça em cadeia, num laço de 6 s: o Builder traz, o Designer encaixa (de −1,5° a 0°), a Revisão confere com a lupa e carimba ✓, e o Lead liga a linha. A peça pronta segue para o trilho.
 - A linha que se desenha passa **por trás** dos bots: no Penpot e no código, ela vem antes deles na ordem de pintura.
 - O balão é um contorno só, com a ponta ligada à caixa, e nunca cobre bot, texto nem botão. Em 1280 e 768 abre por cima da fila; em 360, embaixo da esteira, com a ponta no bot que fala.
-- É a única área que se repete sozinha, e não tem botão de pausa (decisão da pessoa em 2026-12-20, R-38): os bots se movem sempre, em laço. O site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção.
+- É a única área que se repete sozinha (a caminhada dos bots nas ligações termina ao chegar e para), e não tem botão de pausa (decisão da pessoa em 2026-12-20, R-38): os bots se movem sempre, em laço. O site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção.
 - O título é o h3 "Quem constrói", com letra de rótulo. Nenhum texto fala de método ou processo.
 - Cada bot é `<button aria-expanded>` ("Bot Builder" etc.), e a fala sai numa região `role="status"`. Esc fecha, e o foco fica no bot. Olhos: como na seção "Bots".
-- Movimento reduzido no aparelho: a fila fica parada, com a peça já ligada, os olhos para a frente, e escolher um bot ainda abre a fala. Sem JavaScript: `<figure>` com os quatro bots parados e as quatro falas na `<figcaption>`.
+- Movimento reduzido no aparelho: a fila fica parada, com a peça já ligada, os olhos para a frente, e escolher um bot ainda abre a fala. O pulo de `duracao.pulo-bot` não acontece: o bot muda de estado sem se mover. Sem JavaScript: `<figure>` com os quatro bots parados e as quatro falas na `<figcaption>`.
 
 **2A · Bancada de módulos (R-11 e R-36).**
-- Cada categoria é um módulo: corpo papel.100 com contorno de tinta de 2,5 px, caixa de ícone de 56 px, h3 em Bricolage 700 de 22 px, a contagem de itens em rótulo e os itens em pílulas. Os módulos se ligam por linhas de sinal com portas cheias, e a peça Contêiner e CI abre a seção.
-- A categoria longa ganha o módulo escuro (tinta.900): os itens ficam numa rede, ligados por uma linha de sinal na ordem de leitura, com pílulas papel.50 sobre tinta.900 (16,80) e contorno sinal.300 (8,67). Em 360, a rede vira uma espinha vertical, um item por linha.
+- Cada categoria é um módulo: corpo `superficie.peca` com contorno `borda.forte` de `traco.modulo`, caixa de ícone de 56 px, h3 em Bricolage 700 `tamanho.3` (22 px no desenho), a contagem de itens em rótulo e os itens em pílulas. Os módulos se ligam por linhas de sinal com portas cheias, e a peça Contêiner e CI abre a seção.
+- A categoria de IA ganha o módulo escuro e maior (`superficie.escura`), marcada por um campo do conteúdo (o nome fica para a T07): os itens ficam numa rede, ligados por uma linha de sinal na ordem de leitura, com pílulas papel.50 sobre tinta.900 (16,80) e contorno `destaque.sinal-no-escuro` (8,67). Em 360, a rede vira uma espinha vertical, um item por linha.
 - **Grade:** em 1280, três colunas; os módulos largos ocupam duas, e os dois módulos curtos ficam empilhados ao lado do módulo escuro, com a mesma altura dele, sem vazio embaixo. Em 768, duas colunas, com o módulo escuro e o último módulo na largura toda. Em 360, uma coluna.
-- **Título de duas linhas:** a contagem desce junto, a 6 px da última linha. As pílulas ficam a 16 px da borda do módulo.
+- **Título de duas linhas:** a contagem desce junto, a `espaco.1` da última linha (6 px no desenho). As pílulas ficam a `espaco.4` (16 px) da borda do módulo.
 - Os itens são texto parado (componente "Item de habilidade"). Cada módulo é uma `<section>` com h3 e `<ul>`; ícones, portas e linhas são enfeite (`aria-hidden`).
-- Movimento: uma vez, com 30% da seção na tela, os módulos chegam soltos, encaixam um a um (120 ms entre eles, mola de 300 ms), a tampa abre e os itens caem para dentro; por último a rede acende nó por nó (`stroke-dashoffset`). Em 768 e 360, cada módulo encaixa ao entrar na tela. Reduzido e sem JavaScript: tudo montado e aceso.
+- Movimento: uma vez, com `limiar.secao` (30% da seção visível), os módulos chegam soltos, encaixam um a um (`duracao.intervalo-modulo` entre eles; cada um em `duracao.encaixe`, `curva.mola`), a tampa abre e os itens caem para dentro; por último a rede acende nó por nó (`stroke-dashoffset`). Em 768 e 360, cada módulo encaixa quando ele mesmo passa de `limiar.secao`. Reduzido e sem JavaScript: tudo montado e aceso.
 
 **3A · Rolo de Logs (R-05 e R-36).**
 - A peça Logs vira a impressora: o **mesmo desenho** de rolo da peça Logs do fluxo dos projetos, sem moldura. O papel sai por um eixo ligado ao trilho e termina rasgado no picote. Na impressora ficam o contador "N de T registros", uma barra e um LED.
 - **Contador e barra leem o mesmo número** (impressos ÷ total). Com tudo impresso, "2 de 2", barra cheia, LED apagado e o selo ✓ no fim do papel.
 - **Ordem:** a do R-05, desenvolvimento primeiro e depois suporte, do mais recente ao mais antigo.
 - **Texto provisório (R-05, PR #85):** as telas mostram dois registros sem período, vínculo, empresa nem resultado: o cargo e uma frase curta. O nível é sempre a primeira linha, então o que falta não deixa buraco.
-- Movimento: a seção fica presa com `position: sticky` por até cerca de 1,5 tela, sem bloquear a rolagem, e cada trecho imprime um registro; rolar de volta enrola o papel.
-- **Mais trabalhos e textos longos:** o 1,5 tela é dividido pela altura de cada registro. Se o papel inteiro não cabe na tela, a seção não prende: só a impressora acompanha, e cada registro sai ao chegar a 70% da tela. O cargo quebra em até duas linhas, a descrição vai até três frases, e o papel cresce para baixo, sem cortar nem ganhar rolagem própria.
+- Movimento: a seção fica presa com `position: sticky` por até 1,5 tela, sem bloquear a rolagem; rolar de volta enrola o papel.
+- **Quando cada registro sai:** com p o progresso da área presa (0 no começo, 1 no fim) e h₁ … hₙ as alturas dos registros na ordem do R-05, o registro k sai quando p passa de (h₁ + … + hₖ) ÷ (h₁ + … + hₙ), e volta a enrolar quando p fica abaixo disso. Com dois registros de mesma altura, o primeiro sai em 0,5 e o segundo em 1, como na prancheta de notas. O contador e a barra mostram quantos registros já saíram.
+- **Mais trabalhos e textos longos:** o 1,5 tela se divide pela altura de cada registro, pela fórmula acima. Se o papel inteiro não cabe na tela, a seção não prende: só a impressora acompanha, e cada registro sai quando o topo dele passa de `limiar.registro` (70% da altura da tela, de cima para baixo). O cargo quebra em até duas linhas, a descrição vai até três frases, e o papel cresce para baixo, sem cortar nem ganhar rolagem própria.
 - Acessibilidade: `<ol>` de `<article>` com h3. Impressora, eixo e picote são enfeite. O contador não é região viva. Reduzido e sem JavaScript: o papel aparece inteiro, sem contador nem barra.
 
 **4B · Crachá (R-19 e R-36).**
 - Sem foto. O crachá pende de um cordão de sinal que sai da peça Autenticação: faixa tinta.900 com o rótulo "Acesso · sobre mim", o texto curto sobre a pessoa e a lista "Acessos liberados".
-- Cada soft skill é uma linha com uma chave desenhada (enfeite) e "✓ liberado" escrito em ok.700 (5,58 sobre papel.100). Em 360, só o "✓", com o texto completo no HTML.
+- Cada soft skill é uma linha com uma chave desenhada (`enfeite.chave`) e "✓ liberado" escrito em `estado.ok` (5,58 sobre papel.100). Em 360, só o "✓", com o texto completo no HTML.
 - **Medalha do prêmio:** a fita passa por uma argola presa ao mesmo cordão (em 360, a um segundo cordão que sai do trilho). Ao lado, h3, uma frase, a etiqueta do valor e o link para o post ↗. É um `<figure>` com o texto do prêmio.
-- **Cursos:** um cartão perfurado com canto cortado, um furo por tema (enfeite) e os temas numa `<ul>`, em 5, 3 ou 2 colunas.
-- **Quadro parado** é o fim da animação: todos os acessos ligados e o cartão todo furado. O texto nunca fica inclinado parado: o crachá só balança na entrada (±6°, mola de 900 ms) e termina reto.
+- **Cursos:** um cartão perfurado com canto cortado, um furo por tema (enfeite) e os temas numa `<ul>` na ordem do conteúdo, que o CSS distribui em 5, 3 ou 2 colunas. O emissor e as horas ficam ao lado do h3 "Certificações".
+- **Faltas (R-19):**
+  - sem soft skills, a lista "Acessos liberados" e o fio acima dela somem, e o crachá fica com o texto;
+  - sem texto, o crachá fica só com a faixa e a lista;
+  - sem texto e sem soft skills, o crachá some, e a medalha pende direto do cordão da Autenticação;
+  - prêmio sem link: só o link some;
+  - sem prêmio, a medalha e o cordão dela somem; sem certificações, o cartão some.
+- **Quadro parado** é o fim da animação: todos os acessos ligados e o cartão todo furado. O texto nunca fica inclinado parado: o crachá só balança na entrada (±6°, `duracao.balanco-cracha`, `curva.mola`) e termina reto.
 - Com mouse, crachá e medalha inclinam até 3° para o ponteiro (enfeite). Reduzido e sem JavaScript: tudo parado e reto.
 
 **5A · Fim da linha (rodapé).**
-- O trilho da direita desce até o rodapé, faz a curva e termina num **para-choque**: bloco sinal.500 com listras de tinta, contorno de 2,5 px e batente, sobre a estação de papel.100. Os quatro bots esperam na estação.
+- O trilho da direita desce até o rodapé, faz a curva e termina num **para-choque**: bloco sinal.500 com listras de tinta, contorno `traco.modulo` e batente, sobre a estação de papel.100. Os quatro bots esperam na estação.
 - O balão "Até logo!" abre do lado livre (à direita do Lead; em 360, em cima dele) e não cobre bot.
 - Ficam nome e título, contato rápido (e-mail, LinkedIn e GitHub), PT e EN (`aria-current` no atual, `lang` em cada um) e "Voltar ao topo", `<a href="#topo">` com tinta.900 sobre sinal.500 (4,93). Saíram a frase das stacks e "Como foi feito".
-- Movimento: na chegada, a linha corre até o para-choque (500 ms) e o Lead acena; ao escolher "Voltar ao topo", o Builder pula na vagoneta, que sobe pelo trilho enquanto a página rola. Reduzido: salto direto, sem vagoneta. Sem JavaScript: a âncora funciona e a estação fica parada, com "Até logo!" em texto.
+- Movimento: na chegada (`limiar.secao`), a linha corre até o para-choque (`duracao.linha`) e o Lead acena (`duracao.aceno`); "Até logo!" fica por `duracao.balao-ate-logo`. Ao escolher "Voltar ao topo", o Builder pula na vagoneta, que sobe pelo trilho enquanto a página rola. Reduzido: salto direto, sem vagoneta. Sem JavaScript: a âncora funciona e a estação fica parada, com "Até logo!" em texto.
+- **"Voltar ao topo":** `<a href="#topo">`, e `#topo` é o h1, com `tabindex="-1"`. O link leva a rolagem e o foco até o h1, com ou sem JavaScript. A rolagem suave só com `prefers-reduced-motion: no-preference`.
 - A estação, a linha, a vagoneta e os bots do rodapé são enfeite (`aria-hidden`): o rodapé não tem bot clicável.
 
 **Página como um todo.**
@@ -372,15 +394,56 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 
 | Seção | Gatilho | Duração | Movimento reduzido | Sem JavaScript |
 |---|---|---|---|---|
-| Quem constrói (1A) | sempre, só com a faixa na tela | laço de 6 s; pulo de 150 ms ao escolher um bot | bots parados, peça ligada, a fala ainda abre | `<figure>` com os bots parados e as quatro falas na `<figcaption>` |
-| Habilidades (2A) | uma vez, com 30% da seção na tela | 120 ms entre módulos, mola de 300 ms; a rede acende nó por nó | tudo montado e aceso | o mesmo HTML, montado |
-| Experiência (3A) | a rolagem, presa por até 1,5 tela | acompanha a rolagem, nos dois sentidos | o papel inteiro, sem prender | o papel inteiro, sem contador nem barra |
-| Sobre mim (4B) | uma vez, quando a seção entra | balanço ±6° com mola de 900 ms; 150 ms por acesso; 40 ms por furo | tudo parado e reto | igual ao reduzido |
-| Rodapé (5A) | a chegada, uma vez; a vagoneta, ao escolher "Voltar ao topo" | linha em 500 ms; "Até logo!" por 2 s | linha ligada, sem aceno, salto direto | âncora comum, estação parada |
+| Quem constrói (1A) | sempre, enquanto a faixa passa de `limiar.presenca` | `duracao.laco-bots` (6 s); pulo de `duracao.pulo-bot` ao escolher um bot | bots parados, peça ligada, sem pulo; a fala ainda abre | `<figure>` com os bots parados e as quatro falas na `<figcaption>` |
+| Habilidades (2A) | uma vez, com `limiar.secao` | `duracao.intervalo-modulo` entre módulos; `duracao.encaixe` com `curva.mola`; a rede acende nó por nó, `duracao.linha` por ligação | tudo montado e aceso | o mesmo HTML, montado |
+| Experiência (3A) | a rolagem, presa por até 1,5 tela (fórmula em "3A") | acompanha a rolagem, nos dois sentidos | o papel inteiro, sem prender | o papel inteiro, sem contador nem barra |
+| Sobre mim (4B) | uma vez, com `limiar.secao` | balanço ±6° em `duracao.balanco-cracha`, `curva.mola`; `duracao.intervalo-acesso` por acesso; `duracao.intervalo-furo` por furo | tudo parado e reto | igual ao reduzido |
+| Rodapé (5A) | a chegada, uma vez, com `limiar.secao`; a vagoneta, ao escolher "Voltar ao topo" | linha em `duracao.linha`; aceno em `duracao.aceno`; "Até logo!" por `duracao.balao-ate-logo` | linha ligada, sem aceno, salto direto | âncora comum, estação parada |
 
 - Só `transform` e `opacity` animam. `stroke-dashoffset` só para desenhar as linhas que ligam peças (habilidades e rodapé).
 - Nenhum texto, link ou botão espera uma animação: tudo já está no HTML desde o início, e o movimento só mostra.
-- "Quem constrói" é a única área que se repete sozinha. Não há botão de pausa (decisão da pessoa, R-38): o site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção. Quem ativa "reduzir movimento" no aparelho vê tudo parado.
+- Só "Quem constrói" se repete sozinho. A caminhada dos bots nas ligações (efeito 4) termina ao chegar e para. Não há botão de pausa (decisão da pessoa, R-38): o site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção. Quem ativa "reduzir movimento" no aparelho vê tudo parado.
+
+### Tokens de movimento
+
+Conjunto `movimento` de `tokens.json`, no formato DTCG (`duration`, `cubicBezier` e `number`). O catálogo usa estes nomes no lugar de "suave", "mola", "perto" e "na tela".
+
+| Token | Valor | Uso |
+|---|---|---|
+| `curva.saida` | `cubic-bezier(.16,1,.3,1)` | o nome se monta |
+| `curva.mola` | `cubic-bezier(.34,1.56,.64,1)` | encaixe da peça e do módulo, inclinação do avatar, balanço do crachá |
+| `curva.suave` | `cubic-bezier(0,0,.58,1)` | parada do bot |
+| `duracao.nome` · `nome-letra` | 700 ms · 35 ms | o nome se monta |
+| `duracao.avatar` · `avatar-inclina` | 500 ms · 400 ms | o avatar espia |
+| `duracao.linha` · `encaixe` | 500 ms · 300 ms | a linha se desenha · a peça ou o módulo encaixa |
+| `duracao.bot-passada` · `bot-parada` | 250 ms · 200 ms | o bot caminha e para |
+| `duracao.trecho` · `parada-risco` · `selo` | 600 ms · 400 ms · 200 ms | o pagamento viaja |
+| `duracao.passo-texto` | 1.200 ms | um passo em texto com movimento reduzido |
+| `duracao.laco-bots` · `pulo-bot` | 6.000 ms · 150 ms | "Quem constrói" |
+| `duracao.intervalo-modulo` | 120 ms | entre módulos da bancada |
+| `duracao.balanco-cracha` · `intervalo-acesso` · `intervalo-furo` | 900 ms · 150 ms · 40 ms | sobre mim |
+| `duracao.aceno` · `balao-ate-logo` | 600 ms · 2.000 ms | rodapé |
+| `limiar.secao` | 0,3 | a seção conta como "entrou" com 30% visível (`threshold` do `IntersectionObserver`) |
+| `limiar.presenca` | 0 | a área conta como "na tela" com qualquer parte visível |
+| `limiar.registro` | 0,7 | um registro do rolo sai quando o topo dele passa de 70% da altura da tela |
+| `carga.margem-telas` | 1 | uma ilha carrega quando a seção está a uma altura de tela de entrar (`rootMargin` de 100% embaixo) |
+| `velocidade.bot-px-por-s` | 80 | a caminhada do bot |
+
+- O Penpot não tem tipo para duração e curva, então este conjunto fica só no arquivo, fora do `$metadata` dos conjuntos do Penpot.
+- O tempo do aceno (600 ms) é decisão do Designer no registro: a prancheta de notas mostra o aceno sem dizer a duração.
+
+### Visibilidade do fluxo (R-37)
+
+A `<ol>` dos sete passos está sempre no HTML. A tabela diz o que aparece na tela.
+
+| Caso | 1280 | 768 e 360 |
+|---|---|---|
+| Com JavaScript | o diagrama e o rolo de Logs; a `<ol>` fica escondida visualmente (continua para o leitor de tela) | a espinha, forma estreita do diagrama aprovada pela pessoa, com rótulos curtos e o status; a `<ol>` completa fica escondida visualmente |
+| Movimento reduzido | o diagrama parado, já ligado, e a `<ol>` à vista embaixo dele, recebendo o status de cada passo a cada `duracao.passo-texto` (painel "R-37 · Simulação com movimento reduzido") | a espinha parada recebe o status de cada passo no mesmo ritmo; a `<ol>` continua escondida visualmente |
+| Sem JavaScript | o diagrama parado, a `<ol>` à vista e a linha do exemplo suspeito; sem rádios, botão nem caixa | a espinha parada (`aria-hidden`), a `<ol>` à vista embaixo dela e a linha do exemplo suspeito |
+
+- Em todos os casos, o leitor de tela recebe a `<ol>` completa e a caixa de resultado (`role="status"`), e nunca a espinha.
+- "Escondida visualmente" é a classe que tira da tela e mantém na árvore de acessibilidade, nunca `display: none` nem `aria-hidden`.
 
 ### Contraste dos pares novos
 
@@ -392,34 +455,36 @@ WCAG 2.2, pela fórmula de luminância relativa, com os primitivos de `tokens.js
 | tinta.900 · papel.100 | módulo (h3), crachá (texto) | 15,42 | AAA |
 | tinta.500 · papel.100 | contagem do módulo, "Acessos liberados" | 5,76 | AA |
 | papel.50 · tinta.900 | rede da IA, faixa do crachá, texto do rodapé | 16,80 | AAA |
-| sinal.300 · tinta.900 | contorno das pílulas da IA, rótulos do rodapé, foco no escuro | 8,67 | AAA / ≥ 3:1 |
-| ok.700 · papel.100 | "✓ liberado" no crachá | 5,58 | AA |
-| tinta.900 · mostarda.400 | "Xº lugar" na medalha | 9,55 | AAA |
+| `destaque.sinal-no-escuro` (sinal.300) · tinta.900 | contorno das pílulas da IA, sublinhado e rótulos do rodapé, foco no escuro | 8,67 | AAA / ≥ 3:1 |
+| `estado.ok` (ok.700) · papel.100 | "✓ liberado" no crachá | 5,58 | AA |
+| tinta.900 · `enfeite.ouro` (mostarda.400) | "Xº lugar" na medalha (texto do desenho; o texto do site está na `<figcaption>`) | 9,55 | AAA |
 | tinta.900 · sinal.100 | etiqueta do valor do prêmio | 14,61 | AAA |
 | tinta.900 · sinal.500 | "Voltar ao topo" | 4,93 | AA |
+| tinta.700 · papel.200 | botão "Enviando…" (`aria-disabled`) | 9,30 | AAA |
 | não texto: sinal.500 · papel.50 | quadrado do nível "desenvolvimento", barra do rolo, linhas | 3,41 | ≥ 3:1 |
-| não texto: cobalto.500 · papel.50 | círculo do nível "suporte" | 6,24 | ≥ 3:1 |
+| não texto: `nivel.suporte` (cobalto.500) · papel.50 | círculo do nível "suporte" | 6,24 | ≥ 3:1 |
 | não texto: sinal.500 · papel.100 | para-choque sobre a estação | 3,13 | ≥ 3:1 |
 | não texto: sinal.500 · tinta.900 | linha da rede da IA, "Voltar ao topo" no rodapé escuro | 4,93 | ≥ 3:1 |
 
-- O verde das chaves (verdete.600), a vagoneta (mostarda.400) e a régua de números do cartão (tinta.400) são enfeite e não levam informação.
+- As chaves (`enfeite.chave`), a vagoneta (`enfeite.ouro`) e a régua de números do cartão (tinta.400) são enfeite e não levam informação.
 - Os níveis do rolo e da experiência dizem a palavra ("desenvolvimento", "suporte"), além da forma e da cor.
 
 ### Valores fora da escala
 
-As pranchetas aprovadas têm alguns tamanhos de letra fora da escala de `tamanho.1` a `tamanho.7`. Para não abrir tokens de letra para diferenças de 1 a 3 px, a Builder usa o passo mais próximo da escala; no empate, o menor. A hierarquia continua a mesma. Como o texto pode crescer até 2 px, a Builder confere no navegador, em 360, 768 e 1280, que nenhum texto ganha linha a mais nem vaza da caixa; se ganhar, avisa a Lead antes de mudar o desenho.
+As pranchetas aprovadas têm alguns tamanhos de letra fora da escala de `tamanho.1` a `tamanho.7`. Para não abrir tokens de letra para diferenças de 1 a 3 px, a Builder usa o passo mais próximo da escala; no empate, o menor. A hierarquia continua a mesma. Como o texto muda até 3 px, a Builder confere no navegador, em 360, 768 e 1280, que nenhum texto ganha linha a mais nem vaza da caixa; se ganhar, avisa a Lead antes de mudar o desenho.
 
 | No desenho | Onde | No código |
 |---|---|---|
 | 14 | rótulo do bot no balão | `tamanho.1` (13) |
 | 15 | pílulas de habilidade e de tecnologia | `tamanho.2` (16) |
-| 18 | texto do crachá | `tamanho.3` (20) |
+| 18 | texto do crachá | `tamanho.2` (16), pela regra do empate |
 | 22 | h3 dos módulos | `tamanho.3` (20) |
 | 27 e 28 | "lugar" e h3 do prêmio | `tamanho.4` (25) |
 
 - Os textos de 8 a 12 px e o "Xº" de 55 px fazem parte dos desenhos (rótulos dentro das peças, selos, régua do cartão e medalha): eles escalam com o desenho, dentro do SVG, e não são texto do site. A informação deles está em texto de verdade ao lado.
 - **Espaços:** a mesma regra vale para espaços fora de `espaco.1` a `espaco.10`. Exemplos: o respiro de 14 px da pílula vira `espaco.3` (12), e os 6 px entre o título de duas linhas e a contagem do módulo viram `espaco.1` (4).
 - Os cantos de 2, 3, 6 e 12 px também ficam dentro dos desenhos (furos, visor, batente, crachá). O resto usa `raio.0`, `raio.1`, `raio.2` e `raio.pilula`.
+- **Traço de 2,5 px:** o teste não mede a espessura exata de `border-width` (o navegador arredonda frações de px conforme a densidade da tela). Ele confere que o CSS usa `traco.modulo` e que o contorno aparece.
 
 ### Ajustes finais (pessoa, 2026-12-20)
 
@@ -437,7 +502,8 @@ Pedidos da pessoa ao revisar as telas completas. Com eles, ela considera as tela
    - **Sem rolar (R-01):** em 1280 × 720, a frase do nicho termina em 700 px e os botões em 654 px; em 360 × 640, os botões terminam em 542 px e os links em 598 px. As dobras em inglês têm as mesmas medidas.
    - A ligação tracejada do avatar à peça Tela começa na borda do círculo novo.
 2. **Sem botão de pausa (R-38).** Saiu do cabeçalho e de "Quem constrói", nas três larguras. Os bots se movem sempre, em laço. Com "reduzir movimento" no aparelho, ficam parados, com a peça ligada, e ainda abrem a fala. A exceção ao critério 2.2.2 da WCAG está registrada no R-38.
-3. **Sem botão de som (R-39).** Saiu do cabeçalho. Os sons tocam só depois da primeira interação de quem visita (clique, toque ou tecla), são efeitos curtos e suaves, no mesmo volume baixo, limitado no código. Sem áudio ou sem JavaScript, o site fica em silêncio. O som nunca é a única forma de saber que algo aconteceu.
+3. **Sem botão de som (R-39).** Saiu do cabeçalho. Os sons tocam só depois da primeira interação de quem visita (clique, toque ou tecla), são efeitos curtos, no mesmo volume baixo, limitado no código.
+   - **Limites do som (o código pode ficar abaixo):** ganho máximo de 0,2 num único `GainNode` de saída, por onde passa todo som; ataque e soltura de pelo menos 10 ms, para não estalar; nenhuma fundamental acima de 4 kHz; cada efeito dura até 1 s; o volume é o mesmo entre os efeitos. Sem áudio ou sem JavaScript, o site fica em silêncio. O som nunca é a única forma de saber que algo aconteceu.
 4. **Cabeçalho:** só os links das seções (ou o botão Menu, até 1023 px) e o idioma, que vai para a margem direita.
 5. **Tema claro e escuro:** pedido e depois descartado pela pessoa no mesmo dia. Não há botão de tema, telas escuras nem tokens escuros. O site tem só o tema claro.
 
@@ -445,15 +511,15 @@ As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento re
 
 ### Pendências do catálogo (comentário da Lead na issue #51)
 
-**Situação em 2026-12-20:** as cinco obrigatórias (R1 a R5) estão fechadas pelo desenho, como abaixo. Das opcionais e dos ajustes menores, só um fica aberto, e é para a Builder: o `clamp` do nome com a letra do navegador em 20 px, que o Penpot não simula.
+**Situação em 2026-12-20:** as cinco obrigatórias (R1 a R5) estão fechadas pelo desenho, como abaixo. Das opcionais e dos ajustes menores, nenhum fica aberto no desenho. A regra do nome foi refeita para a raiz em 16 e em 20 px ("O nome é fluido"), e a Builder confere no navegador.
 
 **R1 · Controle da simulação (R-37).**
 - **Elementos e teclado:** como na tabela acima. Tab chega ao grupo de rádios, as setas escolhem, e Tab segue para o botão, que Enter ou Espaço acionam.
 - **Segundo acionamento durante a animação:** o botão fica `aria-disabled="true"` com "Enviando…", e o clique não faz nada. Ele não usa `disabled`, para o foco não se perder. Os rádios ficam `disabled` até o fim.
 - **Movimento reduzido:** não há pausa (R-38). Com "reduzir movimento" no aparelho, a animação não roda: os passos entram em texto, um a cada 1,2 s, no fim da lista, e o resultado chega igual (painel "R-37 · Simulação com movimento reduzido").
-- **Sem JavaScript:** os rádios, o botão e a caixa não existem. Ficam o diagrama parado (com as peças "planejada" tracejadas), a `<ol>` dos sete passos e a linha "No exemplo suspeito, o IvyRisk barra o pagamento, o IvyBanking não recebe nada e a tela recebe 402 recusado."
+- **Sem JavaScript:** os rádios, o botão e a caixa não existem. Ficam o diagrama parado (com as peças "planejada" tracejadas), a `<ol>` dos sete passos à vista ("Visibilidade do fluxo") e a linha "No exemplo suspeito, o IvyRisk barra o pagamento, o IvyBanking não recebe nada e a tela recebe 402 recusado."
 - **402:** a caixa mostra o selo ✕ 402, o título "Barrado · 402" e a frase "O IvyRisk recusou o pagamento suspeito. Nada foi gravado." O passo 6 fica "— não acontece".
-- **Região que anuncia:** a caixa de resultado, `role="status"` (`aria-live="polite"`). Ela anuncia "Passo N de 7" e o status de cada passo, e no fim o resultado. Os selos animados continuam `aria-hidden`, porque o texto da caixa diz o mesmo.
+- **Região que anuncia:** a caixa de resultado, `role="status"`, sem `aria-live` junto. Ela anuncia "Passo N de 7" e o status de cada passo, e no fim o resultado. Os selos animados continuam `aria-hidden`, porque o texto da caixa diz o mesmo.
 
 **R2 · Status de cada passo:** definido na tabela da "Versão em texto", com símbolo e palavra para o 201 e o 402. A frase "cada passo diz a peça e o status" agora vale.
 
@@ -472,7 +538,7 @@ As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento re
 - **Ritmo dos passos em texto sem movimento:** 1,2 s por passo, cerca de 8 s ao todo. Cada passo é anunciado.
 - **`stroke-dashoffset`:** permitido só para desenhar as linhas que ligam as peças, além de `transform` e `opacity`. Com movimento reduzido, a linha já aparece inteira.
 - **Nível do log pela forma e pelo texto:** o rolo escreve o nível ("✓ 3 · ok", "✕ 5 · erro", "— 6"), e a experiência usa forma e palavra.
-- **`clamp` do nome com letra de 20 px no navegador:** o Penpot não simula o tamanho de letra do navegador. Fica para a Builder conferir, de 320 a 1440 px, depois de `document.fonts.ready`, que o nome nunca vaza e que o topo cabe.
+- **`clamp` do nome com letra de 20 px no navegador:** resolvido na regra (px e vw, com a conta escrita em "O nome é fluido"). A Builder confere de 320 a 1440 px, com a raiz em 16 e em 20 px, depois de `document.fonts.ready`.
 - **Limite do topo em 1280×720 e nos dois idiomas:** conferido nas pranchetas de dobra. Em 360×640, o topo cabe sem rolar em português e em inglês.
 - **Som sem JavaScript e sem áudio:** não há botão. O JavaScript só toca se `AudioContext` existir e puder ser criado depois da primeira interação; se falhar, o site fica em silêncio.
 - **Chip de tecnologia (R-36):** na tabela acima, nos projetos e nas habilidades.
@@ -484,11 +550,11 @@ As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento re
 
 ### Estados (prancheta "Estados · 1280")
 
-- **Movimento e som (R-38 e R-39):** sem botão de pausa nem de som. Com movimento reduzido, os bots ficam parados; o som toca só depois da primeira interação, suave (painel "R-38 e R-39 · Movimento e som").
+- **Movimento e som (R-38 e R-39):** sem botão de pausa nem de som. Com movimento reduzido, os bots ficam parados; o som toca só depois da primeira interação, dentro dos limites de "Ajustes finais" (painel "R-38 e R-39 · Movimento e som").
 - **Seção vazia (R-36):** a seção, o item do menu e a peça somem, e as peças vizinhas se ligam direto.
 - **Atalho ausente (R-01 e R-12):** sem o PDF num idioma, o botão do currículo some e Contato vira o botão principal. Sem LinkedIn ou GitHub, só aquele link some.
 - **Projeto (R-03):** sem demonstração, "Sem demonstração online" entra no lugar do botão; sem repositório, só o botão do código some.
-- **Sobre mim (R-19):** a parte não tem foto desde 2026-12-20 (o crachá). Sem prêmio, a medalha e o cordão dela somem. Sem certificações, o cartão perfurado some. Os temas ficam todos à vista, em colunas, sem botão de abrir.
+- **Sobre mim (R-19):** a parte não tem foto desde 2026-12-20 (o crachá). As faltas (sem soft skills, sem texto, sem prêmio, prêmio sem link, sem certificações) estão em "4B". Os temas ficam todos à vista, em colunas, sem botão de abrir.
 - **Experiência (R-05):** sem período ou sem vínculo, só aquela linha some, e o registro não deixa buraco. Sem data de fim, "atual" ("present").
 - **Raiz sem JavaScript (R-02):** os botões "Português" e "English", cada um com o seu `lang`.
 - **404 (R-30):** a peça Tela desligada, com o selo ✕ 404 e o cabo solto (decorativos), o h1 "Esta página não existe." e o link para o início daquele idioma. Funciona sem JavaScript.
@@ -496,4 +562,4 @@ As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento re
 
 ## O que a Builder confere no código
 
-Teclado e leitor de tela nos bots, que nenhum som toca antes da primeira interação e que o volume fica no limite do código, o contraste real no navegador, o peso medido das ilhas e o comportamento com `prefers-reduced-motion`. O que depende de leitor de tela fica como teste manual.
+O nome sem transbordar com a raiz em 16 e em 20 px, os alvos de toque como em "Componentes", o foco depois de "Voltar ao topo" e dos links do menu, os limites do som, a visibilidade do fluxo nos três casos, o `data-estado` das peças, teclado e leitor de tela nos bots, que nenhum som toca antes da primeira interação e que o volume fica no limite do código, o contraste real no navegador, o peso medido das ilhas e o comportamento com `prefers-reduced-motion`. O que depende de leitor de tela fica como teste manual.
