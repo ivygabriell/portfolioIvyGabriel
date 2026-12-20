@@ -66,8 +66,6 @@ const SUSTENTAM_AS_METAS = [
   'apps/site/package.json',
   '.npmrc',
   // configuração das ferramentas
-  'astro.config.mjs',
-  'astro.config.ts',
   'tsconfig.json',
   'tsconfig.app.json',
   'eslint.config.js',
@@ -96,6 +94,11 @@ const SUSTENTAM_AS_METAS = [
   '.nvmrc',
   'tests/fixtures/contato.ts',
   'tests/fixtures/pdf/curriculo.pdf',
+  // a guarda dos testes de tela, o relator e as provas das metas (T05, decisão da pessoa)
+  'tests/apoio/tela.ts',
+  'tests/apoio/relator-da-tela.ts',
+  'tests/metas/piso.test.ts',
+  'tests/tela/guarda.spec.ts',
 ];
 
 for (const arquivo of SUSTENTAM_AS_METAS) {
@@ -119,10 +122,21 @@ const FORA_DAS_REGRAS = [
   'tests/fixtures-extra/a.ts',
   'src/fixtures/a.ts',
   '.nvmrc.bak',
+  // os testes de tela de cada seção ficam com a Lead (decisão da pessoa)
+  'tests/tela/topo.spec.ts',
+  'tests/apoio-extra/a.ts',
+  'tests/metas-antigas/a.ts',
+  // o Astro saiu do projeto (issue #43, revisão do PR #76)
+  'astro.config.mjs',
 ];
 
 // Dados pessoais publicados: o currículo e as mídias da pessoa (T05, issue #56).
-const DADOS_PESSOAIS = ['public/curriculo/cv-pt.pdf', 'public/curriculo/en/cv.pdf', 'public/midia/foto.webp'];
+const DADOS_PESSOAIS = [
+  'public/curriculo/cv-pt.pdf',
+  'public/curriculo/en/cv.pdf',
+  'public/midia/foto.webp',
+  'public/midia/fotos/perfil.webp',
+];
 
 for (const arquivo of DADOS_PESSOAIS) {
   test(`${arquivo} pede a aprovação da pessoa (área dados)`, () => {
@@ -133,7 +147,14 @@ for (const arquivo of DADOS_PESSOAIS) {
 }
 
 // Controles da área dados: caminhos parecidos que não são o currículo nem as mídias.
-const FORA_DOS_DADOS = ['public/favicon.svg', 'public/curriculo-modelo.txt', 'src/midia/icone.ts'];
+const FORA_DOS_DADOS = [
+  'public/favicon.svg',
+  'public/curriculo-modelo.txt',
+  'public/fontes/inter.woff2',
+  'public/midia-antiga/x.webp',
+  'src/midia/icone.ts',
+  'src/curriculo/a.ts',
+];
 
 for (const arquivo of FORA_DOS_DADOS) {
   test(`controle: ${arquivo} não cai na área dados`, () => {

@@ -88,14 +88,14 @@ Regras deste projeto para a `metodo:project-showcase` (revisão do PR #48). Vale
 
 - Método: plugin `metodo` do Claude Code (a skill `metodo:consultar` dá o caminho do núcleo e dos modelos)
 
-- Uma vez por máquina: `npm ci`, `npm run ferramentas` (gitleaks), `node scripts/instalar-osv-scanner.mjs` e `npm run navegadores` (Playwright).
-- Fim da tarefa: `npm run check:tarefa`, em até 90 s. Junta piso, segredos, lint, formato, tipos, testes com a cobertura do diff, build, conferência do build e dados pessoais (árvore e histórico da branch).
+- Uma vez por máquina, com o Node do `.nvmrc` (26.15.0): `npm ci`, `npm run ferramentas` (gitleaks), `node scripts/instalar-osv-scanner.mjs` e `npm run navegadores` (Playwright).
+- Fim da tarefa: `npm run check:tarefa`, em até 90 s. Junta piso, segredos, lint, formato, tipos, testes com a cobertura do diff, build, conferência do build e dados pessoais (árvore e histórico da branch). O histórico falha fechado antes do primeiro commit da branch: commite antes.
 - Testes: `npm test` (Vitest); `npm run check:cobertura` (com a cobertura do diff); `npm run check:tela` (Playwright, que gera os dois builds e sobe o servidor sozinho); `node --test 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs'` (política e hooks).
 - Tipos, lint e formato: `npm run check:tipos`, `npm run check:lint` e `npm run check:formato`, ou os três com `npm run check`.
-- Build: `AMBIENTE=previa npm run build` (prévia) e `npm run check:build` (nada em linha e cabeçalhos).
+- Build: `AMBIENTE=previa npm run build` (prévia) e `AMBIENTE=previa npm run check:build` (nada em linha e cabeçalhos).
 - Segurança: `npm run check:segredos`, `npm run check:dados-pessoais`, `npm run check:dados-pessoais:historico` e `npm run check:dependencias`.
-- Desempenho: `npm run lhci` (Lighthouse CI, com o servidor do projeto).
-- Servidor local: `npm run dev` (build da prévia e `wrangler dev`, que aplica o `_headers` e o `_redirects` como na hospedagem).
+- Desempenho: `AMBIENTE=previa npm run build && AMBIENTE=previa npm run lhci` (Lighthouse CI; o servidor sobe o `dist/` já gerado, sem build próprio).
+- Servidor local: `npm run dev` (build da prévia e `wrangler dev`, que aplica o `_headers` e o `_redirects` como na hospedagem). Não observa os arquivos: rode de novo depois de cada mudança.
 
 ## Tarefas e sessões
 

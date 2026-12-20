@@ -22,7 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Ações fixadas pelo SHA, as mesmas do ci.yml (issue #43).
+      # Ações fixadas pelo SHA, as mesmas do ci.yml (issue #43). Sem .nvmrc na base, o
+      # setup-node falha, e a checagem fica vermelha (falha fechada).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -30,6 +31,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Conferir trilha e áreas sensíveis
         env:
           GH_TOKEN: ${{ github.token }}
