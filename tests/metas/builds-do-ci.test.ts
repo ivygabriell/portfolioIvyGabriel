@@ -10,6 +10,8 @@ const PRODUCAO = {
   SITE_URL: 'https://portfolio.test',
   CF_ANALYTICS_TOKEN: 'token-falso',
 };
+// Os builds "com as fixtures" leem o conteúdo limpo; o do repositório, conteudo/ (T06).
+const FIXTURES = { CONTEUDO: 'tests/fixtures/conteudo' };
 
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 
@@ -104,7 +106,22 @@ const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs
 
 describe('builds do CI', () => {
   it('gera a prévia do repositório, a prévia com as fixtures e a produção', () => {
-    expect(variaveisDosPassos('npm run build')).toEqual([PREVIA, PREVIA, PRODUCAO]);
+    expect(variaveisDosPassos('npm run build')).toEqual([
+      PREVIA,
+      { ...PREVIA, ...FIXTURES },
+      { ...PRODUCAO, ...FIXTURES },
+    ]);
+  });
+
+  it('só os dois builds "com as fixtures" levam a CONTEUDO, e nenhum outro passo', () => {
+    const comConteudo = todosOsPassos
+      .filter((passo) => 'CONTEUDO' in envDe(passo))
+      .map((passo) => passo.split('\n')[0]);
+
+    expect(comConteudo).toEqual([
+      'name: Build da prévia, com as fixtures',
+      'name: Build da produção, com as fixtures',
+    ]);
   });
 
   it('confere cada build pela cópia, com as mesmas variáveis', () => {
