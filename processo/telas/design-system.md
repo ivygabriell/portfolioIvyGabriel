@@ -306,7 +306,7 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 - **Segundo acionamento durante a animação:** o botão fica `aria-disabled="true"` com "Enviando…", e o clique não faz nada. Ele não usa `disabled`, para o foco não se perder. Os rádios ficam `disabled` até o fim.
 - **Pausa no meio:** a animação para onde está, e os passos que faltam entram em texto, um a cada 1,2 s, no fim da lista. O resultado chega igual. Ao retomar, o movimento volta no passo seguinte.
 - **Sem JavaScript:** os rádios, o botão e a caixa não existem. Ficam o diagrama parado (com as peças "planejada" tracejadas), a `<ol>` dos sete passos e a linha "No exemplo suspeito, o IvyRisk barra o pagamento, o IvyBanking não recebe nada e a tela recebe 402 recusado."
-- **402:** a caixa mostra o selo ✕ 402, "Pagamento recusado: o IvyRisk barrou o valor suspeito." e "Nada foi gravado no banco." O passo 6 fica "— não acontece".
+- **402:** a caixa mostra o selo ✕ 402, o título "Barrado · 402" e a frase "O IvyRisk recusou o pagamento suspeito. Nada foi gravado." O passo 6 fica "— não acontece".
 - **Região que anuncia:** a caixa de resultado, `role="status"` (`aria-live="polite"`). Ela anuncia "Passo N de 7" e o status de cada passo, e no fim o resultado. Os selos animados continuam `aria-hidden`, porque o texto da caixa diz o mesmo.
 
 **R2 · Status de cada passo:** definido na tabela da "Versão em texto", com símbolo e palavra para o 201 e o 402. A frase "cada passo diz a peça e o status" agora vale.
