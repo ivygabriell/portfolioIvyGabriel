@@ -25,13 +25,14 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
 | R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
 | R-39 | Sons | médio | M | baixo | Padrão | 13 |
+| R-40 | Tema claro e escuro | médio | M | baixo | Padrão | 14 |
 | R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 14 |
 | R-30 | Página não encontrada | médio | P | baixo | Padrão | 15 |
 | R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 16 |
 | R-15 | Domínio próprio | alto | P | médio | Profundo | 17 |
 | R-10 | Medir visitas | médio | P | baixo | Profundo | 18 |
 
-Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
+Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
 **Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim (R-19) · contato e rodapé (R-06). É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
@@ -43,7 +44,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - Pouco texto: título curto e frases curtas em cada seção.
 - Fugir do comum: o site não pode parecer feito a partir de um template. Evita grade de três cartões iguais, seções todas centralizadas e a estética genérica de IA. A Builder segue o desenho aprovado à risca e pergunta à Lead em vez de simplificar.
 - Mobile-first: o desenho, os estilos e os testes começam em 360 px.
-- O que não se quebra: contato e currículo visíveis e claros, leitura óbvia, WCAG 2.2 AA (teclado e `prefers-reduced-motion`) e desempenho no celular.
+- O que não se quebra: contato e currículo visíveis e claros, leitura óbvia, WCAG 2.2 AA (teclado e `prefers-reduced-motion`) e desempenho no celular. Exceção decidida pela pessoa em 2026-12-20: o movimento dos bots não tem botão de pausa (critério 2.2.2; ver R-38).
 
 **Stack do site (pedido da pessoa em 2026-12-15):** usar o que está no roadmap de estudos dela. A Lead propõe React com TypeScript, com as páginas geradas no build, e leva a escolha à aprovação na spec. Não há servidor próprio nesta versão, porque nenhum requisito precisa de um.
 
@@ -305,11 +306,11 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
   - O site não dá a entender que há uma IA respondendo ao vivo.
   - Os bots nunca cobrem texto, link ou botão.
-  - Um botão pausa o movimento, porque ele começa sozinho e continua (WCAG 2.2.2).
-- **Casos de erro:** com movimento reduzido ou com o movimento pausado, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+  - Não há botão de pausa: os bots se mexem o tempo todo (decisão da pessoa em 2026-12-20). Isso deixa de cumprir o critério 2.2.2 da WCAG ("Pausar, parar, ocultar"), e o site registra a exceção. O ajuste "reduzir movimento" do aparelho de quem visita continua valendo.
+- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
-  - [ ] `[auto]` O botão para todo o movimento e o retoma, inclusive o dos olhos.
+  - [ ] `[auto]` Com movimento reduzido, nenhum bot se move sozinho, inclusive os olhos.
   - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
   - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
   - [ ] `[manual: pessoa]` Ela aprovou as falas, e nenhuma delas trata do método.
@@ -320,27 +321,47 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 ## R-39 · Sons
 
 - **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17; em 2026-12-19 ela pediu mais efeitos e escolheu os grupos abaixo.
-- **História:** como visitante, quero ligar os sons se eu quiser, para deixar a experiência mais viva sem levar susto no trabalho.
+- **História:** como visitante, quero ouvir efeitos suaves enquanto uso o site, para a experiência ficar mais viva sem incomodar.
 - **Regras de negócio:**
-  - O som começa sempre desligado, e um botão no cabeçalho liga e desliga, com o estado em texto ou ícone.
+  - O som fica sempre ligado, sem botão para ligar ou desligar (decisão da pessoa em 2026-12-20).
+  - Os sons são suaves: volume baixo, sem estalo, pico ou som agudo e alto. Todos passam pelo mesmo volume, limitado no código.
+  - Os navegadores só deixam tocar som depois da primeira interação de quem visita (clique, toque ou tecla). Antes disso, nada toca, e a página não pede permissão.
   - Todos os sons são efeitos curtos, de até 1 segundo. Não há som de fundo contínuo nem música (escolha da pessoa em 2026-12-19).
   - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
   - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
   - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
-  - **Cliques e escolhas:** abrir um projeto, trocar de idioma e ligar o som.
+  - **Cliques e escolhas:** abrir um projeto, trocar de idioma e trocar o tema.
   - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
-  - Trocar de idioma abre a outra página com o som desligado, porque a escolha não é guardada.
   - O som nunca é a única forma de saber que algo aconteceu.
-  - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador de quem visita (R-10 e `CONSTRAINTS.md`).
-- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o botão não aparece, e o resto funciona.
+- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o site fica sem som, e o resto funciona.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nenhum som toca antes de a pessoa ligar; ligado, cada evento da lista toca o seu; desligado, para na hora.
+  - [ ] `[auto]` Nenhum som toca antes da primeira interação; depois dela, cada evento da lista toca o seu.
+  - [ ] `[auto]` Nenhum som passa do volume máximo definido no código.
   - [ ] `[auto]` O mesmo som não toca duas vezes em menos de meio segundo.
-  - [ ] `[auto]` O botão funciona por teclado e informa o estado ao leitor de tela.
+  - [ ] `[manual: pessoa]` Ela ouviu todos os sons e nenhum soa estourado.
   - [ ] `[auto]` Nada é gravado no navegador.
 - **Dependências:** R-36, R-37 e R-38.
-- **Peso:** valor médio; esforço M; risco baixo.
+- **Peso:** valor médio; esforço M; risco médio (quem abre o site no trabalho não tem como calar o site, só o aparelho).
 - **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
+
+## R-40 · Tema claro e escuro
+
+- **Necessidade:** "quero o tema claro e escuro." Pedido da pessoa em 2026-12-20, para esta versão.
+- **História:** como visitante, quero ver o site no tema que me deixa confortável, para ler sem cansar a vista.
+- **Regras de negócio:**
+  - Um botão no cabeçalho troca entre claro e escuro, com o estado em texto ou ícone e nome acessível.
+  - A página abre no tema do aparelho de quem visita (`prefers-color-scheme`).
+  - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador (R-10 e `CONSTRAINTS.md`). Trocar de idioma abre a outra página no tema do aparelho.
+  - Os dois temas usam os mesmos tokens semânticos da identidade, com os mesmos limites de contraste, as peças, os bots e o trilho.
+  - Trocar o tema não pisca nem pula a página.
+- **Casos de erro:** sem JavaScript, o site segue o tema do aparelho e o botão não aparece.
+- **Critérios de sucesso:**
+  - [ ] `[auto]` A página abre no tema do aparelho; o botão troca o tema com mouse, toque e teclado e informa o estado ao leitor de tela.
+  - [ ] `[auto]` O axe passa nos dois temas, em cada estado registrado.
+  - [ ] `[auto]` Nada é gravado no navegador.
+- **Dependências:** a identidade e as telas.
+- **Peso:** valor médio; esforço M (dobra as telas para desenhar e testar); risco baixo.
+- **Fora do escopo:** lembrar a escolha entre visitas.
 
 ## R-07 · Prévia do link e buscadores
 
@@ -451,7 +472,6 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições no GitHub:** a pessoa pediu os dois em 2026-11-28. Exigem uma chave do GitHub guardada como segredo e republicação diária, duas áreas sensíveis. A proposta é publicar sem eles, com o link do GitHub visível, e acrescentá-los numa tarefa própria, Profunda. O texto completo está na versão de 2026-11-28.
 - **Filtros de projetos por tecnologia ou categoria:** com 2 a 6 projetos, atrapalham mais do que ajudam. Reavaliar por volta de 10.
-- **Tema claro e escuro:** dobra as telas para desenhar e testar. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
 
 ## Avaliados e não incluídos em 2026-12-15
 
@@ -481,6 +501,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 4. **Sobre mim:** crachá, com soft skills, prêmio e certificações, sem foto nesta parte e sem o nome do time (R-19).
 5. **Rodapé:** fim da linha, com "Voltar ao topo" e sem dizer como o site foi feito (R-06).
 6. **Experiência provisória:** a seção pode ir ao ar antes dos dados completos, e ela ajusta depois (R-05).
+7. **Ajustes finais:** avatar maior no topo; sem botão de pausa, com os bots sempre em movimento, mesmo deixando de cumprir o critério 2.2.2 da WCAG (R-38); sons sempre ligados e suaves, sem botão (R-39); tema claro e escuro com botão, já nesta versão (R-40).
 
 **2026-12-19 (telas e nicho):**
 1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.
