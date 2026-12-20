@@ -234,6 +234,7 @@ describe('HTML do dist/ e conteúdo: o que viola', () => {
     ],
     ['whatsapp://', '<a href="whatsapp://send?text=oi">oi</a>', 'link-de-telefone'],
     ['wa.me no texto', '<p>Fale em wa.me/ivy</p>', 'link-de-telefone'],
+    ['callto:', '<a href="callto:190">ligar</a>', 'link-de-telefone'],
   ];
   const NO_CONTEUDO: Array<[string, string]> = [
     ['cpf', CPF_FORMATADO],
@@ -650,6 +651,12 @@ describe('todo arquivo de texto do repositório e do dist/: o que viola', () => 
       'um tel: com número num teste',
       'tests/a.test.ts',
       `const a = '${TEL_COM_NUMERO}';\n`,
+      'link-de-telefone',
+    ],
+    [
+      'um callto: com número num JS',
+      'src/b.ts',
+      `export const a = '${['callto', `+55${TELEFONE_SO_DIGITOS}`].join(':')}';\n`,
       'link-de-telefone',
     ],
     [
