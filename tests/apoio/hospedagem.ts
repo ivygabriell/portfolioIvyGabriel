@@ -20,23 +20,55 @@ export interface Hospedagem {
 }
 
 // Encerra o wrangler e o workerd. O workerd pode sobrar depois que o wrangler já saiu, então
-// o grupo é encerrado sempre; ESRCH quer dizer que não havia mais nenhum processo nele.
+// o grupo é encerrado sempre. ESRCH quer dizer que não havia mais nenhum processo nele; EPERM,
+// que só havia o que não recebe sinal (no macOS, zumbis; ou um processo de outro usuário), e
+// o esperarGrupoVazio decide.
 function encerrarGrupo(pid: number): void {
   try {
     process.kill(-pid, 'SIGKILL');
   } catch (erro) {
-    if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro;
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code !== 'ESRCH' && code !== 'EPERM') throw erro;
+  }
+}
+
+// ESRCH: o grupo está vazio. EPERM: o grupo ainda existe, mas só com o que não recebe sinal
+// (no macOS, zumbis; ou um processo de outro usuário).
+function grupoTemProcessos(pid: number): boolean {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (erro) {
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code === 'ESRCH') return false;
+    if (code === 'EPERM') return true;
+    throw erro;
+  }
+}
+
+// O "close" do wrangler vem quando a saída dele fecha, e um processo do grupo pode sair só
+// depois: o workerd morto fica como zumbi no grupo até o sistema recolhê-lo (issue #96).
+async function esperarGrupoVazio(pid: number, limiteMs: number): Promise<void> {
+  const prazo = Date.now() + limiteMs;
+  while (grupoTemProcessos(pid)) {
+    if (Date.now() >= prazo)
+      throw new Error(
+        `wrangler dev: o grupo ${pid} ainda tinha processos ${limiteMs} ms depois do SIGKILL.`,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
 
 interface Opcoes {
   limiteMs?: number;
+  /** Quanto o fechar() espera o grupo esvaziar depois do SIGKILL. */
+  limiteParaFecharMs?: number;
   aoIniciar?: (pid: number) => void;
 }
 
 export async function servir(
   raiz: string,
-  { limiteMs = 30_000, aoIniciar }: Opcoes = {},
+  { limiteMs = 30_000, limiteParaFecharMs = 5_000, aoIniciar }: Opcoes = {},
 ): Promise<Hospedagem> {
   const wrangler = join(raiz, 'node_modules/wrangler/bin/wrangler.js');
   const processo = spawn(
@@ -63,6 +95,7 @@ export async function servir(
   const fechar = async () => {
     encerrarGrupo(pid);
     await fim;
+    await esperarGrupoVazio(pid, limiteParaFecharMs);
   };
 
   let saida = '';
@@ -83,8 +116,11 @@ export async function servir(
     processo.stdout.on('data', ler);
     processo.stderr.on('data', ler);
   });
-  const base = await aberto.catch(async (erro: unknown) => {
-    await fechar();
+  const base = await aberto.catch(async (erro: Error) => {
+    // Se o grupo também não esvaziar, o erro leva os dois motivos.
+    await fechar().catch((erroAoFechar: Error) => {
+      throw new Error(`${erro.message}\n${erroAoFechar.message}`, { cause: erro });
+    });
     throw erro;
   });
 

@@ -48,14 +48,33 @@ function prepararDist(projeto: Projeto, build: Build): void {
   if (resultado.codigo !== 0) throw new Error(`build "${build}" falhou:\n${resultado.saida}`);
 }
 
+// O AggregateError com os motivos também na mensagem, que é o que o Playwright mostra.
+function juntarMotivos(motivos: unknown[], resumo: string): AggregateError {
+  const textos = motivos.map((motivo) =>
+    motivo instanceof Error ? motivo.message : String(motivo),
+  );
+  return new AggregateError(motivos, `${resumo}:\n${textos.join('\n')}`);
+}
+
 export function criarPreparacao({ servir: servirBuild = servir } = {}) {
   return async function prepararServidores(): Promise<() => Promise<void>> {
     const abertos: Array<{ projeto: Projeto; hospedagem?: Hospedagem }> = [];
+    // Fecha todos, mesmo quando um falha, e devolve o motivo de cada falha. A cópia de um
+    // servidor que não fechou fica, porque o wrangler dela ainda pode estar vivo.
+    const fecharTodos = async (): Promise<unknown[]> => {
+      const resultados = await Promise.allSettled(
+        abertos.splice(0).map(async ({ projeto, hospedagem }) => {
+          await hospedagem?.fechar();
+          projeto.remover();
+        }),
+      );
+      return resultados.flatMap((resultado) =>
+        resultado.status === 'rejected' ? [resultado.reason as unknown] : [],
+      );
+    };
     const fechar = async () => {
-      for (const { projeto, hospedagem } of abertos.splice(0).reverse()) {
-        await hospedagem?.fechar();
-        projeto.remover();
-      }
+      const motivos = await fecharTodos();
+      if (motivos.length > 0) throw juntarMotivos(motivos, 'servidores da tela não fecharam');
     };
     try {
       for (const build of Object.keys(BUILDS) as Build[]) {
@@ -69,7 +88,9 @@ export function criarPreparacao({ servir: servirBuild = servir } = {}) {
       // Nenhum endereço fica apontando para um servidor fechado.
       for (const build of Object.keys(BUILDS) as Build[])
         Reflect.deleteProperty(process.env, variavelDoEndereco(build));
-      await fechar();
+      // Se algum servidor também não fechar, o erro leva o motivo da abertura e os do fechar().
+      const motivos = await fecharTodos();
+      if (motivos.length > 0) throw juntarMotivos([erro, ...motivos], 'a preparação falhou');
       throw erro;
     }
     return fechar;

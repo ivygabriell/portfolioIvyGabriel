@@ -1,6 +1,8 @@
 # Telas aprovadas
 
-O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR, uma captura por prancheta e estado, a data e onde está o original, e atualiza o `tokens.json` e o catálogo `design-system.md`. Toda mudança de desenho começa no Penpot e neste registro, antes do código.
+O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR, uma captura por prancheta e estado, a data e onde está o original, e atualiza o `tokens.json` e o catálogo `design-system.md`. Toda mudança de desenho começa no FigCraft e neste registro, antes do código.
+
+**Onde está o desenho (desde 2026-12-20, issue #92):** no FigCraft, arquivo "Site Ivy Gabriel.figcraft", na pasta de agentes do FigCraft. Ele foi importado do arquivo "New File 8" do Penpot, com as 5 páginas e os mesmos nomes de prancheta, e os tokens viraram variáveis da coleção "Tokens" (conferência na issue #92; o procedimento reproduzível é a issue #95). Nas linhas "Original" e nas colunas "Prancheta no Penpot" abaixo, o link é histórico da aprovação: a mesma prancheta está no FigCraft, com o mesmo nome. Neste registro, "só no arquivo do desenho" quer dizer o arquivo do FigCraft e o `.penpot` exportado, ambos na pasta de agentes, fora do repositório.
 
 ## Identidade "Bancada" · aprovada em 2026-12-19
 
@@ -17,8 +19,8 @@ Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](ht
 | 06 · Componentes | R-01, R-06, R-38, R-39 | `identidade-06-componentes.png` | "06 · Componentes" |
 | 07 · Movimento | R-36 a R-38 | `identidade-07-movimento.png` | "07 · Movimento" |
 
-- A prancheta "05 · Peças do sistema · v1 · substituída pela v2" fica no Penpot só como histórico e não tem captura aqui.
-- As capturas da prancheta 03 mostram o marcador "avatar a definir". A versão com a foto está só no Penpot e entra neste registro depois da verificação de dados pessoais (T04, issue #55).
+- A prancheta "05 · Peças do sistema · v1 · substituída pela v2" fica no arquivo do desenho só como histórico e não tem captura aqui.
+- As capturas da prancheta 03 mostram o marcador "avatar a definir". A versão com a foto está só no arquivo do desenho e entra neste registro depois da verificação de dados pessoais (T04, issue #55).
 - **O que as telas substituíram (2026-12-20):**
   - as duas capturas da prancheta 03 foram para `historico-2026-12-19/`: o avatar cresceu, e o topo agora segue as capturas 1, 3, 5, 7 e 8 das telas;
   - na captura 06, os botões de som e de pausa não valem mais, e o resto (botões, link e etiquetas) continua;
@@ -57,7 +59,7 @@ Leia nesta ordem. A página é uma só, de cima para baixo; as partes 1 e 2 de c
 | 20 | `notas-sobre-mim.png` | 4B · Crachá | R-19, R-36 | "Registro · Notas · Sobre mim" |
 | 21 | `notas-rodape.png` | 5A · Fim da linha | R-36, R-38 | "Notas · Rodapé · Fim da linha" |
 
-**Conteúdo real fora do registro.** O repositório é público, e o conteúdo real só entra depois da verificação de dados pessoais (T04, issue #55). As pranchetas originais da parte 2 e as notas de "Sobre mim" mostram o conteúdo real da pessoa e ficam só no Penpot. As capturas 2, 4, 6 e 20 vêm de cópias, na página "D2 · Registro" do mesmo arquivo, em que só o conteúdo mudou:
+**Conteúdo real fora do registro.** O repositório é público, e o conteúdo real só entra depois da verificação de dados pessoais (T04, issue #55). As pranchetas originais da parte 2 e as notas de "Sobre mim" mostram o conteúdo real da pessoa e ficam só no arquivo do desenho. As capturas 2, 4, 6 e 20 vêm de cópias, na página "D2 · Registro" do mesmo arquivo, em que só o conteúdo mudou:
 - o texto sobre a pessoa, as soft skills ("Qualidade A" a "E"), o prêmio ("Xº lugar no Evento Exemplo", "00 horas de exemplo", "Prêmio de exemplo"), o link do post, o emissor e as horas dos cursos e os 25 temas ("Tema 01" a "Tema 25") são textos de exemplo, com o mesmo número de linhas;
 - o avatar continua o marcador "avatar a definir", e o e-mail é `ivy@exemplo.test`;
 - LinkedIn e GitHub são só rótulos, sem endereço;
@@ -66,13 +68,16 @@ Leia nesta ordem. A página é uma só, de cima para baixo; as partes 1 e 2 de c
 
 O layout, as cores e o movimento das cópias são os das originais. Se uma prancheta original mudar, a cópia muda junto antes de uma nova captura.
 
-**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo. As capturas se corrigem no Penpot, e são exportadas de novo, quando ele voltar (estava em manutenção no registro, em 2026-12-20).
-- **"Planejada":** vale nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto". A captura 5 (360) marca também o passo 6, e a captura 1 (1280) põe a etiqueta nas ligações, e não nos passos.
-- **Ícone do passo 7 no 402:** no rolo de Logs da captura 3 (768), o passo 7 do caso 402 mostra o envelope com o selo ✓ verde. Vale o selo ✕ 402 em `estado.erro`, igual ao texto "✕ 7 · 402".
-- **Idioma com o menu aberto:** nas capturas 9 e 10, o cabeçalho perde o idioma, e a lista do menu tem "English". Vale o idioma fixo no cabeçalho, como em todas as outras telas, e a lista do menu sem o idioma.
-- **Foco de "Voltar ao topo":** a captura 21 diz que o foco vai "para o link do salto". Vale o catálogo: rolagem e foco vão para o h1 (`id="topo"`, `tabindex="-1"`).
-- **Tokens no Penpot:** os cinco semânticos novos (`destaque.sinal-no-escuro`, `nivel.*` e `enfeite.*`) estão só no `tokens.json`. Entram no Penpot quando ele voltar. O conjunto `movimento` fica só no arquivo.
+**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo.
 - **Medidas do catálogo:** o nome fluido, os tamanhos de letra, os espaços e os textos de acessibilidade seguem o `design-system.md`, mesmo onde as pranchetas mostram outro valor.
+
+**Correções de 2026-12-20 (issue #90).** No FigCraft, nas pranchetas de origem, e exportadas de novo do FigCraft (escala 1) com os mesmos nomes de arquivo: capturas 1, 3, 5, 9, 10 e 21.
+- **"Planejada"** fica só nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto": na 1 (1280), em cima das peças dos dois passos, e não nas ligações; na 5 (360), saiu do passo 6 e foi para o 5.
+- **Passo 7 do 402:** no rolo de Logs da 3 (768), o envelope leva o selo ✕ em `estado.erro`, igual ao texto "✕ 7 · 402".
+- **Menu aberto:** nas 9 e 10, o idioma fica no cabeçalho, como nas outras telas, e a lista do menu não o repete.
+- **"Voltar ao topo":** a nota de acessibilidade da 21 diz que rolagem e foco vão ao h1 (`tabindex="-1"`), como no catálogo.
+- **Tokens:** as 93 variáveis da coleção "Tokens" estão no grupo "Tokens/", inclusive as 7 criadas na migração. O conjunto `movimento` fica só no `tokens.json`.
+- **Componentes:** a "peça · req" pequena da prancheta "Tela · 360 · parte 2" e a da cópia no "D2 · Registro" eram as duas cópias soltas da importação. Viraram instâncias da principal, com o mesmo visual; a captura 6 não mudou e não foi exportada de novo.
 
 **Outras notas:**
 - Em 2026-12-20 a pessoa escolheu cinco variações (página "D2 · Variações"): 1A Linha de montagem (quem constrói), 2A Bancada de módulos (habilidades), 3A Rolo de Logs (experiência), 4B Crachá (sobre mim) e 5A Fim da linha (rodapé). As regras estão em `design-system.md`, "Variações escolhidas".

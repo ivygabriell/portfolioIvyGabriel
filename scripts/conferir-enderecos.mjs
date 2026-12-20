@@ -64,7 +64,7 @@ function conferirElemento(elemento, token) {
     if (atributo === 'href' && ehEnderecoDoSite(elemento)) return [];
     if (atributo === 'href' && ehLink(elemento)) {
       const permitido = ['https:', 'mailto:'].includes(resolver(value)?.protocol ?? '');
-      return permitido ? [] : [`link que não é do site, https:// nem mailto: ${value}`];
+      return permitido ? [] : [`link que não é do site, https:// nem mailto: ${mostrar(value)}`];
     }
     if (token && localName === 'script' && atributo === 'src' && value === SCRIPT_DA_MEDICAO)
       return [];
@@ -74,8 +74,20 @@ function conferirElemento(elemento, token) {
       : COM_UM_ENDERECO.filter((nome) => nome === atributo).map(() => value);
     return enderecos
       .filter((endereco) => caminhoLocal(endereco) === null)
-      .map((endereco) => `${localName} de outro endereço ou sem a "/" inicial: ${endereco}`);
+      .map(
+        (endereco) => `${localName} de outro endereço ou sem a "/" inicial: ${mostrar(endereco)}`,
+      );
   });
+}
+
+/**
+ * Como o log mostra um endereço: um data: aparece só com o tipo e o tamanho, porque o
+ * conteúdo pode ser uma imagem ou um texto inteiro.
+ * @param {string} endereco
+ */
+function mostrar(endereco) {
+  const dados = /^\s*data:([^;,]*)/i.exec(endereco);
+  return dados ? `data:${dados[1]} (${endereco.length} caracteres)` : endereco;
 }
 
 /** @param {Element} bloco */

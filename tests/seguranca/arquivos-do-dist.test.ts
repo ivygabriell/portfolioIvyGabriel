@@ -54,6 +54,7 @@ describe('arquivos fora da lista', () => {
     '.well-known/pagina',
     'pt/_headers',
     'constructor',
+    'favicon.ico',
   ])('%s não tem tipo', (arquivo) => {
     escrever(arquivo);
     expect(listarArquivos(pasta)).toEqual([{ arquivo, tipo: null }]);

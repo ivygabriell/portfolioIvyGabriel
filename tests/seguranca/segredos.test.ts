@@ -16,19 +16,23 @@ import {
   EMAIL_FORA_DA_LISTA,
   EMAIL_RESERVADO,
   LINK_WHATSAPP,
+  LIMITE_FIXO_IGUAL_A_PERIODO,
   NUMERO_RESERVADO,
+  OUTRAS_DATAS,
   PERIODOS,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
   TELEFONE_SO_DIGITOS,
   TELEFONES_COM_HIFEN_DEPOIS_DO_9,
   TELEFONES_COM_TRACO_TIPOGRAFICO,
+  TELEFONES_DA_REVISAO,
   TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_DEPOIS_DE_VIRGULA,
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
   TELEFONES_PARECIDOS_COM_PERIODO,
   TOKEN_GITHUB_FALSO,
+  IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/segredos.mjs');
@@ -111,6 +115,8 @@ describe('segredos: o que viola', () => {
     ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
     ...TELEFONES_PARECIDOS_COM_PERIODO,
     ...TELEFONES_DEPOIS_DE_BARRA,
+    ...TELEFONES_DA_REVISAO,
+    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   ])('acha o telefone em %s', (texto) => {
     const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${texto}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
@@ -221,8 +227,18 @@ describe('segredos: o que passa', () => {
     expect(r.codigo, r.saida).toBe(0);
   });
 
-  it.each([...PERIODOS, ...CAMINHOS_COM_NUMERO])('aceita %s, que não é telefone', (texto) => {
-    const r = varrer(pasta({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+  it.each([...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO])(
+    'aceita %s, que não é telefone',
+    (texto) => {
+      const r = varrer(pasta({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+      expect(r.codigo, r.saida).toBe(0);
+    },
+  );
+
+  it('limite conhecido: aceita um fixo com DDD 11 igual a um período de mês e anos', () => {
+    const r = varrer(
+      pasta({ 'conteudo/item.ts': `export const texto = '${LIMITE_FIXO_IGUAL_A_PERIODO}';\n` }),
+    );
     expect(r.codigo, r.saida).toBe(0);
   });
 

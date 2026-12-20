@@ -1,0 +1,4 @@
+# Configuração do osv-scanner (CONSTRAINTS.md, "Dependências"). Fica sem nenhuma entrada:
+# uma vulnerabilidade ignorada é uma exceção, com dono e prazo, e pede a aprovação da pessoa.
+# O scripts/vulnerabilidades.mjs usa só este arquivo e não lê um osv-scanner.toml de subpasta.
+# Formato: https://google.github.io/osv-scanner/configuration/

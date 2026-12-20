@@ -17,16 +17,20 @@ import {
   EMAIL_FORA_DA_LISTA,
   EMAIL_RESERVADO,
   LINK_WHATSAPP,
+  OUTRAS_DATAS,
   PERIODOS,
   TELEFONE_E164,
   TELEFONE_FORMATADO,
   TELEFONE_SO_DIGITOS,
   TELEFONES_COM_HIFEN_DEPOIS_DO_9,
   TELEFONES_COM_TRACO_TIPOGRAFICO,
+  TELEFONES_DA_REVISAO,
   TELEFONES_DEPOIS_DE_BARRA,
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
   TELEFONES_PARECIDOS_COM_PERIODO,
+  IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
+  PERIODOS_FORA_DE_ORDEM,
 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/buscas-do-piso.mjs');
@@ -212,7 +216,10 @@ describe('buscas do piso: o que viola, comitado', () => {
     ...TELEFONES_COM_TRACO_TIPOGRAFICO,
     ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
     ...TELEFONES_PARECIDOS_COM_PERIODO,
+    ...PERIODOS_FORA_DE_ORDEM,
     ...TELEFONES_DEPOIS_DE_BARRA,
+    ...TELEFONES_DA_REVISAO,
+    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   ])('acha o telefone no formato %s num .svg', (telefone) => {
     const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
     expect(r.codigo, r.saida).toBe(1);
@@ -273,10 +280,13 @@ describe('buscas do piso: o que passa', () => {
     },
   );
 
-  it.each([...PERIODOS, ...CAMINHOS_COM_NUMERO])('aceita %s, que não é telefone', (texto) => {
-    const r = buscar(repositorio({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
-    expect(r.codigo, r.saida).toBe(0);
-  });
+  it.each([...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO])(
+    'aceita %s, que não é telefone',
+    (texto) => {
+      const r = buscar(repositorio({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+      expect(r.codigo, r.saida).toBe(0);
+    },
+  );
 
   it.each([
     'src/Caso.test.tsx',

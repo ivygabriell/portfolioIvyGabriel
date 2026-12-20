@@ -123,5 +123,5 @@ T00 → T01 → T02 → T03 → T04 → T05 → T06 → T08 → T09 → T10 → 
 
 ## Perguntas em aberto
 
-1. Os princípios de código, que a pessoa define antes da T06.
+1. ~~Os princípios de código~~: definidos em 2026-12-20 (`SPEC.md`, "Princípios de código").
 2. As referências e o arquivo novo do Penpot, antes da D1.
