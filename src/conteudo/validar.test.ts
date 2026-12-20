@@ -1,0 +1,342 @@
+// Cada regra de validação do R-04, com o conteúdo escrito no próprio teste. Os casos
+// partem de um conteúdo válido e mudam um campo só; a mensagem cita o arquivo e o campo.
+import { describe, expect, it } from 'vitest';
+import { validarConteudo, type ArquivoLido } from './validar';
+
+const PASTA = 'conteudo';
+
+const SITE = {
+  topo: {
+    nome: 'Pessoa Fictícia',
+    titulo: { pt: 'Desenvolvedora Full Stack', en: 'Full Stack Developer' },
+    nivel: { pt: 'júnior', en: 'junior' },
+    modalidade: { pt: 'remoto ou híbrido', en: 'remote or hybrid' },
+    frase: { pt: 'Uma frase curta.', en: 'A short sentence.' },
+    foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+  },
+  sobreMim: {
+    texto: { pt: 'Um texto curto.', en: 'A short text.' },
+    softSkills: [{ pt: 'Comunicação', en: 'Communication' }],
+  },
+  contato: {
+    email: 'contato@exemplo.test',
+    linkedin: 'https://exemplo.test/linkedin',
+    github: 'https://exemplo.test/github',
+  },
+  habilidades: {
+    categorias: [{ id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } }],
+  },
+};
+
+const PROJETO = {
+  titulo: { pt: 'Loja fictícia', en: 'Fictional store' },
+  problema: { pt: 'Um problema.', en: 'A problem.' },
+  oQueFiz: { pt: 'O que fiz.', en: 'What I did.' },
+  decisao: { pt: 'Uma decisão.', en: 'A decision.' },
+  aprendizado: { pt: 'Um aprendizado.', en: 'A lesson.' },
+  tecnologias: ['Java'],
+  estado: 'concluido',
+  inicio: '2025-03',
+  repositorio: 'https://exemplo.test/loja',
+};
+
+const EXPERIENCIA = {
+  papel: { pt: 'Suporte', en: 'Support' },
+  area: 'suporte',
+  vinculo: 'clt',
+  inicio: '2022-01',
+  fim: '2024-06',
+  descricao: { pt: 'O que fiz.', en: 'What I did.' },
+};
+
+const HABILIDADE = { nome: 'Java', categoria: 'back-end' };
+
+const CERTIFICACAO = {
+  nome: { pt: 'Curso fictício', en: 'Fictional course' },
+  emissor: 'Escola Fictícia',
+  horas: 40,
+  temas: [{ pt: 'Testes', en: 'Testing' }],
+  concluidaEm: '2024-11',
+};
+
+/** O conteúdo válido inteiro, com as trocas de cada caso. */
+function arquivos(trocas: Record<string, unknown> = {}): ArquivoLido[] {
+  const padrao: Record<string, unknown> = {
+    'site.ts': SITE,
+    'projetos/loja.ts': PROJETO,
+    'experiencias/suporte.ts': EXPERIENCIA,
+    'habilidades/java.ts': HABILIDADE,
+    'certificacoes/curso.ts': CERTIFICACAO,
+  };
+  return Object.entries({ ...padrao, ...trocas }).map(([caminho, dados]) => ({ caminho, dados }));
+}
+
+function erros(lidos: ArquivoLido[]): readonly string[] {
+  const resultado = validarConteudo(PASTA, lidos);
+  return resultado.ok ? [] : resultado.erros;
+}
+
+describe('conteúdo válido', () => {
+  it('passa e dá a cada item o id do nome do arquivo', () => {
+    const resultado = validarConteudo(PASTA, arquivos());
+
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    expect(resultado.valor.projetos.map((projeto) => projeto.id)).toEqual(['loja']);
+    expect(resultado.valor.experiencias.map((item) => item.id)).toEqual(['suporte']);
+    expect(resultado.valor.habilidades.map((item) => item.id)).toEqual(['java']);
+    expect(resultado.valor.certificacoes.map((item) => item.id)).toEqual(['curso']);
+    expect(resultado.valor.site.contato.email).toBe('contato@exemplo.test');
+  });
+
+  it('um item novo entra com um arquivo novo', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({ 'projetos/blog.ts': { ...PROJETO, titulo: { pt: 'Blog', en: 'Blog' } } }),
+    );
+
+    expect(resultado.ok && resultado.valor.projetos.map((projeto) => projeto.id)).toEqual([
+      'blog',
+      'loja',
+    ]);
+  });
+
+  it('sem o arquivo, o item sai', () => {
+    const lidos = arquivos().filter(({ caminho }) => caminho !== 'projetos/loja.ts');
+
+    const resultado = validarConteudo(PASTA, lidos);
+
+    expect(resultado.ok && resultado.valor.projetos).toEqual([]);
+  });
+});
+
+describe('campo obrigatório faltando', () => {
+  it('acusa o campo do item', () => {
+    const semTitulo: Record<string, unknown> = { ...PROJETO };
+    delete semTitulo.titulo;
+
+    expect(erros(arquivos({ 'projetos/loja.ts': semTitulo }))).toEqual([
+      'conteudo/projetos/loja.ts: titulo: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa a tradução que falta, com o idioma', () => {
+    const projeto = { ...PROJETO, titulo: { pt: 'Loja fictícia' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: titulo.en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa o texto só com espaços', () => {
+    const experiencia = { ...EXPERIENCIA, descricao: { pt: '   ', en: 'What I did.' } };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: descricao.pt: está vazio',
+    ]);
+  });
+
+  it('acusa a lista vazia', () => {
+    const projeto = { ...PROJETO, tecnologias: [] };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: tecnologias: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('acusa o campo dentro de uma lista, com a posição', () => {
+    const certificacao = { ...CERTIFICACAO, temas: [{ pt: 'Testes', en: 'Testing' }, { pt: 'x' }] };
+
+    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([
+      'conteudo/certificacoes/curso.ts: temas[1].en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa o arquivo que não tem nada', () => {
+    expect(erros(arquivos({ 'habilidades/java.ts': undefined }))).toEqual([
+      'conteudo/habilidades/java.ts: o arquivo precisa ter um export default com o item',
+    ]);
+  });
+
+  it('acusa o site.ts que falta', () => {
+    const lidos = arquivos().filter(({ caminho }) => caminho !== 'site.ts');
+
+    expect(erros(lidos)).toEqual(['conteudo/site.ts: o arquivo está faltando']);
+  });
+});
+
+describe('valor do tipo errado', () => {
+  it('acusa um número no lugar do texto', () => {
+    const habilidade = { ...HABILIDADE, nome: 42 };
+
+    expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/habilidades/java.ts: nome: precisa ser string',
+    ]);
+  });
+
+  it('acusa um valor fora da lista, com as opções', () => {
+    const projeto = { ...PROJETO, estado: 'pronto' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: estado: precisa ser um destes: "em-construcao", "concluido", "arquivado"',
+    ]);
+  });
+
+  it('acusa as horas que não são um número inteiro positivo', () => {
+    const certificacao = { ...CERTIFICACAO, horas: 0 };
+
+    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([
+      'conteudo/certificacoes/curso.ts: horas: precisa ser um número inteiro maior que zero',
+    ]);
+  });
+
+  it('acusa um campo que não existe, com o nome dele', () => {
+    const projeto = { ...PROJETO, titlo: { pt: 'a', en: 'a' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: campo que não existe: "titlo"',
+    ]);
+  });
+});
+
+describe('link', () => {
+  it.each([
+    ['http://exemplo.test/loja'],
+    ['javascript:alert(1)'],
+    ['data:text/html,oi'],
+    ['//exemplo.test/loja'],
+    ['https://'],
+    ['https://exemplo.test/ loja'],
+  ])('recusa "%s", que não é um endereço https://', (link) => {
+    const projeto = { ...PROJETO, repositorio: link };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: repositorio: precisa ser um endereço que começa com https://',
+    ]);
+  });
+
+  it('acusa o link do contato', () => {
+    const site = { ...SITE, contato: { ...SITE.contato, github: 'http://exemplo.test' } };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: contato.github: precisa ser um endereço que começa com https://',
+    ]);
+  });
+});
+
+describe('data', () => {
+  it.each([['2025-3'], ['2025-13'], ['03/2025'], ['2025-03-01'], ['2025-00']])(
+    'recusa "%s", fora de AAAA-MM',
+    (data) => {
+      const projeto = { ...PROJETO, inicio: data };
+
+      expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+        'conteudo/projetos/loja.ts: inicio: precisa estar no formato AAAA-MM, como 2025-03',
+      ]);
+    },
+  );
+
+  it('recusa o fim antes do início', () => {
+    const experiencia = { ...EXPERIENCIA, inicio: '2024-06', fim: '2024-01' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: fim: vem antes do início (2024-06)',
+    ]);
+  });
+
+  it('aceita o fim no mesmo mês do início', () => {
+    const experiencia = { ...EXPERIENCIA, inicio: '2024-06', fim: '2024-06' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([]);
+  });
+
+  it('recusa o fim antes do início também no projeto', () => {
+    const projeto = { ...PROJETO, inicio: '2025-03', fim: '2024-12' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: fim: vem antes do início (2025-03)',
+    ]);
+  });
+});
+
+describe('e-mail', () => {
+  it.each([['contato@'], ['contato.exemplo.test'], ['contato@exemplo'], ['a b@exemplo.test']])(
+    'recusa "%s", malformado',
+    (email) => {
+      const site = { ...SITE, contato: { ...SITE.contato, email } };
+
+      expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+        'conteudo/site.ts: contato.email: precisa ser um e-mail, como nome@dominio.com',
+      ]);
+    },
+  );
+
+  it('sem e-mail, o conteúdo não passa: o site não vai ao ar sem contato', () => {
+    const semEmail: Record<string, unknown> = { ...SITE.contato };
+    delete semEmail.email;
+    const site = { ...SITE, contato: semEmail };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: contato.email: obrigatório, e está faltando',
+    ]);
+  });
+});
+
+describe('identificadores', () => {
+  it('acusa a habilidade que aponta para uma categoria que não existe', () => {
+    const habilidade = { ...HABILIDADE, categoria: 'front-end' };
+
+    expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/habilidades/java.ts: categoria: "front-end" não existe em conteudo/site.ts (habilidades.categorias)',
+    ]);
+  });
+
+  it('acusa a categoria repetida', () => {
+    const categoria = { id: 'back-end', nome: { pt: 'Outra', en: 'Other' } };
+    const site = {
+      ...SITE,
+      habilidades: { categorias: [...SITE.habilidades.categorias, categoria] },
+    };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[1].id: "back-end" já é o id de outra categoria',
+    ]);
+  });
+
+  it.each([['Loja.ts'], ['minha loja.ts'], ['loja_nova.ts'], ['-loja.ts']])(
+    'recusa o nome de arquivo "%s", que vira o id',
+    (nome) => {
+      const lidos = arquivos().filter(({ caminho }) => caminho !== 'projetos/loja.ts');
+      lidos.push({ caminho: `projetos/${nome}`, dados: PROJETO });
+
+      expect(erros(lidos)).toEqual([
+        `conteudo/projetos/${nome}: o nome do arquivo é o id do item: use só letras minúsculas, números e hífen, como loja-virtual.ts`,
+      ]);
+    },
+  );
+
+  it.each([
+    ['projeto.ts'],
+    ['projetos/loja.json'],
+    ['outros/loja.ts'],
+    ['projetos/antigos/loja.ts'],
+  ])('recusa o arquivo fora do lugar: %s', (caminho) => {
+    expect(erros(arquivos({ [caminho]: PROJETO }))).toEqual([
+      `conteudo/${caminho}: fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item`,
+    ]);
+  });
+});
+
+describe('todos os erros de uma vez', () => {
+  it('lista os problemas de cada arquivo, na ordem dos caminhos', () => {
+    const lidos = arquivos({
+      'projetos/loja.ts': { ...PROJETO, inicio: 'ontem' },
+      'habilidades/java.ts': { ...HABILIDADE, nome: '' },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/java.ts: nome: está vazio',
+      'conteudo/projetos/loja.ts: inicio: precisa estar no formato AAAA-MM, como 2025-03',
+    ]);
+  });
+});
