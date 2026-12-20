@@ -16,7 +16,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 4. Avatar: a pessoa mandou a foto. Ela está só no Penpot, na prancheta 03, e entra no repositório depois da verificação de dados pessoais (T04, issue #55). Até lá, as capturas mostram o marcador "avatar a definir". O recorte fino do contorno (remoção do fundo) fica para o conteúdo real (T18).
 
 **Do Designer, dentro da identidade:**
-- Som, pausa e link não têm variante desativada: o R-39 e o R-01 mandam esconder o que falta, e não mostrar desativado.
+- O link não tem variante desativada: o R-01 manda esconder o que falta, e não mostrar desativado. Os botões de som e de pausa saíram do site em 2026-12-20 (seção "Ajustes finais").
 - A escala da prancheta 02 diz 88 px para o nome no celular, igual ao token `tamanho.nome.celular`.
 - Os quadros da prancheta 05 mostram os bots em escala reduzida. No site, o tamanho segue a prancheta 04.
 
@@ -142,11 +142,11 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 |---|---|---|---|
 | Botão principal | Estado: padrão, foco, pressionado, desativado | `<a>` quando leva a um lugar (currículo), `<button>` quando age; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) ou [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | 48 px de altura. Sinal.500 com sombra chapada de tinta; pressionado, a sombra some e o botão afunda 4 px. Uma ação principal por área. Desativado só para ação indisponível, por isso a prancheta usa o rótulo neutro "Ação"; o currículo que falta some (R-12). |
 | Botão secundário | Estado: padrão, foco, pressionado, desativado | `<a>` ou `<button>`, como acima | Papel com contorno de tinta, sem sombra; pressionado, fundo papel.200. |
-| Botão de som | Som: desligado, ligado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome acessível fixo "Som". Começa desligado. Sem áudio no navegador, o botão não aparece (R-39); por isso não tem variante desativada. |
-| Botão de pausar o movimento | Movimento: em movimento, pausado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome fixo "Pausar o movimento"; o ícone troca, o nome não. Com menos movimento no aparelho, tudo fica parado e o botão continua lá, já pausado (WCAG 2.2.2); a pessoa pode retomar, e a escolha vale até o fim da visita. Sem JavaScript, o botão não aparece, porque nada se move. |
 | Link | Estado: padrão, foco | `<a>`; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) | Sublinhado sinal.500 de 3 px (4 px no foco). Seta ↗ para sair do site. Abre na mesma aba, sem `target="_blank"`, e por isso não precisa de `rel="noopener"`; se um dia abrir em outra aba, leva `rel="noopener"` e o aviso "(abre em nova aba)" no nome. O link que falta some (R-01); não há estado desativado. |
 | Etiqueta "simulação" | uma | texto, não interativo | Marca laranja e a palavra. Sempre à vista na simulação (R-37). |
 | Etiqueta "planejada" | uma | texto, não interativo | Contorno tracejado e a palavra. Marca cada integração que ainda não existe no código (R-37). |
+
+**Retirados em 2026-12-20:** o botão de som e o botão de pausar o movimento (R-38 e R-39). Continuam na prancheta "06 · Componentes" do Penpot só como histórico da identidade e não entram no código.
 
 ## Nome gigante com avatar (prancheta 03)
 
@@ -159,7 +159,7 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
   2. Se a foto passar atrás das letras, elas ganham contorno papel.50 de 2 px por fora. O contorno claro separa a letra do fundo escuro (papel.50 contra tinta.900 dá 16,80), bem acima dos 3:1 do texto grande. Onde o fundo da foto for mais claro, a Builder mede o contraste no navegador.
   
   O recorte fino do contorno da foto (cabelo e ombros) fica para o conteúdo real (T18).
-- **Limite do topo para a sessão das telas:** em 360 × 640, o topo cabe inteiro sem rolar (R-01): nome, título, nível e modalidade, frase e os dois botões. Hoje o nome em duas linhas mais o avatar já ocupam cerca de 300 px. As telas precisam caber nesse orçamento, reduzindo o avatar ou o espaço, e nunca o nome abaixo da regra fluida.
+- **Limite do topo:** em 360 × 640 e em 1280 × 720, o topo cabe inteiro sem rolar (R-01): nome, título, nível e modalidade, frase e os dois botões. O avatar nunca ganha espaço reduzindo o nome abaixo da regra fluida. Os tamanhos do avatar estão em "Ajustes finais", na seção "Telas".
 
 ## Bots (prancheta 04)
 
@@ -178,7 +178,7 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
   - A fala é escrita antes e é verdadeira. O balão abre para o lado com espaço livre e nunca cobre texto, link ou botão.
 - **Olhos:** só a pupila se move, numa camada própria, até 4 px do centro.
   - Com mouse, olha para o ponteiro; com toque, para o último ponto tocado; com teclado, para o elemento com foco.
-  - Pausado, com menos movimento ou sem JavaScript, olha para a frente.
+  - Com menos movimento ou sem JavaScript, olha para a frente.
   - Enquanto trabalha numa peça, olha para ela, mesmo com o ponteiro em outro lugar. Quando termina, volta a seguir o ponteiro, o toque ou o foco.
 - **Onde andam:** só sobre as linhas, em faixas sem texto. Nunca cobrem nome, vaga, currículo ou contato.
 
@@ -245,12 +245,12 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 | 1 · O nome se monta | abertura da página, uma vez | 700 ms ao todo, 35 ms entre letras, `cubic-bezier(.16,1,.3,1)`; sobem 0,35 em, sem começar invisíveis | o nome aparece parado e inteiro | 0 KB, só CSS |
 | 2 · O avatar espia | depois do nome (500 ms); a inclinação só com mouse | sobe 24 px em 500 ms; inclina até 4° com mola, 400 ms, `cubic-bezier(.34,1.56,.64,1)` | parado, já no lugar | cerca de 1 KB, ilha depois da abertura |
 | 3 · A peça encaixa | a seção entra na tela (30% visível), uma vez | linha em 500 ms; peça de −4° a 0° em 300 ms, `cubic-bezier(.34,1.56,.64,1)` | a peça já aparece ligada, também sem JavaScript | cerca de 1 KB, ilha do sistema |
-| 4 · O bot caminha | enquanto a área dele está na tela; para fora da tela ou com a pausa | 80 px/s, passada em dois tempos (`steps(2)`, 250 ms); para com 200 ms de saída suave | parado no lugar, ainda respondendo à escolha | na ilha do sistema, cerca de 2 KB a mais |
+| 4 · O bot caminha | enquanto a área dele está na tela; para fora da tela | 80 px/s, passada em dois tempos (`steps(2)`, 250 ms); para com 200 ms de saída suave | parado no lugar, ainda respondendo à escolha | na ilha do sistema, cerca de 2 KB a mais |
 | 5 · O pagamento viaja | quem visita envia o pagamento fictício (clique, toque, Enter ou Espaço) | 600 ms por trecho, parada de 400 ms no IvyRisk, o selo carimba em 200 ms | os passos aparecem em texto, um a um | ilha da simulação, carregada quando a seção chega perto |
 
 - Os efeitos 1 e 2 (sem a inclinação) são só CSS. O resto vive em ilhas pequenas, sem biblioteca de animação, carregadas depois da abertura: nada disso entra nos 100 KB do primeiro carregamento.
 - Só `transform` e `opacity` animam. A rolagem é a do navegador.
-- Nenhum texto, link ou botão espera uma animação. Com `prefers-reduced-motion`, com a pausa ou sem JavaScript, tudo aparece montado e parado.
+- Nenhum texto, link ou botão espera uma animação. Com `prefers-reduced-motion` ou sem JavaScript, tudo aparece montado e parado. Não há botão de pausa (R-38).
 - Os pesos são estimativa de desenho; a Builder mede.
 
 ## Telas (D2, issue #51)
@@ -284,7 +284,7 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 
 | Componente | Elemento e padrão do APG | Regras |
 |---|---|---|
-| Menu (até 1023 px) | `<button aria-expanded aria-controls>` com `<nav>`; [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) | Abre por baixo do cabeçalho, que fica fixo com som e pausa. O botão vira "Fechar". Tem os links das seções que existem, o currículo e o outro idioma. Esc ou um link fecham o menu, e o foco volta ao botão. A partir de 1024 px, os links ficam no cabeçalho. |
+| Menu (até 1023 px) | `<button aria-expanded aria-controls>` com `<nav>`; [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) | Abre por baixo do cabeçalho, que fica fixo com o idioma. O botão vira "Fechar". Tem os links das seções que existem, o currículo e o outro idioma. Esc ou um link fecham o menu, e o foco volta ao botão. A partir de 1024 px, os links ficam no cabeçalho. |
 | Escolha do exemplo | `<fieldset>` com `<legend>` e dois `<input type="radio">`; [Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) | Tab entra no grupo e as setas trocam a opção. A opção marcada tem borda de 3 px e o ponto cheio, não só a cor. |
 | Botão de envio | `<button type="button">` | "Enviar pagamento fictício". Durante o envio, vira "Enviando…" com `aria-disabled="true"` (o foco fica nele), e os rádios ficam `disabled`. |
 | Caixa de resultado | `<div role="status">` | Mostra o selo, a frase do resultado e, durante o envio, "Passo N de 7". É a região que anuncia (decisão R1). |
@@ -315,10 +315,10 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 - Os quatro bots ficam numa esteira e montam uma peça em cadeia, num laço de 6 s: o Builder traz, o Designer encaixa (de −1,5° a 0°), a Revisão confere com a lupa e carimba ✓, e o Lead liga a linha. A peça pronta segue para o trilho.
 - A linha que se desenha passa **por trás** dos bots: no Penpot e no código, ela vem antes deles na ordem de pintura.
 - O balão é um contorno só, com a ponta ligada à caixa, e nunca cobre bot, texto nem botão. Em 1280 e 768 abre por cima da fila; em 360, embaixo da esteira, com a ponta no bot que fala.
-- É a única área que se repete sozinha. Por isso, além do botão do cabeçalho, ela mostra o botão "Pausar o movimento" junto do laço (WCAG 2.2.2). É o mesmo controle, `<button aria-pressed>`: os dois mudam juntos. Em 360 aparece só o ícone, com o mesmo nome acessível.
+- É a única área que se repete sozinha, e não tem botão de pausa (decisão da pessoa em 2026-12-20, R-38): os bots se movem sempre, em laço. O site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção.
 - O título é o h3 "Quem constrói", com letra de rótulo. Nenhum texto fala de método ou processo.
 - Cada bot é `<button aria-expanded>` ("Bot Builder" etc.), e a fala sai numa região `role="status"`. Esc fecha, e o foco fica no bot. Olhos: como na seção "Bots".
-- Movimento reduzido: a fila fica parada, com a peça já ligada, e a pausa começa pressionada. Sem JavaScript: `<figure>` com os quatro bots parados e as quatro falas na `<figcaption>`, sem botão de pausa.
+- Movimento reduzido no aparelho: a fila fica parada, com a peça já ligada, os olhos para a frente, e escolher um bot ainda abre a fala. Sem JavaScript: `<figure>` com os quatro bots parados e as quatro falas na `<figcaption>`.
 
 **2A · Bancada de módulos (R-11 e R-36).**
 - Cada categoria é um módulo: corpo papel.100 com contorno de tinta de 2,5 px, caixa de ícone de 56 px, h3 em Bricolage 700 de 22 px, a contagem de itens em rótulo e os itens em pílulas. Os módulos se ligam por linhas de sinal com portas cheias, e a peça Contêiner e CI abre a seção.
@@ -357,21 +357,43 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 - O contato perdeu o selo 201 solto, que repetia o da peça Requisição: fica "✓ Sistema completo" embaixo da peça.
 - Mesma peça nos dois lugares: o Logs da experiência usa o desenho do rolo da peça Logs do fluxo; a Autenticação do sobre mim é a mesma peça do fluxo, com o cordão.
 
+### Ajustes finais (pessoa, 2026-12-20)
+
+Pedidos da pessoa ao revisar as telas completas. Com eles, ela considera as telas prontas.
+
+1. **Avatar maior no topo**, nas três larguras e nas duas dobras em inglês. Continua o marcador "avatar a definir"; a foto real fica só na biblioteca do Penpot até a T04.
+
+   | Largura | Círculo (antes → agora) | Onde fica | O topo desce |
+   |---|---|---|---|
+   | 1280 | 300 → 375 px | atrás de "Ga", com o topo a 67 px | 40 px |
+   | 768 | 230 → 290 px | atrás de "Ga", com o topo a 71 px | 40 px |
+   | 360 | 150 → 190 px | à direita de "Ivy", com o topo a 64 px | 40 px |
+
+   - **Nome sobre a foto:** vale a regra 1 de "Nome gigante com avatar". Em 1280 e 768, os ombros terminam na linha de cima da caixa do nome, antes do topo das letras; atrás das letras só há o círculo de sinal.500 (4,93:1). Em 360, o avatar fica ao lado de "Ivy" (que vai até 146 px) e termina antes de "Gabriel".
+   - **Sem rolar (R-01):** em 1280 × 720, a frase do nicho termina em 700 px e os botões em 654 px; em 360 × 640, os botões terminam em 542 px e os links em 598 px. As dobras em inglês têm as mesmas medidas.
+   - A ligação tracejada do avatar à peça Tela começa na borda do círculo novo.
+2. **Sem botão de pausa (R-38).** Saiu do cabeçalho e de "Quem constrói", nas três larguras. Os bots se movem sempre, em laço. Com "reduzir movimento" no aparelho, ficam parados, com a peça ligada, e ainda abrem a fala. A exceção ao critério 2.2.2 da WCAG está registrada no R-38.
+3. **Sem botão de som (R-39).** Saiu do cabeçalho. Os sons tocam só depois da primeira interação de quem visita (clique, toque ou tecla), são efeitos curtos e suaves, no mesmo volume baixo, limitado no código. Sem áudio ou sem JavaScript, o site fica em silêncio. O som nunca é a única forma de saber que algo aconteceu.
+4. **Cabeçalho:** só os links das seções (ou o botão Menu, até 1023 px) e o idioma, que vai para a margem direita.
+5. **Tema claro e escuro:** pedido e depois descartado pela pessoa no mesmo dia. Não há botão de tema, telas escuras nem tokens escuros. O site tem só o tema claro.
+
+As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento reduzido" e "R-38 e R-39 · Movimento e som", na prancheta "Estados · 1280", já dizem isso.
+
 ### Pendências do catálogo (comentário da Lead na issue #51)
 
 **R1 · Controle da simulação (R-37).**
 - **Elementos e teclado:** como na tabela acima. Tab chega ao grupo de rádios, as setas escolhem, e Tab segue para o botão, que Enter ou Espaço acionam.
 - **Segundo acionamento durante a animação:** o botão fica `aria-disabled="true"` com "Enviando…", e o clique não faz nada. Ele não usa `disabled`, para o foco não se perder. Os rádios ficam `disabled` até o fim.
-- **Pausa no meio:** a animação para onde está, e os passos que faltam entram em texto, um a cada 1,2 s, no fim da lista. O resultado chega igual. Ao retomar, o movimento volta no passo seguinte.
+- **Movimento reduzido:** não há pausa (R-38). Com "reduzir movimento" no aparelho, a animação não roda: os passos entram em texto, um a cada 1,2 s, no fim da lista, e o resultado chega igual (painel "R-37 · Simulação com movimento reduzido").
 - **Sem JavaScript:** os rádios, o botão e a caixa não existem. Ficam o diagrama parado (com as peças "planejada" tracejadas), a `<ol>` dos sete passos e a linha "No exemplo suspeito, o IvyRisk barra o pagamento, o IvyBanking não recebe nada e a tela recebe 402 recusado."
 - **402:** a caixa mostra o selo ✕ 402, o título "Barrado · 402" e a frase "O IvyRisk recusou o pagamento suspeito. Nada foi gravado." O passo 6 fica "— não acontece".
 - **Região que anuncia:** a caixa de resultado, `role="status"` (`aria-live="polite"`). Ela anuncia "Passo N de 7" e o status de cada passo, e no fim o resultado. Os selos animados continuam `aria-hidden`, porque o texto da caixa diz o mesmo.
 
 **R2 · Status de cada passo:** definido na tabela da "Versão em texto", com símbolo e palavra para o 201 e o 402. A frase "cada passo diz a peça e o status" agora vale.
 
-**R3 · Bots e pausa sem JavaScript (R-38).**
+**R3 · Bots sem JavaScript (R-38).**
 - Sem JavaScript, os bots aparecem parados, como `<figure>`, com a fala na `<figcaption>` ("Builder: Essa é pesada!"). Não há balão.
-- O botão de pausa não aparece, porque nada se move. O de som também não.
+- Não há botão de pausa nem de som em nenhum caso (2026-12-20).
 - Com JavaScript, cada bot é `<button aria-expanded>` com o nome "Bot Lead", "Bot Designer", "Bot Builder" e "Bot Revisão".
 - Esc fecha o balão, e o foco fica no bot que o abriu. Um clique fora fecha o balão sem mover o foco.
 
@@ -380,13 +402,13 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 **R5 · O fluxo em 360.** A espinha mostra os nomes dos projetos (IvyPay, IvyRisk, IvyBanking) em chips escuros, o selo de estado, "planejada" nos passos 4 e 5 e o rolo de Logs embaixo, vazio antes do envio. Prancheta "Tela · 360 · parte 1".
 
 **Opcionais:**
-- **Retomar com movimento reduzido:** a pausa começa pressionada e pode ser solta; a escolha vale até o fim da visita (prancheta de estados).
+- **Retomar com movimento reduzido:** deixou de existir com a pausa (2026-12-20). Com movimento reduzido, tudo fica parado.
 - **Ritmo dos passos em texto sem movimento:** 1,2 s por passo, cerca de 8 s ao todo. Cada passo é anunciado.
 - **`stroke-dashoffset`:** permitido só para desenhar as linhas que ligam as peças, além de `transform` e `opacity`. Com movimento reduzido, a linha já aparece inteira.
 - **Nível do log pela forma e pelo texto:** o rolo escreve o nível ("✓ 3 · ok", "✕ 5 · erro", "— 6"), e a experiência usa forma e palavra.
 - **`clamp` do nome com letra de 20 px no navegador:** o Penpot não simula o tamanho de letra do navegador. Fica para a Builder conferir, de 320 a 1440 px, depois de `document.fonts.ready`, que o nome nunca vaza e que o topo cabe.
 - **Limite do topo em 1280×720 e nos dois idiomas:** conferido nas pranchetas de dobra. Em 360×640, o topo cabe sem rolar em português e em inglês.
-- **Som sem JavaScript e sem áudio:** o HTML não traz o botão. O JavaScript só o cria se `AudioContext` existir e puder ser criado. Se falhar, o botão não aparece.
+- **Som sem JavaScript e sem áudio:** não há botão. O JavaScript só toca se `AudioContext` existir e puder ser criado depois da primeira interação; se falhar, o site fica em silêncio.
 - **Chip de tecnologia (R-36):** na tabela acima, nos projetos e nas habilidades.
 
 **Ajustes menores:**
@@ -396,6 +418,7 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 
 ### Estados (prancheta "Estados · 1280")
 
+- **Movimento e som (R-38 e R-39):** sem botão de pausa nem de som. Com movimento reduzido, os bots ficam parados; o som toca só depois da primeira interação, suave (painel "R-38 e R-39 · Movimento e som").
 - **Seção vazia (R-36):** a seção, o item do menu e a peça somem, e as peças vizinhas se ligam direto.
 - **Atalho ausente (R-01 e R-12):** sem o PDF num idioma, o botão do currículo some e Contato vira o botão principal. Sem LinkedIn ou GitHub, só aquele link some.
 - **Projeto (R-03):** sem demonstração, "Sem demonstração online" entra no lugar do botão; sem repositório, só o botão do código some.
@@ -407,4 +430,4 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 
 ## O que a Builder confere no código
 
-Teclado e leitor de tela nos bots, os botões de alternância com `aria-pressed`, o contraste real no navegador, o peso medido das ilhas e o comportamento com `prefers-reduced-motion`. O que depende de leitor de tela fica como teste manual.
+Teclado e leitor de tela nos bots, que nenhum som toca antes da primeira interação e que o volume fica no limite do código, o contraste real no navegador, o peso medido das ilhas e o comportamento com `prefers-reduced-motion`. O que depende de leitor de tela fica como teste manual.
