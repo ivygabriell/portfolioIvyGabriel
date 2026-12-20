@@ -161,14 +161,13 @@ const SEM_O_TEST_DO_PLAYWRIGHT = ['@playwright/test', 'playwright/test'].map((na
 }));
 // Nos testes de tela, a guarda não se troca nem se contorna; cada exceção tem um arquivo.
 const SEM_IMPORT_DINAMICO = { selector: 'ImportExpression', message: MOTIVO_GUARDA };
+const EXTEND = "CallExpression[callee.property.name='extend']";
 const SEM_TROCAR_A_GUARDA = {
-  selector:
-    "CallExpression[callee.property.name='extend'] Property:matches([key.name='guarda'], [key.value='guarda'])",
+  selector: `${EXTEND} Property:matches([key.name='guarda'], [key.value='guarda'])`,
   message: 'A guarda da tela não se troca num extend (CONSTRAINTS.md).',
 };
 // O objeto do extend é escrito ali, chave por chave, para a regra acima ver cada uma: numa
 // variável, importado, espalhado ou com a chave calculada, ele poderia trazer a guarda.
-const EXTEND = "CallExpression[callee.property.name='extend']";
 const SO_EXTEND_ESCRITO_ALI = {
   selector: `${EXTEND}:not([arguments.0.type='ObjectExpression']), ${EXTEND} > ObjectExpression.arguments > :matches(SpreadElement, Property[computed=true])`,
   message:
@@ -176,8 +175,11 @@ const SO_EXTEND_ESCRITO_ALI = {
 };
 // O consumir por qualquer caminho: chamado, entre colchetes, com call ou bind, ou desestruturado.
 const SEM_CONSUMIR = {
-  selector:
-    "MemberExpression:matches([property.name='consumir'], [property.value='consumir']), MemberExpression > TemplateLiteral.property > TemplateElement[value.raw='consumir'], ObjectPattern > Property:matches([key.name='consumir'], [key.value='consumir'])",
+  selector: [
+    "MemberExpression:matches([property.name='consumir'], [property.value='consumir'])",
+    "MemberExpression > TemplateLiteral.property > TemplateElement[value.raw='consumir']",
+    "ObjectPattern > Property:matches([key.name='consumir'], [key.value='consumir'])",
+  ].join(', '),
   message: `O consumir() da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
 };
 const SEM_DESLIGAR_A_CSP = {
