@@ -15,6 +15,7 @@
     "check:build": "node scripts/conferir-build.mjs",
     "check:buscas": "node scripts/buscas-do-piso.mjs",
     "check:segredos": "node scripts/instalar-gitleaks.mjs && node scripts/segredos.mjs dir",
+    "check:dependencias": "node scripts/instalar-osv-scanner.mjs && node scripts/vulnerabilidades.mjs",
     "check:lint": "eslint -c eslint.config.mjs --cache --max-warnings 0 .",
     "check:formato": "prettier --config .prettierrc.json --check .",
     "check:tipos": "tsc --noEmit",
