@@ -34,7 +34,7 @@ regex = '''(?:(?:^|[^0-9A-Za-z])(?:(?:\+?55(?:\s{1,3}|[.‐-―−-])?)?(?:\(\s*
 # Mês e anos, como "10.2023-2024" ou "10/2023-2024" num currículo: só de 10 a 12, os meses
 # que parecem um DDD, e dois anos de 1950 a 2039, nunca de 20xx para 19xx. O gitleaks só
 # confere a forma; as buscas do piso e os dados pessoais conferem também a ordem (o fim até
-# dez anos depois do início). Limite conhecido: um fixo de DDD 10 a 12 cujas metades
+# 40 anos depois do início). Limite conhecido: um fixo de DDD 10 a 12 cujas metades
 # pareçam esses anos também passa.
 [[rules.allowlists]]
 description = "Período de mês e anos"
