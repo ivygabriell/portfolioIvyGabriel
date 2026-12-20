@@ -850,6 +850,44 @@ test('um texto do export com $type string, mesmo marcado, é recusado com saída
   assert.match(r.erro, /^export: tipo não conferido: string em fonte\.nome\.$/m);
 });
 
+test('um apelido do export com $type string é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.texto_principal.$type = 'string';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: tipo não conferido: string em texto\.principal\.$/m);
+});
+
+test('um apelido do tokens.json com $type string é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o['semantico/claro'].texto.principal.$type = 'string';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: tipo não conferido: string em texto\.principal\.$/m);
+});
+
+test('o $type na raiz do tokens.json não é herdado pelos tokens', () => {
+  const origem = origemMudada((o) => {
+    o.$type = 'color';
+    delete o.primitivos.cor.papel['50'].$type;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: token sem \$type: cor\.papel\.50\.$/m);
+});
+
+test('o $type no grupo Tokens do export não é herdado pelos tokens', () => {
+  const exportado = exportMudado((t) => {
+    t.$type = 'dimension';
+    delete t.espaco_4.$type;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: token sem \$type: espaco\.4\.$/m);
+});
+
 test('um $root no grupo Tokens do export é recusado com saída 2', () => {
   const exportado = exportMudado((t) => {
     t.$root = { $type: 'color', $value: { hex: '#123456' } };
