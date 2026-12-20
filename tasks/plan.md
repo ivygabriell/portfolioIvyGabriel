@@ -94,7 +94,7 @@ As tarefas T10 a T15 podem correr em duplas.
 - [ ] **T17 · Revisão final da página (R-33)** (#68; Lead, com `accessibility-auditor` e `web-performance-auditor`, Padrão).
   - **Aceite:** os achados graves estão corrigidos, cada um na própria issue.
 - [ ] **T18 · Conteúdo real** (#69; Builder, Profundo, aprovo: traz dados pessoais). Os PDFs e a foto passam pelo `scripts/dados-pessoais.mjs` antes do primeiro push.
-  - **Aceite:** nenhum item de exemplo; a pessoa confirmou cada afirmação e consegue explicá-la; ela acrescentou um projeto seguindo só o guia.
+  - **Aceite:** nenhum item de exemplo (a Experiência pode ir com o texto provisório do R-05); a pessoa confirmou cada afirmação e consegue explicá-la; ela acrescentou um projeto seguindo só o guia.
 - [ ] **T19 · Medição (R-10)** (#70; Builder, Profundo, aprovo; depende da conta na Cloudflare).
   - **Aceite:** o script só existe na produção, e o site funciona com ele bloqueado.
 - [ ] **T20 · README e documentação** (#71; Lead, com `metodo:project-showcase`, Padrão; depende das T17 e T18).
