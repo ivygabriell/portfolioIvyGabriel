@@ -124,6 +124,12 @@ describe('builds do CI', () => {
     ]);
   });
 
+  it('a CONTEUDO não vem do env do job nem de um comando, que valeriam para todos os builds', () => {
+    expect(ci.match(/^\s+CONTEUDO:/gm)).toHaveLength(2);
+    expect(ci).not.toContain('CONTEUDO=');
+  });
+
+  // A conferência lê o dist/, e não o conteúdo: é a mesma lista de variáveis, menos a CONTEUDO.
   it('confere cada build pela cópia, com as mesmas variáveis', () => {
     expect(variaveisDosPassos('node "$RUNNER_TEMP/verificadores/conferir-build.mjs"')).toEqual([
       PREVIA,
