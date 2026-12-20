@@ -76,6 +76,27 @@ export function formatoDaImagem(arquivo, bytes) {
   return null;
 }
 
+/** @param {number | undefined} marca Os marcadores RST0 a RST7, que não têm tamanho. */
+function ehRst(marca) {
+  return marca !== undefined && marca >= 0xd0 && marca <= 0xd7;
+}
+
+/**
+ * Depois do SOS vêm os dados da imagem, até o próximo marcador que não seja FF00 nem RST.
+ * Devolve a posição desse marcador, ou o fim do arquivo.
+ * @param {Buffer} bytes
+ * @param {number} posicao
+ */
+function fimDosDados(bytes, posicao) {
+  let atual = posicao;
+  while (atual + 1 < bytes.length) {
+    const seguinte = bytes[atual + 1];
+    if (bytes[atual] === 0xff && seguinte !== 0x00 && !ehRst(seguinte)) return atual;
+    atual += 1;
+  }
+  return bytes.length;
+}
+
 /**
  * Percorre um JPEG a partir de `inicio` e devolve onde ele termina, depois do EOI.
  * https://www.w3.org/Graphics/JPEG/itu-t81.pdf, anexo B.
@@ -88,30 +109,16 @@ function fimDoJpeg(bytes, inicio) {
     while (bytes[posicao] === 0xff && bytes[posicao + 1] === 0xff) posicao += 1;
     if (posicao + 2 > bytes.length) throw new Error('JPEG cortado');
     if (bytes[posicao] !== 0xff) throw new Error('JPEG com um marcador inválido');
-    const marca = /** @type {number} */ (bytes[posicao + 1]);
+    const marca = bytes[posicao + 1];
     if (marca === 0xd9) return posicao + 2;
-    if ((marca >= 0xd0 && marca <= 0xd7) || marca === 0x01) {
+    if (ehRst(marca) || marca === 0x01) {
       posicao += 2;
       continue;
     }
     if (posicao + 4 > bytes.length) throw new Error('JPEG cortado');
-    const fim = posicao + 2 + bytes.readUInt16BE(posicao + 2);
-    if (fim > bytes.length) throw new Error('JPEG cortado');
-    posicao = fim;
-    if (marca !== 0xda) continue;
-    // Depois do SOS vêm os dados da imagem, até o próximo marcador que não seja FF00 nem RST.
-    while (
-      posicao + 1 < bytes.length &&
-      !(
-        bytes[posicao] === 0xff &&
-        bytes[posicao + 1] !== 0x00 &&
-        !(
-          /** @type {number} */ (bytes[posicao + 1]) >= 0xd0 &&
-          /** @type {number} */ (bytes[posicao + 1]) <= 0xd7
-        )
-      )
-    )
-      posicao += 1;
+    posicao += 2 + bytes.readUInt16BE(posicao + 2);
+    if (posicao > bytes.length) throw new Error('JPEG cortado');
+    if (marca === 0xda) posicao = fimDosDados(bytes, posicao);
   }
 }
 

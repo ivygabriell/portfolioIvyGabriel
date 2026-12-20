@@ -213,6 +213,20 @@ function semAcentosNemEspacos(texto) {
 }
 
 /**
+ * O texto da página, por linha, como o pdfjs-dist o extrai.
+ * @param {import('pdfjs-dist').PDFPageProxy} pagina
+ */
+async function linhasDaPagina(pagina) {
+  const linhas = [''];
+  for (const item of (await pagina.getTextContent()).items) {
+    if (!('str' in item)) continue;
+    linhas[linhas.length - 1] += item.str;
+    if (item.hasEOL) linhas.push('');
+  }
+  return linhas;
+}
+
+/**
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {Buffer} bytes
@@ -246,12 +260,7 @@ async function conferirPdf(resultado, caminho, bytes) {
     let texto = '';
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
-      const linhas = [''];
-      for (const item of (await pagina.getTextContent()).items) {
-        if (!('str' in item)) continue;
-        linhas[linhas.length - 1] += item.str;
-        if (item.hasEOL) linhas.push('');
-      }
+      const linhas = await linhasDaPagina(pagina);
       if (linhas.every((linha) => linha.trim() === ''))
         throw new Falha(`página ${numero} sem texto; um PDF só de imagem não dá para conferir`);
       texto += linhas.join('');
