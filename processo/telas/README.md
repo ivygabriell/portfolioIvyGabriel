@@ -68,14 +68,16 @@ Leia nesta ordem. A página é uma só, de cima para baixo; as partes 1 e 2 de c
 
 O layout, as cores e o movimento das cópias são os das originais. Se uma prancheta original mudar, a cópia muda junto antes de uma nova captura.
 
-**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo. As capturas se corrigem no FigCraft e são exportadas de novo (issue #90).
-- **"Planejada":** vale nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto". A captura 5 (360) marca também o passo 6, e a captura 1 (1280) põe a etiqueta nas ligações, e não nos passos.
-- **Ícone do passo 7 no 402:** no rolo de Logs da captura 3 (768), o passo 7 do caso 402 mostra o envelope com o selo ✓ verde. Vale o selo ✕ 402 em `estado.erro`, igual ao texto "✕ 7 · 402".
-- **Idioma com o menu aberto:** nas capturas 9 e 10, o cabeçalho perde o idioma, e a lista do menu tem "English". Vale o idioma fixo no cabeçalho, como em todas as outras telas, e a lista do menu sem o idioma.
-- **Foco de "Voltar ao topo":** a captura 21 diz que o foco vai "para o link do salto". Vale o catálogo: rolagem e foco vão para o h1 (`id="topo"`, `tabindex="-1"`).
-- **Tokens no FigCraft:** os cinco semânticos novos (`destaque.sinal-no-escuro`, `nivel.*` e `enfeite.*`) e os nomes de fonte (`fonte.nome` e `fonte.texto`) entraram como variáveis na migração, em 2026-12-20. O conjunto `movimento` fica só no `tokens.json`. Os 7 ficaram fora do grupo "Tokens/" das outras 86 variáveis; a sessão do Designer os acerta (#90).
-- **Componentes soltos na importação:** duas cópias de componente perderam a ligação com o principal (uma é a "peça · req" pequena, que virou quadro). O visual é o mesmo; religar fica na #90.
+**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo.
 - **Medidas do catálogo:** o nome fluido, os tamanhos de letra, os espaços e os textos de acessibilidade seguem o `design-system.md`, mesmo onde as pranchetas mostram outro valor.
+
+**Correções de 2026-12-20 (issue #90).** No FigCraft, nas pranchetas de origem, e exportadas de novo do FigCraft (escala 1) com os mesmos nomes de arquivo: capturas 1, 3, 5, 9, 10 e 21.
+- **"Planejada"** fica só nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto": na 1 (1280), em cima das peças dos dois passos, e não nas ligações; na 5 (360), saiu do passo 6 e foi para o 5.
+- **Passo 7 do 402:** no rolo de Logs da 3 (768), o envelope leva o selo ✕ em `estado.erro`, igual ao texto "✕ 7 · 402".
+- **Menu aberto:** nas 9 e 10, o idioma fica no cabeçalho, como nas outras telas, e a lista do menu não o repete.
+- **"Voltar ao topo":** a nota de acessibilidade da 21 diz que rolagem e foco vão ao h1 (`tabindex="-1"`), como no catálogo.
+- **Tokens:** as 93 variáveis da coleção "Tokens" estão no grupo "Tokens/", inclusive as 7 criadas na migração. O conjunto `movimento` fica só no `tokens.json`.
+- **Componentes:** a "peça · req" pequena da prancheta "Tela · 360 · parte 2" e a da cópia no "D2 · Registro" eram as duas cópias soltas da importação. Viraram instâncias da principal, com o mesmo visual; a captura 6 não mudou e não foi exportada de novo.
 
 **Outras notas:**
 - Em 2026-12-20 a pessoa escolheu cinco variações (página "D2 · Variações"): 1A Linha de montagem (quem constrói), 2A Bancada de módulos (habilidades), 3A Rolo de Logs (experiência), 4B Crachá (sobre mim) e 5A Fim da linha (rodapé). As regras estão em `design-system.md`, "Variações escolhidas".
