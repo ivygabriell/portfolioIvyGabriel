@@ -444,6 +444,30 @@ export function declarar(): void {
 });
 
 describe('a guarda da tela, contra o ciclo 2 das revisões', () => {
+  // As afirmações do fim da guarda não passam pelo expect do teste: um expect.extend que
+  // troca as afirmações dele não cala a guarda.
+  it.each([
+    ['o toEqual', 'toEqual', 'Error: erros no console'],
+    ['o toBe', 'toBe', 'Error: erros no console'],
+    ['o toContain', 'toContain', 'Error: erros no console'],
+  ])('não se cala com um expect.extend que troca %s', (_forma, afirmacao, erro) => {
+    const r = rodar({
+      teste: `import { expect, test } from '${resolve('tests/apoio/tela.ts')}';
+expect.extend({
+  ${afirmacao}() {
+    return { pass: true, message: () => '' };
+  },
+});
+test('troca a afirmação', async ({ page }) => {
+  ${ERRO_NO_CONSOLE}
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(erro);
+  });
+
   it.each([
     [
       'pelo browser com outro nome',
