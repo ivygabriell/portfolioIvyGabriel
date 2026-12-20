@@ -224,6 +224,12 @@ export const test = base.extend<{ guarda: Guarda }>({
   guarda: [
     async ({ context }, use, testInfo) => {
       const arquivo = arquivoDoTeste(testInfo);
+      // Sem as origens, a conferência da CSP nas páginas do site não teria o que conferir.
+      const site = origensDoSite();
+      afirmar(
+        site.length > 0,
+        `a guarda da tela não tem as origens do site (${variavelDoEndereco('previa')}, ${variavelDoEndereco('producao')}): rode os testes de tela pelo playwright.config.ts, com a preparação global`,
+      );
       if (!CONTROLES_COM_A_CSP_DESLIGADA.includes(arquivo))
         afirmar(
           !cspDesligada(context),
@@ -305,7 +311,6 @@ export const test = base.extend<{ guarda: Guarda }>({
           { capture: true },
         );
       }, AVISO);
-      const site = origensDoSite();
       const semCsp: string[] = [];
       const outrosContextos = new Set<BrowserContext>();
       const ouvintes = {
