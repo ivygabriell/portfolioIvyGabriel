@@ -4,7 +4,11 @@
 // arquivos; nunca grava nada, e o tokens.json nunca é regravado a partir do export.
 //
 // Uso: node processo/scripts/conferir-tokens.mjs --origem <tokens.json> --export <export.json>
+//        [--contagem <N>]
 // Saída: 0 quando os dois lados batem, 1 quando há divergência, 2 quando a entrada é inválida.
+// --contagem é o número de variáveis da coleção "Tokens" no FigCraft (variable.list): o
+// variable.export deixa de fora, só com um aviso, a variável cujo nome repete o de outra, e o
+// arquivo não guarda o aviso. Com --contagem, um export com outro número de tokens sai com 2.
 //
 // Normalização, para os dois lados virarem a mesma coisa:
 // - nomes: no tokens.json, o caminho dentro do conjunto (sem "primitivos" ou "semantico/claro"),
@@ -20,14 +24,19 @@
 //   e um apelido trocado por um valor solto diverge, mesmo com o mesmo valor. Uma cadeia de mais
 //   de 64 apelidos fica como não resolvida.
 // O conjunto "movimento" só existe no tokens.json e fica fora da conferência (exceção declarada).
-// Um conjunto que o script não conhece, um nome com "_" no tokens.json, mais de um modo no export
-// ou um lado sem tokens saem com 2: a conferência não segue com uma entrada que ela não cobre.
+// O $type do grupo vale para os tokens dele que não têm o próprio (DTCG).
+// Saem com 2, porque a conferência não segue com uma entrada que ela não cobre: um conjunto que o
+// script não conhece, um nome com "_" no tokens.json ou fora do padrão, um token sem $type ou com
+// um $type que o script não confere, um token com um filho fora do formato, mais de um modo no
+// export, outra coleção ou grupo no export e um lado sem tokens.
+// Limite conhecido: o export não guarda o tipo dos números, então um fontWeights e um spacing com
+// o mesmo número batem.
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const USO =
-  'Uso: node processo/scripts/conferir-tokens.mjs --origem <tokens.json> --export <export.json>';
+  'Uso: node processo/scripts/conferir-tokens.mjs --origem <tokens.json> --export <export.json> [--contagem <N>]';
 const LIMITE_DE_BYTES = 1024 * 1024;
 const PROFUNDIDADE_MAXIMA = 32;
 const SALTOS_MAXIMOS = 64;
@@ -46,11 +55,12 @@ const TIPOS_NUMERICOS = new Set([
 class ErroDeEntrada extends Error {}
 
 // Escapa antes de mostrar no terminal os caracteres de controle (C0, DEL, C1), os invisíveis e de
-// direção do texto (a classe Unicode Cf, com as tags de U+E0000), os separadores de linha e a crase:
+// direção do texto (a classe Unicode Cf, com as tags de U+E0000), as letras de preenchimento que não
+// aparecem (U+115F, U+1160, U+3164, U+FFA0) e o U+034F, os separadores de linha e a crase:
 // os nomes e os valores vêm de arquivos de fora, e a saída vai colada num PR, dentro de um bloco
 // de código que uma crase poderia fechar.
 function escapar(texto) {
-  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}`]/gu, (c) => {
+  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u3164\uffa0`]/gu, (c) => {
     const ponto = c.codePointAt(0);
     const hex = ponto.toString(16);
     return ponto > 0xffff ? `\\u{${hex}}` : `\\u${hex.padStart(4, '0')}`;
@@ -127,9 +137,23 @@ const NOME_DO_EXPORT = /^[A-Za-z0-9_-]+$/;
 
 const invalido = (motivo) => ({ tipo: 'invalido', valor: motivo });
 
-function tipoNaoConferido(tipo) {
-  if (tipo === undefined) return invalido('token sem $type');
-  return invalido(`tipo não conferido: ${typeof tipo === 'string' ? tipo : typeof tipo}`);
+// Um token sem $type, ou com um $type que o script não confere, sai com 2: é o script que precisa
+// mudar, não o desenho que diverge.
+function recusarTipo(lado, tipo, nome) {
+  if (tipo === undefined) throw new ErroDeEntrada(`${lado}: token sem $type: ${escapar(nome)}.`);
+  const descrito = typeof tipo === 'string' ? tipo : typeof tipo;
+  throw new ErroDeEntrada(`${lado}: tipo não conferido: ${escapar(descrito)} em ${escapar(nome)}.`);
+}
+
+// Um token só tem as chaves do formato, que começam com "$". Outra chave seria um token dentro de
+// outro, que a conferência deixaria de fora.
+function conferirFilhos(lado, token, nome) {
+  const filho = Object.keys(token).find((k) => !k.startsWith('$'));
+  if (filho !== undefined) {
+    throw new ErroDeEntrada(
+      `${lado}: token com um filho fora do formato: ${escapar(nome)}.${escapar(filho)}.`,
+    );
+  }
 }
 
 // O hex em minúsculas; o par final "ff" (opaco) cai, para "#rrggbbff" bater com "#rrggbb".
@@ -151,9 +175,9 @@ function corDoExport(valor) {
   return cor(`${hex}${par}`);
 }
 
-// Um token do tokens.json no formato comum.
-function normalizarDaOrigem(token) {
-  const { $type: tipo, $value: valor } = token;
+// Um token do tokens.json no formato comum; o tipo já vem com o herdado do grupo.
+function normalizarDaOrigem(token, tipo, nome) {
+  const valor = token.$value;
   const apelido = typeof valor === 'string' && APELIDO.exec(valor);
   if (apelido) {
     // O apelido da origem usa pontos; um "_" faria {cor_tinta_900} bater com {cor.tinta.900}.
@@ -177,11 +201,11 @@ function normalizarDaOrigem(token) {
     }
     return invalido('fonte inválida');
   }
-  return tipoNaoConferido(tipo);
+  return recusarTipo('tokens.json', tipo, nome);
 }
 
 // Um token do export dtcg do FigCraft no formato comum.
-function normalizarDoExport(token) {
+function normalizarDoExport(token, nome) {
   const { $type: tipo, $value: valor } = token;
   const apelido = typeof valor === 'string' && APELIDO.exec(valor);
   if (apelido) {
@@ -197,14 +221,15 @@ function normalizarDoExport(token) {
     }
     return invalido('medida inválida');
   }
-  if (tipo === 'number' && typeof valor === 'number') {
-    return { tipo: 'numero', valor, unidade: '' };
+  if (tipo === 'number') {
+    return typeof valor === 'number'
+      ? { tipo: 'numero', valor, unidade: '' }
+      : invalido('número inválido');
   }
-  if (tipo === undefined && typeof valor === 'string') {
-    const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
-    return marcado ? { tipo: 'texto', valor } : invalido('texto sem o tipo string');
-  }
-  return tipoNaoConferido(tipo);
+  // O FigCraft grava o texto sem $type, com o tipo "string" em $extensions.
+  const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
+  if (tipo === undefined && marcado && typeof valor === 'string') return { tipo: 'texto', valor };
+  return recusarTipo('export', tipo, nome);
 }
 
 function guardar(tokens, chave, nome, valor) {
@@ -214,9 +239,11 @@ function guardar(tokens, chave, nome, valor) {
   tokens.set(chave, { nome, valor });
 }
 
-// Percorre um conjunto do tokens.json; as chaves com "$" são metadados do formato.
-function percorrer(no, caminho, tokens, profundidade) {
+// Percorre um conjunto do tokens.json; as chaves com "$" são metadados do formato, e o $type do
+// grupo passa para os filhos. Cada token achado vai para aoAchar(nome, token, tipo).
+function percorrer(no, caminho, aoAchar, profundidade, tipoHerdado) {
   if (profundidade > PROFUNDIDADE_MAXIMA) throw new ErroDeEntrada('tokens.json: grupos fundos demais.');
+  const tipoDoGrupo = Object.hasOwn(no, '$type') ? no.$type : tipoHerdado;
   for (const [chave, filho] of Object.entries(no)) {
     if (chave.startsWith('$')) continue;
     if (!ehObjeto(filho)) {
@@ -231,9 +258,11 @@ function percorrer(no, caminho, tokens, profundidade) {
       throw new ErroDeEntrada(`tokens.json: nome fora do padrão: ${escapar(nome.join('.'))}.`);
     }
     if (Object.hasOwn(filho, '$value')) {
-      guardar(tokens, nome.join('_'), nome.join('.'), normalizarDaOrigem(filho));
+      conferirFilhos('tokens.json', filho, nome.join('.'));
+      const tipo = Object.hasOwn(filho, '$type') ? filho.$type : tipoDoGrupo;
+      aoAchar(nome, filho, tipo);
     } else {
-      percorrer(filho, nome, tokens, profundidade + 1);
+      percorrer(filho, nome, aoAchar, profundidade + 1, tipoDoGrupo);
     }
   }
 }
@@ -246,11 +275,19 @@ function lerOrigem(dados) {
     if (conjunto.startsWith('$')) continue;
     if (!ehObjeto(no)) throw new ErroDeEntrada(`tokens.json: conjunto inválido: ${escapar(conjunto)}.`);
     if (CONJUNTOS_FORA.includes(conjunto)) {
-      const ignorados = new Map();
-      percorrer(no, [], ignorados, 0);
-      fora.push({ conjunto, total: ignorados.size });
+      // Fora da conferência, os tokens só são contados: os tipos de movimento não se normalizam.
+      let total = 0;
+      percorrer(no, [], () => total++, 0, undefined);
+      fora.push({ conjunto, total });
     } else if (CONJUNTOS_CONFERIDOS.includes(conjunto)) {
-      percorrer(no, [], tokens, 0);
+      percorrer(
+        no,
+        [],
+        (nome, token, tipo) =>
+          guardar(tokens, nome.join('_'), nome.join('.'), normalizarDaOrigem(token, tipo, nome.join('.'))),
+        0,
+        undefined,
+      );
     } else {
       throw new ErroDeEntrada(
         `tokens.json: conjunto não previsto: ${escapar(conjunto)}. Os conferidos são ${CONJUNTOS_CONFERIDOS.join(', ')}; um tema novo pede mudar este script.`,
@@ -290,7 +327,8 @@ function lerExport(dados) {
     if (!ehObjeto(token) || !Object.hasOwn(token, '$value')) {
       throw new ErroDeEntrada(`export: estrutura inesperada em ${escapar(chave)}.`);
     }
-    guardar(tokens, chave, comPontos(chave), normalizarDoExport(token));
+    conferirFilhos('export', token, chave);
+    guardar(tokens, chave, comPontos(chave), normalizarDoExport(token, comPontos(chave)));
   }
   if (tokens.size === 0) throw new ErroDeEntrada('export: nenhum token para conferir.');
   return tokens;
@@ -341,9 +379,20 @@ function iguais(a, b, daOrigem, doExport) {
   return a.tipo === b.tipo && a.valor === b.valor && (a.unidade ?? '') === (b.unidade ?? '');
 }
 
-function conferir(origem, exportado) {
+// A contagem de variáveis da coleção no FigCraft pega o que o export deixou de fora sem avisar.
+function conferirContagem(doExport, contagem) {
+  if (contagem === undefined || doExport.size === contagem) return;
+  const motivo =
+    doExport.size < contagem ? 'o export deixou alguma de fora' : 'o export tem tokens a mais';
+  throw new ErroDeEntrada(
+    `export: ${doExport.size} tokens, mas a coleção Tokens tem ${contagem} variáveis; ${motivo}.`,
+  );
+}
+
+function conferir(origem, exportado, contagem) {
   const { tokens: daOrigem, fora } = lerOrigem(origem);
   const doExport = lerExport(exportado);
+  conferirContagem(doExport, contagem);
   const achados = [];
   for (const [chave, { nome, valor }] of daOrigem) {
     const outro = doExport.get(chave);
@@ -355,6 +404,9 @@ function conferir(origem, exportado) {
   }
   const linhas = [
     ...fora.map((f) => `Exceção declarada: ${f.conjunto} (${f.total} tokens, só no tokens.json).`),
+    ...(contagem === undefined
+      ? []
+      : [`Contagem conferida: ${contagem} variáveis na coleção e ${doExport.size} tokens no export.`]),
     `Conferidos: ${daOrigem.size} tokens no tokens.json e ${doExport.size} no export.`,
     ...achados.map(
       (x) =>
@@ -374,7 +426,7 @@ function principal() {
   let valores;
   try {
     ({ values: valores } = parseArgs({
-      options: { origem: { type: 'string' }, export: { type: 'string' } },
+      options: { origem: { type: 'string' }, export: { type: 'string' }, contagem: { type: 'string' } },
       strict: true,
     }));
   } catch {
@@ -384,10 +436,15 @@ function principal() {
     process.stderr.write(`${USO}\n`);
     return 2;
   }
+  if (valores.contagem !== undefined && !/^\d+$/.test(valores.contagem)) {
+    process.stderr.write('--contagem precisa ser um número inteiro: o de variáveis da coleção Tokens.\n');
+    return 2;
+  }
+  const contagem = valores.contagem === undefined ? undefined : Number(valores.contagem);
   try {
     const origem = lerJson(valores.origem, 'tokens.json');
     const exportado = lerJson(valores.export, 'export');
-    const { linhas, divergencias } = conferir(origem, exportado);
+    const { linhas, divergencias } = conferir(origem, exportado, contagem);
     process.stdout.write(
       `Conferência dos tokens: ${mostrarCaminho(valores.origem)} × ${mostrarCaminho(valores.export)}\n${linhas.join('\n')}\n`,
     );

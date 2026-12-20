@@ -316,16 +316,13 @@ test('uma fonte trocada no export diverge', () => {
   );
 });
 
-test('um texto do export sem o tipo string em $extensions é inválido e diverge', () => {
+test('um texto do export sem o tipo string em $extensions é recusado com saída 2', () => {
   const exportado = exportMudado((t) => {
     t.fonte_nome.$extensions['ai.storyteller.figcraft'].type = 'boolean';
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  fonte\.nome  tokens\.json: "Bricolage Grotesque"  export: \(inválido: texto sem o tipo string\)$/m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: token sem \$type: fonte\.nome\.$/m);
 });
 
 test('uma medida malformada no export é inválida e diverge', () => {
@@ -349,50 +346,162 @@ test('uma cor do export que não é objeto é inválida e diverge', () => {
   );
 });
 
-test('um token do tokens.json sem $type aparece como inválido, sem "undefined"', () => {
+test('um token do tokens.json sem $type, nem no grupo, é recusado com saída 2', () => {
   const origem = origemMudada((o) => {
     delete o.primitivos.cor.papel['50'].$type;
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  cor\.papel\.50  tokens\.json: \(inválido: token sem \$type\)  export: #fbf7f0$/m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: token sem \$type: cor\.papel\.50\.$/m);
 });
 
-test('uma cor que vira texto com o mesmo hex no export diverge', () => {
-  const exportado = exportMudado((t) => {
-    t.cor_papel_50 = {
-      $extensions: { 'ai.storyteller.figcraft': { type: 'string' } },
-      $value: '#fbf7f0',
-    };
-  });
-  const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: "#fbf7f0"$/m);
-});
-
-test('um apelido do tokens.json com _ é inválido e diverge', () => {
+test('um $type herdado do grupo no tokens.json vale para o token', () => {
   const origem = origemMudada((o) => {
-    o['semantico/claro'].texto.principal.$value = '{cor_tinta_900}';
+    delete o.primitivos.cor.papel['50'].$type;
+    o.primitivos.cor.papel.$type = 'color';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  texto\.principal  tokens\.json: \(inválido: apelido com _\)  export: /m,
-  );
+  assert.equal(r.status, 0, r.saida + r.erro);
 });
 
-test('um $type do export com caractere de controle sai escapado', () => {
+test('um $type herdado que o script não conhece é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    delete o.primitivos.espaco['4'].$type;
+    o.primitivos.espaco.$type = 'dimension';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: tipo não conferido: dimension em espaco\.4\.$/m);
+});
+
+test('um dimension do DTCG 2025.10 no tokens.json é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'] = { $type: 'dimension', $value: { value: 16, unit: 'px' } };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: tipo não conferido: dimension em espaco\.4\.$/m);
+});
+
+test('um $type do export que o script não conhece é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.fonte_nome.$type = 'fontFamily';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: tipo não conferido: fontFamily em fonte\.nome\.$/m);
+});
+
+test('um token do export sem $type e sem texto é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    delete t.espaco_4.$type;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: token sem \$type: espaco\.4\.$/m);
+});
+
+test('um $type do export com caractere de controle sai escapado na recusa', () => {
   const exportado = exportMudado((t) => {
     t.cor_papel_50.$type = 'cor\u001b[31m';
   });
   const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.ok(!r.erro.includes('\u001b'), 'a mensagem não pode trazer o ESC cru');
+  assert.match(r.erro, /tipo não conferido: cor\\u001b\[31m em cor\.papel\.50\./);
+});
+
+test('uma transparência em texto no export é inválida e diverge', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$value.alpha = '1';
+  });
+  const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 1, r.saida + r.erro);
-  assert.ok(!r.saida.includes('\u001b'), 'a saída não pode trazer o ESC cru');
-  assert.match(r.saida, /export: \(inválido: tipo não conferido: cor\\u001b\[31m\)$/m);
+  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+});
+
+test('uma transparência acima de 1 no export é inválida e diverge', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$value.alpha = 1.001;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+});
+
+test('uma transparência pequena no export vira o par final com zero à esquerda', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$value.alpha = 0.02;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: #fbf7f005$/m);
+});
+
+test('um número em hexadecimal no tokens.json é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = '0x10';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+});
+
+test('um número com espaço no tokens.json é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = ' 16';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+});
+
+test('um número em notação científica no tokens.json é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = '1.6e1';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+});
+
+test('um número vazio no tokens.json é inválido e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.raio['0'].$value = '';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  raio\.0  tokens\.json: \(inválido: número inválido em borderRadius\)  export: 0$/m);
+});
+
+test('uma lista de fontes com item que não é texto é inválida e diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.fonte.nome.$value = ['Bricolage Grotesque', 7];
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  fonte\.nome  tokens\.json: \(inválido: fonte inválida\)  export: /m);
+});
+
+test('um number do export com o valor em texto é inválido e diverge', () => {
+  const exportado = exportMudado((t) => {
+    t.peso_regular = { $type: 'number', $value: '400' };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  peso\.regular  tokens\.json: 400  export: \(inválido: número inválido\)$/m);
+});
+
+test('a unidade com separadores de linha, surrogate solto e letras invisíveis sai escapada', () => {
+  const exportado = exportMudado((t) => {
+    t.espaco_4.$value.unit = 'px\u2028\u2029\ud800\u3164\u115f\u034f';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  espaco\.4  tokens\.json: 16  export: 16px\\u2028\\u2029\\ud800\\u3164\\u115f\\u034f$/m,
+  );
 });
 
 test('dois valores inválidos iguais ainda divergem', () => {
@@ -649,6 +758,54 @@ test('um tokens.json com um valor solto no lugar de um grupo é recusado com sa�
   const r = conferir(origem, EXPORT);
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /estrutura inesperada em cor\.solto/);
+});
+
+test('com --contagem igual ao número de tokens do export, a conferência segue', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--contagem', '93']);
+  assert.equal(r.status, 0, r.saida + r.erro);
+  assert.match(r.saida, /^Contagem conferida: 93 variáveis na coleção e 93 tokens no export\.$/m);
+});
+
+test('controle positivo: um export que deixou uma variável de fora é recusado com --contagem', () => {
+  const exportado = exportMudado((t) => {
+    delete t.cor_papel_50;
+  });
+  const r = rodar(['--origem', ORIGEM, '--export', exportado, '--contagem', '93']);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(
+    r.erro,
+    /^export: 92 tokens, mas a coleção Tokens tem 93 variáveis; o export deixou alguma de fora\.$/m,
+  );
+});
+
+test('uma --contagem que não é um número inteiro é recusada com saída 2', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--contagem', '9x']);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /--contagem precisa ser um número inteiro/);
+});
+
+test('um token com um token dentro no tokens.json é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.papel['50'].sombra = { $type: 'color', $value: '#000000' };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: token com um filho fora do formato: cor\.papel\.50\.sombra\.$/m);
+});
+
+test('um token do export com uma chave fora do formato é recusado com saída 2', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.sombra = { $type: 'color', $value: { hex: '#000000' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: token com um filho fora do formato: cor_papel_50\.sombra\.$/m);
+});
+
+test('um argumento desconhecido mostra o uso e sai com 2', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--outra', 'x']);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^Uso: node processo\/scripts\/conferir-tokens\.mjs/m);
 });
 
 test('um arquivo que não é JSON válido é recusado com saída 2, sem mostrar o conteúdo', () => {
