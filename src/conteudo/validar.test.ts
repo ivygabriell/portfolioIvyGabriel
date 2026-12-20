@@ -1,7 +1,7 @@
 // Cada regra de validação do R-04, com o conteúdo escrito no próprio teste. Os casos
 // partem de um conteúdo válido e mudam um campo só; a mensagem cita o arquivo e o campo.
 import { describe, expect, it } from 'vitest';
-import { validarConteudo, type ArquivoLido } from './validar';
+import { semExemplos, validarConteudo, type ArquivoLido } from './validar';
 
 const PASTA = 'conteudo';
 
@@ -337,6 +337,58 @@ describe('todos os erros de uma vez', () => {
     expect(erros(lidos)).toEqual([
       'conteudo/habilidades/java.ts: nome: está vazio',
       'conteudo/projetos/loja.ts: inicio: precisa estar no formato AAAA-MM, como 2025-03',
+    ]);
+  });
+});
+
+describe('exemplo na produção', () => {
+  function validado(trocas: Record<string, unknown>) {
+    const resultado = validarConteudo(PASTA, arquivos(trocas));
+    if (!resultado.ok) throw new Error(resultado.erros.join('\n'));
+    return resultado.valor;
+  }
+
+  it('deixa passar o conteúdo sem marca', () => {
+    const conteudo = validado({});
+
+    expect(semExemplos(PASTA, conteudo)).toEqual({ ok: true, valor: conteudo });
+  });
+
+  it('barra o item marcado, citando o arquivo', () => {
+    const conteudo = validado({ 'habilidades/java.ts': { ...HABILIDADE, exemplo: true } });
+
+    expect(semExemplos(PASTA, conteudo)).toEqual({
+      ok: false,
+      erros: [
+        'conteudo/habilidades/java.ts: exemplo: conteúdo de exemplo não vai para a produção; troque pelo real e apague a linha "exemplo: true"',
+      ],
+    });
+  });
+
+  it('barra o site.ts marcado', () => {
+    const conteudo = validado({ 'site.ts': { ...SITE, exemplo: true } });
+
+    expect(semExemplos(PASTA, conteudo)).toEqual({
+      ok: false,
+      erros: [
+        'conteudo/site.ts: exemplo: conteúdo de exemplo não vai para a produção; troque pelo real e apague a linha "exemplo: true"',
+      ],
+    });
+  });
+
+  it('lista todos os marcados, de cada pasta', () => {
+    const conteudo = validado({
+      'projetos/loja.ts': { ...PROJETO, exemplo: true },
+      'experiencias/suporte.ts': { ...EXPERIENCIA, exemplo: true },
+      'certificacoes/curso.ts': { ...CERTIFICACAO, exemplo: true },
+    });
+
+    const resultado = semExemplos(PASTA, conteudo);
+
+    expect(!resultado.ok && resultado.erros.map((erro) => erro.split(':')[0])).toEqual([
+      'conteudo/certificacoes/curso.ts',
+      'conteudo/experiencias/suporte.ts',
+      'conteudo/projetos/loja.ts',
     ]);
   });
 });

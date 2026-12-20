@@ -157,3 +157,17 @@ export function validarConteudo(
   if (erros.length > 0 || !site?.ok) return { ok: false, erros: erros.sort() };
   return { ok: true, valor: { site: site.valor, ...conteudo } };
 }
+
+const EXEMPLO =
+  'exemplo: conteúdo de exemplo não vai para a produção; troque pelo real e apague a linha "exemplo: true"';
+
+/** Na produção, nenhum arquivo marcado como exemplo (CONSTRAINTS.md, "Ambiente explícito"). */
+export function semExemplos(pasta: string, conteudo: Conteudo): Resultado<Conteudo> {
+  const { site, ...itens } = conteudo;
+  const marcados = Object.entries(itens).flatMap(([tipo, lista]) =>
+    lista.filter((item) => item.exemplo).map(({ id }) => `${pasta}/${tipo}/${id}.ts`),
+  );
+  if (site.exemplo) marcados.push(`${pasta}/site.ts`);
+  if (marcados.length === 0) return { ok: true, valor: conteudo };
+  return { ok: false, erros: marcados.sort().map((arquivo) => `${arquivo}: ${EXEMPLO}`) };
+}
