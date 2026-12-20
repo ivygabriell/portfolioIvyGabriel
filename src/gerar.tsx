@@ -4,9 +4,11 @@
 import { text } from 'node:stream/consumers';
 import type { ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
+import { carregarConteudo } from './conteudo/ler';
 import { PaginaDeProva } from './paginas/PaginaDeProva';
 
 interface Site {
+  ambiente: 'previa' | 'producao';
   siteUrl: string;
   token: string | null;
 }
@@ -43,8 +45,20 @@ async function gerarHtml(documento: ReactNode, script: string): Promise<string> 
   return html;
 }
 
-/** O HTML de cada página, pelo caminho do arquivo dentro de dist/. */
-export async function gerarPaginas(site: Site, arquivos: Arquivos): Promise<Map<string, string>> {
+/**
+ * O HTML de cada página, pelo caminho do arquivo dentro de dist/. Antes de tudo, o conteúdo:
+ * com qualquer problema, o build falha com a lista inteira (R-04). As páginas passam a usar o
+ * conteúdo a partir da T08.
+ * @param pastaDoConteudo a variável CONTEUDO; sem ela, conteudo/.
+ */
+export async function gerarPaginas(
+  site: Site,
+  arquivos: Arquivos,
+  pastaDoConteudo = process.env.CONTEUDO,
+): Promise<Map<string, string>> {
+  const conteudo = await carregarConteudo(process.cwd(), pastaDoConteudo, site.ambiente);
+  if (!conteudo.ok) throw new Error(`o conteúdo tem problemas:\n${conteudo.erros.join('\n')}`);
+
   const paginas = new Map<string, string>();
   for (const { arquivo, idioma, titulo } of PAGINAS) {
     const pagina = (
