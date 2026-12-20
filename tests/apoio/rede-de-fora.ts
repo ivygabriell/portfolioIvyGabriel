@@ -21,13 +21,15 @@ export async function abrirRedeDeFora(): Promise<RedeDeFora> {
     pedidos.push(pedido.url ?? '(sem endereço)');
     // Uma página fixa, e não um erro: um 4xx ou 5xx iria ao console, e a guarda o acusaria
     // antes de o teste afirmar o registro. Ela vem com a CSP, como todo documento de topo que a
-    // guarda aceita. O HTTPS continua recusado no CONNECT.
+    // guarda aceita. O ícone vazio em data: evita que o Firefox peça o /favicon.ico, que a CSP
+    // bloquearia (uma violação) e que chegaria aqui como outro pedido. O HTTPS continua recusado
+    // no CONNECT.
     resposta
       .writeHead(200, {
         'content-type': 'text/html',
-        'content-security-policy': "default-src 'none'",
+        'content-security-policy': "default-src 'none'; img-src data:",
       })
-      .end('<!doctype html><title>fora do site</title>');
+      .end('<!doctype html><title>fora do site</title><link rel="icon" href="data:,">');
   });
   servidor.on('connect', (pedido, socket) => {
     pedidos.push(`CONNECT ${pedido.url ?? '(sem endereço)'}`);
