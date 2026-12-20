@@ -44,6 +44,7 @@ const CONJUNTOS_CONFERIDOS = ['primitivos', 'semantico/claro'];
 const CONJUNTOS_FORA = ['movimento'];
 const EXTENSAO_DO_FIGCRAFT = 'ai.storyteller.figcraft';
 const PREFIXO_DO_EXPORT = 'Tokens.Tokens.';
+const CHAVES_DE_GRUPO = ['$type', '$description', '$extensions', '$deprecated'];
 const TIPOS_NUMERICOS = new Set([
   'spacing',
   'fontSizes',
@@ -228,7 +229,9 @@ function normalizarDoExport(token, nome) {
   }
   // O FigCraft grava o texto sem $type, com o tipo "string" em $extensions.
   const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
-  if (tipo === undefined && marcado && typeof valor === 'string') return { tipo: 'texto', valor };
+  if (tipo === undefined && marcado) {
+    return typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
+  }
   return recusarTipo('export', tipo, nome);
 }
 
@@ -245,7 +248,13 @@ function percorrer(no, caminho, aoAchar, profundidade, tipoHerdado) {
   if (profundidade > PROFUNDIDADE_MAXIMA) throw new ErroDeEntrada('tokens.json: grupos fundos demais.');
   const tipoDoGrupo = Object.hasOwn(no, '$type') ? no.$type : tipoHerdado;
   for (const [chave, filho] of Object.entries(no)) {
-    if (chave.startsWith('$')) continue;
+    if (chave.startsWith('$')) {
+      // Só os metadados de grupo do DTCG; um "$root" (DTCG 2025.10) seria um token que some.
+      if (CHAVES_DE_GRUPO.includes(chave)) continue;
+      throw new ErroDeEntrada(
+        `tokens.json: chave com $ fora do formato: ${escapar([...caminho, chave].join('.'))}.`,
+      );
+    }
     if (!ehObjeto(filho)) {
       throw new ErroDeEntrada(`tokens.json: estrutura inesperada em ${escapar([...caminho, chave].join('.'))}.`);
     }
@@ -313,6 +322,9 @@ function lerExport(dados) {
     );
   }
   const modos = dados.Tokens.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.modes;
+  if (modos !== undefined && !Array.isArray(modos)) {
+    throw new ErroDeEntrada('export: os modos da coleção não vêm numa lista.');
+  }
   if (Array.isArray(modos) && modos.length > 1) {
     throw new ErroDeEntrada(
       `export: a coleção tem ${modos.length} modos, e só o modo padrão é conferido; um tema novo pede mudar este script.`,
@@ -405,7 +417,7 @@ function conferir(origem, exportado, contagem) {
   const linhas = [
     ...fora.map((f) => `Exceção declarada: ${f.conjunto} (${f.total} tokens, só no tokens.json).`),
     ...(contagem === undefined
-      ? []
+      ? ['Contagem não conferida: falta o --contagem.']
       : [`Contagem conferida: ${contagem} variáveis na coleção e ${doExport.size} tokens no export.`]),
     `Conferidos: ${daOrigem.size} tokens no tokens.json e ${doExport.size} no export.`,
     ...achados.map(
