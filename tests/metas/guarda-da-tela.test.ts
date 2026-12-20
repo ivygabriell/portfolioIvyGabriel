@@ -184,6 +184,91 @@ test('abre a página', async ({ page }) => {
   });
 });
 
+// Um erro no console, que chega à guarda antes da linha seguinte, e depois uma forma de tirar
+// o erro da guarda por dentro. O caso roda sem lint e sem tsc, como um teste que passasse por
+// eles: prova a execução.
+function erroNoConsoleEDepois(saida: string): string {
+  return `${TELA}
+test('esconde o erro', async ({ page, context, guarda }) => {
+  await Promise.all([
+    context.waitForEvent('console'),
+    page.evaluate(() => console.error('erro escondido')),
+  ]);
+  ${saida}
+  void guarda;
+});
+`;
+}
+
+describe('a guarda da tela, contra as saídas na execução', () => {
+  it.each([
+    ['esvaziar a lista por guarda["avisos"]', "guarda['avisos'].console.length = 0;"],
+    ['trocar o método na instância', 'guarda.errosNoConsole = () => [];'],
+    ['trocar o método no protótipo', 'Object.getPrototypeOf(guarda).errosNoConsole = () => [];'],
+    [
+      'trocar o método com defineProperty',
+      "Object.defineProperty(guarda, 'errosNoConsole', { value: () => [] });",
+    ],
+  ])('o erro no console fica na guarda depois de %s', (_forma, saida) => {
+    const r = rodar({ teste: erroNoConsoleEDepois(saida) });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: erros no console');
+  });
+
+  it('faz o teste falhar quando o teste tira o ouvinte do console', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('tira o ouvinte', async ({ page, context }) => {
+  context.removeAllListeners('console');
+  await page.evaluate(() => console.error('erro sem ouvinte'));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: ouvinte da guarda em console');
+  });
+
+  it('faz o teste falhar quando o teste tira o ouvinte dos erros da página', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('tira o ouvinte', async ({ page, context }) => {
+  for (const ouvinte of context.listeners('weberror')) context.off('weberror', ouvinte);
+  await page.evaluate(() => setTimeout(() => { throw new Error('erro sem ouvinte'); }));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: ouvinte da guarda em weberror');
+  });
+
+  it('a violação da CSP chega à guarda mesmo quando um script para o evento', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('para o evento', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    window.addEventListener('securitypolicyviolation', (evento) => evento.stopImmediatePropagation(), { capture: true });
+  });
+  await page.route('http://site.test/', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      headers: { 'content-security-policy': "default-src 'none'" },
+      body: '<!doctype html><html lang="pt-BR"><title>caso</title><script>document.title = 1</script></html>',
+    }),
+  );
+  await page.goto('http://site.test/');
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: violações da CSP');
+  });
+});
+
 describe('o relator da tela', () => {
   it('controle: passa quando todos os projetos rodam', () => {
     const r = rodar({

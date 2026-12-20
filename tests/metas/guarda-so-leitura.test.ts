@@ -72,11 +72,15 @@ describe('tsc sobre os casos', () => {
 describe('cada leitura da guarda é uma cópia', () => {
   // Só o construtor usa o contexto; as leituras não.
   function guardaComUmAvisoDeCada(): Guarda {
-    return new Guarda({} as BrowserContext, {
-      violacoes: ['img-src bloqueou https://rastro.test/'],
-      console: [{ texto: 'erro de prova', endereco: 'http://site.test/' }],
-      errosDaPagina: ['erro de prova da página'],
-    });
+    return new Guarda(
+      {} as BrowserContext,
+      {
+        violacoes: ['img-src bloqueou https://rastro.test/'],
+        console: [{ texto: 'erro de prova', endereco: 'http://site.test/' }],
+        errosDaPagina: ['erro de prova da página'],
+      },
+      new Set(),
+    );
   }
 
   it('esvaziar as violações lidas não esvazia a guarda', () => {
