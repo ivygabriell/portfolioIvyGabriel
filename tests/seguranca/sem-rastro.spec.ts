@@ -52,25 +52,26 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
   return rede;
 }
 
-// Desce uma tela por vez, esperando cada quadro, até o fim da página.
+// Desce uma tela por vez, esperando cada quadro, até o fim da página. Falha se a página
+// parar de rolar antes do fim.
 async function percorrer(pagina: Page): Promise<void> {
-  await pagina.evaluate(async () => {
+  const fim = await pagina.evaluate(async () => {
     const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
     const noFim = () =>
       Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
     while (!noFim()) {
+      const antes = window.scrollY;
       window.scrollBy(0, window.innerHeight);
       await quadro();
+      await quadro();
+      if (window.scrollY === antes) return { noFim: false, scrollY: antes };
     }
+    return { noFim: true, scrollY: window.scrollY };
   });
-  await expect
-    .poll(() =>
-      pagina.evaluate(
-        () =>
-          Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight,
-      ),
-    )
-    .toBe(true);
+  expect(fim, 'a página parou de rolar antes do fim').toEqual({
+    noFim: true,
+    scrollY: expect.any(Number),
+  });
 }
 
 // Usa cada [data-ilha] da página; falha se a página não tiver nenhuma (todas têm, por
@@ -85,7 +86,14 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
     nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
     'ilhas sem interação definida no teste',
   ).toEqual([]);
-  for (const [indice, nome] of nomes.entries()) await USAR_ILHA[nome]?.(ilhas.nth(indice));
+  let usadas = 0;
+  for (const [indice, nome] of nomes.entries()) {
+    const usar = USAR_ILHA[nome];
+    if (!usar) continue;
+    await usar(ilhas.nth(indice));
+    usadas += 1;
+  }
+  expect(usadas, 'ilhas usadas').toBe(nomes.length);
 }
 
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
@@ -196,6 +204,19 @@ test.describe('controle positivo', () => {
     });
 
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas sem interação definida no teste');
+  });
+
+  test('acusa uma página que não rola até o fim', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      const alto = document.createElement('div');
+      alto.style.height = '5000px';
+      document.body.append(alto);
+      window.addEventListener('scroll', () => window.scrollTo(0, 0));
+    });
+
+    await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
   });
 
   test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {
