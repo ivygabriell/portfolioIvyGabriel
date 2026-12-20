@@ -134,7 +134,7 @@ describe('conteúdo', () => {
     expect(paginas.size).toBe(5);
   });
 
-  it('a pasta CONTEUDO fora do repositório falha antes de ler qualquer arquivo', async () => {
+  it('a pasta CONTEUDO fora do repositório falha', async () => {
     await expect(gerarPaginas(PREVIA, ARQUIVOS, '../fora')).rejects.toThrow(
       'CONTEUDO precisa ser uma pasta dentro do repositório',
     );

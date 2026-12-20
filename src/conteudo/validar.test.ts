@@ -128,6 +128,38 @@ describe('campo obrigatório faltando', () => {
     ]);
   });
 
+  it('acusa a tradução em português que falta', () => {
+    const site = { ...SITE, topo: { ...SITE.topo, foco: { en: 'financial systems' } } };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: topo.foco.pt: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa um terceiro idioma, que não existe', () => {
+    const certificacao = { ...CERTIFICACAO, nome: { pt: 'Curso', en: 'Course', es: 'Curso' } };
+
+    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([
+      'conteudo/certificacoes/curso.ts: nome: campo que não existe: "es"',
+    ]);
+  });
+
+  it('acusa o campo que não existe no site.ts', () => {
+    const site = { ...SITE, rodape: {} };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: campo que não existe: "rodape"',
+    ]);
+  });
+
+  it('acusa o campo que não existe na experiência', () => {
+    const experiencia = { ...EXPERIENCIA, empresa: 'Empresa' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: campo que não existe: "empresa"',
+    ]);
+  });
+
   it('acusa o texto só com espaços', () => {
     const experiencia = { ...EXPERIENCIA, descricao: { pt: '   ', en: 'What I did.' } };
 
@@ -198,6 +230,14 @@ describe('valor do tipo errado', () => {
     ]);
   });
 
+  it('acusa as horas com casas decimais', () => {
+    const certificacao = { ...CERTIFICACAO, horas: 1.5 };
+
+    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([
+      'conteudo/certificacoes/curso.ts: horas: precisa ser um número inteiro maior que zero',
+    ]);
+  });
+
   it('acusa um campo que não existe, com o nome dele', () => {
     const projeto = { ...PROJETO, titlo: { pt: 'a', en: 'a' } };
 
@@ -223,6 +263,37 @@ describe('link', () => {
     ]);
   });
 
+  it.each([
+    ['projetos/loja.ts', 'repositorio'],
+    ['projetos/loja.ts', 'demonstracao'],
+    ['certificacoes/curso.ts', 'link'],
+  ])('recusa javascript: em %s, no campo %s', (caminho, nome) => {
+    const base = caminho === 'projetos/loja.ts' ? PROJETO : CERTIFICACAO;
+
+    expect(erros(arquivos({ [caminho]: { ...base, [nome]: 'javascript:alert(1)' } }))).toEqual([
+      `conteudo/${caminho}: ${nome}: precisa ser um endereço que começa com https://`,
+    ]);
+  });
+
+  it.each([['linkedin'], ['github']])('recusa javascript: em contato.%s', (nome) => {
+    const site = { ...SITE, contato: { ...SITE.contato, [nome]: 'javascript:alert(1)' } };
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      `conteudo/site.ts: contato.${nome}: precisa ser um endereço que começa com https://`,
+    ]);
+  });
+
+  it.each([['https://exemplo.test:99999'], ['https://[x']])(
+    'recusa "%s", que parece https:// mas não é um endereço',
+    (link) => {
+      const projeto = { ...PROJETO, repositorio: link };
+
+      expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+        'conteudo/projetos/loja.ts: repositorio: precisa ser um endereço que começa com https://',
+      ]);
+    },
+  );
+
   it('acusa o link do contato', () => {
     const site = { ...SITE, contato: { ...SITE.contato, github: 'http://exemplo.test' } };
 
@@ -243,6 +314,29 @@ describe('data', () => {
       ]);
     },
   );
+
+  it.each([
+    ['projetos/loja.ts', 'fim'],
+    ['experiencias/suporte.ts', 'inicio'],
+    ['certificacoes/curso.ts', 'concluidaEm'],
+  ])('recusa a data fora de AAAA-MM em %s, no campo %s', (caminho, nome) => {
+    const bases: Record<string, object> = {
+      'projetos/loja.ts': PROJETO,
+      'experiencias/suporte.ts': EXPERIENCIA,
+      'certificacoes/curso.ts': CERTIFICACAO,
+    };
+
+    expect(erros(arquivos({ [caminho]: { ...bases[caminho], [nome]: '11/2024' } }))).toEqual([
+      `conteudo/${caminho}: ${nome}: precisa estar no formato AAAA-MM, como 2025-03`,
+    ]);
+  });
+
+  it('aceita a experiência com fim e sem início: só o período some na página (R-05)', () => {
+    const semInicio: Record<string, unknown> = { ...EXPERIENCIA };
+    delete semInicio.inicio;
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': semInicio }))).toEqual([]);
+  });
 
   it('recusa o fim antes do início', () => {
     const experiencia = { ...EXPERIENCIA, inicio: '2024-06', fim: '2024-01' };

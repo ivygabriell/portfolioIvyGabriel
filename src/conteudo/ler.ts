@@ -20,7 +20,10 @@ const PADRAO = 'conteudo';
 // há "..", nem pasta escondida; sem "/" ou "\" no começo, não há caminho absoluto.
 const PASTA = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
 
-/** Se o caminho real `filho` fica dentro do caminho real `pai`, sem ser o próprio pai. */
+/**
+ * Se o caminho real `filho` fica dentro do caminho real `pai`, sem ser o próprio pai. O
+ * caminho absoluto só aparece no Windows, entre discos diferentes.
+ */
 function dentroDe(pai: string, filho: string): boolean {
   const caminho = relative(pai, filho);
   return caminho !== '' && caminho.split(sep)[0] !== '..' && !isAbsolute(caminho);
@@ -95,7 +98,7 @@ export async function lerPasta(raiz: string, pasta: string): Promise<Resultado<A
       continue;
     }
     // De novo logo antes de importar: um arquivo trocado por um link nesse meio-tempo não
-    // leva para fora da pasta.
+    // leva para fora da pasta. Só uma corrida chega aqui, e por isso não há teste estável.
     if (!dentroDe(pastaReal, realpathSync(arquivo))) {
       erros.push(`${pasta}/${caminho}: link simbólico não é aceito; use o arquivo de verdade`);
       continue;

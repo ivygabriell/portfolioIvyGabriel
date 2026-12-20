@@ -259,7 +259,7 @@ describe('carregarConteudo, com as pastas do repositório', () => {
     );
   });
 
-  it('a pasta errada devolve o erro da variável, sem ler nada', async () => {
+  it('a pasta errada devolve o erro da variável', async () => {
     const resultado = await carregarConteudo(RAIZ, '../fora', 'previa');
 
     expect(resultado.ok).toBe(false);
