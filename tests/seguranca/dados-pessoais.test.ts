@@ -1519,3 +1519,35 @@ describe('PDF: o rótulo colado no telefone, em itens separados', () => {
     expect(saida).not.toContain(TELEFONE_FORMATADO);
   });
 });
+
+describe('data: em base64 que não é imagem', () => {
+  // O esquema montado por partes e o conteúdo codificado na hora: este arquivo não traz
+  // nenhum dos dois por inteiro.
+  const emBase64 = (texto: string) =>
+    `${['data', 'text/plain'].join(':')};base64,${Buffer.from(texto).toString('base64')}`;
+  const casos = {
+    'src/a.ts': `export const a = '${emBase64(`Telefone ${TELEFONE_FORMATADO}`)}';\n`,
+    'docs/a.md': `Veja [o contato](${emBase64(`CPF ${CPF_FORMATADO}`)}).\n`,
+    'README.md': `# Projeto\n\n<a href="${emBase64(`Telefone ${TELEFONE_FORMATADO}`)}">x</a>\n`,
+  };
+  const resultado = rodarAntes(() => ({
+    ...casos,
+    // Controle: o mesmo esquema com um texto limpo.
+    'src/limpo.ts': `export const a = '${emBase64('Olá, mundo')}';\n`,
+  }));
+
+  it.each([
+    ['src/a.ts:1', 'telefone-br'],
+    ['docs/a.md:1', 'cpf'],
+    ['README.md:3', 'telefone-br'],
+  ])('acusa o conteúdo decodificado em %s', (local, regra) => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida).toContain(`${local} (data: em base64): ${regra}`);
+    expect(saida).not.toContain(TELEFONE_FORMATADO);
+  });
+
+  it('não acusa o data: em base64 com um texto limpo (controle)', () => {
+    expect(resultado().saida).not.toContain('src/limpo.ts');
+  });
+});

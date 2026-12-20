@@ -26,7 +26,8 @@
 //   seguem as regras de alcance de regras-de-dados-pessoais.mjs. Texto em UTF-16, ZIP (DOCX,
 //   ODT, PPTX), vídeo e áudio falham, porque a verificação não os lê. Uma imagem embutida
 //   (o esquema data: com o tipo image, em qualquer forma) falha, menos o SVG sem base64, que
-//   é texto e passa pelas regras;
+//   é texto e passa pelas regras. Qualquer outro data: em base64 é decodificado, e o
+//   conteúdo que é texto (sem o byte zero) passa pelas regras;
 // - o caminho de todo arquivo do repositório, do dist/ (inclusive páginas e SVG), dos PDFs
 //   citados e do histórico: a saída mostra o caminho com a parte acusada trocada por ***;
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
@@ -490,6 +491,10 @@ const NAO_LIDOS = [
 ];
 // Uma imagem embutida: o esquema data: com o tipo image, e os parâmetros até a vírgula.
 const IMAGEM_EMBUTIDA = /data:image\/([^\s,;]*)([^,]{0,200})/gi;
+// Qualquer data: em base64 (o tipo e os parâmetros até a vírgula) e o conteúdo, também com
+// os %XX do base64 (%2B, %2F, %3D) e na forma base64url.
+const DATA_EM_BASE64 =
+  /data:[^\s,;"'<>()]{0,100}(?:;[^\s,;"'<>()]{0,100}){0,10};base64,([A-Za-z0-9+/_%=-]+)/gi;
 
 /**
  * Por que a verificação não lê o arquivo como texto, ou null se ela lê. "fonte" não é lida
@@ -534,6 +539,28 @@ function conferirImagensEmbutidas(resultado, caminho, texto) {
 }
 
 /**
+ * O conteúdo de cada data: em base64 de um texto, decodificado e conferido pelas mesmas
+ * regras, quando ele é texto (sem o byte zero, que um binário como uma fonte traz). A
+ * imagem embutida já falha em conferirImagensEmbutidas.
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ * @param {string} texto
+ * @param {boolean} publicado
+ */
+function conferirDadosEmBase64(resultado, caminho, texto, publicado) {
+  if (!/base64/i.test(texto)) return;
+  for (const achado of texto.matchAll(DATA_EM_BASE64)) {
+    const conteudo = Buffer.from(decodificar(achado[1] ?? ''), 'base64');
+    if (conteudo.length === 0 || conteudo.subarray(0, 8192).includes(0)) continue;
+    const linha = texto.slice(0, achado.index).split('\n').length;
+    for (const { regra } of dadosNasLinhas(caminho, conteudo.toString('utf8').split('\n'), {
+      publicado,
+    }))
+      resultado.achados.push({ local: `${caminho}:${linha} (data: em base64)`, regra });
+  }
+}
+
+/**
  * Um PDF, uma imagem ou um arquivo de texto. O texto de conteudo/ é o que o site publica;
  * o dos outros arquivos segue as regras de alcance de regras-de-dados-pessoais.mjs.
  * Com soComoVeio, o texto não é decodificado nem procurado por imagens embutidas: é o caso
@@ -572,7 +599,10 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
       decodificar: !soComoVeio,
     }))
       resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
-    if (!soComoVeio) conferirImagensEmbutidas(resultado, caminho, texto);
+    if (!soComoVeio) {
+      conferirImagensEmbutidas(resultado, caminho, texto);
+      conferirDadosEmBase64(resultado, caminho, texto, publicado);
+    }
   } catch (erro) {
     resultado.falhas.push(`${caminho}: ${mensagem(erro)}`);
   }
