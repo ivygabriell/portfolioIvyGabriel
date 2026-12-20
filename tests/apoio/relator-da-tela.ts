@@ -17,7 +17,15 @@ import type {
   TestResult,
 } from '@playwright/test/reporter';
 
-interface Opcoes {
+// Os arquivos que cada um dos nove projetos precisa rodar: a guarda e as linhas de
+// segurança. São o padrão do relator, para um --reporter que o traga sem opções não os tirar.
+export const OBRIGATORIOS = [
+  'tela/guarda.spec.ts',
+  'seguranca/sem-rastro.spec.ts',
+  'seguranca/redirecionamentos.spec.ts',
+];
+
+export interface Opcoes {
   // Caminhos relativos à pasta dos testes, como 'tela/guarda.spec.ts'.
   obrigatorios?: string[];
 }
@@ -29,7 +37,7 @@ export default class RelatorDaTela implements Reporter {
   private readonly rodaram = new Map<string, Set<string>>();
   private readonly problemas: string[] = [];
 
-  constructor({ obrigatorios = [] }: Opcoes = {}) {
+  constructor({ obrigatorios = OBRIGATORIOS }: Opcoes = {}) {
     this.obrigatorios = obrigatorios;
   }
 

@@ -8,6 +8,7 @@ import {
   TESTES_DO_PLAYWRIGHT,
   TESTES_DO_VITEST,
 } from '../../scripts/regras-do-piso.mjs';
+import { OBRIGATORIOS } from '../apoio/relator-da-tela';
 import config from '../../vite.config';
 
 // As buscas do piso acusam um teste fora destas listas; se os comandos usarem outras,
@@ -53,19 +54,12 @@ it('o check:tela roda o Playwright inteiro, sem filtro', () => {
   expect(scripts['check:tela']).toBe('playwright test');
 });
 
-it('o relator da tela roda, com os testes que cada projeto precisa rodar', () => {
-  expect(playwright.reporter).toEqual([
-    ['list'],
-    [
-      './tests/apoio/relator-da-tela.ts',
-      {
-        obrigatorios: [
-          'tela/guarda.spec.ts',
-          'seguranca/sem-rastro.spec.ts',
-          'seguranca/redirecionamentos.spec.ts',
-        ],
-      },
-    ],
+it('o relator da tela roda, com os obrigatórios que ele mesmo define', () => {
+  expect(playwright.reporter).toEqual([['list'], ['./tests/apoio/relator-da-tela.ts']]);
+  expect(OBRIGATORIOS).toEqual([
+    'tela/guarda.spec.ts',
+    'seguranca/sem-rastro.spec.ts',
+    'seguranca/redirecionamentos.spec.ts',
   ]);
 });
 

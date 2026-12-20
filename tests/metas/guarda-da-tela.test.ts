@@ -27,7 +27,7 @@ interface Caso {
   projetos?: string[];
   // Um projeto a mais, que não acha nenhum teste.
   projetoVazio?: boolean;
-  // Os arquivos que o relator exige em cada projeto.
+  // Os arquivos que o relator exige em cada projeto (o padrão é o próprio caso).
   obrigatorios?: string[];
   // Argumentos a mais na linha de comando do Playwright.
   argumentos?: string[];
@@ -41,7 +41,7 @@ function rodar({
   teste,
   projetos = ['chromium-celular'],
   projetoVazio = false,
-  obrigatorios = [],
+  obrigatorios = ['caso.spec.ts'],
   argumentos = [],
   variaveis = {},
 }: Caso) {
@@ -267,6 +267,24 @@ test('passa na segunda', ({}, info) => {
 
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('2 passed');
+  });
+
+  it('o relator posto pela linha de comando, sem opções, exige os obrigatórios do projeto', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`,
+      argumentos: [`--reporter=list,${resolve('tests/apoio/relator-da-tela.ts')}`],
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('projeto que não rodou tela/guarda.spec.ts: chromium-celular');
+  });
+
+  it('a execução não começa com a lista de obrigatórios vazia', () => {
+    const r = rodar({ teste: `${PLAYWRIGHT}\ntest('roda', () => {});\n`, obrigatorios: [] });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('a lista de arquivos obrigatórios do relator da tela está vazia');
+    expect(r.saida).not.toContain('1 passed');
   });
 
   it('a execução não começa quando a linha de comando tira o relator', () => {

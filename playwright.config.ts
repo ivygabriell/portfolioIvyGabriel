@@ -32,20 +32,9 @@ export default defineConfig({
   // CONSTRAINTS.md, servidos pelo wrangler dev (tests/apoio/hospedagem.ts).
   globalSetup: ['./tests/apoio/relator-presente.ts', './tests/apoio/servidores-da-tela.ts'],
   // O relator da tela falha a execução se algum projeto rodar zero testes, deixar de rodar
-  // um arquivo obrigatório, ou se algum teste não rodar ou ganhar nova tentativa.
-  reporter: [
-    ['list'],
-    [
-      './tests/apoio/relator-da-tela.ts',
-      {
-        obrigatorios: [
-          'tela/guarda.spec.ts',
-          'seguranca/sem-rastro.spec.ts',
-          'seguranca/redirecionamentos.spec.ts',
-        ],
-      },
-    ],
-  ],
+  // um dos arquivos obrigatórios (a lista é dele), ou se algum teste não rodar ou ganhar
+  // nova tentativa.
+  reporter: [['list'], ['./tests/apoio/relator-da-tela.ts']],
   outputDir: 'test-results/tela',
   projects: MOTORES.flatMap((motor) =>
     Object.entries(TAMANHOS).map(([tamanho, viewport]) => ({
