@@ -243,3 +243,59 @@ test('bloqueada', async ({ page }) => {
     expect(r.saida).toContain('1 passed');
   });
 });
+
+// Uma janela aberta por window.open(''), com o conteúdo escrito depois. No Chromium, a janela
+// troca o documento em que o script da guarda rodou por outro: os três passavam no 53100a0.
+describe('a guarda da tela, contra o conteúdo escrito numa janela nova', () => {
+  it.each([
+    [
+      'pelo document.write',
+      `await page.evaluate(() => {
+    const janela = window.open('');
+    janela?.document.write('<p>x</p>${SCRIPT_EM_LINHA}');
+  });`,
+    ],
+    [
+      'pelo append',
+      `await page.evaluate(() => {
+    window.open('')?.document.body.append('texto');
+  });`,
+    ],
+    [
+      'pelo document.write na própria janela',
+      `const [janela] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.evaluate(() => void window.open('')),
+  ]);
+  await janela.evaluate(() => document.write('<p>x</p>${SCRIPT_EM_LINHA}'));`,
+    ],
+  ])('falha no Chromium com o conteúdo posto %s', (_forma, abrir) => {
+    const r = rodar({
+      teste: `${TELA}
+test('janela nova', async ({ page }) => {
+  ${abrir}
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: documentos de topo sem a CSP');
+  });
+
+  it('controle: o WebKit, que mantém o documento, acusa o mesmo caso', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('janela nova', async ({ page }) => {
+  await page.evaluate(() => {
+    const janela = window.open('');
+    janela?.document.write('<p>x</p>${SCRIPT_EM_LINHA}');
+  });
+});
+`,
+      projetos: ['webkit-celular'],
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: documentos de topo sem a CSP');
+  });
+});

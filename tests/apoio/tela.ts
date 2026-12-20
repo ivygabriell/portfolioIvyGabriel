@@ -334,12 +334,22 @@ export const test = base.extend<{ guarda: Guarda }>({
             avisado = true;
             enviar('documento', location.href);
           };
-          new MutationObserver(conferir).observe(document, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-          });
-          conferir();
+          const vigiados = new WeakSet<Document>();
+          const vigiar = () => {
+            if (vigiados.has(document)) return;
+            vigiados.add(document);
+            new MutationObserver(conferir).observe(document, {
+              childList: true,
+              subtree: true,
+              characterData: true,
+            });
+            conferir();
+          };
+          vigiar();
+          // No Chromium, a janela aberta por window.open('') troca o documento em que este script
+          // rodou por outro, na mesma janela, sem rodar o script de novo. O load da janela chega
+          // depois da troca e antes de a página escrever nela: vigia o documento novo.
+          window.addEventListener('load', vigiar, { capture: true });
         }
       }, AVISO);
       const outrosContextos = new Set<BrowserContext>();
