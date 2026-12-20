@@ -2,7 +2,7 @@
 
 Versão do método: 22.0.0
 Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
-Telas: arquivo novo do Penpot, a criar pela pessoa (D1, issue #50); o registro em processo/telas/ é a fonte. O arquivo "Site Ivy Gabriel" é da versão antiga e não vale mais
+Telas: FigCraft, arquivo "Site Ivy Gabriel.figcraft" na pasta de agentes do FigCraft (`~/Documents/ArtCraft/Agents/FigCraft`), importado do "New File 8" do Penpot em 2026-12-20 (issue #92); o registro em processo/telas/ é a fonte. O Penpot fica só como histórico
 
 Consulte o núcleo e os modelos pela skill `metodo:consultar`, do plugin `metodo`. Este documento registra o que vale neste projeto.
 
@@ -34,6 +34,7 @@ Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que*
 
 Todo PR fora dessa lista a Lead integra sozinha, em qualquer trilha e mesmo fora do plano, e o lista no resumo por marco. No Profundo, isso vem depois do leque completo de personas. Cada PR começa com a linha `**Sua aprovação:** precisa | não precisa` e leva a etiqueta `precisa-da-sua-aprovacao` ou `lead-integra`. Assim você vê, na lista de PRs, quais esperam por você. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
 
+- 2026-12-20 (issue #92): o desenho sai do Penpot e vai para o FigCraft, a pedido da pessoa. O MCP do FigCraft só grava na pasta de agentes dele e só lê `processo/telas/`. O Blender, pelo MCP oficial da Blender Lab, entra para modelo 3D (o avatar, issue #93), sempre exportado como imagem. Os dois ficam registrados no Claude Code de cada máquina, fora do repositório (nenhum `.mcp.json` versionado). Publicar no servidor de colaboração do FigCraft passa pela pessoa.
 - 2026-12-16 (PR #49): o desenho corre em paralelo com as fases 1 e 2 do plano. Aqui, a identidade e as telas são aprovadas e registradas antes da T09, e não antes do plano.
 - 2026-12-07 (PR #5): `processo/memoria-do-projeto.md` entra na área "regras" de `processo/aprovacoes.json`. O `CLAUDE.md` inclui a memória, e toda sessão a lê como instrução; mudá-la pede o mesmo aprovo que mudar o `CLAUDE.md` (achado Low do security-auditor no PR #4). Custo: todo PR que toca a memória é Profundo e espera a pessoa. Por isso a Lead atualiza a memória num PR próprio, ao fechar a fase ou o marco, e não dentro dos PRs de tarefa.
 

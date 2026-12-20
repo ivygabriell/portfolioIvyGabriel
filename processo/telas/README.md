@@ -1,6 +1,8 @@
 # Telas aprovadas
 
-O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR, uma captura por prancheta e estado, a data e onde está o original, e atualiza o `tokens.json` e o catálogo `design-system.md`. Toda mudança de desenho começa no Penpot e neste registro, antes do código.
+O registro do desenho aprovado pela pessoa (decisões 015 e 023 do método). É a fonte do desenho: o código segue só o que está aqui. A cada aprovação, o Designer acrescenta, num PR, uma captura por prancheta e estado, a data e onde está o original, e atualiza o `tokens.json` e o catálogo `design-system.md`. Toda mudança de desenho começa no FigCraft e neste registro, antes do código.
+
+**Onde está o desenho (desde 2026-12-20, issue #92):** no FigCraft, arquivo "Site Ivy Gabriel.figcraft", na pasta de agentes do FigCraft. Ele foi importado do arquivo "New File 8" do Penpot, com as mesmas páginas e pranchetas, e os tokens viraram variáveis da coleção "Tokens", conferidas uma a uma contra o `tokens.json`. Os links do Penpot abaixo ficam como histórico da aprovação.
 
 ## Identidade "Bancada" · aprovada em 2026-12-19
 
@@ -66,12 +68,12 @@ Leia nesta ordem. A página é uma só, de cima para baixo; as partes 1 e 2 de c
 
 O layout, as cores e o movimento das cópias são os das originais. Se uma prancheta original mudar, a cópia muda junto antes de uma nova captura.
 
-**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo. As capturas se corrigem no Penpot, e são exportadas de novo, quando ele voltar (estava em manutenção no registro, em 2026-12-20).
+**Divergências conhecidas das capturas.** Quando a captura e o `design-system.md` discordam, vale o catálogo. As capturas se corrigem no FigCraft e são exportadas de novo (issue #90).
 - **"Planejada":** vale nos passos 4 e 5 (fila e IvyRisk), como na tabela da "Versão em texto". A captura 5 (360) marca também o passo 6, e a captura 1 (1280) põe a etiqueta nas ligações, e não nos passos.
 - **Ícone do passo 7 no 402:** no rolo de Logs da captura 3 (768), o passo 7 do caso 402 mostra o envelope com o selo ✓ verde. Vale o selo ✕ 402 em `estado.erro`, igual ao texto "✕ 7 · 402".
 - **Idioma com o menu aberto:** nas capturas 9 e 10, o cabeçalho perde o idioma, e a lista do menu tem "English". Vale o idioma fixo no cabeçalho, como em todas as outras telas, e a lista do menu sem o idioma.
 - **Foco de "Voltar ao topo":** a captura 21 diz que o foco vai "para o link do salto". Vale o catálogo: rolagem e foco vão para o h1 (`id="topo"`, `tabindex="-1"`).
-- **Tokens no Penpot:** os cinco semânticos novos (`destaque.sinal-no-escuro`, `nivel.*` e `enfeite.*`) estão só no `tokens.json`. Entram no Penpot quando ele voltar. O conjunto `movimento` fica só no arquivo.
+- **Tokens no FigCraft:** os cinco semânticos novos (`destaque.sinal-no-escuro`, `nivel.*` e `enfeite.*`) e os nomes de fonte (`fonte.nome` e `fonte.texto`) entraram como variáveis na migração, em 2026-12-20. O conjunto `movimento` fica só no `tokens.json`.
 - **Medidas do catálogo:** o nome fluido, os tamanhos de letra, os espaços e os textos de acessibilidade seguem o `design-system.md`, mesmo onde as pranchetas mostram outro valor.
 
 **Outras notas:**

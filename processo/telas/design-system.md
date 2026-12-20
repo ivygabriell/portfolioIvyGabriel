@@ -1,6 +1,6 @@
 # Design system: identidade "Bancada"
 
-O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. O código segue este registro. Mudança de desenho começa no Penpot e aqui, antes do código.
+O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. O código segue este registro. Mudança de desenho começa no FigCraft e aqui, antes do código. Desde 2026-12-20 (issue #92), o desenho mora no FigCraft, no arquivo "Site Ivy Gabriel.figcraft", importado do Penpot com as mesmas páginas e pranchetas; os links do Penpot abaixo ficam como histórico da aprovação.
 
 - **Original:** arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)). O link abre a página; cada prancheta se acha pelo nome, que é o mesmo das capturas (`README.md`).
 - **A direção numa frase:** o portfólio é um sistema montado à mão em papel claro, com tinta quente e um único sinal laranja-avermelhado para o que liga e age. O nome gigante é a placa da máquina, e os bots são feitos das mesmas peças.
@@ -62,7 +62,7 @@ Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o 
 | `nivel.desenvolvimento` · `suporte` | sinal.500 · cobalto.500 | quadrado e círculo do nível na experiência e no rolo (2026-12-20) |
 | `enfeite.ouro` · `chave` | mostarda.400 · verdete.600 | medalha e vagoneta; chaves do crachá. Só enfeite, nunca texto (2026-12-20) |
 
-O "✓ liberado" do crachá usa `estado.ok` (ok.700), que já existia. Com esses cinco, nenhuma tela usa um primitivo direto. Os cinco ainda não estão no Penpot, que estava em manutenção no registro: entram lá na próxima sessão do Designer (README, "Divergências conhecidas das capturas").
+O "✓ liberado" do crachá usa `estado.ok` (ok.700), que já existia. Com esses cinco, nenhuma tela usa um primitivo direto. Os cinco entraram como variáveis no FigCraft na migração de 2026-12-20 (issue #92).
 
 **Regra:** nenhuma informação só pela cor. Estado, bot e ligação sempre levam forma, ícone ou texto junto.
 
