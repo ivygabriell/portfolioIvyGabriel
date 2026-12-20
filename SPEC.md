@@ -197,6 +197,7 @@ As verificações de segredos, de piso, de testes pulados e de cobertura, o CI e
 
 - Gráfico e últimas contribuições do GitHub (R-09 e R-13): pedem uma chave secreta e republicação diária.
 - Filtros de projetos: reavaliar por volta de 10 projetos.
+- Tema claro e escuro: as cores já nascem como tokens semânticos, para o segundo tema entrar sem refazer o site.
 - Storybook: está no roadmap da pessoa e pode entrar como estudo dela, sem travar a V1.
 - Servidor próprio, formulário de contato, blog e painel de conteúdo.
 
