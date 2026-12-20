@@ -99,6 +99,7 @@ const SUSTENTAM_AS_METAS = [
   'tests/apoio/relator-da-tela.ts',
   'tests/metas/piso.test.ts',
   'tests/tela/guarda.spec.ts',
+  'tests/tela/acessibilidade.spec.ts',
 ];
 
 for (const arquivo of SUSTENTAM_AS_METAS) {

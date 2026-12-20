@@ -22,8 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Ações fixadas pelo SHA, as mesmas do ci.yml (issue #43). Sem .nvmrc na base, o
-      # setup-node falha, e a checagem fica vermelha (falha fechada).
+      # Ações fixadas pelo SHA, as mesmas do ci.yml (issue #43, item 1). Sem .nvmrc na base,
+      # o setup-node falha; com o .nvmrc vazio, ele só avisa e usa o Node do runner. O
+      # .nvmrc está na área regras.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
