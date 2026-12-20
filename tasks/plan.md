@@ -68,7 +68,7 @@ O trabalho corre em duas frentes até a Fase 3. **Desenho:** a pessoa e o Design
 
 ### Fase 3 · Seções (dependem de D2)
 
-- [ ] **T09 · Base visual** (#60; Builder, Padrão, Lead integra; depende da T08 e de D2). Tokens, fontes, cabeçalho, menu, rodapé, 404 e o lugar de cada seção.
+- [ ] **T09 · Base visual** (#60; Builder, Padrão, Lead integra; depende da T08 e de D2). Tokens, fontes, cabeçalho, menu, rodapé, 404, o lugar de cada seção e o tema claro e escuro (R-40).
   - **Aceite:** bate com as telas em 360, 768 e 1280; teclado e foco funcionam; o menu esconde seção vazia.
 - [ ] **T10 · Topo (R-01)** (#61; Builder, Padrão, Lead integra; depende da T09).
   - **Aceite:** nome, título, nível, modalidade, frase e botões visíveis sem rolar em 360 × 640 e 1280 × 720.
@@ -104,7 +104,7 @@ As tarefas T10 a T15 podem correr em duplas.
 - [ ] **T22 · Domínio e publicação (R-15)** (#73; Lead, Profundo, aprovo; depende de todas). Um PR da `main` para a `producao`.
   - **Aceite:** `ivygabriel.com` responde em `/pt/` e `/en/` com HTTPS; a conferência passa no domínio; a prévia do link aparece certa no LinkedIn.
 
-**Ponto de controle 4:** o site está no ar. A Lead atualiza a memória, e a pessoa decide o que entra depois: atividade no GitHub, filtros ou tema escuro.
+**Ponto de controle 4:** o site está no ar. A Lead atualiza a memória, e a pessoa decide o que entra depois: atividade no GitHub ou filtros.
 
 ## Caminho mais curto
 
