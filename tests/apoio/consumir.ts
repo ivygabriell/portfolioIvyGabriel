@@ -11,12 +11,18 @@ export interface Avisos {
   errosDaPagina: string[];
 }
 
-const avisosDa = new WeakMap<Guarda, Avisos>();
+// O arquivo dos controles positivos, relativo à pasta dos testes.
+const CONTROLES = 'tela/guarda.spec.ts';
 
-/** Só tests/apoio/tela.ts chama, uma vez, ao criar a guarda de um teste. */
-export function ligarAvisos(guarda: Guarda, avisos: Avisos): void {
+const avisosDa = new WeakMap<Guarda, { avisos: Avisos; arquivo: string }>();
+
+/**
+ * Só tests/apoio/tela.ts chama, uma vez, ao criar a guarda de um teste, com o arquivo do
+ * teste relativo à pasta dos testes.
+ */
+export function ligarAvisos(guarda: Guarda, avisos: Avisos, arquivo: string): void {
   if (avisosDa.has(guarda)) throw new Error('as listas desta guarda já estão ligadas');
-  avisosDa.set(guarda, avisos);
+  avisosDa.set(guarda, { avisos, arquivo });
 }
 
 /**
@@ -28,8 +34,11 @@ export function consumir(
   tipo: 'violacoes' | 'console' | 'errosDaPagina',
   padrao: RegExp,
 ): void {
-  const avisos = avisosDa.get(guarda);
-  if (!avisos) throw new Error('esta guarda não veio do fixture da tela');
+  const ligacao = avisosDa.get(guarda);
+  if (!ligacao) throw new Error('esta guarda não veio do fixture da tela');
+  // Um import que escape do ESLint (outro caminho, outra extensão) ainda para aqui.
+  if (ligacao.arquivo !== CONTROLES) throw new Error('o consumir é só dos controles da guarda');
+  const { avisos } = ligacao;
   const lista: Array<string | ErroNoConsole> = avisos[tipo];
   // Um erro do console casa pelo texto seguido do endereço, como em errosNoConsole().
   const texto = (item: string | ErroNoConsole) =>
