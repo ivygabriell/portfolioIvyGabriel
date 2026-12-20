@@ -156,12 +156,16 @@ describe('builds do CI', () => {
   });
 });
 
-it('o check:tarefa gera e confere a prévia, com os dados pessoais por último', () => {
+it('o check:tarefa gera e confere a prévia, com os dados pessoais e o histórico por último', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as {
     scripts: Record<string, string>;
   };
   expect(scripts['check:tarefa']).toMatch(
-    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build && npm run check:dados-pessoais$/,
+    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build && npm run check:dados-pessoais && npm run check:dados-pessoais:historico$/,
   );
   expect(scripts['check:dados-pessoais']).toBe('node scripts/dados-pessoais.mjs');
+  // Antes do primeiro push, como pede o CONSTRAINTS.md: contra a origin/main.
+  expect(scripts['check:dados-pessoais:historico']).toBe(
+    'node scripts/dados-pessoais.mjs historico --base origin/main',
+  );
 });

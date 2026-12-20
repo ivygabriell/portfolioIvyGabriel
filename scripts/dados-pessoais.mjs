@@ -6,19 +6,26 @@
 // Uso:
 //   node scripts/dados-pessoais.mjs                       o dist/ e os arquivos do repositório
 //   node scripts/dados-pessoais.mjs historico [--base <ref>]
-//                                                         os PDFs, as imagens e o conteúdo de
-//                                                         cada commit de <ref>..HEAD, inclusive
-//                                                         os já apagados (padrão: $BASE_DO_DIFF
+//                                                         os arquivos e os metadados de cada
+//                                                         commit de <ref>..HEAD, inclusive os
+//                                                         já apagados (padrão: $BASE_DO_DIFF
 //                                                         ou origin/main)
 //
 // Código 0: nada achado. Código 1: achou. Código 2: não deu para conferir (sem o dist/, uma
-// página sem texto, um PDF ou uma imagem que não dá para ler, um PDF citado que falta, base
-// ausente ou intervalo vazio). A saída diz a regra e o lugar, nunca o valor.
+// página sem texto, um arquivo que não dá para ler, um PDF citado que falta ou sem o nome,
+// base ausente, intervalo vazio ou --base sem historico). A saída diz a regra e o lugar,
+// nunca o valor.
 //
 // O que se lê, com as regras de scripts/regras-de-dados-pessoais.mjs:
-// - as páginas e os SVG do dist/: o texto, por linha como o navegador mostra, os atributos
-//   (também com os %XX decodificados), os comentários e os scripts de dados;
-// - o conteúdo (conteudo/), por linha;
+// - as páginas e os SVG do dist/: o texto, por linha como o navegador mostra (colado e com
+//   um espaço entre elementos), os atributos (também com os %XX decodificados), os
+//   comentários e os scripts de dados;
+// - todo arquivo de texto do repositório e do resto do dist/ (código, estilos, Markdown,
+//   .txt, _headers, .well-known), por linha, com as imagens em base64 (data:image) que ele
+//   traz; conteudo/ é o que o site publica, e os outros seguem as regras de alcance de
+//   regras-de-dados-pessoais.mjs. Texto em UTF-16, ZIP (DOCX, ODT, PPTX), vídeo e áudio
+//   falham, porque a verificação não os lê;
+// - os nomes dos arquivos, que a saída nunca mostra quando trazem um dado;
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
 //   quilobyte): o texto de cada página, os links e comentários, o índice e os metadados. Um
 //   PDF cifrado, cortado, com uma página sem texto (só imagem) ou com arquivo anexado não
@@ -28,10 +35,14 @@
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
 // - toda imagem do repositório e do dist/, pela localização (localizacao-nas-imagens.mjs),
-//   inclusive as fotos sem compressão dentro de um PDF.
+//   inclusive as fotos sem compressão dentro de um PDF;
+// - no modo historico, cada arquivo de cada commit do PR, em cada caminho em que entrou,
+//   inclusive os já apagados; os nomes dos arquivos; e o autor, o committer (nome e e-mail,
+//   que só pode ser o noreply do GitHub ou o das fixtures) e a mensagem de cada commit.
+// Um arquivo acima de 50 MB falha sem ser lido.
 // Limites conhecidos, que a pessoa confere antes do envio: endereço, texto dentro de imagem,
-// fotos comprimidas dentro de um PDF, versões antigas guardadas dentro do próprio PDF,
-// vídeos e o que regras-de-dados-pessoais.mjs lista.
+// fotos comprimidas dentro de um PDF, versões antigas guardadas dentro do próprio PDF, as
+// fontes e o que regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.
@@ -50,7 +61,7 @@ import {
   localizacaoNoXmp,
 } from './localizacao-nas-imagens.mjs';
 import { dadosNaLinha, dadosNasLinhas, decodificar } from './regras-de-dados-pessoais.mjs';
-import { ehGerado } from './regras-do-piso.mjs';
+import { contatoNaLinha, ehGerado } from './regras-do-piso.mjs';
 
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = 'public/curriculo/';
@@ -82,11 +93,12 @@ class Falha extends Error {}
 /**
  * - citados: o caminho no site de cada PDF citado, e onde foi citado.
  * - comNome: para cada PDF lido, se o texto traz o nome da Ivy.
+ * - ocultos: os caminhos com dado pessoal no nome, que a saída não mostra.
  * @typedef {{ local: string, regra: string }} Achado
  * @typedef {{
  *   achados: Achado[], falhas: string[], origens: Set<string>,
- *   citados: Map<string, string>, comNome: Map<string, boolean>,
- *   paginas: number, pdfs: number, imagens: number, conteudos: number,
+ *   citados: Map<string, string>, comNome: Map<string, boolean>, ocultos: Set<string>,
+ *   paginas: number, pdfs: number, imagens: number, textos: number,
  * }} Resultado
  */
 
@@ -98,10 +110,11 @@ function novoResultado() {
     origens: origensDoSite(),
     citados: new Map(),
     comNome: new Map(),
+    ocultos: new Set(),
     paginas: 0,
     pdfs: 0,
     imagens: 0,
-    conteudos: 0,
+    textos: 0,
   };
 }
 
@@ -114,7 +127,8 @@ function novoResultado() {
 function conferirTextos(resultado, local, caminho, textos) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
-      for (const regra of dadosNaLinha(caminho, linha)) resultado.achados.push({ local, regra });
+      for (const regra of dadosNaLinha(caminho, linha, true))
+        resultado.achados.push({ local, regra });
 }
 
 /** As origens do próprio site: a da prévia e a do SITE_URL. */
@@ -235,7 +249,7 @@ function conferirMarcacao(resultado, caminho, formato) {
     return;
   }
   for (const linhas of [coladas, separadas])
-    for (const { regra } of dadosNasLinhas(caminho, linhas))
+    for (const { regra } of dadosNasLinhas(caminho, linhas, true))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
 }
@@ -340,7 +354,7 @@ async function conferirPdf(resultado, caminho, bytes) {
         throw new Falha(`página ${numero} sem texto; um PDF só de imagem não dá para conferir`);
       texto += linhas.join('');
       const local = `${caminho} (página ${numero})`;
-      for (const { regra } of dadosNasLinhas(caminho, linhas))
+      for (const { regra } of dadosNasLinhas(caminho, linhas, true))
         resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
@@ -363,8 +377,58 @@ async function conferirPdf(resultado, caminho, bytes) {
   }
 }
 
+// Começos de arquivo que a verificação reconhece e não lê. As fontes passam (limite
+// conhecido); o resto falha, para nada passar sem ser lido.
+const FONTES = ['wOF2', 'wOFF', 'OTTO', 'true', '\0\x01\0\0'];
+const NAO_LIDOS = [
+  { comeca: ['PK\x03\x04', 'PK\x05\x06'], formato: 'ZIP, DOCX, ODT ou PPTX' },
+  { comeca: ['\x1aE\xdf\xa3', 'OggS', 'ID3', 'RIFF', 'FLV', 'fLaC'], formato: 'vídeo ou áudio' },
+];
+// Uma imagem em base64 dentro de um texto (CSS, JavaScript, Markdown).
+const IMAGEM_EM_BASE64 = /data:image\/[0-9A-Za-z.+-]+;base64,([0-9A-Za-z+/=]+)/gi;
+
 /**
- * Um PDF, uma imagem ou um arquivo do conteúdo. Os outros arquivos não são lidos.
+ * Por que a verificação não lê o arquivo como texto, ou null se ela lê. "fonte" não é lida
+ * nem falha.
+ * @param {Buffer} bytes
+ */
+function motivoParaNaoLer(bytes) {
+  const inicio = bytes.toString('latin1', 0, 16);
+  if (FONTES.some((marca) => inicio.startsWith(marca))) return 'fonte';
+  for (const { comeca, formato } of NAO_LIDOS)
+    if (comeca.some((marca) => inicio.startsWith(marca)))
+      return `formato que a verificação não lê (${formato})`;
+  if (inicio.slice(4, 8) === 'ftyp')
+    return 'formato que a verificação não lê (vídeo ou outro ftyp que não é imagem)';
+  if (inicio.startsWith('\xff\xfe') || inicio.startsWith('\xfe\xff'))
+    return 'codificação não lida (UTF-16); salve em UTF-8';
+  if (bytes.subarray(0, 8192).includes(0))
+    return 'codificação não lida (UTF-16 ou binário); salve em UTF-8';
+  return null;
+}
+
+/**
+ * As imagens em base64 de um texto passam pela mesma conferência das outras imagens. O que
+ * não é imagem fica de fora.
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ * @param {string} texto
+ */
+function conferirImagensEmBase64(resultado, caminho, texto) {
+  for (const achado of texto.matchAll(IMAGEM_EM_BASE64)) {
+    const bytes = Buffer.from(achado[1] ?? '', 'base64');
+    const formato = formatoDaImagem('', bytes);
+    if (!formato) continue;
+    resultado.imagens += 1;
+    const linha = texto.slice(0, achado.index).split('\n').length;
+    if (localizacaoNaImagem(bytes, formato))
+      resultado.achados.push({ local: `${caminho}:${linha}`, regra: 'localização' });
+  }
+}
+
+/**
+ * Um PDF, uma imagem ou um arquivo de texto. O texto de conteudo/ é o que o site publica;
+ * o dos outros arquivos segue as regras de alcance de regras-de-dados-pessoais.mjs.
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {Buffer} bytes
@@ -385,16 +449,31 @@ async function conferirArquivo(resultado, caminho, bytes) {
         resultado.achados.push({ local: caminho, regra: 'localização' });
       return;
     }
+    const motivo = motivoParaNaoLer(bytes);
+    if (motivo === 'fonte') return;
+    if (motivo) throw new Falha(motivo);
+    resultado.textos += 1;
+    const texto = bytes.toString('utf8');
+    const publicado = caminho.startsWith(CONTEUDO);
+    if (publicado) guardarCitados(resultado, caminho, texto);
+    for (const { indice, regra } of dadosNasLinhas(caminho, texto.split('\n'), publicado))
+      resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
+    conferirImagensEmBase64(resultado, caminho, texto);
   } catch (erro) {
     resultado.falhas.push(`${caminho}: ${mensagem(erro)}`);
-    return;
   }
-  if (!caminho.startsWith(CONTEUDO)) return;
-  resultado.conteudos += 1;
-  const texto = bytes.toString('utf8');
-  guardarCitados(resultado, caminho, texto);
-  for (const { indice, regra } of dadosNasLinhas(caminho, texto.split('\n')))
-    resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
+}
+
+/**
+ * Um nome de arquivo com dado pessoal: a saída nunca o mostra (ver ocultar).
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ * @param {string} local
+ */
+function conferirNome(resultado, caminho, local) {
+  const regras = dadosNaLinha(caminho, caminho, false);
+  if (regras.length > 0) resultado.ocultos.add(caminho);
+  for (const regra of regras) resultado.achados.push({ local, regra });
 }
 
 /** Os arquivos do repositório, rastreados ou não, fora os ignorados e os gerados. */
@@ -422,12 +501,15 @@ async function conferirArvore() {
   }
   if (resultado.paginas === 0) throw new Falha('o dist/ não tem nenhuma página; rode o build.');
 
-  const doRepositorio = arquivosDoRepositorio();
-  const binariosDoDist = doDist
-    .filter(({ caminho, tipo }) => tipo === 'outro' && lstatSync(caminho).isFile())
+  // As páginas e os SVG já foram lidos acima; o resto do dist/ (scripts, estilos, .txt,
+  // _headers, PDFs, imagens) é lido como os arquivos do repositório.
+  const outrosDoDist = doDist
+    .filter(({ tipo }) => tipo !== 'pagina' && tipo !== 'xml')
+    .filter(({ caminho }) => lstatSync(caminho).isFile())
     .map(({ caminho }) => caminho);
-  for (const caminho of [...doRepositorio, ...binariosDoDist])
-    await conferirArquivo(resultado, caminho, readFileSync(caminho));
+  const todos = [...arquivosDoRepositorio(), ...outrosDoDist];
+  todos.forEach((caminho, i) => conferirNome(resultado, caminho, `nome de arquivo nº ${i + 1}`));
+  for (const caminho of todos) await conferirArquivo(resultado, caminho, readFileSync(caminho));
 
   // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
   // caminho vem de um URL, já normalizado: nunca sai do dist/.
@@ -442,39 +524,125 @@ async function conferirArvore() {
   }
   return {
     resultado,
-    escopo: `${resultado.paginas} página(s), ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.conteudos} arquivo(s) de conteúdo`,
+    escopo: `${resultado.paginas} página(s), ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.textos} arquivo(s) de texto`,
   };
 }
 
 /**
- * Os blobs que entraram no intervalo, com o caminho em que apareceram primeiro.
- * @param {string} intervalo
+ * Cada conteúdo que entrou no intervalo, em cada caminho em que entrou, com o primeiro commit
+ * que o trouxe. Um conteúdo em dois caminhos é conferido nos dois, porque as regras dependem
+ * do caminho. O que já estava na base, no mesmo caminho, fica de fora: vem de um merge da
+ * base, e não do PR.
+ * @param {string} base
+ * @param {string[]} commits
  */
-function blobsDoIntervalo(intervalo) {
-  const comNomes = git('rev-list', '--objects', '--filter=object:type=blob', intervalo)
+function entradasDoIntervalo(base, commits) {
+  /** @type {Map<string, string>} */
+  const naBase = new Map();
+  for (const linha of git('ls-tree', '-r', '-z', base).split('\0').filter(Boolean)) {
+    const [info = '', caminho = ''] = linha.split('\t');
+    naBase.set(caminho, info.split(' ')[2] ?? '');
+  }
+  /** @type {Map<string, { sha: string, caminho: string, commit: string }>} */
+  const entradas = new Map();
+  for (const commit of commits) {
+    // ":modo modo sha sha estado\0caminho\0", contra cada pai.
+    const partes = git('diff-tree', '-r', '-m', '-z', '--no-renames', '--no-commit-id', commit)
+      .split('\0')
+      .filter(Boolean);
+    for (let i = 0; i + 1 < partes.length; i += 2) {
+      const [, modo, , sha = '', estado] = (partes[i] ?? '').split(' ');
+      const caminho = partes[i + 1] ?? '';
+      if (estado === 'D' || modo === '160000' || naBase.get(caminho) === sha) continue;
+      const chave = `${sha} ${caminho}`;
+      if (!entradas.has(chave)) entradas.set(chave, { sha, caminho, commit });
+    }
+  }
+  return [...entradas.values()];
+}
+
+/**
+ * Os bytes de cada conteúdo, lidos de uma vez. Um conteúdo acima do limite não é lido.
+ * @param {string[]} shas
+ * @returns {Map<string, Buffer | null>}
+ */
+function lerConteudos(shas) {
+  /** @type {Map<string, Buffer | null>} */
+  const bytes = new Map();
+  if (shas.length === 0) return bytes;
+  const tamanhos = execFileSync('git', ['cat-file', '--batch-check'], {
+    input: shas.join('\n'),
+    encoding: 'utf8',
+  })
+    .trim()
     .split('\n')
-    .filter((linha) => linha.includes(' '))
-    .map((linha) => ({
-      sha: linha.slice(0, linha.indexOf(' ')),
-      caminho: linha.slice(linha.indexOf(' ') + 1),
-    }));
-  if (comNomes.length === 0) return [];
-  const saida = execFileSync('git', ['cat-file', '--batch'], {
-    input: comNomes.map(({ sha }) => sha).join('\n'),
-    maxBuffer: 2 * 1024 * 1024 * 1024,
+    .map((linha) => Number(linha.split(' ')[2]));
+  const lidos = shas.filter((sha, i) => {
+    if ((tamanhos[i] ?? Infinity) <= MAXIMO_POR_ARQUIVO) return true;
+    bytes.set(sha, null);
+    return false;
   });
-  /** @type {Array<{ caminho: string, bytes: Buffer }>} */
-  const blobs = [];
+  if (lidos.length === 0) return bytes;
+  const total = lidos.reduce((soma, sha) => soma + (tamanhos[shas.indexOf(sha)] ?? 0) + 100, 0);
+  const saida = execFileSync('git', ['cat-file', '--batch'], {
+    input: lidos.join('\n'),
+    maxBuffer: total + 1024,
+  });
   let posicao = 0;
-  for (const { caminho } of comNomes) {
+  for (const sha of lidos) {
     const fimDoCabecalho = saida.indexOf(0x0a, posicao);
     const [, tipo, tamanho] = saida.toString('latin1', posicao, fimDoCabecalho).split(' ');
-    if (tipo !== 'blob') throw new Falha(`o git não devolveu o blob de ${caminho}.`);
+    if (tipo !== 'blob') throw new Falha(`o git não devolveu o conteúdo ${sha}.`);
     const inicio = fimDoCabecalho + 1;
-    blobs.push({ caminho, bytes: saida.subarray(inicio, inicio + Number(tamanho)) });
+    bytes.set(sha, saida.subarray(inicio, inicio + Number(tamanho)));
     posicao = inicio + Number(tamanho) + 1;
   }
-  return blobs;
+  return bytes;
+}
+
+// O e-mail de autor e de committer aceito: o noreply do GitHub e os das fixtures.
+const EMAIL_DE_COMMIT =
+  /^(?:[0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$|^noreply@github\.com$/i;
+// Os e-mails noreply nas linhas de coautoria das mensagens não são de uma pessoa.
+const NOREPLY = /[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@[A-Za-z0-9.-]+/gi;
+
+/**
+ * O autor, o committer e a mensagem de cada commit, e os nomes de arquivo, pelas regras de
+ * texto. A saída diz o commit, nunca o valor.
+ * @param {Resultado} resultado
+ * @param {string} intervalo
+ */
+function conferirCommits(resultado, intervalo) {
+  const registros = git('log', '--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e', intervalo)
+    .split('\x1e')
+    .map((registro) => registro.replace(/^\n/, ''))
+    .filter(Boolean);
+  for (const registro of registros) {
+    const [
+      sha = '',
+      autor = '',
+      emailDoAutor = '',
+      committer = '',
+      emailDoCommitter = '',
+      corpo = '',
+    ] = registro.split('\x1f');
+    const commit = `commit ${sha.slice(0, 12)}`;
+    /** @param {string} local @param {string[]} regras */
+    const acusar = (local, regras) => {
+      for (const regra of regras) resultado.achados.push({ local: `${commit} (${local})`, regra });
+    };
+    for (const [quem, nome, email] of [
+      ['autor', autor, emailDoAutor],
+      ['committer', committer, emailDoCommitter],
+    ]) {
+      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? '', false));
+      if (!EMAIL_DE_COMMIT.test(email ?? ''))
+        acusar(`e-mail do ${quem}`, contatoNaLinha('', ` ${email} `));
+    }
+    const linhas = corpo.replace(NOREPLY, '').split('\n');
+    for (const { indice, regra } of dadosNasLinhas('', linhas, false))
+      resultado.achados.push({ local: `${commit} (mensagem, linha ${indice + 1})`, regra });
+  }
 }
 
 async function conferirHistorico() {
@@ -485,24 +653,52 @@ async function conferirHistorico() {
     throw new Falha(`a base "${base}" não existe; o CI precisa do checkout com fetch-depth: 0.`);
   }
   const intervalo = `${base}..HEAD`;
-  const commits = Number(git('rev-list', '--count', intervalo).trim());
-  if (commits === 0) throw new Falha(`o intervalo ${intervalo} está vazio; não há o que conferir.`);
+  const commits = git('rev-list', intervalo).split('\n').filter(Boolean);
+  if (commits.length === 0)
+    throw new Falha(`o intervalo ${intervalo} está vazio; não há o que conferir.`);
   const resultado = novoResultado();
-  for (const { caminho, bytes } of blobsDoIntervalo(intervalo))
-    if (!ehGerado(caminho)) await conferirArquivo(resultado, caminho, bytes);
+  conferirCommits(resultado, intervalo);
+  const entradas = entradasDoIntervalo(base, commits).filter(({ caminho }) => !ehGerado(caminho));
+  for (const { caminho, commit } of entradas)
+    conferirNome(resultado, caminho, `commit ${commit.slice(0, 12)}: nome de arquivo`);
+  const conteudos = lerConteudos([...new Set(entradas.map(({ sha }) => sha))]);
+  for (const { sha, caminho } of entradas) {
+    const bytes = conteudos.get(sha);
+    if (bytes) await conferirArquivo(resultado, caminho, bytes);
+    else resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
+  }
   return {
     resultado,
-    escopo: `${commits} commit(s) de ${intervalo}: ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.conteudos} arquivo(s) de conteúdo`,
+    escopo: `${commits.length} commit(s) de ${intervalo}: ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.textos} arquivo(s) de texto`,
   };
+}
+
+/**
+ * Troca, numa linha da saída, os caminhos com dado pessoal no nome.
+ * @param {Resultado} resultado
+ * @param {string} linha
+ */
+function ocultar(resultado, linha) {
+  let saida = linha;
+  for (const caminho of resultado.ocultos)
+    saida = saida.replaceAll(caminho, '(arquivo com dado pessoal no nome)');
+  return saida;
 }
 
 try {
   const modo = process.argv[2];
   if (modo !== undefined && modo !== 'historico' && !modo.startsWith('--'))
     throw new Falha(`modo desconhecido "${modo}"; use historico ou nenhum.`);
+  if (modo !== 'historico' && process.argv.includes('--base'))
+    throw new Falha('--base só vale com historico.');
   const { resultado, escopo } =
     modo === 'historico' ? await conferirHistorico() : await conferirArvore();
-  const achados = [...new Set(resultado.achados.map(({ local, regra }) => `${local}: ${regra}`))];
+  const achados = [
+    ...new Set(
+      resultado.achados.map(({ local, regra }) => ocultar(resultado, `${local}: ${regra}`)),
+    ),
+  ];
+  resultado.falhas = resultado.falhas.map((falha) => ocultar(resultado, falha));
   if (achados.length > 0)
     console.error(
       `Dados pessoais: ${achados.length} achado(s) em ${escopo}, valores omitidos:\n${achados.map((a) => `  ${a}`).join('\n')}`,

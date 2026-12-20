@@ -2,9 +2,15 @@
 // arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
 // - As regras de contato são as de scripts/regras-do-piso.mjs, as mesmas do .gitleaks.toml.
-// - Estas regras valem só para o que o site publica (o HTML do dist/, os PDFs e o
-//   conteúdo), e não para o repositório inteiro, onde um número de nove dígitos ou um
-//   NNNN-NNNN é quase sempre outra coisa:
+// - Valem para todo arquivo de texto do repositório e do dist/, na árvore e no histórico,
+//   com duas regras de alcance (decisão da Lead no PR #88):
+//   - link-de-telefone acusa qualquer tel:, sms:, callto:, whatsapp:, wa.me/ ou whatsapp.com/
+//     no que se publica como texto (as páginas e os SVG do dist/, os PDFs e conteudo/); nos
+//     outros arquivos, só com seis dígitos ou mais, porque o bundle do React traz "tel:" e
+//     testes e documentos citam o esquema;
+//   - celular-sem-ddd e fixo-sem-ddd não valem em tests/fixtures/, que guarda de propósito
+//     números assim. As outras regras valem lá também.
+// - As regras:
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
 //     dígitos verificadores conferem;
 //   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN;
@@ -36,6 +42,14 @@ const FIXO_SEM_DDD = new RegExp(
 );
 const LINK_DE_TELEFONE =
   /(?<![0-9A-Za-z+.-])(?:tel|sms|callto|whatsapp):|wa\.me\/|whatsapp\.com\//i;
+// Fora do que se publica como texto, só o link com um número: seis dígitos ou mais depois
+// do esquema, com ou sem separadores. O bundle do React traz "tel:" no mapa de tipos de
+// campo, e testes e documentos citam o esquema sozinho.
+const LINK_DE_TELEFONE_COM_NUMERO =
+  /(?<![0-9A-Za-z+.-])(?:(?:tel|sms|callto|whatsapp):(?:\/\/)?|wa\.me\/|whatsapp\.com\/[^\s"'<>]*?phone=)\+?(?:[0-9][\s().-]{0,2}){6}/i;
+// As fixtures guardam de propósito números sem DDD que não acusam o resto do repositório;
+// o CPF, o e-mail e o telefone com DDD continuam valendo nelas.
+const FIXTURES = 'tests/fixtures/';
 
 // Uma linha que começa com dois anos, como "2023 - 2024": é o período do item de cima.
 const ANOS_NO_COMECO = new RegExp(`^\\s*([0-9]{4})\\s*[${HIFENS}]\\s*([0-9]{4})(?![0-9])`);
@@ -88,14 +102,19 @@ function temFixoSemDdd(texto) {
  * As regras acionadas por uma linha do arquivo `caminho`, sem o valor.
  * @param {string} caminho
  * @param {string} linha
+ * @param {boolean} publicado Se a linha é texto que o site publica (as páginas, os PDFs e o
+ *   conteúdo): nele, qualquer link de telefone acusa; fora dele, só o link com número.
  */
-export function dadosNaLinha(caminho, linha) {
+export function dadosNaLinha(caminho, linha, publicado) {
   const texto = normalizar(linha);
   const regras = new Set(contatoNaLinha(caminho, texto));
   if (temCpf(texto)) regras.add('cpf');
-  if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
-  if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
-  if (LINK_DE_TELEFONE.test(texto)) regras.add('link-de-telefone');
+  if (!caminho.startsWith(FIXTURES)) {
+    if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
+    if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
+  }
+  if ((publicado ? LINK_DE_TELEFONE : LINK_DE_TELEFONE_COM_NUMERO).test(texto))
+    regras.add('link-de-telefone');
   return [...regras];
 }
 
@@ -106,10 +125,13 @@ export function dadosNaLinha(caminho, linha) {
  * Limite conhecido: um fixo cujas metades parecem dois anos, quebrado depois do DDD.
  * @param {string} caminho
  * @param {string[]} linhas
+ * @param {boolean} publicado Como em dadosNaLinha.
  * @returns {Array<{ indice: number, regra: string }>}
  */
-export function dadosNasLinhas(caminho, linhas) {
-  const sozinhas = linhas.map((linha) => (linha.trim() ? dadosNaLinha(caminho, linha) : []));
+export function dadosNasLinhas(caminho, linhas, publicado) {
+  /** @param {string} linha */
+  const regrasDe = (linha) => dadosNaLinha(caminho, linha, publicado);
+  const sozinhas = linhas.map((linha) => (linha.trim() ? regrasDe(linha) : []));
   const achados = sozinhas.flatMap((regras, indice) => regras.map((regra) => ({ indice, regra })));
   const comTexto = linhas.flatMap((linha, indice) => (linha.trim() ? [indice] : []));
   for (let i = 0; i + 1 < comTexto.length; i += 1) {
@@ -118,7 +140,7 @@ export function dadosNasLinhas(caminho, linhas) {
     const [, inicio = '', fim = ''] = ANOS_NO_COMECO.exec(normalizar(linhas[seguinte] ?? '')) ?? [];
     if (ehPeriodo(inicio, fim)) continue;
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);
-    for (const regra of dadosNaLinha(caminho, `${linhas[atual]} ${linhas[seguinte]}`))
+    for (const regra of regrasDe(`${linhas[atual]} ${linhas[seguinte]}`))
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
   return achados;
