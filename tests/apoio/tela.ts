@@ -201,6 +201,17 @@ function cspDesligada(contexto: BrowserContext): boolean {
   return opcoes?.bypassCSP === true;
 }
 
+// Uma resposta que de fato redireciona: um 3xx com o cabeçalho Location. Ela não mostra
+// documento nenhum, e o WebKit avisa a resposta dela. Um 3xx sem o Location não redireciona,
+// e o Chromium mostra o corpo dele como documento.
+function redireciona(resposta: Response): boolean {
+  return (
+    resposta.status() >= 300 &&
+    resposta.status() < 400 &&
+    resposta.headers()['location'] !== undefined
+  );
+}
+
 // As origens dos dois builds que a preparação global serve (tests/apoio/servidores-da-tela.ts).
 function origensDoSite(): string[] {
   return (['previa', 'producao'] as Build[]).flatMap((build) => {
@@ -309,11 +320,10 @@ export const test = base.extend<{ guarda: Guarda }>({
           avisos.errosDaPagina.push(erro.error().message);
         },
         // Um documento do site sem a CSP: um route que tira o cabeçalho esconde as violações.
-        // Um redirecionamento (3xx) não mostra documento nenhum; o WebKit avisa a resposta dele.
         response: (resposta: Response) => {
           if (
             resposta.request().resourceType() === 'document' &&
-            (resposta.status() < 300 || resposta.status() >= 400) &&
+            !redireciona(resposta) &&
             site.includes(new URL(resposta.url()).origin) &&
             resposta.headers()['content-security-policy'] === undefined
           )
