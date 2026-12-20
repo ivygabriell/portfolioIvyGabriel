@@ -160,9 +160,10 @@ it('quando todos os fechar() falham, o erro junta os motivos de todos', async ()
 
   expect([...fechados].sort()).toEqual([...raizes].sort());
   expect(erro).toBeInstanceOf(AggregateError);
-  expect(
-    (erro as AggregateError).errors.map((motivo: Error) => motivo.message).sort(),
-  ).toEqual(['o servidor 1 não fechou', 'o servidor 2 não fechou']);
+  expect((erro as AggregateError).errors.map((motivo: Error) => motivo.message).sort()).toEqual([
+    'o servidor 1 não fechou',
+    'o servidor 2 não fechou',
+  ]);
   expect((erro as AggregateError).message).toContain('o servidor 1 não fechou');
 });
 
@@ -172,9 +173,7 @@ it('na falha ao abrir, o erro leva o motivo da abertura e o de cada fechar() que
   // O primeiro abre e não fecha; o segundo nem abre.
   const { raizes, fechados, servirFalso } = servidoresFalsos(() => 'a prévia não fechou');
   const servirComFalha = (raiz: string) =>
-    raizes.length === 1
-      ? Promise.reject(new Error('a produção não abriu'))
-      : servirFalso(raiz);
+    raizes.length === 1 ? Promise.reject(new Error('a produção não abriu')) : servirFalso(raiz);
 
   const erro: unknown = await criarPreparacao({ servir: servirComFalha })().then(
     () => undefined,
