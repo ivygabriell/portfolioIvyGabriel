@@ -226,7 +226,9 @@ export const test = base.extend<{ guarda: Guarda }>({
       // - No window e na captura, os ouvintes da guarda são os primeiros a receber o evento:
       //   um stopPropagation de outro ouvinte não os esconde.
       // - O aviso, o console.error e o setTimeout ficam guardados aqui: a página que troca o
-      //   aviso faz um erro no console, e a que troca o console.error não consegue.
+      //   aviso faz um erro no console. O console.error, o console.assert e o window.console
+      //   ficam travados (nem graváveis, nem configuráveis): a página não os troca por
+      //   atribuição nem por defineProperty.
       // - Um erro ou uma rejeição que a página cancela (preventDefault) não chega ao weberror:
       //   o script avisa a guarda depois do evento.
       await context.addInitScript((aviso) => {
@@ -234,7 +236,19 @@ export const test = base.extend<{ guarda: Guarda }>({
         const avisar = janela[aviso];
         const erroNoConsole = console.error.bind(console);
         const depois = setTimeout;
-        Object.defineProperty(console, 'error', { value: console.error, writable: false });
+        const travar = (alvo: object, nome: string) =>
+          Object.defineProperty(alvo, nome, {
+            value: Reflect.get(alvo, nome),
+            writable: false,
+            configurable: false,
+          });
+        try {
+          travar(console, 'error');
+          travar(console, 'assert');
+          travar(window, 'console');
+        } catch (erro) {
+          erroNoConsole(`a guarda da tela não travou o console da página: ${String(erro)}`);
+        }
         const enviar = (tipo: 'violacao' | 'erro', texto: string) => {
           if (typeof avisar !== 'function') {
             erroNoConsole(`a guarda da tela não achou o aviso dela: ${texto}`);

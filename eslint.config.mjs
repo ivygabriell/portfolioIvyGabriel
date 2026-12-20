@@ -270,6 +270,17 @@ const SEM_DESLIGAR_A_CSP = {
   selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
   message: `A CSP só se desliga nos controles de ${CONTROLES_DO_SEM_RASTRO}.`,
 };
+// O console.error e o console.assert da página levam os erros dela à guarda: nem eles nem o
+// window.console se trocam, por atribuição ou por defineProperty.
+const SEM_TROCAR_O_CONSOLE = {
+  selector: [
+    "AssignmentExpression > MemberExpression.left:matches([object.name='console'], [object.property.name='console']):matches([property.name=/^(error|assert)$/], [property.value=/^(error|assert)$/])",
+    "AssignmentExpression > MemberExpression.left:matches([property.name='console'], [property.value='console'])",
+    "AssignmentExpression > Identifier.left[name='console']",
+    "CallExpression[callee.property.name=/^define(Property|Properties)$/]:matches([arguments.0.name='console'], [arguments.0.property.name='console'], [arguments.1.value='console'])",
+  ].join(', '),
+  message: 'O console da página leva os erros à guarda da tela (CONSTRAINTS.md).',
+};
 const sintaxeDosApoios = [
   SEM_IMPORT_DINAMICO,
   SEM_CARREGAR_POR_FORA,
@@ -281,6 +292,7 @@ const sintaxeDosApoios = [
   SEM_OUTRO_CONTEXTO,
   SEM_OUTRO_NAVEGADOR,
   SEM_DESLIGAR_A_CSP,
+  SEM_TROCAR_O_CONSOLE,
 ];
 
 // Só dos testes de tela: o que tira um teste da guarda enquanto ele roda.
@@ -289,12 +301,6 @@ const SEM_FORJAR_A_MARCA = {
     "Identifier[name='annotations'], Literal[value='annotations'], TemplateElement[value.raw='annotations'], Literal[value=/guarda-da-tela/], TemplateElement[value.raw=/guarda-da-tela/]",
   message:
     'A marca da guarda é só dela: o relator da tela confere que o fim do fixture a anotou (CONSTRAINTS.md).',
-};
-// O console.error da página é o que leva os erros dela à guarda.
-const SEM_TROCAR_O_CONSOLE_ERROR = {
-  selector:
-    "AssignmentExpression > MemberExpression.left:matches([object.name='console'], [object.property.name='console']):matches([property.name='error'], [property.value='error'])",
-  message: 'O console.error da página leva os erros à guarda da tela (CONSTRAINTS.md).',
 };
 // O aviso que a página chama para mandar à guarda as violações da CSP.
 const SEM_TOCAR_O_AVISO = {
@@ -311,7 +317,6 @@ const SEM_MEXER_NO_CABECALHO_DA_CSP = {
 const sintaxeDosTestesDeTela = [
   ...sintaxeDosApoios,
   SEM_FORJAR_A_MARCA,
-  SEM_TROCAR_O_CONSOLE_ERROR,
   SEM_TOCAR_O_AVISO,
   SEM_MEXER_NO_CABECALHO_DA_CSP,
 ];
