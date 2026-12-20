@@ -395,6 +395,16 @@ describe('imagens', () => {
     ['um arquivo vazio', 'vazio.png', Buffer.alloc(0)],
     ['um formato que o site não usa', 'imagem.bmp', Buffer.from('BM000000')],
     ['um JPEG cortado', 'cortado.jpg', criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, 60)],
+    [
+      'um JPEG sem o marcador do fim',
+      'sem-fim.jpg',
+      criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, -2),
+    ],
+    [
+      'um PNG sem o bloco do fim',
+      'sem-fim.png',
+      criarPng({ exif: COM_LOCALIZACAO }).subarray(0, -12),
+    ],
     ['um PNG cortado', 'cortado.png', criarPng({ exif: COM_LOCALIZACAO }).subarray(0, 70)],
     ['um WebP cortado', 'cortado.webp', criarWebp({ exif: COM_LOCALIZACAO }).subarray(0, 50)],
     ['um AVIF cortado', 'cortado.avif', criarAvif({ exif: COM_LOCALIZACAO }).subarray(0, 230)],
