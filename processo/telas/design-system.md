@@ -29,7 +29,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 
 ## Tokens
 
-Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o conjunto `primitivos` (51 tokens), o conjunto `semantico/claro` (35) e o tema `modo/claro`. As dimensões (espaço, tamanhos de letra, raio e traço) estão em px, sem unidade no arquivo, como o Penpot exporta. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
+Os valores estão em `tokens.json`, a exportação DTCG dos tokens do Penpot: o conjunto `primitivos` (53 tokens; `raio.2` e `traco.modulo` entraram com as telas, em 2026-12-20), o conjunto `semantico/claro` (35) e o tema `modo/claro`. As dimensões (espaço, tamanhos de letra, raio e traço) estão em px, sem unidade no arquivo, como o Penpot exporta. O código usa os semânticos; os primitivos só alimentam os semânticos. Não há tema escuro nesta versão (fica para depois da primeira publicação).
 
 ### Cor
 
@@ -96,8 +96,11 @@ A escala tem razão 1,25 a partir de 16 px (`tamanho.1` a `tamanho.7`: 13, 16, 2
 ### Espaço, raio e traço
 
 - **Espaço:** uma escala só, base 4 px: `espaco.1` a `espaco.10` = 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
-- **Raio:** `raio.0` (0, padrão: cantos retos), `raio.1` (4, peças e cartões), `raio.pilula` (999, chips de projeto).
-- **Traço:** `traco.fino` 1,5 (linha solta, borda leve), `traco.medio` 2 (contorno de peça), `traco.forte` 3 (linha ligada, anel de foco).
+- **Raio:** `raio.0` (0, padrão: cantos retos), `raio.1` (4, peças e cartões), `raio.2` (16, pílula que quebra em duas linhas), `raio.pilula` (999, chips de projeto).
+- **Traço:** `traco.fino` 1,5 (linha solta, borda leve), `traco.medio` 2 (contorno de peça), `traco.modulo` 2,5 (contorno das peças grandes), `traco.forte` 3 (linha ligada, anel de foco).
+- **Por que os dois tokens novos (2026-12-20):**
+  - `traco.modulo`: os módulos da bancada, o rolo de Logs, o crachá, o cartão perfurado e o para-choque são maiores que as peças e pedem um contorno mais forte que o `traco.medio`. O `traco.forte` fica reservado à linha ligada e ao foco, para o foco não se confundir com um contorno. São 144 usos nas telas.
+  - `raio.2`: com `raio.pilula`, uma pílula de habilidade que quebra em duas linhas vira um oval. Com 16 px ela continua pílula nas pontas e não deforma.
 
 ## Contraste calculado
 
@@ -255,7 +258,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 
 ## Telas (D2, issue #51)
 
-As telas usam só os tokens e os componentes acima. Estão no Penpot, na página "D2 · Telas", nos tamanhos 360, 768 e 1280. O conteúdo é de exemplo e diz isso: projetos, experiência, certificações e textos reais vêm na T18, e os e-mails terminam em `.test`.
+**Aprovadas pela pessoa em 2026-12-20**, na sessão da Lead. As telas usam só os tokens e os componentes acima. Estão no Penpot, na página "D2 · Telas", nos tamanhos 360, 768 e 1280. O conteúdo é de exemplo e diz isso: projetos, experiência, certificações e textos reais vêm na T18, e os e-mails terminam em `.test`.
 
 ### Decisões da prévia (pessoa, 2026-12-19)
 
@@ -291,11 +294,19 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 | Linha de projeto | `<article>` com `<h3>` | Nome, selo de estado, problema, tecnologias e links. Os detalhes ficam num [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) "Detalhes" (`<button aria-expanded>`), fechado por padrão. |
 | Selo de estado do projeto | texto | "Em construção", "Concluído" ou "Arquivado": ícone e palavra em tinta.900 sobre papel.50 (16,80:1). O ícone completa o sentido, mas sozinho não basta. |
 | Chip de tecnologia do projeto | `<li>` numa `<ul>` | Estático. Contorno contínuo quando usada. Tracejado quando estudada, seguido da etiqueta "planejada". |
-| Item de habilidade | `<li>` numa `<ul>` | Texto parado, sem foco e sem ação: não destaca projetos (decisão da pessoa em 2026-12-20, que tirou "usei em projeto" e "estudando"). Pílula com contorno de tinta, 15 px, 14 px de respiro dos lados; texto que não cabe quebra em duas linhas, com canto de 16 px. |
+| Item de habilidade | `<li>` numa `<ul>` | Texto parado, sem foco e sem ação: não destaca projetos (decisão da pessoa em 2026-12-20, que tirou "usei em projeto" e "estudando"). Pílula com contorno de tinta, letra `tamanho.2` (15 px no desenho; ver "Valores fora da escala"), 14 px de respiro dos lados e canto `raio.pilula`; texto que não cabe quebra em duas linhas, com canto `raio.2` (16 px). |
 | Registro de experiência | `<article>` com `<h3>`, dentro de uma `<ol>` | Nível pela forma e pela palavra (quadrado sinal.500 "desenvolvimento", círculo cobalto.500 "suporte"), cargo e de 1 a 3 frases. Período e vínculo são opcionais (R-05, PR #85): sem eles, a linha some e o resto sobe. No suporte, "Serve para o código" é opcional. Fica no papel do rolo de Logs (seção "Variações escolhidas"). |
 | Cartão da espinha (768 e 360) | `<li>` da `<ol>` do fluxo | A peça a 60 px, o número do passo num círculo de 26 px, o texto e o status. É a mesma lista da versão em texto, não uma cópia. |
 | Copiar e-mail | `<button>` com a mensagem em `role="status"` | O resultado aparece ao lado: "E-mail copiado." com ✓ (estado.ok, 6,07:1). Sem permissão, o e-mail fica selecionado e o texto diz "Não deu para copiar. Copie manualmente: o e-mail já está selecionado." Sem JavaScript, o botão não aparece, e o `mailto:` funciona. |
 | Rodapé | `<footer>` | É o "Fim da linha" (seção "Variações escolhidas"). O mini-mapa do contato e a frase "Como foi feito" saíram por pedido da pessoa. |
+| Módulo da bancada (2A) | `<section>` com `<h3>` e `<ul>` | Corpo papel.100, contorno de tinta `traco.modulo`, caixa de ícone de 56 px, h3 e a contagem em rótulo ("7 itens"). Os itens usam o componente "Item de habilidade". Ícone, portas e linhas: `aria-hidden`. Não recebe foco. |
+| Rede da IA (2A) | o mesmo módulo, com corpo tinta.900 | Para a categoria longa. Pílulas papel.50 sobre tinta.900, contorno sinal.300; a linha de sinal liga os itens na ordem de leitura do HTML. Em 360 vira uma espinha vertical, um item por linha. A linha é enfeite. |
+| Rolo de Logs (3A) | `<ol>` de `<article>` com `<h3>`; impressora em `<div aria-hidden="true">` | A impressora tem o contador "N de T registros", a barra e o LED, que o JavaScript cria. O contador não é região viva: a lista inteira já está no HTML. O papel rasgado é desenho. |
+| Crachá (4B) | `<div>` com o texto e uma `<ul>` "Acessos liberados" | Faixa tinta.900 com o rótulo, texto curto e as soft skills. Cada item: chave desenhada (`aria-hidden`) e "✓ liberado" escrito. Em 360, só o "✓" à vista, com "liberado" em texto escondido visualmente. Não é controle: as chaves não se clicam. |
+| Medalha (4B) | `<figure>` com `<figcaption>` | A medalha é desenho (`aria-hidden`); a `<figcaption>` tem o h3 do prêmio, a frase, a etiqueta do valor e o link do post. Some quando não há prêmio (R-19). |
+| Cartão perfurado (4B) | `<ul>` de temas, num bloco com o h3 "Certificações" | Canto cortado, um furo por tema e a régua de números: enfeite. Os temas ficam em 5, 3 ou 2 colunas (1280, 768 e 360). Some quando não há certificações. |
+| Estação final (5A) | parte do `<footer>`, em `<div aria-hidden="true">` | Papel.100 com o para-choque (sinal.500 com listras de tinta e contorno `traco.modulo`), a curva do trilho e os quatro bots parados. Sem JavaScript, "Até logo!" aparece em texto ao lado do Lead. |
+| Vagoneta (5A) | enfeite, `aria-hidden` | Só anda quando quem visita escolhe "Voltar ao topo", que é um `<a href="#topo">` comum. Com movimento reduzido, não aparece andando: o salto é direto. |
 
 ### Variações escolhidas (pessoa, 2026-12-20)
 
@@ -357,6 +368,59 @@ O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pesso
 - O contato perdeu o selo 201 solto, que repetia o da peça Requisição: fica "✓ Sistema completo" embaixo da peça.
 - Mesma peça nos dois lugares: o Logs da experiência usa o desenho do rolo da peça Logs do fluxo; a Autenticação do sobre mim é a mesma peça do fluxo, com o cordão.
 
+### Movimento das seções
+
+| Seção | Gatilho | Duração | Movimento reduzido | Sem JavaScript |
+|---|---|---|---|---|
+| Quem constrói (1A) | sempre, só com a faixa na tela | laço de 6 s; pulo de 150 ms ao escolher um bot | bots parados, peça ligada, a fala ainda abre | `<figure>` com os bots parados e as quatro falas na `<figcaption>` |
+| Habilidades (2A) | uma vez, com 30% da seção na tela | 120 ms entre módulos, mola de 300 ms; a rede acende nó por nó | tudo montado e aceso | o mesmo HTML, montado |
+| Experiência (3A) | a rolagem, presa por até 1,5 tela | acompanha a rolagem, nos dois sentidos | o papel inteiro, sem prender | o papel inteiro, sem contador nem barra |
+| Sobre mim (4B) | uma vez, quando a seção entra | balanço ±6° com mola de 900 ms; 150 ms por acesso; 40 ms por furo | tudo parado e reto | igual ao reduzido |
+| Rodapé (5A) | a chegada, uma vez; a vagoneta, ao escolher "Voltar ao topo" | linha em 500 ms; "Até logo!" por 2 s | linha ligada, sem aceno, salto direto | âncora comum, estação parada |
+
+- Só `transform` e `opacity` animam. `stroke-dashoffset` só para desenhar as linhas que ligam peças (habilidades e rodapé).
+- Nenhum texto, link ou botão espera uma animação: tudo já está no HTML desde o início, e o movimento só mostra.
+- "Quem constrói" é a única área que se repete sozinha. Não há botão de pausa (decisão da pessoa, R-38): o site deixa de cumprir o critério 2.2.2 da WCAG e registra a exceção. Quem ativa "reduzir movimento" no aparelho vê tudo parado.
+
+### Contraste dos pares novos
+
+WCAG 2.2, pela fórmula de luminância relativa, com os primitivos de `tokens.json`.
+
+| Par | Onde | Contraste | Nível |
+|---|---|---|---|
+| tinta.900 · papel.50 | pílula de habilidade, rolo de Logs, cartão perfurado, balão "Até logo!" | 16,80 | AAA |
+| tinta.900 · papel.100 | módulo (h3), crachá (texto) | 15,42 | AAA |
+| tinta.500 · papel.100 | contagem do módulo, "Acessos liberados" | 5,76 | AA |
+| papel.50 · tinta.900 | rede da IA, faixa do crachá, texto do rodapé | 16,80 | AAA |
+| sinal.300 · tinta.900 | contorno das pílulas da IA, rótulos do rodapé, foco no escuro | 8,67 | AAA / ≥ 3:1 |
+| ok.700 · papel.100 | "✓ liberado" no crachá | 5,58 | AA |
+| tinta.900 · mostarda.400 | "Xº lugar" na medalha | 9,55 | AAA |
+| tinta.900 · sinal.100 | etiqueta do valor do prêmio | 14,61 | AAA |
+| tinta.900 · sinal.500 | "Voltar ao topo" | 4,93 | AA |
+| não texto: sinal.500 · papel.50 | quadrado do nível "desenvolvimento", barra do rolo, linhas | 3,41 | ≥ 3:1 |
+| não texto: cobalto.500 · papel.50 | círculo do nível "suporte" | 6,24 | ≥ 3:1 |
+| não texto: sinal.500 · papel.100 | para-choque sobre a estação | 3,13 | ≥ 3:1 |
+| não texto: sinal.500 · tinta.900 | linha da rede da IA, "Voltar ao topo" no rodapé escuro | 4,93 | ≥ 3:1 |
+
+- O verde das chaves (verdete.600), a vagoneta (mostarda.400) e a régua de números do cartão (tinta.400) são enfeite e não levam informação.
+- Os níveis do rolo e da experiência dizem a palavra ("desenvolvimento", "suporte"), além da forma e da cor.
+
+### Valores fora da escala
+
+As pranchetas aprovadas têm alguns tamanhos de letra fora da escala de `tamanho.1` a `tamanho.7`. Para não abrir tokens de letra para diferenças de 1 a 3 px, a Builder usa o passo mais próximo da escala; no empate, o menor. A hierarquia continua a mesma. Como o texto pode crescer até 2 px, a Builder confere no navegador, em 360, 768 e 1280, que nenhum texto ganha linha a mais nem vaza da caixa; se ganhar, avisa a Lead antes de mudar o desenho.
+
+| No desenho | Onde | No código |
+|---|---|---|
+| 14 | rótulo do bot no balão | `tamanho.1` (13) |
+| 15 | pílulas de habilidade e de tecnologia | `tamanho.2` (16) |
+| 18 | texto do crachá | `tamanho.3` (20) |
+| 22 | h3 dos módulos | `tamanho.3` (20) |
+| 27 e 28 | "lugar" e h3 do prêmio | `tamanho.4` (25) |
+
+- Os textos de 8 a 12 px e o "Xº" de 55 px fazem parte dos desenhos (rótulos dentro das peças, selos, régua do cartão e medalha): eles escalam com o desenho, dentro do SVG, e não são texto do site. A informação deles está em texto de verdade ao lado.
+- **Espaços:** a mesma regra vale para espaços fora de `espaco.1` a `espaco.10`. Exemplos: o respiro de 14 px da pílula vira `espaco.3` (12), e os 6 px entre o título de duas linhas e a contagem do módulo viram `espaco.1` (4).
+- Os cantos de 2, 3, 6 e 12 px também ficam dentro dos desenhos (furos, visor, batente, crachá). O resto usa `raio.0`, `raio.1`, `raio.2` e `raio.pilula`.
+
 ### Ajustes finais (pessoa, 2026-12-20)
 
 Pedidos da pessoa ao revisar as telas completas. Com eles, ela considera as telas prontas.
@@ -380,6 +444,8 @@ Pedidos da pessoa ao revisar as telas completas. Com eles, ela considera as tela
 As notas de "Quem constrói" e os painéis "R-37 · Simulação com movimento reduzido" e "R-38 e R-39 · Movimento e som", na prancheta "Estados · 1280", já dizem isso.
 
 ### Pendências do catálogo (comentário da Lead na issue #51)
+
+**Situação em 2026-12-20:** as cinco obrigatórias (R1 a R5) estão fechadas pelo desenho, como abaixo. Das opcionais e dos ajustes menores, só um fica aberto, e é para a Builder: o `clamp` do nome com a letra do navegador em 20 px, que o Penpot não simula.
 
 **R1 · Controle da simulação (R-37).**
 - **Elementos e teclado:** como na tabela acima. Tab chega ao grupo de rádios, as setas escolhem, e Tab segue para o botão, que Enter ou Espaço acionam.
