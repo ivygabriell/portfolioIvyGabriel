@@ -1,6 +1,7 @@
 // O test de todo teste de tela. A guarda, automática, faz o teste falhar com qualquer
-// evento securitypolicyviolation, erro no console ou erro não tratado da página, em
-// qualquer página do contexto (CONSTRAINTS.md, "Servidor dos testes de tela"). A única
+// evento securitypolicyviolation, erro no console (inclusive um console.assert que falha) ou
+// erro não tratado da página, em qualquer página do contexto (CONSTRAINTS.md, "Servidor dos
+// testes de tela"). A única
 // exceção é o aviso do navegador sobre o código 404 da própria página não encontrada,
 // e só depois de o teste afirmar esse código com paginaNaoEncontrada().
 // O teste também falha se abrir outro contexto, fora da guarda, ou se uma página do site
@@ -298,7 +299,8 @@ export const test = base.extend<{ guarda: Guarda }>({
       const outrosContextos = new Set<BrowserContext>();
       const ouvintes = {
         console: (mensagem: ConsoleMessage) => {
-          if (mensagem.type() !== 'error') return;
+          // Um console.assert que falha também é um erro.
+          if (mensagem.type() !== 'error' && mensagem.type() !== 'assert') return;
           const erro = { texto: mensagem.text(), endereco: mensagem.location().url };
           avisosDo404.anotar(erro, mensagem.page());
           avisos.console.push(erro);
