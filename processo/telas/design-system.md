@@ -4,7 +4,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 
 - **Original:** arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=e9ede83f-f783-80c0-8009-1eeaf8727662)). O link abre a página; cada prancheta se acha pelo nome, que é o mesmo das capturas (`README.md`).
 - **A direção numa frase:** o portfólio é um sistema montado à mão em papel claro, com tinta quente e um único sinal laranja-avermelhado para o que liga e age. O nome gigante é a placa da máquina, e os bots são feitos das mesmas peças.
-- **Telas:** ainda não registradas. Vêm na próxima sessão do Designer, dentro desta identidade.
+- **Telas:** página "D2 · Telas" do mesmo arquivo ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=c504dfaf-2ca6-8076-8009-1f328fdb6188)). As regras estão na seção "Telas", no fim deste catálogo.
 - **Textos de exemplo:** as falas, rotas e eventos das pranchetas são de desenho. O conteúdo real vem da pessoa (T18).
 
 ## Decisões da aprovação (2026-12-19)
@@ -143,8 +143,8 @@ Todos com alvo de pelo menos 44 × 44 px. O foco é um anel de tinta de 3 px, af
 | Botão principal | Estado: padrão, foco, pressionado, desativado | `<a>` quando leva a um lugar (currículo), `<button>` quando age; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) ou [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | 48 px de altura. Sinal.500 com sombra chapada de tinta; pressionado, a sombra some e o botão afunda 4 px. Uma ação principal por área. Desativado só para ação indisponível, por isso a prancheta usa o rótulo neutro "Ação"; o currículo que falta some (R-12). |
 | Botão secundário | Estado: padrão, foco, pressionado, desativado | `<a>` ou `<button>`, como acima | Papel com contorno de tinta, sem sombra; pressionado, fundo papel.200. |
 | Botão de som | Som: desligado, ligado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome acessível fixo "Som". Começa desligado. Sem áudio no navegador, o botão não aparece (R-39); por isso não tem variante desativada. |
-| Botão de pausar o movimento | Movimento: em movimento, pausado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome fixo "Pausar o movimento"; o ícone troca, o nome não. Com menos movimento no aparelho, tudo fica parado e o botão continua lá, já pausado (WCAG 2.2.2). |
-| Link | Estado: padrão, foco | `<a>`; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) | Sublinhado sinal.500 de 3 px (4 px no foco). Seta ↗ para sair do site, com `rel="noopener"`. O link que falta some (R-01); não há estado desativado. |
+| Botão de pausar o movimento | Movimento: em movimento, pausado × Estado: padrão, foco | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Nome fixo "Pausar o movimento"; o ícone troca, o nome não. Com menos movimento no aparelho, tudo fica parado e o botão continua lá, já pausado (WCAG 2.2.2); a pessoa pode retomar, e a escolha vale até o fim da visita. Sem JavaScript, o botão não aparece, porque nada se move. |
+| Link | Estado: padrão, foco | `<a>`; [Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/) | Sublinhado sinal.500 de 3 px (4 px no foco). Seta ↗ para sair do site. Abre na mesma aba, sem `target="_blank"`, e por isso não precisa de `rel="noopener"`; se um dia abrir em outra aba, leva `rel="noopener"` e o aviso "(abre em nova aba)" no nome. O link que falta some (R-01); não há estado desativado. |
 | Etiqueta "simulação" | uma | texto, não interativo | Marca laranja e a palavra. Sempre à vista na simulação (R-37). |
 | Etiqueta "planejada" | uma | texto, não interativo | Contorno tracejado e a palavra. Marca cada integração que ainda não existe no código (R-37). |
 
@@ -219,24 +219,24 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
   2. O Designer a encaixa.
   3. A Revisão confere com a lupa.
   4. Só então o Lead liga a linha.
-- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação. Cada passo diz a peça por onde passa e o status, como no R-37:
-  1. A tela em React envia o pagamento fictício.
-  2. A autenticação confere o token JWT.
-  3. A API do IvyPay valida o pagamento.
-  4. O evento entra na fila para o IvyRisk.
-  5. O IvyRisk analisa: aprova (201) ou barra (402).
-  6. Aprovado, o IvyBanking grava o lançamento no banco.
-  7. A tela recebe a resposta: 201, criado.
-  
-  Em cada passo, os logs registram o que houve. As integrações "planejada" levam a palavra também no texto.
+- **Versão em texto:** o fluxo tem uma lista ordenada (`<ol>`) sempre no HTML, ao lado da animação. Cada passo diz a peça por onde passa e, depois de uma simulação, o status em texto, com símbolo e palavra (nunca só cor):
+
+  | Passo | Exemplo comum (201) | Exemplo suspeito (402) |
+  |---|---|---|
+  | 1. A tela em React envia POST /pagamentos. | ✓ enviado | ✓ enviado |
+  | 2. A autenticação confere o token JWT. | ✓ token válido | ✓ token válido |
+  | 3. A API do IvyPay valida o pagamento. | ✓ válido | ✓ válido |
+  | 4. O evento entra na fila para o IvyRisk. (planejada) | ✓ na fila | ✓ na fila |
+  | 5. O IvyRisk analisa o risco. (planejada) | ✓ aprovado | ✕ barrado |
+  | 6. O IvyBanking grava o lançamento no banco. | ✓ gravado | — não acontece ("O IvyBanking não recebe nada.") |
+  | 7. A tela recebe a resposta. | ✓ 201 criado | ✕ 402 recusado |
+
+  Antes de enviar, a coluna de status fica vazia. Durante o envio, o passo atual diz "… em andamento" e os seguintes "— aguardando". As integrações "planejada" levam a palavra também no texto.
 - **O que fica escondido do leitor de tela:** `aria-hidden` cobre só o decorativo: o pacote que viaja, as linhas e os selos animados.
   - As peças, com nome acessível, e os bots, que são `<button>`, ficam fora da região escondida.
   - Um elemento que recebe foco dentro de `aria-hidden` falha a WCAG 4.1.2 e a regra `aria-hidden-focus` do axe.
-- **Celular:** a coluna empilhada continua.
-  - Cada peça vira um cartão de 60 px numa espinha à esquerda, com o rótulo ao lado.
-  - Embaixo, a espinha dobra e vira a faixa dos bots, longe do texto.
-  - Não há rolagem lateral.
-- **Mapa proposto das seções (R-36), a decidir na sessão das telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs, sobre mim → Autenticação, contato → Requisição e resposta (201).
+- **Celular e 768:** o fluxo vira uma espinha de cartões de 60 px, um por passo, com o número, o texto e o status ao lado (seção "Telas"). O trilho fica à direita, como no desktop. Não há rolagem lateral.
+- **Mapa das seções (R-36), decidido nas telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs, sobre mim → Autenticação, contato → Requisição e resposta (201). Logs aparece duas vezes, de propósito: na experiência, como peça da seção, e dentro do fluxo dos projetos, como o rolo que registra cada passo.
 
 ## Movimento (prancheta 07)
 
@@ -252,6 +252,99 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
 - Só `transform` e `opacity` animam. A rolagem é a do navegador.
 - Nenhum texto, link ou botão espera uma animação. Com `prefers-reduced-motion`, com a pausa ou sem JavaScript, tudo aparece montado e parado.
 - Os pesos são estimativa de desenho; a Builder mede.
+
+## Telas (D2, issue #51)
+
+As telas usam só os tokens e os componentes acima. Estão no Penpot, na página "D2 · Telas", nos tamanhos 360, 768 e 1280. O conteúdo é de exemplo e diz isso: projetos, experiência, certificações e textos reais vêm na T18, e os e-mails terminam em `.test`.
+
+### Decisões da prévia (pessoa, 2026-12-19)
+
+1. **Trilho à direita em todos os tamanhos.** A peça de cada seção se liga a ele por uma linha de sinal. O trilho termina na peça do contato.
+2. **Projetos em linhas.** O destaque fica aberto. Os outros mostram o nome, o estado, uma linha com o problema, as tecnologias e o botão "Detalhes" ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)).
+3. **Simulação:** dois rádios (Comum, R$ 120,00; Suspeito, R$ 9.800,00), o botão "Enviar pagamento fictício" e a caixa de resultado (`role="status"`). As telas mostram o 201 em 1280, o 402 em 768 e o estado antes do envio em 360, com os Logs vazios: "Cada passo vai ganhar uma linha aqui, com o nível escrito."
+4. **O fluxo em 1280** tem três partes separadas: o diagrama, o rolo de Logs e a lista em texto. **Em 768 e 360**, vira uma espinha de cartões, com o número, o texto e o status de cada passo.
+5. **Bots:** a faixa "Quem constrói: os bots do IvyAIDevelopment" fecha a seção de projetos, com um balão aberto.
+6. **Links externos** abrem na mesma aba, com ↗.
+7. **Nicho financeiro (R-01 e R-03).** O topo diz "Foco em sistemas financeiros: pagamentos, análise de risco e banco." ("Focused on financial systems: payments, risk analysis and banking."), com "sistemas financeiros" em sinal.700 e negrito (6,49:1). A frase cabe na dobra nos três tamanhos e nos dois idiomas. A abertura dos projetos diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco". Os financeiros vêm primeiro (IvyBanking, IvyPay, IvyRisk) e o IvyAIDevelopment por último. Cada um diz, numa linha, que problema de finanças resolve. A história do suporte foi para "Sobre mim".
+8. **Tecnologias de cada projeto:** só as usadas de fato. As que ela estuda aparecem com contorno tracejado e a etiqueta "planejada". O Kafka saiu.
+
+### Pranchetas
+
+| Prancheta no Penpot | O que mostra |
+|---|---|
+| Tela · 1280 / 768 / 360 · parte 1 · topo e projetos | topo, projetos, simulação, fluxo, Logs e bots |
+| Tela · 1280 / 768 / 360 · parte 2 · habilidades a rodapé | habilidades, experiência, sobre mim e certificações, contato e rodapé |
+| Dobra em inglês · 1280×720 e 360×640 | o topo em inglês, que cabe sem rolar |
+| Menu aberto · 360 e 768 | o menu do celular e do tablet |
+| 404 · 360 · pt, 404 · 1280 · pt e 404 · 1280 · en | a página não encontrada (R-30) |
+| Imagem de prévia · 1200×630 · pt e en | a prévia do link (R-07) |
+| Estados · 1280 | os estados dos R-01, R-02, R-03, R-05, R-06, R-12, R-19 e R-36 a R-39 |
+
+### Componentes das telas
+
+| Componente | Elemento e padrão do APG | Regras |
+|---|---|---|
+| Menu (até 1023 px) | `<button aria-expanded aria-controls>` com `<nav>`; [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) | Abre por baixo do cabeçalho, que fica fixo com som e pausa. O botão vira "Fechar". Tem os links das seções que existem, o currículo e o outro idioma. Esc ou um link fecham o menu, e o foco volta ao botão. A partir de 1024 px, os links ficam no cabeçalho. |
+| Escolha do exemplo | `<fieldset>` com `<legend>` e dois `<input type="radio">`; [Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) | Tab entra no grupo e as setas trocam a opção. A opção marcada tem borda de 3 px e o ponto cheio, não só a cor. |
+| Botão de envio | `<button type="button">` | "Enviar pagamento fictício". Durante o envio, vira "Enviando…" com `aria-disabled="true"` (o foco fica nele), e os rádios ficam `disabled`. |
+| Caixa de resultado | `<div role="status">` | Mostra o selo, a frase do resultado e, durante o envio, "Passo N de 7". É a região que anuncia (decisão R1). |
+| Linha de projeto | `<article>` com `<h3>` | Nome, selo de estado, problema, tecnologias e links. Os detalhes ficam num [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) "Detalhes" (`<button aria-expanded>`), fechado por padrão. |
+| Selo de estado do projeto | texto | "Em construção", "Concluído" ou "Arquivado": ícone e palavra em tinta.900 sobre papel.50 (16,80:1). O ícone completa o sentido, mas sozinho não basta. |
+| Chip de tecnologia do projeto | `<li>` numa `<ul>` | Estático. Contorno contínuo quando usada. Tracejado quando estudada, seguido da etiqueta "planejada". |
+| Chip de habilidade | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Um por vez: escolher outro solta o anterior, e escolher o mesmo de novo limpa. Pressionado, fica com fundo tinta.900 e um ✓ antes do nome. Abaixo, a caixa "Java aparece em" (`role="status"`) lista links para os projetos e a experiência que usam a tecnologia. O destaque é uma lista de links, não uma cor nos projetos. Sem JavaScript, os chips são texto e a caixa não aparece. |
+| Chip "estudando" | `<li>` | Contorno tracejado, 13 px, sem ação. Fica numa lista separada de "Usei em projeto" (R-11). |
+| Linha de experiência | `<article>` com `<h3>` | Período, nível pela forma e pela palavra (quadrado sinal.500 "desenvolvimento", círculo cobalto.500 "suporte"), papel, vínculo, até três frases e, no suporte, "Serve para o código". Sem data de fim, aparece "atual" ("present"). |
+| Cartão da espinha (768 e 360) | `<li>` da `<ol>` do fluxo | A peça a 60 px, o número do passo num círculo de 26 px, o texto e o status. É a mesma lista da versão em texto, não uma cópia. |
+| Copiar e-mail | `<button>` com a mensagem em `role="status"` | O resultado aparece ao lado: "E-mail copiado." com ✓ (estado.ok, 6,07:1). Sem permissão, o e-mail fica selecionado e o texto diz "Não deu para copiar. Copie manualmente: o e-mail já está selecionado." Sem JavaScript, o botão não aparece, e o `mailto:` funciona. |
+| Mini-mapa do contato | `<ol aria-label="As peças desta página">` | As seis peças ligadas, em linha (1280 e 768) ou em coluna (360). Cada item é texto, não link. |
+| Rodapé | `<footer>` | Fundo tinta.900, texto papel.50 (16,80:1), sublinhado sinal.300 (8,67:1). Nome, título, "Como foi feito ↗" para o README, idioma e "Voltar ao topo". |
+
+### Pendências do catálogo (comentário da Lead na issue #51)
+
+**R1 · Controle da simulação (R-37).**
+- **Elementos e teclado:** como na tabela acima. Tab chega ao grupo de rádios, as setas escolhem, e Tab segue para o botão, que Enter ou Espaço acionam.
+- **Segundo acionamento durante a animação:** o botão fica `aria-disabled="true"` com "Enviando…", e o clique não faz nada. Ele não usa `disabled`, para o foco não se perder. Os rádios ficam `disabled` até o fim.
+- **Pausa no meio:** a animação para onde está, e os passos que faltam entram em texto, um a cada 1,2 s, no fim da lista. O resultado chega igual. Ao retomar, o movimento volta no passo seguinte.
+- **Sem JavaScript:** os rádios, o botão e a caixa não existem. Ficam o diagrama parado (com as peças "planejada" tracejadas), a `<ol>` dos sete passos e a linha "No exemplo suspeito, o IvyRisk barra o pagamento, o IvyBanking não recebe nada e a tela recebe 402 recusado."
+- **402:** a caixa mostra o selo ✕ 402, "Pagamento recusado: o IvyRisk barrou o valor suspeito." e "Nada foi gravado no banco." O passo 6 fica "— não acontece".
+- **Região que anuncia:** a caixa de resultado, `role="status"` (`aria-live="polite"`). Ela anuncia "Passo N de 7" e o status de cada passo, e no fim o resultado. Os selos animados continuam `aria-hidden`, porque o texto da caixa diz o mesmo.
+
+**R2 · Status de cada passo:** definido na tabela da "Versão em texto", com símbolo e palavra para o 201 e o 402. A frase "cada passo diz a peça e o status" agora vale.
+
+**R3 · Bots e pausa sem JavaScript (R-38).**
+- Sem JavaScript, os bots aparecem parados, como `<figure>`, com a fala na `<figcaption>` ("Builder: Escrevo o teste antes do código."). Não há balão.
+- O botão de pausa não aparece, porque nada se move. O de som também não.
+- Com JavaScript, cada bot é `<button aria-expanded>` com o nome "Bot Lead", "Bot Designer", "Bot Builder" e "Bot Revisão".
+- Esc fecha o balão, e o foco fica no bot que o abriu. Um clique fora fecha o balão sem mover o foco.
+
+**R4 · Peças.** Cada peça é um `<svg role="img" aria-labelledby>` com `<title>`, que traz o nome acessível da tabela das peças. Nunca `aria-label` numa `<div>` genérica. A peça não recebe foco: não tem ação, e o texto da seção diz o mesmo.
+
+**R5 · O fluxo em 360.** A espinha mostra os nomes dos projetos (IvyPay, IvyRisk, IvyBanking) em chips escuros, o selo de estado, "planejada" nos passos 4 e 5 e o rolo de Logs embaixo, vazio antes do envio. Prancheta "Tela · 360 · parte 1".
+
+**Opcionais:**
+- **Retomar com movimento reduzido:** a pausa começa pressionada e pode ser solta; a escolha vale até o fim da visita (prancheta de estados).
+- **Ritmo dos passos em texto sem movimento:** 1,2 s por passo, cerca de 8 s ao todo. Cada passo é anunciado.
+- **`stroke-dashoffset`:** permitido só para desenhar as linhas que ligam as peças, além de `transform` e `opacity`. Com movimento reduzido, a linha já aparece inteira.
+- **Nível do log pela forma e pelo texto:** o rolo escreve o nível ("✓ 3 · ok", "✕ 5 · erro", "— 6"), e a experiência usa forma e palavra.
+- **`clamp` do nome com letra de 20 px no navegador:** o Penpot não simula o tamanho de letra do navegador. Fica para a Builder conferir, de 320 a 1440 px, depois de `document.fonts.ready`, que o nome nunca vaza e que o topo cabe.
+- **Limite do topo em 1280×720 e nos dois idiomas:** conferido nas pranchetas de dobra. Em 360×640, o topo cabe sem rolar em português e em inglês.
+- **Som sem JavaScript e sem áudio:** o HTML não traz o botão. O JavaScript só o cria se `AudioContext` existir e puder ser criado. Se falhar, o botão não aparece.
+- **Chip de tecnologia (R-36):** na tabela acima, nos projetos e nas habilidades.
+
+**Ajustes menores:**
+- **Texto sobre `bot.lead`:** usa tinta.900, nunca papel.
+- **Selo de estado:** pelo menos 4,5:1. Os selos de status usam papel.50 sobre estado.ok (6,07) ou estado.erro (7,27), e o selo de estado do projeto usa tinta.900 sobre papel.50 (16,80).
+- **`rel="noopener"`:** só com `target="_blank"`, e com o aviso de nova aba. Os links do site abrem na mesma aba (componente Link).
+
+### Estados (prancheta "Estados · 1280")
+
+- **Seção vazia (R-36):** a seção, o item do menu e a peça somem, e as peças vizinhas se ligam direto.
+- **Atalho ausente (R-01 e R-12):** sem o PDF num idioma, o botão do currículo some e Contato vira o botão principal. Sem LinkedIn ou GitHub, só aquele link some.
+- **Projeto (R-03):** sem demonstração, "Sem demonstração online" entra no lugar do botão; sem repositório, só o botão do código some.
+- **Sobre mim (R-19):** sem foto, o texto ocupa a largura; sem certificações, a parte some; mais de seis, "Ver todas (N)" abre o resto ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)).
+- **Raiz sem JavaScript (R-02):** os botões "Português" e "English", cada um com o seu `lang`.
+- **404 (R-30):** a peça Tela desligada, com o selo ✕ 404 e o cabo solto (decorativos), o h1 "Esta página não existe." e o link para o início daquele idioma. Funciona sem JavaScript.
+- **Imagem de prévia (R-07):** 1200×630, nome, título, a linha do nicho, o domínio e duas peças ligadas. Uma por idioma.
 
 ## O que a Builder confere no código
 

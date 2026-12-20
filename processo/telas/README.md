@@ -21,9 +21,32 @@ Original: arquivo "New File 8" no Penpot, página "Identidade · v1" ([abrir](ht
 - As capturas da prancheta 03 mostram o marcador "avatar a definir". A versão com a foto está só no Penpot e entra neste registro depois da verificação de dados pessoais (T04, issue #55).
 - Tokens: `tokens.json`, a exportação DTCG dos tokens do Penpot (51 primitivos e 35 semânticos, dimensões em px). Catálogo, fontes, contraste e regras: `design-system.md`.
 
-## Telas
+## Telas · aprovação pendente
 
-Ainda não registradas: vêm na próxima sessão do Designer, dentro desta identidade.
+Original: arquivo "New File 8" no Penpot, página "D2 · Telas" ([abrir](https://design.penpot.app/?screen=workspace&team-id=42288968-6e5e-808d-8008-f7ae72f29cd1&file-id=d8b5dc91-8a10-80c6-8009-1b37539607a2&page-id=c504dfaf-2ca6-8076-8009-1f328fdb6188)). As regras, os componentes novos e o fechamento das pendências da issue #51 estão em `design-system.md`, seção "Telas".
+
+| Captura | Requisitos | Prancheta no Penpot |
+|---|---|---|
+| `tela-1280-1-topo-e-projetos.png` | R-01, R-03, R-36 a R-39 | "Tela · 1280 · parte 1 · topo e projetos" |
+| `tela-1280-2-habilidades-a-rodape.png` | R-05, R-06, R-11, R-12, R-19, R-36 | "Tela · 1280 · parte 2 · habilidades a rodapé" |
+| `tela-768-1-topo-e-projetos.png` | R-01, R-03, R-36 a R-39 | "Tela · 768 · parte 1 · topo e projetos" |
+| `tela-768-2-habilidades-a-rodape.png` | R-05, R-06, R-11, R-12, R-19, R-36 | "Tela · 768 · parte 2 · habilidades a rodapé" |
+| `tela-360-1-topo-e-projetos.png` | R-01, R-03, R-36 a R-39 | "Tela · 360 · parte 1 · topo e projetos" |
+| `tela-360-2-habilidades-a-rodape.png` | R-05, R-06, R-11, R-12, R-19, R-36 | "Tela · 360 · parte 2 · habilidades a rodapé" |
+| `tela-dobra-en-1280x720.png` | R-01, R-02 | "Dobra em inglês · 1280×720" |
+| `tela-dobra-en-360x640.png` | R-01, R-02 | "Dobra em inglês · 360×640" |
+| `tela-menu-aberto-360.png` | R-01 | "Menu aberto · 360" |
+| `tela-menu-aberto-768.png` | R-01 | "Menu aberto · 768" |
+| `tela-404-360-pt.png` | R-30 | "404 · 360 · pt" |
+| `tela-404-1280-pt.png` | R-30 | "404 · 1280 · pt" |
+| `tela-404-1280-en.png` | R-02, R-30 | "404 · 1280 · en" |
+| `tela-previa-1200x630-pt.png` | R-07 | "Imagem de prévia · 1200×630 · pt" |
+| `tela-previa-1200x630-en.png` | R-02, R-07 | "Imagem de prévia · 1200×630 · en" |
+| `tela-estados-1280.png` | R-01, R-02, R-03, R-05, R-06, R-12, R-19, R-36 a R-39 | "Estados · 1280" |
+
+- As capturas mostram o marcador "avatar a definir" e "foto a definir". A versão com a foto fica só no Penpot até a verificação de dados pessoais (T04, issue #55).
+- O conteúdo é de exemplo e diz isso. O e-mail é `ivy@exemplo.test`. O conteúdo real vem na T18.
+- As pranchetas "Prévia · … · topo e projetos" da primeira rodada viraram as "Tela · … · parte 1" e não têm captura própria.
 
 ## Histórico
 
