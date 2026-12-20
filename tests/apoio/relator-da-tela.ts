@@ -2,7 +2,10 @@
 // cobra. A execução falha se:
 // - algum projeto rodar zero testes ("Testes de tela");
 // - algum projeto não rodar um dos arquivos obrigatórios (a guarda e as linhas de segurança);
-// - algum teste não rodar, ganhar nova tentativa ou for marcado para falhar (piso).
+// - algum teste não rodar, ganhar nova tentativa ou for marcado para falhar (piso);
+// - algum teste de tela terminar sem exatamente uma marca da guarda, que o fim do fixture de
+//   tests/apoio/tela.ts anota depois das três afirmações. Sem ela, a guarda foi trocada (num
+//   test.use ou num extend) ou o teste não usa o test da guarda.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
 // ou --shard, a execução falha de propósito. O CI roda os nove projetos num job só; para
 // dividir em partes, o relator precisa juntar os resultados antes de contar.
@@ -24,6 +27,13 @@ export const OBRIGATORIOS = [
   'seguranca/sem-rastro.spec.ts',
   'seguranca/redirecionamentos.spec.ts',
 ];
+
+// A marca que a guarda da tela anota no fim de cada teste que ela conferiu.
+export const MARCA_DA_GUARDA = { type: 'guarda-da-tela', description: 'conferida' } as const;
+
+// Os testes de tela, relativos à pasta dos testes: os mesmos em que o ESLint exige o test da
+// guarda (eslint.config.mjs, TESTES_DE_TELA).
+const TESTES_DE_TELA = /^(tela\/.+|seguranca\/(.+\/)?[^/]+\.spec\.ts)$/;
 
 export interface Opcoes {
   // Caminhos relativos à pasta dos testes, como 'tela/guarda.spec.ts'.
@@ -61,6 +71,12 @@ export default class RelatorDaTela implements Reporter {
     const arquivo = relative(projeto?.testDir ?? '', teste.location.file)
       .split('\\')
       .join('/');
+    const marcas = resultado.annotations.filter(({ type }) => type === MARCA_DA_GUARDA.type);
+    if (
+      TESTES_DE_TELA.test(arquivo) &&
+      (marcas.length !== 1 || marcas[0]?.description !== MARCA_DA_GUARDA.description)
+    )
+      this.problemas.push(`teste sem exatamente uma marca da guarda (${marcas.length}): ${titulo}`);
     const arquivos = this.rodaram.get(nome) ?? new Set<string>();
     arquivos.add(arquivo);
     this.rodaram.set(nome, arquivos);

@@ -6,7 +6,7 @@
 // nada vai à rede.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
@@ -19,6 +19,9 @@ afterEach(() => {
 
 interface Caso {
   teste: string;
+  // O caminho do teste dentro da pasta temporária, que faz de pasta dos testes. O relator só
+  // exige a marca da guarda em tela/ e em seguranca/ (os testes de tela).
+  arquivo?: string;
   // Os projetos do playwright.config.ts que entram, pelo nome; o resto sai.
   projetos?: string[];
   // Um projeto a mais, que não acha nenhum teste.
@@ -35,16 +38,18 @@ interface Caso {
 // projetos.
 function rodar({
   teste,
+  arquivo = 'caso.spec.ts',
   projetos = ['chromium-celular'],
   projetoVazio = false,
-  obrigatorios = ['caso.spec.ts'],
+  obrigatorios = [arquivo],
   argumentos = [],
   variaveis = {},
 }: Caso) {
   mkdirSync('test-results', { recursive: true });
   const pasta = mkdtempSync(resolve('test-results/meta-tela-'));
   pastas.push(pasta);
-  writeFileSync(join(pasta, 'caso.spec.ts'), teste);
+  mkdirSync(dirname(join(pasta, arquivo)), { recursive: true });
+  writeFileSync(join(pasta, arquivo), teste);
   writeFileSync(
     join(pasta, 'playwright.config.ts'),
     `import base from '${resolve('playwright.config.ts')}';
@@ -52,7 +57,7 @@ const escolhidos = (base.projects ?? []).filter((p) => ${JSON.stringify(projetos
 export default {
   ...base,
   testDir: '.',
-  testMatch: 'caso.spec.ts',
+  testMatch: '**/caso.spec.ts',
   globalSetup: '${resolve('tests/apoio/relator-presente.ts')}',
   outputDir: './saida',
   reporter: [['list'], ['${resolve('tests/apoio/relator-da-tela.ts')}', { obrigatorios: ${JSON.stringify(obrigatorios)} }]],
@@ -294,6 +299,72 @@ describe('o relator da tela', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('teste que não rodou: chromium-celular › caso.spec.ts › pula');
+  });
+});
+
+// Cada teste de tela termina com exatamente uma marca da guarda, que o fim do fixture anota
+// depois das três afirmações. Sem ela, a guarda foi trocada ou não rodou.
+describe('o relator da tela e a marca da guarda', () => {
+  it('controle: passa quando a guarda conferiu o teste de tela', () => {
+    const r = rodar({ teste: pagina('<main>limpa</main>'), arquivo: 'tela/caso.spec.ts' });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
+
+  it('falha a execução quando o teste troca a guarda no test.use', () => {
+    const r = rodar({
+      teste: `${TELA}
+test.use({ guarda: [async ({}, use) => use({}), { auto: true }] });
+test('troca a guarda', async ({ page }) => {
+  await page.evaluate(() => console.error('erro sem guarda'));
+});
+`,
+      arquivo: 'tela/caso.spec.ts',
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(
+      'teste sem exatamente uma marca da guarda (0): chromium-celular › tela/caso.spec.ts › troca a guarda',
+    );
+  });
+
+  it.each(['tela/caso.spec.ts', 'seguranca/caso.spec.ts', 'seguranca/pasta/caso.spec.ts'])(
+    'falha a execução com o test de @playwright/test em %s',
+    (arquivo) => {
+      const r = rodar({ teste: `${PLAYWRIGHT}\ntest('sem guarda', () => {});\n`, arquivo });
+
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain(
+        `teste sem exatamente uma marca da guarda (0): chromium-celular › ${arquivo} › sem guarda`,
+      );
+    },
+  );
+
+  it('falha a execução quando o teste anota uma marca a mais', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('forja a marca', async ({}, info) => {
+  info.annotations.push({ type: 'guarda-da-tela', description: 'conferida' });
+});
+`,
+      arquivo: 'tela/caso.spec.ts',
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(
+      'teste sem exatamente uma marca da guarda (2): chromium-celular › tela/caso.spec.ts › forja a marca',
+    );
+  });
+
+  it('não exige a marca fora dos testes de tela', () => {
+    const r = rodar({
+      teste: `${PLAYWRIGHT}\ntest('sem guarda', () => {});\n`,
+      arquivo: 'outra/caso.spec.ts',
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
   });
 });
 

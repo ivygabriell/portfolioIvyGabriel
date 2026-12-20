@@ -16,6 +16,7 @@ import {
   type WebError,
 } from '@playwright/test';
 import { ligarAvisos, type Avisos } from './consumir';
+import { MARCA_DA_GUARDA } from './relator-da-tela';
 
 export { expect };
 
@@ -121,7 +122,7 @@ const AVISO = '__guardaDaTelaViolacao';
 
 export const test = base.extend<{ guarda: Guarda }>({
   guarda: [
-    async ({ context }, use) => {
+    async ({ context }, use, testInfo) => {
       const avisos: Avisos = { violacoes: [], console: [], errosDaPagina: [] };
       const paginas404 = new Set<string>();
       await context.exposeBinding(AVISO, (_origem, texto: string) => {
@@ -172,6 +173,8 @@ export const test = base.extend<{ guarda: Guarda }>({
       expect(avisos.violacoes, 'violações da CSP').toEqual([]);
       expect(semOAvisoDo404(avisos.console, paginas404), 'erros no console').toEqual([]);
       expect(avisos.errosDaPagina, 'erros da página').toEqual([]);
+      // Só depois das três afirmações: o relator da tela reprova o teste de tela sem esta marca.
+      testInfo.annotations.push({ ...MARCA_DA_GUARDA });
     },
     { auto: true },
   ],
