@@ -92,6 +92,10 @@ const SUSTENTAM_AS_METAS = [
   'tests/seguranca/cabecalhos.test.ts',
   '.claude/agents/qualquer.md',
   '.mcp.json',
+  // a versão do Node e as fixtures falsas, que sustentam a exceção do piso (issue #43)
+  '.nvmrc',
+  'tests/fixtures/contato.ts',
+  'tests/fixtures/pdf/curriculo.pdf',
 ];
 
 for (const arquivo of SUSTENTAM_AS_METAS) {
@@ -112,7 +116,31 @@ const FORA_DAS_REGRAS = [
   'tests/unit/montar-envio.test.ts',
   'tests/seguranca-extra/a.ts',
   'tests/e2e/conversa.spec.ts',
+  'tests/fixtures-extra/a.ts',
+  'src/fixtures/a.ts',
+  '.nvmrc.bak',
 ];
+
+// Dados pessoais publicados: o currículo e as mídias da pessoa (T05, issue #56).
+const DADOS_PESSOAIS = ['public/curriculo/cv-pt.pdf', 'public/curriculo/en/cv.pdf', 'public/midia/foto.webp'];
+
+for (const arquivo of DADOS_PESSOAIS) {
+  test(`${arquivo} pede a aprovação da pessoa (área dados)`, () => {
+    const r = avaliar([arquivo], 'Profundo');
+    assert.equal(r.requer_aprovacao, true);
+    assert.ok(r.areas.some((a) => a.area === 'dados'), JSON.stringify(r.areas));
+  });
+}
+
+// Controles da área dados: caminhos parecidos que não são o currículo nem as mídias.
+const FORA_DOS_DADOS = ['public/favicon.svg', 'public/curriculo-modelo.txt', 'src/midia/icone.ts'];
+
+for (const arquivo of FORA_DOS_DADOS) {
+  test(`controle: ${arquivo} não cai na área dados`, () => {
+    const r = avaliar([arquivo], 'Padrão', ['--base', 'main']);
+    assert.ok(!r.areas.some((a) => a.area === 'dados'), JSON.stringify(r.areas));
+  });
+}
 
 for (const arquivo of FORA_DAS_REGRAS) {
   test(`controle: ${arquivo} não pede a pessoa`, () => {

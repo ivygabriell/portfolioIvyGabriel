@@ -104,13 +104,13 @@ O HSTS fica fora desta tabela até a pessoa confirmar que o HTTPS do domínio es
 
 ## Medido, ainda não cobrado
 
-Os valores de partida entram num PR de regras logo depois da primeira tarefa. A partir daí, não podem piorar mais que 0,5 ponto percentual (ou 0,5% do valor, nas medidas em bytes) sem explicação no PR, conferido pela Lead na revisão.
+Os valores de partida entraram na T05 (#56), em 2026-12-20. A partir daí, não podem piorar mais que 0,5 ponto percentual (ou 0,5% do valor, nas medidas em bytes) sem explicação no PR, conferido pela Lead na revisão.
 
 | Métrica | Hoje | Direção |
 |---|---|---|
-| Cobertura do projeto (`src/**/*.{ts,tsx}`) | a medir | não cai |
-| JavaScript total do `dist/`, comprimido (inclui o que carrega depois) | a medir | não cresce sem motivo no PR |
-| Peso da página inicial | a medir, com o conteúdo de exemplo | não cresce sem motivo no PR |
+| Cobertura do projeto (`src/**/*.{ts,tsx}`) | 100% das linhas (29 de 29), no `lcov.info` do `vitest run --coverage`, em 2026-12-20 (página de prova da T02) | não cai |
+| JavaScript total do `dist/`, comprimido (inclui o que carrega depois) | 67.271 bytes em gzip nível 9 (um arquivo, `assets/ilhas-*.js`, com 218.373 bytes sem compressão), no build `AMBIENTE=previa`, em 2026-12-20 | não cresce sem motivo no PR |
+| Peso da página inicial | 67.714 bytes em gzip nível 9 para `/pt/` (HTML 395, CSS 48 e JavaScript 67.271), no mesmo build, em 2026-12-20. É a página de prova: mede-se de novo quando o conteúdo de exemplo entrar (T06), e esse passa a ser o valor de partida | não cresce sem motivo no PR |
 | INP de visitas reais, no painel de Core Web Vitals do Cloudflare Web Analytics | a medir depois da publicação | até 200 ms (decisão da pessoa) |
 
 ## Exceções
