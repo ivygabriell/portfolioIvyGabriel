@@ -169,11 +169,14 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - A experiência em suporte mostra o que serve para desenvolvimento, como diagnóstico, contato com usuários e conhecimento de sistemas.
   - A de desenvolvimento vem antes da de suporte; dentro de cada grupo, da mais recente à mais antiga.
   - Nome de empresa ou cliente só entra quando a pessoa confirmar que pode.
+  - A falta dos dados completos não trava a publicação (decisão da pessoa em 2026-12-20). Até ela mandar os trabalhos, a seção vai ao ar com um texto provisório, só com o que ela já confirmou: experiência em suporte e como dev freelancer. Ele não inventa período, vínculo, empresa nem resultado, e por isso não é conteúdo de exemplo. Ela troca o texto depois, num arquivo só (R-04).
+  - O período e o vínculo são opcionais: sem data de início ou sem vínculo, só aquele dado some, e o registro não deixa buraco.
   - A seção muda conforme a rolagem (pedido da pessoa em 2026-12-20): cada experiência sai impressa num rolo de logs, e rolar de volta enrola o papel. O texto de todas já está na página desde o início.
 - **Casos de erro:** com movimento reduzido ou sem JavaScript, o papel aparece inteiro, com todas as experiências em lista. Sem data de fim, aparece "atual" ("present" em inglês).
 - **Critérios de sucesso:**
   - [ ] `[auto]` Papel, vínculo, período e descrição aparecem nos dois idiomas, na ordem definida.
   - [ ] `[auto]` Sem data de fim, aparece "atual" ou "present".
+  - [ ] `[auto]` Sem data de início, o período some; sem vínculo, só ele some. Papel e descrição continuam.
   - [ ] `[auto]` A impressão acompanha a rolagem nos dois sentidos; com movimento reduzido ou sem JavaScript, todas as experiências estão visíveis.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto; esforço P; risco baixo.
@@ -477,6 +480,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 3. **Experiência:** rolo de logs, que imprime conforme a rolagem (R-05 e R-36).
 4. **Sobre mim:** crachá, com soft skills, prêmio e certificações, sem foto nesta parte e sem o nome do time (R-19).
 5. **Rodapé:** fim da linha, com "Voltar ao topo" e sem dizer como o site foi feito (R-06).
+6. **Experiência provisória:** a seção pode ir ao ar antes dos dados completos, e ela ajusta depois (R-05).
 
 **2026-12-19 (telas e nicho):**
 1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.
