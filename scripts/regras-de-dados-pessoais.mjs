@@ -13,16 +13,23 @@
 // - As regras:
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
 //     dígitos verificadores conferem;
-//   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN;
-//   - fixo-sem-ddd: NNNN-NNNN, NNNN NNNN ou NNNN.NNNN começando com 2 a 5, menos um período
-//     de anos (2023-2024; ehPeriodo, em regras-do-piso.mjs);
+//   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN, também
+//     colados depois de um ponto ou de uma vírgula que não seguem um dígito;
+//   - fixo-sem-ddd: NNNN-NNNN ou NNNN.NNNN começando com 2 a 5 (com espaço entre as metades
+//     não, porque são dois números), menos um período de anos (2023-2024; ehPeriodo, em
+//     regras-do-piso.mjs, aceita o fim até 40 anos depois do início);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
-//   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço.
-// - Limites conhecidos: o celular sem DDD com pontos (987.654.321), que é igual a um número
-//   com separador de milhar; o fixo sem DDD só com dígitos (oito dígitos); o telefone de
-//   outro país com espaços ou traços (+1 202 555 0100), que só acusa junto (E.164); e os
-//   algarismos de outras escritas, como os arábico-índicos, que o NFKC não troca.
+//   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
+//   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
+//   e escapes \u e \x).
+// - Um número quebrado em duas linhas seguidas é lido junto; numa linha em branco
+//   (parágrafo) e entre blocos de uma página, não.
+// - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
+//   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
+//   dígitos (oito dígitos); o telefone de outro país com espaços ou traços
+//   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
+//   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
 import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
 
 // Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
@@ -35,24 +42,104 @@ const CPF = new RegExp(
   `(?<![0-9A-Za-z])([0-9]{3})([.\\s${HIFENS}]?)([0-9]{3})\\2([0-9]{3})\\s?[${HIFENS}.\\s/]?\\s?([0-9]{2})(?![0-9A-Za-z])`,
   'g',
 );
-const CELULAR_SEM_DDD = /(?<![0-9A-Za-z.,])9[0-9]{4}\.?[0-9]{4}(?![0-9A-Za-z]|[.,][0-9])/;
+// Depois de um ponto ou de uma vírgula também ("Cel." ou "nome," colados no número), menos
+// quando um dígito vem antes deles: aí é um decimal.
+const CELULAR_SEM_DDD = /(?<![0-9A-Za-z]|[0-9][.,])9[0-9]{4}\.?[0-9]{4}(?![0-9A-Za-z]|[.,][0-9])/;
+// Só com hífen (ou traço) ou ponto entre as metades: "Porta 3000 5173" não é telefone.
 const FIXO_SEM_DDD = new RegExp(
-  `(?<![0-9A-Za-z])([2-5][0-9]{3})(?:\\s?[${HIFENS}]\\s?|\\s|\\.)([0-9]{4})(?![0-9A-Za-z])`,
+  `(?<![0-9A-Za-z])([2-5][0-9]{3})(?:\\s?[${HIFENS}]\\s?|\\.)([0-9]{4})(?![0-9A-Za-z])`,
   'g',
 );
 const LINK_DE_TELEFONE =
   /(?<![0-9A-Za-z+.-])(?:tel|sms|callto|whatsapp):|wa\.me\/|whatsapp\.com\//i;
 // Fora do que se publica como texto, só o link com um número: seis dígitos ou mais depois
 // do esquema, com ou sem separadores. O bundle do React traz "tel:" no mapa de tipos de
-// campo, e testes e documentos citam o esquema sozinho.
-const LINK_DE_TELEFONE_COM_NUMERO =
-  /(?<![0-9A-Za-z+.-])(?:(?:tel|sms|callto|whatsapp):(?:\/\/)?|wa\.me\/|whatsapp\.com\/[^\s"'<>]*?phone=)\+?(?:[0-9][\s().-]{0,2}){6}/i;
+// campo, e testes e documentos citam o esquema sozinho. Sem retrocesso: o esquema é achado
+// primeiro, e o número é conferido só nos caracteres logo depois dele.
+const ESQUEMA_DE_TELEFONE =
+  /(?<![0-9A-Za-z+.-])(?:tel|sms|callto|whatsapp):(?:\/\/)?|wa\.me\/|whatsapp\.com\//gi;
+const NUMERO_NO_COMECO = /^\+?(?:[0-9][\s().-]{0,2}){6}/;
+// No whatsapp.com, o número vem no parâmetro phone= do mesmo endereço.
+const ENDERECO_NO_COMECO = /^[^\s"'<>]{0,300}/;
 // As fixtures guardam de propósito números sem DDD que não acusam o resto do repositório;
 // o CPF, o e-mail e o telefone com DDD continuam valendo nelas.
 const FIXTURES = 'tests/fixtures/';
 
 // Uma linha que começa com dois anos, como "2023 - 2024": é o período do item de cima.
 const ANOS_NO_COMECO = new RegExp(`^\\s*([0-9]{4})\\s*[${HIFENS}]\\s*([0-9]{4})(?![0-9])`);
+
+/**
+ * Se o texto traz um link de telefone com número.
+ * @param {string} texto
+ */
+function temLinkComNumero(texto) {
+  for (const achado of texto.matchAll(ESQUEMA_DE_TELEFONE)) {
+    const depois = texto.slice(achado.index + achado[0].length);
+    if (!achado[0].toLowerCase().startsWith('whatsapp.com')) {
+      if (NUMERO_NO_COMECO.test(depois.slice(0, 40))) return true;
+      continue;
+    }
+    const endereco = ENDERECO_NO_COMECO.exec(depois)?.[0] ?? '';
+    const telefone = endereco.indexOf('phone=');
+    if (telefone >= 0 && NUMERO_NO_COMECO.test(endereco.slice(telefone + 'phone='.length)))
+      return true;
+  }
+  return false;
+}
+
+// As entidades HTML com nome que formam um telefone ou um e-mail.
+const ENTIDADES = new Map([
+  ['commat', '@'],
+  ['plus', '+'],
+  ['period', '.'],
+  ['colon', ':'],
+  ['lpar', '('],
+  ['rpar', ')'],
+  ['hyphen', '-'],
+  ['dash', '\u2010'],
+  ['sol', '/'],
+  ['nbsp', '\u00a0'],
+  ['amp', '&'],
+]);
+
+/**
+ * O texto com as formas codificadas trocadas pelo caractere: %XX, entidades HTML (&#64;,
+ * &#x40;, &commat;) e escapes (\u0040, \u{40}, \x40). As regras leem o texto como veio e
+ * assim, para um "@" ou um "+" codificado não esconder o dado.
+ * @param {string} texto
+ */
+export function decodificarFormas(texto) {
+  if (!/[%&\\]/.test(texto)) return texto;
+  return texto
+    .replace(/(?:%[0-9A-Fa-f]{2})+/g, (trecho) => {
+      try {
+        return decodeURIComponent(trecho);
+      } catch {
+        return Buffer.from(trecho.replace(/%/g, ''), 'hex').toString('latin1');
+      }
+    })
+    .replace(/&#(?:[xX]([0-9A-Fa-f]{1,6})|([0-9]{1,7}));?/g, (trecho, hexa, decimal) => {
+      const codigo = hexa ? Number.parseInt(hexa, 16) : Number(decimal);
+      return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : trecho;
+    })
+    .replace(/&([a-z]+);/gi, (trecho, nome) => ENTIDADES.get(nome.toLowerCase()) ?? trecho)
+    .replace(
+      /\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})/g,
+      (trecho, chaves, u, x) => {
+        const codigo = Number.parseInt(chaves ?? u ?? x, 16);
+        return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : trecho;
+      },
+    );
+}
+
+/**
+ * O texto com as sequências de caracteres isolados juntadas: "T e l e f o n e" vira
+ * "Telefone". É o que o pdfjs-dist extrai de um PDF com espaço entre as letras (Tc).
+ * @param {string} texto
+ */
+export function juntarLetras(texto) {
+  return texto.replace(/(?<!\S)\S(?: \S)+(?!\S)/g, (trecho) => trecho.replace(/ /g, ''));
+}
 
 /** @param {string} texto */
 export function normalizar(texto) {
@@ -99,44 +186,63 @@ function temFixoSemDdd(texto) {
 }
 
 /**
- * As regras acionadas por uma linha do arquivo `caminho`, sem o valor.
+ * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean }} Opcoes
+ * - publicado: a linha é texto que o site publica (as páginas, os PDFs e o conteúdo); nele,
+ *   qualquer link de telefone acusa, e fora dele só o link com número.
+ * - semDdd: aplica as regras do número sem DDD (padrão: sim). Os atributos numéricos de um
+ *   desenho SVG ficam sem elas.
+ * - juntar: em dadosNasLinhas, confere também cada par de linhas seguidas (padrão: sim).
+ * - decodificar: lê também a linha com as formas codificadas trocadas (padrão: sim).
+ */
+
+/**
+ * As regras acionadas por uma linha do arquivo `caminho`, sem o valor. A linha é lida como
+ * veio e com as formas codificadas trocadas (decodificarFormas).
  * @param {string} caminho
  * @param {string} linha
- * @param {boolean} publicado Se a linha é texto que o site publica (as páginas, os PDFs e o
- *   conteúdo): nele, qualquer link de telefone acusa; fora dele, só o link com número.
+ * @param {Opcoes} [opcoes]
  */
-export function dadosNaLinha(caminho, linha, publicado) {
-  const texto = normalizar(linha);
-  const regras = new Set(contatoNaLinha(caminho, texto));
-  if (temCpf(texto)) regras.add('cpf');
-  if (!caminho.startsWith(FIXTURES)) {
-    if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
-    if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
+export function dadosNaLinha(
+  caminho,
+  linha,
+  { publicado = false, semDdd = true, decodificar = true } = {},
+) {
+  const regras = new Set();
+  const decodificada = decodificar ? decodificarFormas(linha) : linha;
+  for (const variante of decodificada === linha ? [linha] : [linha, decodificada]) {
+    const texto = normalizar(variante);
+    for (const regra of contatoNaLinha(caminho, texto)) regras.add(regra);
+    if (temCpf(texto)) regras.add('cpf');
+    if (semDdd && !caminho.startsWith(FIXTURES)) {
+      if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
+      if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
+    }
+    if (publicado ? LINK_DE_TELEFONE.test(texto) : temLinkComNumero(texto))
+      regras.add('link-de-telefone');
   }
-  if ((publicado ? LINK_DE_TELEFONE : LINK_DE_TELEFONE_COM_NUMERO).test(texto))
-    regras.add('link-de-telefone');
   return [...regras];
 }
 
 /**
  * As regras acionadas por cada linha e por cada par de linhas seguidas, para um número
- * quebrado em duas linhas. O par não vale quando a segunda linha começa com dois anos:
- * "Java 21" e "2023 - 2024" juntos têm a forma de um fixo com DDD.
+ * quebrado em duas linhas. O par não atravessa uma linha em branco (um parágrafo), nem vale
+ * quando a segunda linha começa com dois anos: "Java 21" e "2023 - 2024" juntos têm a forma
+ * de um fixo com DDD.
  * Limite conhecido: um fixo cujas metades parecem dois anos, quebrado depois do DDD.
  * @param {string} caminho
  * @param {string[]} linhas
- * @param {boolean} publicado Como em dadosNaLinha.
+ * @param {Opcoes} [opcoes]
  * @returns {Array<{ indice: number, regra: string }>}
  */
-export function dadosNasLinhas(caminho, linhas, publicado) {
+export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
   /** @param {string} linha */
-  const regrasDe = (linha) => dadosNaLinha(caminho, linha, publicado);
+  const regrasDe = (linha) => dadosNaLinha(caminho, linha, opcoes);
   const sozinhas = linhas.map((linha) => (linha.trim() ? regrasDe(linha) : []));
   const achados = sozinhas.flatMap((regras, indice) => regras.map((regra) => ({ indice, regra })));
-  const comTexto = linhas.flatMap((linha, indice) => (linha.trim() ? [indice] : []));
-  for (let i = 0; i + 1 < comTexto.length; i += 1) {
-    const atual = /** @type {number} */ (comTexto[i]);
-    const seguinte = /** @type {number} */ (comTexto[i + 1]);
+  if (opcoes.juntar === false) return achados;
+  for (let atual = 0; atual + 1 < linhas.length; atual += 1) {
+    const seguinte = atual + 1;
+    if (!linhas[atual]?.trim() || !linhas[seguinte]?.trim()) continue;
     const [, inicio = '', fim = ''] = ANOS_NO_COMECO.exec(normalizar(linhas[seguinte] ?? '')) ?? [];
     if (ehPeriodo(inicio, fim)) continue;
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);

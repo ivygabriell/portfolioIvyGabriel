@@ -115,6 +115,10 @@ export const PERIODOS = [
   '10/2023-2024',
   '12/2023\u20132024',
   '11/1999 - 2001',
+  // Doze e catorze anos, com e sem mês: o fim pode vir até 40 anos depois do início.
+  '2012 \u2013 2024',
+  ['10', '2012-2024'].join('/'),
+  '12/2010 \u2013 2024',
 ];
 
 // Outras datas de currículo, que nenhuma regra confunde com telefone.
@@ -148,11 +152,11 @@ export const TELEFONES_PARECIDOS_COM_PERIODO = [
   ['10', ['2040', '2041'].join('-')].join('/'),
 ];
 
-// Parecem um período, mas o fim vem antes do início ou mais de dez anos depois: acusam nas
+// Parecem um período, mas o fim vem antes do início ou mais de 40 anos depois: acusam nas
 // buscas do piso e nos dados pessoais. O gitleaks só confere a forma e os deixa passar.
 export const PERIODOS_FORA_DE_ORDEM = [
   ['10', ['2023', '2020'].join('-')].join('/'),
-  ['12', ['2023', '2034'].join('-')].join('.'),
+  ['12', ['1980', '2025'].join('-')].join('.'),
 ];
 
 // O número de um certificado com a forma de um celular de DDD que existe: acusa, porque a

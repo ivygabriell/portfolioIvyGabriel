@@ -35,6 +35,7 @@ import {
   criarPdf,
   criarPng,
   criarWebp,
+  salvarPorCima,
   XMP_COM_LOCALIZACAO,
   XMPS_COM_LUGAR,
 } from '../fixtures/documentos';
@@ -149,7 +150,6 @@ describe('HTML do dist/ e conteúdo: o que viola', () => {
     ['celular-sem-ddd', CELULAR_SEM_DDD],
     ['celular-sem-ddd', CELULAR_SEM_DDD_COM_PONTO],
     ['fixo-sem-ddd', FIXO_SEM_DDD],
-    ['fixo-sem-ddd', FIXO_SEM_DDD_COM_ESPACO],
     ['fixo-sem-ddd', FIXO_SEM_DDD_COM_PONTO],
   ];
   // Elementos vizinhos: o navegador cola o texto deles, ou põe cada um numa linha.
@@ -181,7 +181,8 @@ describe('HTML do dist/ e conteúdo: o que viola', () => {
     ],
     [
       'dígitos de largura inteira',
-      '\uff12\uff10 \uff19\uff18\uff17\uff16\uff15-4321',
+      // Montado por partes: o escape decodificado seria o telefone no próprio arquivo.
+      `${'20 98765'.replace(/[0-9]/g, (d) => String.fromCodePoint(0xff10 + Number(d)))}-4321`,
       'telefone-br',
     ],
     [
@@ -612,9 +613,8 @@ describe('imagens', () => {
 const TEL_COM_NUMERO = ['tel', TELEFONE_SO_DIGITOS].join(':');
 const TEL_CURTO = ['tel', '190'].join(':');
 
-function dataUri(bytes: Buffer): string {
-  return `data:image/jpeg;base64,${bytes.toString('base64')}`;
-}
+// O esquema e o tipo montados por partes, para este arquivo não ter uma imagem embutida.
+const DATA_IMAGE = ['data', 'image/'].join(':');
 
 describe('todo arquivo de texto do repositório e do dist/: o que viola', () => {
   // [caso, arquivo, conteúdo, regra]
@@ -678,12 +678,6 @@ describe('todo arquivo de texto do repositório e do dist/: o que viola', () => 
       `export const a = '${EMAIL_FORA_DA_LISTA}';\n`,
       'email-fora-da-lista',
     ],
-    [
-      'uma foto com localização num data: do CSS',
-      'src/a.css',
-      `a{b:url(${dataUri(criarJpeg({ exif: COM_LOCALIZACAO }))})}\n`,
-      'localização',
-    ],
   ];
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(CASOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
@@ -705,8 +699,8 @@ describe('todo arquivo de texto do repositório e do dist/: o que viola', () => 
     },
   );
 
-  it('acha o telefone no nome de um arquivo, sem mostrar o nome', () => {
-    expect(resultado().saida).toMatch(/nome de arquivo[^\n]*: telefone-br/);
+  it('acha o telefone no nome de um arquivo, e mostra o caminho com ele mascarado', () => {
+    expect(resultado().saida).toContain('nome de arquivo (docs/***): telefone-br');
   });
 });
 
@@ -726,12 +720,7 @@ describe('todo arquivo de texto: o que passa', () => {
       `export const a = '${CELULAR_SEM_DDD}';\n`,
     ],
     ['o fixo sem DDD nas fixtures', 'tests/fixtures/b.ts', `export const a = '${FIXO_SEM_DDD}';\n`],
-    ['um data: que não é uma imagem', 'src/a.css', 'a{b:url(data:image/png;base64,AAAA)}\n'],
-    [
-      'um data: com uma foto sem localização',
-      'src/b.css',
-      `a{b:url(${dataUri(criarJpeg({ exif: SO_A_CAMERA }))})}\n`,
-    ],
+    ['um SVG em data: sem base64', 'src/a.css', `a{b:url("${DATA_IMAGE}svg+xml,%3Csvg%3E")}\n`],
   ];
   const resultado = rodarAntes(() =>
     Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
@@ -967,7 +956,7 @@ describe('histórico do PR', () => {
     commitar(raiz, 'sai');
     const r = rodar(raiz, 'historico', '--base', 'base');
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toMatch(/commit [0-9a-f]{12}: nome de arquivo: telefone-br/);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12}: nome de arquivo \(docs\/\*\*\*\): telefone-br/);
     expect(r.saida).not.toContain(TELEFONE_SO_DIGITOS);
   });
 
@@ -997,14 +986,16 @@ describe('histórico do PR', () => {
     expect(r.saida).not.toContain(EMAIL_FORA_DA_LISTA);
   });
 
-  it('aceita o noreply do GitHub e o Co-Authored-By com noreply', () => {
+  it('aceita o noreply do GitHub e o da Anthropic, na mensagem, no autor e no committer', () => {
     // Montados por partes, para este arquivo não ser um achado.
-    const coautor = ['noreply', 'ferramenta.test.dev'].join('@');
+    const coautor = ['noreply', 'anthropic.com'].join('@');
+    const outro = ['456+outra', 'users.noreply.github.com'].join('@');
     const autor = ['1+alguem', 'users.noreply.github.com'].join('@');
-    const committer = ['noreply', 'github.com'].join('@');
+    const committer = ['noreply', 'anthropic.com'].join('@');
     const raiz = repositorio({ 'a.txt': 'oi\n' });
     git(raiz, 'add', '-A');
-    const r0 = spawnSync('git', ['commit', '-qm', `muda\n\nCo-Authored-By: Alguém <${coautor}>`], {
+    const mensagem = `muda\n\nCo-Authored-By: A <${coautor}>\nCo-Authored-By: B <${outro}>`;
+    const r0 = spawnSync('git', ['commit', '-qm', mensagem], {
       cwd: raiz,
       env: {
         ...process.env,
@@ -1119,4 +1110,321 @@ describe('dependências da verificação', () => {
       [],
     );
   });
+});
+
+// Segundo ciclo da revisão adversária do PR #88.
+describe('formas codificadas, letras espaçadas e números sem DDD: o que viola', () => {
+  const EMAIL_COM = (arroba: string) => EMAIL_FORA_DA_LISTA.replace('@', arroba);
+  // [caso, arquivo, conteúdo, o que a saída traz]
+  const CASOS: Array<[string, string, string | Buffer, string]> = [
+    [
+      'um tel: com o + em %2B',
+      'src/a.ts',
+      `export const a = '${['tel', `%2B55${TELEFONE_SO_DIGITOS}`].join(':')}';\n`,
+      'src/a.ts:1: link-de-telefone',
+    ],
+    ['um e-mail com %40', 'src/b.ts', `const a = '${EMAIL_COM('%40')}';\n`, 'src/b.ts:1: email'],
+    ['um e-mail com &#64;', 'docs/a.md', `${EMAIL_COM('&#64;')}\n`, 'docs/a.md:1: email'],
+    ['um e-mail com &#x40;', 'docs/b.md', `${EMAIL_COM('&#x40;')}\n`, 'docs/b.md:1: email'],
+    ['um e-mail com &commat;', 'docs/c.md', `${EMAIL_COM('&commat;')}\n`, 'docs/c.md:1: email'],
+    ['um e-mail com \\u0040', 'src/c.js', `a('${EMAIL_COM('\\u0040')}');\n`, 'src/c.js:1: email'],
+    ['um e-mail com \\x40', 'src/d.js', `a('${EMAIL_COM('\\x40')}');\n`, 'src/d.js:1: email'],
+    [
+      'um telefone em %XX num SVG em data:',
+      'src/e.css',
+      `a{b:url("${DATA_IMAGE}svg+xml,%3Ctext%3E${encodeURIComponent(TELEFONE_FORMATADO)}%3C/text%3E")}\n`,
+      'src/e.css:1: telefone-br',
+    ],
+    [
+      'um texto que começa com "true", sem extensão de fonte',
+      'src/f.txt',
+      `true\n${CPF_FORMATADO}\n`,
+      'src/f.txt:2: cpf',
+    ],
+    [
+      'o celular depois de "Cel."',
+      'conteudo/a.ts',
+      `Cel.${CELULAR_SEM_DDD}\n`,
+      'conteudo/a.ts:1: celular-sem-ddd',
+    ],
+    [
+      'o celular depois de uma vírgula',
+      'conteudo/b.ts',
+      `nome,${CELULAR_SEM_DDD}\n`,
+      'conteudo/b.ts:1: celular-sem-ddd',
+    ],
+    [
+      'o celular com ponto depois de "Cel."',
+      'conteudo/c.ts',
+      `Cel.${CELULAR_SEM_DDD_COM_PONTO}\n`,
+      'conteudo/c.ts:1: celular-sem-ddd',
+    ],
+    [
+      'um PDF com espaço entre as letras (Tc)',
+      'docs/tc.pdf',
+      criarPdf({ paginas: [['Ivy Gabriel', `Telefone ${TELEFONE_FORMATADO}`]], espacamento: 1.5 }),
+      'docs/tc.pdf (página 1): telefone-br',
+    ],
+    [
+      'uma foto JPEG dentro do PDF com o lugar no XMP',
+      'docs/foto-xmp.pdf',
+      criarPdf({ imagem: criarJpeg({ xmp: XMPS_COM_LUGAR[0]?.[1] }) }),
+      'docs/foto-xmp.pdf (imagem 1): localização',
+    ],
+    [
+      'uma foto JPEG dentro do PDF com o lugar no IPTC',
+      'docs/foto-iptc.pdf',
+      criarPdf({ imagem: criarJpeg({ iptc: [[90, 'Cidade']] }) }),
+      'docs/foto-iptc.pdf (imagem 1): localização',
+    ],
+    [
+      'o telefone no caminho de uma página do dist/',
+      `dist/fone-${TELEFONE_SO_DIGITOS}/index.html`,
+      pagina('<p>Olá</p>'),
+      'nome de arquivo (dist/***/index.html): telefone-br',
+    ],
+    [
+      'o CPF no nome de um SVG do dist/',
+      `dist/img/${CPF_SO_DIGITOS}.svg`,
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>a</title></svg>',
+      'nome de arquivo (dist/img/***): cpf',
+    ],
+  ];
+  const resultado = rodarAntes(() =>
+    Object.fromEntries(CASOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+
+  it('sai com o código de achado, sem mostrar os valores', () => {
+    expect(resultado().codigo, resultado().saida).toBe(1);
+    const valores = [EMAIL_FORA_DA_LISTA, TELEFONE_SO_DIGITOS, CPF_SO_DIGITOS, CELULAR_SEM_DDD];
+    expect(valores.filter((valor) => resultado().saida.includes(valor))).toEqual([]);
+  });
+
+  it.each(CASOS.map(([caso, , , esperado]) => [caso, esperado] as const))(
+    'acha %s',
+    (_caso, esperado) => {
+      expect(resultado().saida).toContain(esperado);
+    },
+  );
+});
+
+describe('imagens embutidas, PDF salvo por cima, links e citações: o que falha', () => {
+  const MOTIVO = 'imagem embutida: use um arquivo';
+  // [caso, arquivo, conteúdo, motivo]
+  const CASOS: Array<[string, string, string | Buffer, string]> = [
+    ['um PNG em base64 num CSS', 'src/a.css', `a{b:url(${DATA_IMAGE}png;base64,AAAA)}\n`, MOTIVO],
+    [
+      'um data: com parâmetros',
+      'src/b.css',
+      `a{b:url(${DATA_IMAGE}png;name=a.png;base64,AAAA)}\n`,
+      MOTIVO,
+    ],
+    [
+      'um data: com espaço depois da vírgula',
+      'src/c.css',
+      `a{b:url(${DATA_IMAGE}png;base64, AAAA)}\n`,
+      MOTIVO,
+    ],
+    [
+      'um data: com quebra de linha depois da vírgula',
+      'src/d.js',
+      `a('${DATA_IMAGE}png;base64,\\\nAAAA');\n`,
+      MOTIVO,
+    ],
+    ['um base64 com %2F', 'src/e.css', `a{b:url(${DATA_IMAGE}jpeg;base64,AA%2FBB)}\n`, MOTIVO],
+    ['um base64url', 'src/f.css', `a{b:url(${DATA_IMAGE}png;base64,AA-_BB)}\n`, MOTIVO],
+    ['um SVG em base64', 'src/g.css', `a{b:url(${DATA_IMAGE}svg+xml;base64,AAAA)}\n`, MOTIVO],
+    [
+      'uma imagem embutida numa página do dist/',
+      'dist/en/index.html',
+      pagina(`<p>Olá</p><img alt="" src="${DATA_IMAGE}png;base64,AAAA">`),
+      MOTIVO,
+    ],
+    [
+      'uma imagem embutida num SVG do dist/',
+      'dist/desenho.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg"><image href="${DATA_IMAGE}png;base64,AAAA"/></svg>`,
+      MOTIVO,
+    ],
+    [
+      'um PDF salvo por cima, com o telefone na revisão antiga',
+      'docs/por-cima.pdf',
+      salvarPorCima(criarPdf({ paginas: [['Ivy Gabriel', TELEFONE_FORMATADO]] }), [
+        'Ivy Gabriel',
+        'Full Stack Developer',
+      ]),
+      'PDF salvo por cima: exporte de novo',
+    ],
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(CASOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+    'dist/pt/index.html': pagina(
+      `<p>Currículo</p><a href="/cv/${EMAIL_FORA_DA_LISTA.replace('@', '%40')}.pdf">CV</a>`,
+    ),
+  }));
+
+  it('sai com o código de erro', () => {
+    expect(resultado().codigo, resultado().saida).toBe(2);
+  });
+
+  it.each(CASOS.map(([caso, arquivo, , motivo]) => [caso, arquivo, motivo] as const))(
+    'falha com %s',
+    (_caso, arquivo, motivo) => {
+      expect(linhaDe(resultado().saida, arquivo)).toContain(motivo);
+    },
+  );
+
+  it('um PDF citado que falta, com o e-mail em %40: acusa o e-mail e mascara o caminho', () => {
+    expect(resultado().saida).toContain('falta o dist/cv/***, citado em dist/pt/index.html');
+    expect(resultado().saida).toMatch(/nome de arquivo \(dist\/cv\/\*\*\*\): email-fora-da-lista/);
+    expect(resultado().saida).not.toContain(EMAIL_FORA_DA_LISTA.split('@')[0]);
+  });
+});
+
+describe('links simbólicos', () => {
+  it('no repositório e no dist/, falham', () => {
+    const raiz = repositorio({ 'src/a.ts': 'export const a = 1;\n' });
+    symlinkSync('a.ts', join(raiz, 'src/link.ts'));
+    symlinkSync('index.html', join(raiz, 'dist/link.html'));
+    const r = rodar(raiz);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(linhaDe(r.saida, 'src/link.ts')).toContain('link simbólico');
+    expect(linhaDe(r.saida, 'dist/link.html')).toContain('link simbólico');
+  });
+});
+
+describe('o uso normal: o que passa', () => {
+  // [caso, arquivo, conteúdo]
+  const LIMPOS: Array<[string, string, string | Buffer]> = [
+    ['um período de doze anos', 'conteudo/a.ts', '2012 \u2013 2024\n'],
+    ['um período com mês e doze anos', 'conteudo/b.ts', `${['10', '2012-2024'].join('/')}\n`],
+    ['um período com mês, travessão e catorze anos', 'conteudo/c.ts', '12/2010 \u2013 2024\n'],
+    ['um ano e um número em linhas seguidas', 'conteudo/d.md', 'Desde 2023\n5000 chamados\n'],
+    [
+      'um número e outro em parágrafos diferentes',
+      'conteudo/e.md',
+      'Projeto 2345\n\n-6789 linhas\n',
+    ],
+    ['duas portas', 'conteudo/f.ts', 'Porta 3000 5173\n'],
+    ['duas RFCs', 'conteudo/g.ts', 'RFC 2616 7230\n'],
+    ['o fixo sem DDD com espaço', 'conteudo/j.ts', `${FIXO_SEM_DDD_COM_ESPACO}\n`],
+    ['um decimal', 'conteudo/h.ts', `${DECIMAL_COM_CELULAR}\n`],
+    ['um número com ponto depois de um dígito', 'conteudo/i.ts', `3.${CELULAR_SEM_DDD}\n`],
+    [
+      'blocos vizinhos numa página',
+      'dist/pt/index.html',
+      pagina('<p>Sala 2345</p><p>-6789 visitas</p><p>Desde 2023</p><p>5000 chamados</p>'),
+    ],
+    [
+      'os números de um desenho SVG',
+      'dist/icone.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CELULAR_SEM_DDD} 1" width="${CELULAR_SEM_DDD}" height="${FIXO_SEM_DDD_COM_PONTO}" transform="translate(${FIXO_SEM_DDD_COM_PONTO})"><title>a</title><path d="M0,${FIXO_SEM_DDD_COM_PONTO}"/><polygon points="0,${FIXO_SEM_DDD}"/></svg>`,
+    ],
+    ['uma fonte com a extensão', 'public/fonte.woff2', Buffer.from('wOF2\0\0\0\x01', 'latin1')],
+    ['um PDF com espaço entre as letras, sem dado', 'docs/tc.pdf', criarPdf({ espacamento: 1.5 })],
+    ['uma foto JPEG sem lugar dentro do PDF', 'docs/foto.pdf', criarPdf({ imagem: criarJpeg() })],
+  ];
+  const resultado = rodarAntes(() =>
+    Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+
+  it('sai com zero', () => {
+    expect(resultado().codigo, resultado().saida).toBe(0);
+  });
+
+  it.each(LIMPOS)('%s', (_caso, arquivo) => {
+    expect(resultado().saida).not.toContain(arquivo);
+  });
+});
+
+describe('histórico: commit raiz e e-mails', () => {
+  it('lê o commit raiz de um ramo órfão juntado por merge', () => {
+    const raiz = repositorio();
+    git(raiz, 'checkout', '-q', '--orphan', 'outra');
+    git(raiz, 'rm', '-rfq', '.');
+    escrever(raiz, { 'b.txt': `${CPF_FORMATADO}\n` });
+    commitar(raiz, 'raiz');
+    escrever(raiz, { 'b.txt': 'oi\n' });
+    commitar(raiz, 'corrige');
+    git(raiz, 'checkout', '-q', 'trabalho');
+    git(raiz, 'merge', '-q', '--allow-unrelated-histories', '-m', 'junta', 'outra');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('b.txt:1: cpf');
+  });
+
+  it.each([
+    ['um autor sem domínio', 'GIT_AUTHOR_EMAIL', ['x', 'localhost'].join('@'), 'e-mail do autor'],
+    [
+      'um committer com noreply no nome',
+      'GIT_COMMITTER_EMAIL',
+      ['fulano.noreply', 'gmail.com'].join('@'),
+      'e-mail do committer',
+    ],
+  ])('acusa %s', (_caso, variavel, email, local) => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    git(raiz, 'add', '-A');
+    const r0 = spawnSync('git', ['commit', '-qm', 'muda'], {
+      cwd: raiz,
+      env: { ...process.env, [variavel]: email },
+    });
+    expect(r0.status).toBe(0);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(new RegExp(`commit [0-9a-f]{12} \\(${local}\\): email-fora-da-lista`));
+    expect(r.saida).not.toContain(email);
+  });
+
+  it('acusa um e-mail com noreply no nome, na mensagem', () => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    commitar(raiz, `muda\n\nCo-Authored-By: F <${['fulano.noreply', 'gmail.com'].join('@')}>`);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(mensagem, linha 3\): email-fora-da-lista/);
+  });
+});
+
+describe('histórico: formas codificadas e imagens embutidas', () => {
+  const EMAIL_COM_ENTIDADE = EMAIL_FORA_DA_LISTA.replace('@', '&#64;');
+  const IMAGEM = `a{b:url(${DATA_IMAGE}png;base64,AAAA)}\n`;
+
+  it.each([
+    [
+      'um e-mail com &#64; em conteudo/',
+      'conteudo/a.ts',
+      `${EMAIL_COM_ENTIDADE}\n`,
+      1,
+      'conteudo/a.ts:1: email',
+    ],
+    ['uma imagem embutida em src/', 'src/a.css', IMAGEM, 2, 'src/a.css:1: imagem embutida'],
+  ])('acusa %s que entrou e saiu', (_caso, arquivo, conteudo, codigo, esperado) => {
+    const raiz = repositorio({ [arquivo]: conteudo });
+    commitar(raiz, 'entra');
+    rmSync(join(raiz, arquivo));
+    commitar(raiz, 'sai');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(codigo);
+    expect(r.saida).toContain(esperado);
+  });
+
+  it('em tests/, lê só como veio: o &#64; e a imagem embutida que entraram e saíram passam', () => {
+    const raiz = repositorio({
+      'tests/a.test.ts': `${EMAIL_COM_ENTIDADE}\n`,
+      'tests/b.css': IMAGEM,
+    });
+    commitar(raiz, 'entra');
+    rmSync(join(raiz, 'tests'), { recursive: true });
+    commitar(raiz, 'sai');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(0);
+  });
+});
+
+describe('as regras de texto num texto grande', () => {
+  it('sem retrocesso: 1,3 MB de "whatsapp.com/" em poucos segundos', () => {
+    const inicio = performance.now();
+    const r = conferir({ 'src/a.js': `${'whatsapp.com/'.repeat(100_000)}\n` });
+    expect(r.codigo, r.saida).toBe(0);
+    expect(performance.now() - inicio).toBeLessThan(5_000);
+  }, 120_000);
 });

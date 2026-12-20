@@ -25,6 +25,8 @@ interface OpcoesDoPdf {
   cifra?: 'sem senha' | 'com senha';
   /** Bytes de uma imagem, guardados como estão. */
   imagem?: Buffer;
+  /** O espaço extra entre as letras (operador Tc), em unidades de texto. */
+  espacamento?: number;
 }
 
 // O preenchimento da senha vazia no algoritmo padrão (ISO 32000-1, 7.6.3.3).
@@ -74,6 +76,7 @@ export function criarPdf({
   indice,
   cifra,
   imagem,
+  espacamento,
 }: OpcoesDoPdf = {}): Buffer {
   const objetos: Array<Buffer | null> = [];
   // Os números começam em 1, e cada objeto é gravado depois que os que ele cita têm número.
@@ -140,7 +143,11 @@ export function criarPdf({
     const texto = linhas.map((linha) => `${cadeia(linha)} Tj 0 -20 Td`).join('\n');
     const conteudo = fluxo(
       '',
-      Buffer.from(linhas.length ? `BT /F1 12 Tf 72 700 Td\n${texto}\nET` : '0 0 99 99 re f'),
+      Buffer.from(
+        linhas.length
+          ? `BT /F1 12 Tf ${espacamento === undefined ? '' : `${espacamento} Tc `}72 700 Td\n${texto}\nET`
+          : '0 0 99 99 re f',
+      ),
     );
     const daPagina = i === 0 && anotacoes.length ? anotacoes.map((n) => `${n} 0 R`).join(' ') : '';
     return gravar(
@@ -202,6 +209,22 @@ export function criarPdf({
     ),
   );
   return Buffer.concat(partes);
+}
+
+// O PDF salvo por cima (revisão incremental): uma seção nova no fim troca o conteúdo da
+// primeira página pelas linhas pedidas e aponta para a anterior com /Prev. Os leitores
+// mostram só a revisão nova; a antiga continua no arquivo.
+export function salvarPorCima(pdf: Buffer, linhas: string[]): Buffer {
+  const texto = pdf.toString('latin1');
+  const anterior = Number(/startxref\n([0-9]+)/.exec(texto)?.[1]);
+  const total = Number(/\/Size ([0-9]+)/.exec(texto)?.[1]);
+  const raiz = /\/Root ([0-9]+ 0 R)/.exec(texto)?.[1] ?? '';
+  const numero = Number(/\/Contents ([0-9]+) 0 R/.exec(texto)?.[1]);
+  const dados = `BT /F1 12 Tf 72 700 Td\n${linhas.map((l) => `${cadeia(l)} Tj 0 -20 Td`).join('\n')}\nET`;
+  const objeto = `${numero} 0 obj\n<< /Length ${dados.length} >>\nstream\n${dados}\nendstream\nendobj\n`;
+  const xref = pdf.length + objeto.length;
+  const fim = `xref\n${numero} 1\n${String(pdf.length).padStart(10, '0')} 00000 n \ntrailer\n<< /Size ${total} /Root ${raiz} /Prev ${anterior} >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.concat([pdf, Buffer.from(objeto + fim, 'latin1')]);
 }
 
 // Um bloco EXIF (TIFF, big-endian) com a localização 1° 2' 3" N, 4° 5' 6" E, ou só com o

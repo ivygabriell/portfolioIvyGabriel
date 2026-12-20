@@ -17,32 +17,47 @@
 // nunca o valor.
 //
 // O que se lê, com as regras de scripts/regras-de-dados-pessoais.mjs:
-// - as páginas e os SVG do dist/: o texto, por linha como o navegador mostra (colado e com
+// - as páginas e os SVG do dist/: o texto, por bloco como o navegador mostra (colado e com
 //   um espaço entre elementos), os atributos (também com os %XX decodificados), os
-//   comentários e os scripts de dados;
+//   comentários e os scripts de dados. Os atributos numéricos de um desenho SVG (viewBox, d,
+//   points, x, y, width, height, transform) ficam sem as regras do número sem DDD;
 // - todo arquivo de texto do repositório e do resto do dist/ (código, estilos, Markdown,
-//   .txt, _headers, .well-known), por linha, com as imagens em base64 (data:image) que ele
-//   traz; conteudo/ é o que o site publica, e os outros seguem as regras de alcance de
-//   regras-de-dados-pessoais.mjs. Texto em UTF-16, ZIP (DOCX, ODT, PPTX), vídeo e áudio
-//   falham, porque a verificação não os lê;
-// - os nomes dos arquivos, que a saída nunca mostra quando trazem um dado;
+//   .txt, _headers, .well-known), por linha; conteudo/ é o que o site publica, e os outros
+//   seguem as regras de alcance de regras-de-dados-pessoais.mjs. Texto em UTF-16, ZIP (DOCX,
+//   ODT, PPTX), vídeo e áudio falham, porque a verificação não os lê. Uma imagem embutida
+//   (o esquema data: com o tipo image, em qualquer forma) falha, menos o SVG sem base64, que
+//   é texto e passa pelas regras;
+// - o caminho de todo arquivo do repositório, do dist/ (inclusive páginas e SVG), dos PDFs
+//   citados e do histórico: a saída mostra o caminho com a parte acusada trocada por ***;
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
-//   quilobyte): o texto de cada página, os links e comentários, o índice e os metadados. Um
-//   PDF cifrado, cortado, com uma página sem texto (só imagem) ou com arquivo anexado não
-//   passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
-//   no texto: é a prova de que o texto extraído é o que se lê na página;
+//   quilobyte): o texto de cada página (como veio e com as letras espaçadas juntadas), os
+//   links e comentários, o índice e os metadados. Um PDF cifrado, cortado, salvo por cima
+//   (revisão incremental, que guarda a versão antiga; o linearizado também cai aqui), com
+//   uma página sem texto (só imagem) ou com arquivo anexado não passa. O currículo
+//   (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy no texto: é a prova
+//   de que o texto extraído é o que se lê na página;
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
 // - toda imagem do repositório e do dist/, pela localização (localizacao-nas-imagens.mjs),
-//   inclusive as fotos sem compressão dentro de um PDF;
-// - no modo historico, cada arquivo de cada commit do PR, em cada caminho em que entrou,
-//   inclusive os já apagados; os nomes dos arquivos; e o autor, o committer (nome e e-mail,
-//   que só pode ser o noreply do GitHub ou o das fixtures) e a mensagem de cada commit.
-// Um arquivo acima de 50 MB falha sem ser lido.
-// Limites conhecidos, que a pessoa confere antes do envio: endereço, texto dentro de imagem,
-// fotos comprimidas dentro de um PDF, versões antigas guardadas dentro do próprio PDF, as
-// fontes e o que regras-de-dados-pessoais.mjs lista.
+//   inclusive as fotos sem compressão e as JPEG (DCTDecode) dentro de um PDF;
+// - no modo historico, cada arquivo de cada commit do PR, o commit raiz inclusive, em cada
+//   caminho em que entrou, inclusive os já apagados; os caminhos; e o autor, o committer
+//   (nome e e-mail) e a mensagem de cada commit. E-mail de commit só da lista fechada: o
+//   noreply do GitHub (users.noreply.github.com) e o noreply da Anthropic, além do domínio
+//   reservado das fixtures (.test), que é o dos repositórios dos testes;
+// - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
+//   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
+// Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
+// Limites conhecidos (aceitos pela Lead no PR #88): endereço e texto dentro de imagem; as
+// fontes (com a extensão de fonte), que não são lidas; fotos comprimidas de novo
+// (FlateDecode) dentro de um PDF; o índice do PDF a partir do 5º nível; as ações do PDF
+// (OpenAction e JavaScript), que não mostram texto; o HTML cru do dist/ (vale o DOM, que é o
+// que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do CI
+// os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
+// imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes
+// do primeiro commit da branch (falha fechada: commite antes do check:tarefa); e o que
+// regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.
@@ -60,8 +75,13 @@ import {
   localizacaoNosBlocosExif,
   localizacaoNoXmp,
 } from './localizacao-nas-imagens.mjs';
-import { dadosNaLinha, dadosNasLinhas, decodificar } from './regras-de-dados-pessoais.mjs';
-import { contatoNaLinha, ehGerado } from './regras-do-piso.mjs';
+import {
+  dadosNaLinha,
+  dadosNasLinhas,
+  decodificar,
+  juntarLetras,
+} from './regras-de-dados-pessoais.mjs';
+import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = 'public/curriculo/';
@@ -87,17 +107,28 @@ const BLOCOS = new Set(
     'thead title tr ul'
   ).split(' '),
 );
+// Os atributos com os números de um desenho SVG: ficam sem as regras do número sem DDD.
+const ATRIBUTOS_NUMERICOS = new Set([
+  'viewbox',
+  'd',
+  'points',
+  'x',
+  'y',
+  'width',
+  'height',
+  'transform',
+]);
 
 class Falha extends Error {}
 
 /**
  * - citados: o caminho no site de cada PDF citado, e onde foi citado.
  * - comNome: para cada PDF lido, se o texto traz o nome da Ivy.
- * - ocultos: os caminhos com dado pessoal no nome, que a saída não mostra.
+ * - ocultos: cada caminho com dado pessoal no nome, e como a saída o mostra (mascarado).
  * @typedef {{ local: string, regra: string }} Achado
  * @typedef {{
  *   achados: Achado[], falhas: string[], origens: Set<string>,
- *   citados: Map<string, string>, comNome: Map<string, boolean>, ocultos: Set<string>,
+ *   citados: Map<string, string>, comNome: Map<string, boolean>, ocultos: Map<string, string>,
  *   paginas: number, pdfs: number, imagens: number, textos: number,
  * }} Resultado
  */
@@ -110,7 +141,7 @@ function novoResultado() {
     origens: origensDoSite(),
     citados: new Map(),
     comNome: new Map(),
-    ocultos: new Set(),
+    ocultos: new Map(),
     paginas: 0,
     pdfs: 0,
     imagens: 0,
@@ -119,15 +150,17 @@ function novoResultado() {
 }
 
 /**
+ * Textos que o site publica: atributos, comentários, metadados.
  * @param {Resultado} resultado
  * @param {string} local
  * @param {string} caminho
  * @param {string[]} textos
+ * @param {{ semDdd?: boolean }} [opcoes]
  */
-function conferirTextos(resultado, local, caminho, textos) {
+function conferirTextos(resultado, local, caminho, textos, { semDdd = true } = {}) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
-      for (const regra of dadosNaLinha(caminho, linha, true))
+      for (const regra of dadosNaLinha(caminho, linha, { publicado: true, semDdd }))
         resultado.achados.push({ local, regra });
 }
 
@@ -182,6 +215,8 @@ function lerDocumento(documento) {
   const outros = [];
   /** @type {string[]} */
   const atributos = [];
+  /** @type {string[]} */
+  const numericos = [];
   const quebrar = () => {
     for (const linhas of [coladas, separadas]) if (linhas.at(-1) !== '') linhas.push('');
   };
@@ -202,8 +237,9 @@ function lerDocumento(documento) {
         outros.push(/** @type {Comment} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
         const elemento = /** @type {Element} */ (filho);
-        for (const { value } of elemento.attributes) {
-          outros.push(value, decodificar(value));
+        for (const { localName, value } of elemento.attributes) {
+          const destino = ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()) ? numericos : outros;
+          destino.push(value, decodificar(value));
           atributos.push(value.trim());
         }
         const fronteira = BLOCOS.has(elemento.localName)
@@ -222,7 +258,7 @@ function lerDocumento(documento) {
   visitar(documento);
   /** @param {string[]} linhas */
   const limpar = (linhas) => linhas.map((linha) => linha.replace(/\s+/g, ' ').trim());
-  return { coladas: limpar(coladas), separadas: limpar(separadas), outros, atributos };
+  return { coladas: limpar(coladas), separadas: limpar(separadas), outros, numericos, atributos };
 }
 
 /**
@@ -233,6 +269,7 @@ function lerDocumento(documento) {
 function conferirMarcacao(resultado, caminho, formato) {
   const texto = readFileSync(caminho, 'utf8');
   guardarCitados(resultado, caminho, texto);
+  conferirImagensEmbutidas(resultado, caminho, texto);
   let documento;
   try {
     documento = formato === 'html' ? lerHtml(texto) : lerXml(texto);
@@ -240,7 +277,7 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: não deu para ler (${mensagem(erro)})`);
     return;
   }
-  const { coladas, separadas, outros, atributos } = lerDocumento(documento);
+  const { coladas, separadas, outros, numericos, atributos } = lerDocumento(documento);
   const pagina = `${SITE_DA_PREVIA}/${caminho.slice('dist/'.length)}`;
   for (const atributo of atributos)
     if (ATRIBUTO_COM_PDF.test(atributo)) guardarCitado(resultado, caminho, atributo, pagina);
@@ -248,10 +285,12 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: página sem texto`);
     return;
   }
+  // Cada linha é um bloco: um par de blocos não forma um número.
   for (const linhas of [coladas, separadas])
-    for (const { regra } of dadosNasLinhas(caminho, linhas, true))
+    for (const { regra } of dadosNasLinhas(caminho, linhas, { publicado: true, juntar: false }))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
+  conferirTextos(resultado, caminho, caminho, numericos, { semDdd: false });
 }
 
 /**
@@ -260,6 +299,49 @@ function conferirMarcacao(resultado, caminho, formato) {
  */
 function ehPdf(bytes) {
   return bytes.subarray(0, 1024).includes('%PDF-');
+}
+
+/**
+ * Um PDF salvo por cima (revisão incremental) guarda a versão antiga no arquivo, e os
+ * leitores mostram só a nova: mais de um fim (%%EOF ou startxref), ou um /Prev com a posição
+ * da tabela anterior. O /Prev do índice aponta para um objeto ("/Prev 12 0 R") e não conta.
+ * Um PDF otimizado para a web (linearizado) também tem dois fins e falha.
+ * @param {Buffer} bytes
+ */
+function salvoPorCima(bytes) {
+  const texto = bytes.toString('latin1');
+  /** @param {string} marca */
+  const quantos = (marca) => texto.split(marca).length - 1;
+  return (
+    quantos('%%EOF') > 1 ||
+    quantos('startxref') > 1 ||
+    /\/Prev\s+[0-9]+(?![0-9]|\s+[0-9]+\s+R)/.test(texto)
+  );
+}
+
+/**
+ * As fotos JPEG guardadas como estão dentro do PDF (/DCTDecode): os bytes entre "stream" e
+ * "endstream" do objeto. Uma foto comprimida de novo (/FlateDecode) não começa com o JPEG e
+ * fica de fora (limite conhecido).
+ * @param {Buffer} bytes
+ */
+function jpegsDoPdf(bytes) {
+  const texto = bytes.toString('latin1');
+  /** @type {Buffer[]} */
+  const jpegs = [];
+  for (const achado of texto.matchAll(/\/DCTDecode\b/g)) {
+    let inicio = texto.indexOf('stream', achado.index);
+    const fim = texto.indexOf('endstream', inicio);
+    if (inicio < 0 || fim < 0) continue;
+    inicio += 'stream'.length;
+    if (texto[inicio] === '\r') inicio += 1;
+    if (texto[inicio] === '\n') inicio += 1;
+    const jpeg = bytes.subarray(inicio, fim);
+    let tamanho = jpeg.length;
+    while (tamanho > 0 && (jpeg[tamanho - 1] === 0x0a || jpeg[tamanho - 1] === 0x0d)) tamanho -= 1;
+    if (jpeg[0] === 0xff && jpeg[1] === 0xd8) jpegs.push(jpeg.subarray(0, tamanho));
+  }
+  return jpegs;
 }
 
 /**
@@ -322,6 +404,7 @@ async function linhasDaPagina(pagina) {
  */
 async function conferirPdf(resultado, caminho, bytes) {
   if (!ehPdf(bytes)) throw new Falha('não é um PDF');
+  if (salvoPorCima(bytes)) throw new Falha('PDF salvo por cima: exporte de novo');
   pdfjs ??= carregarPdfjs();
   const { getDocument, AnnotationType } = await pdfjs;
   const tarefa = getDocument({
@@ -354,8 +437,13 @@ async function conferirPdf(resultado, caminho, bytes) {
         throw new Falha(`página ${numero} sem texto; um PDF só de imagem não dá para conferir`);
       texto += linhas.join('');
       const local = `${caminho} (página ${numero})`;
-      for (const { regra } of dadosNasLinhas(caminho, linhas, true))
-        resultado.achados.push({ local, regra });
+      // Com espaço entre as letras, o texto vem "T e l e f o n e": confere também juntado.
+      const juntadas = linhas.map(juntarLetras);
+      for (const versao of juntadas.join('\n') === linhas.join('\n')
+        ? [linhas]
+        : [linhas, juntadas])
+        for (const { regra } of dadosNasLinhas(caminho, versao, { publicado: true }))
+          resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
         resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
@@ -368,6 +456,10 @@ async function conferirPdf(resultado, caminho, bytes) {
     conferirTextos(resultado, local, caminho, textosDe(await documento.getOutline()));
     if (localizacaoNoXmp(xmp) || localizacaoNosBlocosExif(bytes))
       resultado.achados.push({ local: caminho, regra: 'localização' });
+    jpegsDoPdf(bytes).forEach((jpeg, i) => {
+      if (localizacaoNaImagem(jpeg, 'jpeg'))
+        resultado.achados.push({ local: `${caminho} (imagem ${i + 1})`, regra: 'localização' });
+    });
     const comNome = semAcentosNemEspacos(texto).includes('ivygabriel');
     resultado.comNome.set(caminho, comNome);
     if (caminho.startsWith(CURRICULO) && !comNome)
@@ -377,24 +469,31 @@ async function conferirPdf(resultado, caminho, bytes) {
   }
 }
 
-// Começos de arquivo que a verificação reconhece e não lê. As fontes passam (limite
-// conhecido); o resto falha, para nada passar sem ser lido.
+// Começos de arquivo que a verificação reconhece e não lê. As fontes, só com a extensão de
+// fonte, passam sem ser lidas (limite conhecido); o resto falha, para nada passar sem ser
+// lido.
+const EXTENSOES_DE_FONTE = new Set(['.ttf', '.otf', '.woff', '.woff2']);
 const FONTES = ['wOF2', 'wOFF', 'OTTO', 'true', '\0\x01\0\0'];
 const NAO_LIDOS = [
   { comeca: ['PK\x03\x04', 'PK\x05\x06'], formato: 'ZIP, DOCX, ODT ou PPTX' },
   { comeca: ['\x1aE\xdf\xa3', 'OggS', 'ID3', 'RIFF', 'FLV', 'fLaC'], formato: 'vídeo ou áudio' },
 ];
-// Uma imagem em base64 dentro de um texto (CSS, JavaScript, Markdown).
-const IMAGEM_EM_BASE64 = /data:image\/[0-9A-Za-z.+-]+;base64,([0-9A-Za-z+/=]+)/gi;
+// Uma imagem embutida: o esquema data: com o tipo image, e os parâmetros até a vírgula.
+const IMAGEM_EMBUTIDA = /data:image\/([^\s,;]*)([^,]{0,200})/gi;
 
 /**
  * Por que a verificação não lê o arquivo como texto, ou null se ela lê. "fonte" não é lida
  * nem falha.
+ * @param {string} caminho
  * @param {Buffer} bytes
  */
-function motivoParaNaoLer(bytes) {
+function motivoParaNaoLer(caminho, bytes) {
   const inicio = bytes.toString('latin1', 0, 16);
-  if (FONTES.some((marca) => inicio.startsWith(marca))) return 'fonte';
+  if (
+    EXTENSOES_DE_FONTE.has(extname(caminho).toLowerCase()) &&
+    FONTES.some((marca) => inicio.startsWith(marca))
+  )
+    return 'fonte';
   for (const { comeca, formato } of NAO_LIDOS)
     if (comeca.some((marca) => inicio.startsWith(marca)))
       return `formato que a verificação não lê (${formato})`;
@@ -408,32 +507,33 @@ function motivoParaNaoLer(bytes) {
 }
 
 /**
- * As imagens em base64 de um texto passam pela mesma conferência das outras imagens. O que
- * não é imagem fica de fora.
+ * Uma imagem embutida num texto (o esquema data: com o tipo image) falha: a verificação não a decodifica em
+ * todas as formas. Só o SVG sem base64 passa, porque é texto, e as regras o leem com os %XX
+ * decodificados.
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {string} texto
  */
-function conferirImagensEmBase64(resultado, caminho, texto) {
-  for (const achado of texto.matchAll(IMAGEM_EM_BASE64)) {
-    const bytes = Buffer.from(achado[1] ?? '', 'base64');
-    const formato = formatoDaImagem('', bytes);
-    if (!formato) continue;
-    resultado.imagens += 1;
+function conferirImagensEmbutidas(resultado, caminho, texto) {
+  for (const achado of texto.matchAll(IMAGEM_EMBUTIDA)) {
+    const [, tipo = '', parametros = ''] = achado;
+    if (tipo.toLowerCase() === 'svg+xml' && !/base64/i.test(parametros)) continue;
     const linha = texto.slice(0, achado.index).split('\n').length;
-    if (localizacaoNaImagem(bytes, formato))
-      resultado.achados.push({ local: `${caminho}:${linha}`, regra: 'localização' });
+    resultado.falhas.push(`${caminho}:${linha}: imagem embutida: use um arquivo`);
   }
 }
 
 /**
  * Um PDF, uma imagem ou um arquivo de texto. O texto de conteudo/ é o que o site publica;
  * o dos outros arquivos segue as regras de alcance de regras-de-dados-pessoais.mjs.
+ * Com soComoVeio, o texto não é decodificado nem procurado por imagens embutidas: é o caso
+ * de tests/ no histórico, que já tem literais de teste assim (decisão da Lead no PR #88).
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {Buffer} bytes
+ * @param {{ soComoVeio?: boolean }} [opcoes]
  */
-async function conferirArquivo(resultado, caminho, bytes) {
+async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false } = {}) {
   try {
     if (bytes.length > MAXIMO_POR_ARQUIVO)
       throw new Falha('grande demais (mais de 50 MB); a verificação não lê');
@@ -449,42 +549,80 @@ async function conferirArquivo(resultado, caminho, bytes) {
         resultado.achados.push({ local: caminho, regra: 'localização' });
       return;
     }
-    const motivo = motivoParaNaoLer(bytes);
+    const motivo = motivoParaNaoLer(caminho, bytes);
     if (motivo === 'fonte') return;
     if (motivo) throw new Falha(motivo);
     resultado.textos += 1;
     const texto = bytes.toString('utf8');
     const publicado = caminho.startsWith(CONTEUDO);
     if (publicado) guardarCitados(resultado, caminho, texto);
-    for (const { indice, regra } of dadosNasLinhas(caminho, texto.split('\n'), publicado))
+    const linhas = texto.split('\n');
+    for (const { indice, regra } of dadosNasLinhas(caminho, linhas, {
+      publicado,
+      decodificar: !soComoVeio,
+    }))
       resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
-    conferirImagensEmBase64(resultado, caminho, texto);
+    if (!soComoVeio) conferirImagensEmbutidas(resultado, caminho, texto);
   } catch (erro) {
     resultado.falhas.push(`${caminho}: ${mensagem(erro)}`);
   }
 }
 
 /**
- * Um nome de arquivo com dado pessoal: a saída nunca o mostra (ver ocultar).
- * @param {Resultado} resultado
+ * O caminho com cada parte que traz um dado trocada por "***". Se o dado atravessa a "/" e
+ * nenhuma parte sozinha o traz, fica só a primeira pasta.
  * @param {string} caminho
- * @param {string} local
  */
-function conferirNome(resultado, caminho, local) {
-  const regras = dadosNaLinha(caminho, caminho, false);
-  if (regras.length > 0) resultado.ocultos.add(caminho);
-  for (const regra of regras) resultado.achados.push({ local, regra });
+function mascarar(caminho) {
+  const partes = caminho.split('/');
+  const mascaradas = partes.map((parte) => (dadosNaLinha(caminho, parte).length ? '***' : parte));
+  return mascaradas.includes('***') ? mascaradas.join('/') : `${partes[0]}/***`;
 }
 
-/** Os arquivos do repositório, rastreados ou não, fora os ignorados e os gerados. */
-function arquivosDoRepositorio() {
+/**
+ * Um caminho com dado pessoal: a saída o mostra mascarado, aqui e em toda linha (ver ocultar).
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ * @param {string} onde Como "nome de arquivo" ou "commit X: nome de arquivo".
+ */
+function conferirNome(resultado, caminho, onde) {
+  const regras = dadosNaLinha(caminho, caminho);
+  if (regras.length === 0) return;
+  const mascarado = mascarar(caminho);
+  resultado.ocultos.set(caminho, mascarado);
+  for (const regra of regras) resultado.achados.push({ local: `${onde} (${mascarado})`, regra });
+}
+
+/**
+ * Os arquivos do repositório, rastreados ou não, fora os ignorados e os gerados. Um link
+ * simbólico falha: a verificação não segue links.
+ * @param {Resultado} resultado
+ */
+function arquivosDoRepositorio(resultado) {
   const raiz = realpathSync(git('rev-parse', '--show-toplevel').trim());
   if (raiz !== realpathSync(process.cwd()))
     throw new Falha(`rode na raiz do repositório (${raiz}).`);
   return git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
     .split('\0')
     .filter((caminho) => caminho && !ehGerado(caminho))
-    .filter((caminho) => existsSync(caminho) && lstatSync(caminho).isFile());
+    .filter((caminho) => conferirSeEhArquivo(resultado, caminho));
+}
+
+/**
+ * Se o caminho é um arquivo comum. Um link simbólico vira falha; um apagado fica de fora.
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ */
+function conferirSeEhArquivo(resultado, caminho) {
+  let info;
+  try {
+    info = lstatSync(caminho);
+  } catch {
+    return false;
+  }
+  if (info.isSymbolicLink())
+    resultado.falhas.push(`${caminho}: link simbólico; a verificação não segue links`);
+  return info.isFile();
 }
 
 async function conferirArvore() {
@@ -494,7 +632,10 @@ async function conferirArvore() {
     tipo,
   }));
   const resultado = novoResultado();
-  for (const { caminho, tipo } of doDist) {
+  const doDistQueSaoArquivos = doDist.filter(({ caminho }) =>
+    conferirSeEhArquivo(resultado, caminho),
+  );
+  for (const { caminho, tipo } of doDistQueSaoArquivos) {
     if (tipo === 'pagina') resultado.paginas += 1;
     if (tipo === 'pagina' || tipo === 'xml')
       conferirMarcacao(resultado, caminho, tipo === 'pagina' ? 'html' : 'xml');
@@ -503,18 +644,20 @@ async function conferirArvore() {
 
   // As páginas e os SVG já foram lidos acima; o resto do dist/ (scripts, estilos, .txt,
   // _headers, PDFs, imagens) é lido como os arquivos do repositório.
-  const outrosDoDist = doDist
+  const outrosDoDist = doDistQueSaoArquivos
     .filter(({ tipo }) => tipo !== 'pagina' && tipo !== 'xml')
-    .filter(({ caminho }) => lstatSync(caminho).isFile())
     .map(({ caminho }) => caminho);
-  const todos = [...arquivosDoRepositorio(), ...outrosDoDist];
-  todos.forEach((caminho, i) => conferirNome(resultado, caminho, `nome de arquivo nº ${i + 1}`));
-  for (const caminho of todos) await conferirArquivo(resultado, caminho, readFileSync(caminho));
+  const doRepositorio = arquivosDoRepositorio(resultado);
+  for (const caminho of [...doRepositorio, ...doDistQueSaoArquivos.map((item) => item.caminho)])
+    conferirNome(resultado, caminho, 'nome de arquivo');
+  for (const caminho of [...doRepositorio, ...outrosDoDist])
+    await conferirArquivo(resultado, caminho, readFileSync(caminho));
 
   // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
   // caminho vem de um URL, já normalizado: nunca sai do dist/.
   for (const [citado, onde] of resultado.citados) {
     const arquivo = posix.join('dist', decodificar(citado));
+    conferirNome(resultado, arquivo, 'nome de arquivo');
     if (!existsSync(arquivo) || !lstatSync(arquivo).isFile())
       resultado.falhas.push(`falta o ${arquivo}, citado em ${onde}`);
     else if (resultado.comNome.get(arquivo) === false)
@@ -546,8 +689,17 @@ function entradasDoIntervalo(base, commits) {
   /** @type {Map<string, { sha: string, caminho: string, commit: string }>} */
   const entradas = new Map();
   for (const commit of commits) {
-    // ":modo modo sha sha estado\0caminho\0", contra cada pai.
-    const partes = git('diff-tree', '-r', '-m', '-z', '--no-renames', '--no-commit-id', commit)
+    // ":modo modo sha sha estado\0caminho\0", contra cada pai; o commit raiz, contra o vazio.
+    const partes = git(
+      'diff-tree',
+      '-r',
+      '-m',
+      '--root',
+      '-z',
+      '--no-renames',
+      '--no-commit-id',
+      commit,
+    )
       .split('\0')
       .filter(Boolean);
     for (let i = 0; i + 1 < partes.length; i += 2) {
@@ -600,11 +752,14 @@ function lerConteudos(shas) {
   return bytes;
 }
 
-// O e-mail de autor e de committer aceito: o noreply do GitHub e os das fixtures.
-const EMAIL_DE_COMMIT =
-  /^(?:[0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$|^noreply@github\.com$/i;
-// Os e-mails noreply nas linhas de coautoria das mensagens não são de uma pessoa.
-const NOREPLY = /[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@[A-Za-z0-9.-]+/gi;
+// Os e-mails que não são de uma pessoa, aceitos no autor, no committer e na mensagem: o
+// noreply do GitHub e o da linha de coautoria do Claude Code. Lista fechada (decisão da Lead).
+const NOREPLY = String.raw`(?:[0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com|noreply@anthropic\.com`;
+const EMAIL_DE_COMMIT = new RegExp(`^(?:${NOREPLY})$`, 'i');
+const NOREPLY_NA_MENSAGEM = new RegExp(
+  `(?<![A-Za-z0-9._%+-])(?:${NOREPLY})(?![A-Za-z0-9.-])`,
+  'gi',
+);
 
 /**
  * O autor, o committer e a mensagem de cada commit, e os nomes de arquivo, pelas regras de
@@ -635,12 +790,13 @@ function conferirCommits(resultado, intervalo) {
       ['autor', autor, emailDoAutor],
       ['committer', committer, emailDoCommitter],
     ]) {
-      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? '', false));
-      if (!EMAIL_DE_COMMIT.test(email ?? ''))
-        acusar(`e-mail do ${quem}`, contatoNaLinha('', ` ${email} `));
+      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? ''));
+      // O e-mail das fixtures (.test) vale também: é o dos repositórios dos testes.
+      if (!EMAIL_DE_COMMIT.test(email ?? '') && !emailDaLista(email ?? ''))
+        acusar(`e-mail do ${quem}`, ['email-fora-da-lista']);
     }
-    const linhas = corpo.replace(NOREPLY, '').split('\n');
-    for (const { indice, regra } of dadosNasLinhas('', linhas, false))
+    const linhas = corpo.replace(NOREPLY_NA_MENSAGEM, '').split('\n');
+    for (const { indice, regra } of dadosNasLinhas('', linhas))
       resultado.achados.push({ local: `${commit} (mensagem, linha ${indice + 1})`, regra });
   }
 }
@@ -664,7 +820,10 @@ async function conferirHistorico() {
   const conteudos = lerConteudos([...new Set(entradas.map(({ sha }) => sha))]);
   for (const { sha, caminho } of entradas) {
     const bytes = conteudos.get(sha);
-    if (bytes) await conferirArquivo(resultado, caminho, bytes);
+    if (bytes)
+      await conferirArquivo(resultado, caminho, bytes, {
+        soComoVeio: caminho.startsWith('tests/'),
+      });
     else resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
   }
   return {
@@ -680,8 +839,8 @@ async function conferirHistorico() {
  */
 function ocultar(resultado, linha) {
   let saida = linha;
-  for (const caminho of resultado.ocultos)
-    saida = saida.replaceAll(caminho, '(arquivo com dado pessoal no nome)');
+  for (const [caminho, mascarado] of resultado.ocultos)
+    saida = saida.replaceAll(caminho, mascarado);
   return saida;
 }
 
