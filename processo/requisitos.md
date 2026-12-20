@@ -25,14 +25,13 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
 | R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
 | R-39 | Sons | médio | M | baixo | Padrão | 13 |
-| R-40 | Tema claro e escuro | médio | M | baixo | Padrão | 14 |
 | R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 14 |
 | R-30 | Página não encontrada | médio | P | baixo | Padrão | 15 |
 | R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 16 |
 | R-15 | Domínio próprio | alto | P | médio | Profundo | 17 |
 | R-10 | Medir visitas | médio | P | baixo | Profundo | 18 |
 
-Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
+Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
 **Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim (R-19) · contato e rodapé (R-06). É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
 
@@ -330,7 +329,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Ret
   - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
   - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
   - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
-  - **Cliques e escolhas:** abrir um projeto, trocar de idioma e trocar o tema.
+  - **Cliques e escolhas:** abrir um projeto e trocar de idioma.
   - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
   - O som nunca é a única forma de saber que algo aconteceu.
 - **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o site fica sem som, e o resto funciona.
@@ -343,25 +342,6 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Ret
 - **Dependências:** R-36, R-37 e R-38.
 - **Peso:** valor médio; esforço M; risco médio (quem abre o site no trabalho não tem como calar o site, só o aparelho).
 - **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
-
-## R-40 · Tema claro e escuro
-
-- **Necessidade:** "quero o tema claro e escuro." Pedido da pessoa em 2026-12-20, para esta versão.
-- **História:** como visitante, quero ver o site no tema que me deixa confortável, para ler sem cansar a vista.
-- **Regras de negócio:**
-  - Um botão no cabeçalho troca entre claro e escuro, com o estado em texto ou ícone e nome acessível.
-  - A página abre no tema do aparelho de quem visita (`prefers-color-scheme`).
-  - A escolha vale só enquanto a página está aberta, porque o site não guarda nada no navegador (R-10 e `CONSTRAINTS.md`). Trocar de idioma abre a outra página no tema do aparelho.
-  - Os dois temas usam os mesmos tokens semânticos da identidade, com os mesmos limites de contraste, as peças, os bots e o trilho.
-  - Trocar o tema não pisca nem pula a página.
-- **Casos de erro:** sem JavaScript, o site segue o tema do aparelho e o botão não aparece.
-- **Critérios de sucesso:**
-  - [ ] `[auto]` A página abre no tema do aparelho; o botão troca o tema com mouse, toque e teclado e informa o estado ao leitor de tela.
-  - [ ] `[auto]` O axe passa nos dois temas, em cada estado registrado.
-  - [ ] `[auto]` Nada é gravado no navegador.
-- **Dependências:** a identidade e as telas.
-- **Peso:** valor médio; esforço M (dobra as telas para desenhar e testar); risco baixo.
-- **Fora do escopo:** lembrar a escolha entre visitas.
 
 ## R-07 · Prévia do link e buscadores
 
@@ -472,6 +452,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Ret
 
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições no GitHub:** a pessoa pediu os dois em 2026-11-28. Exigem uma chave do GitHub guardada como segredo e republicação diária, duas áreas sensíveis. A proposta é publicar sem eles, com o link do GitHub visível, e acrescentá-los numa tarefa própria, Profunda. O texto completo está na versão de 2026-11-28.
 - **Filtros de projetos por tecnologia ou categoria:** com 2 a 6 projetos, atrapalham mais do que ajudam. Reavaliar por volta de 10.
+- **Tema claro e escuro:** a pessoa pediu e desistiu em 2026-12-20; o site sai só no tema claro. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
 
 ## Avaliados e não incluídos em 2026-12-15
 
@@ -501,7 +482,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub) e filtros de projetos. Ret
 4. **Sobre mim:** crachá, com soft skills, prêmio e certificações, sem foto nesta parte e sem o nome do time (R-19).
 5. **Rodapé:** fim da linha, com "Voltar ao topo" e sem dizer como o site foi feito (R-06).
 6. **Experiência provisória:** a seção pode ir ao ar antes dos dados completos, e ela ajusta depois (R-05).
-7. **Ajustes finais:** avatar maior no topo; sem botão de pausa, com os bots sempre em movimento, mesmo deixando de cumprir o critério 2.2.2 da WCAG (R-38); sons sempre ligados e suaves, sem botão (R-39); tema claro e escuro com botão, já nesta versão (R-40).
+7. **Ajustes finais:** avatar maior no topo; sem botão de pausa, com os bots sempre em movimento, mesmo deixando de cumprir o critério 2.2.2 da WCAG (R-38); sons sempre ligados e suaves, sem botão (R-39). No mesmo dia ela pediu e depois tirou o tema claro e escuro, que volta para "Depois de publicar".
 
 **2026-12-19 (telas e nicho):**
 1. **Prévia das telas aprovada:** topo e projetos nos três tamanhos, com o trilho na margem direita, os projetos em linhas com "Detalhes" e os links externos na mesma aba, com a seta ↗.
