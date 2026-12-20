@@ -159,16 +159,27 @@ export const PERIODOS_FORA_DE_ORDEM = [
   ['12', ['1980', '2025'].join('-')].join('.'),
 ];
 
-// O número de um certificado com a forma de um celular de DDD que existe: acusa, porque a
-// exceção do /verify/ vale só para DDD que não existe. É o único fixture com um DDD que
-// existe, porque a regra depende disso; montado por partes.
-export const CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE = `https://certificados.test/verify/${['99', PRIMEIRA, SEGUNDA].join('')}`;
+// Ids de certificado com a forma de um telefone de DDD que existe, com 11 e com 10 dígitos:
+// os únicos fixtures com um DDD que existe, porque é ele que a exceção do /verify/ deixava
+// de fora. Montados por partes.
+const ID_DE_11_DIGITOS = ['99', PRIMEIRA, SEGUNDA].join('');
+const ID_DE_10_DIGITOS = ['99', ...FIXO].join('');
 
-// O número de um certificado no caminho do endereço: não acusa, só depois de /verify/.
+// O número de um certificado no caminho do endereço: não acusa, só depois de /verify/, com
+// 10 ou 11 dígitos e qualquer DDD.
 export const CAMINHOS_COM_NUMERO = [
   `/verify/${TELEFONE_SO_DIGITOS}`,
   `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`,
   `https://certificados.test/pt/verify/${TELEFONE_SO_DIGITOS}?ref=1`,
+  `https://certificados.test/verify/${ID_DE_11_DIGITOS}`,
+  `https://certificados.test/verify/${ID_DE_10_DIGITOS}`,
+];
+
+// Os mesmos números com um rótulo ou fora do endereço do certificado: acusam.
+export const IDS_DE_CERTIFICADO_FORA_DO_ENDERECO = [
+  `Telefone ${ID_DE_11_DIGITOS}`,
+  `Fone: ${ID_DE_10_DIGITOS}`,
+  `https://certificados.test/c/${ID_DE_11_DIGITOS}`,
 ];
 
 // Telefone depois de qualquer outra barra: acusa.

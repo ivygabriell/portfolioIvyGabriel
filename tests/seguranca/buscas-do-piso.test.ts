@@ -29,7 +29,7 @@ import {
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
   TELEFONES_PARECIDOS_COM_PERIODO,
-  CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
+  IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   PERIODOS_FORA_DE_ORDEM,
 } from '../fixtures/contato';
 
@@ -219,7 +219,7 @@ describe('buscas do piso: o que viola, comitado', () => {
     ...PERIODOS_FORA_DE_ORDEM,
     ...TELEFONES_DEPOIS_DE_BARRA,
     ...TELEFONES_DA_REVISAO,
-    CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
+    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   ])('acha o telefone no formato %s num .svg', (telefone) => {
     const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
     expect(r.codigo, r.saida).toBe(1);

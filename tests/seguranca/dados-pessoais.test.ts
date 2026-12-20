@@ -17,6 +17,7 @@ import {
   EMAIL_DO_GIT_DE_TESTE,
   EMAIL_FORA_DA_LISTA,
   EMAIL_RESERVADO,
+  IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   LINK_WHATSAPP,
   OUTRAS_DATAS,
   PERIODOS,
@@ -48,6 +49,7 @@ import {
   CPF_FORMATADO_COM_VERIFICADORES_ERRADOS,
   CPF_SO_DIGITOS,
   DECIMAL_COM_CELULAR,
+  FAIXAS_NUMERICAS,
   FIXO_SEM_DDD,
   FIXO_SEM_DDD_COM_ESPACO,
   FIXO_SEM_DDD_COM_PONTO,
@@ -1549,5 +1551,47 @@ describe('data: em base64 que não é imagem', () => {
 
   it('não acusa o data: em base64 com um texto limpo (controle)', () => {
     expect(resultado().saida).not.toContain('src/limpo.ts');
+  });
+});
+
+describe('o conteúdo real: links de certificado e faixas numéricas', () => {
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(
+      CAMINHOS_COM_NUMERO.map((caminho, i) => [`conteudo/certificado-${i}.md`, `${caminho}\n`]),
+    ),
+    ...Object.fromEntries(
+      IDS_DE_CERTIFICADO_FORA_DO_ENDERECO.map((texto, i) => [
+        `conteudo/fora-${i}.md`,
+        `${texto}\n`,
+      ]),
+    ),
+    ...Object.fromEntries(
+      FAIXAS_NUMERICAS.map((texto, i) => [`conteudo/faixa-${i}.md`, `${texto}\n`]),
+    ),
+    'conteudo/fixo.md': `Fixo ${FIXO_SEM_DDD}\n`,
+  }));
+
+  it.each(CAMINHOS_COM_NUMERO.map((caminho, i) => [caminho, i]))(
+    'aceita o link de certificado %s',
+    (_caminho, i) => {
+      expect(resultado().saida).not.toContain(`conteudo/certificado-${i}.md`);
+    },
+  );
+
+  it.each(IDS_DE_CERTIFICADO_FORA_DO_ENDERECO.map((texto, i) => [texto, i]))(
+    'acusa o número do certificado fora do endereço: %s (controle)',
+    (_texto, i) => {
+      const { codigo, saida } = resultado();
+      expect(codigo, saida).toBe(1);
+      expect(saida).toContain(`conteudo/fora-${i}.md:1: telefone-br`);
+    },
+  );
+
+  it.each(FAIXAS_NUMERICAS.map((texto, i) => [texto, i]))('aceita a faixa %s', (_texto, i) => {
+    expect(resultado().saida).not.toContain(`conteudo/faixa-${i}.md`);
+  });
+
+  it('acusa o fixo sem DDD de verdade (controle)', () => {
+    expect(resultado().saida).toContain('conteudo/fixo.md:1: fixo-sem-ddd');
   });
 });

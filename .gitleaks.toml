@@ -41,12 +41,12 @@ description = "Período de mês e anos"
 regexTarget = "match"
 regexes = ['''^[^0-9A-Za-z]?1[0-2][./](?:19[5-9][0-9]\s*[‐-―−-]\s*(?:19[5-9]|20[0-3])|20[0-3][0-9]\s*[‐-―−-]\s*20[0-3])[0-9][^0-9A-Za-z]?$''']
 
-# O número de um certificado no caminho do endereço: só depois de "/verify/", e só com um
-# DDD que não existe. Com um DDD que existe, o número pode ser um telefone e acusa.
+# O número de um certificado no caminho do endereço: só depois de "/verify/", com qualquer
+# DDD. Com um rótulo, ou fora do endereço, o mesmo número acusa.
 [[rules.allowlists]]
 description = "Número de certificado"
 regexTarget = "match"
-regexes = ['''^/verify/(?:55)?0?(?:[1-9]0|2[3569]|3[69]|5[26-9]|7[268])(?:9[0-9]{8}|[2-5][0-9]{7})[^0-9A-Za-z]?$''']
+regexes = ['''^/verify/[0-9]+[^0-9A-Za-z]?$''']
 
 # Telefone no formato E.164, de qualquer país.
 [[rules]]

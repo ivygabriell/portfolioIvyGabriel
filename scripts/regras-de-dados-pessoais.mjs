@@ -17,7 +17,8 @@
 //     colados depois de um ponto ou de uma vírgula que não seguem um dígito;
 //   - fixo-sem-ddd: NNNN-NNNN ou NNNN.NNNN começando com 2 a 5 (com espaço entre as metades
 //     não, porque são dois números), menos um período de anos (2023-2024; ehPeriodo, em
-//     regras-do-piso.mjs, aceita o fim até 40 anos depois do início);
+//     regras-do-piso.mjs, aceita o fim até 40 anos depois do início) e uma faixa com hífen
+//     (4000-5000 chamados, Portas 3000-3010; ehFaixa, abaixo);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
@@ -27,7 +28,8 @@
 //   (parágrafo) e entre blocos de uma página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
-//   dígitos (oito dígitos); o telefone de outro país com espaços ou traços
+//   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
+//   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
 import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
@@ -47,7 +49,7 @@ const CPF = new RegExp(
 const CELULAR_SEM_DDD = /(?<![0-9A-Za-z]|[0-9][.,])9[0-9]{4}\.?[0-9]{4}(?![0-9A-Za-z]|[.,][0-9])/;
 // Só com hífen (ou traço) ou ponto entre as metades: "Porta 3000 5173" não é telefone.
 const FIXO_SEM_DDD = new RegExp(
-  `(?<![0-9A-Za-z])([2-5][0-9]{3})(?:\\s?[${HIFENS}]\\s?|\\.)([0-9]{4})(?![0-9A-Za-z])`,
+  `(?<![0-9A-Za-z])([2-5][0-9]{3})(\\s?[${HIFENS}]\\s?|\\.)([0-9]{4})(?![0-9A-Za-z])`,
   'g',
 );
 const LINK_DE_TELEFONE =
@@ -178,10 +180,28 @@ function temCpf(texto) {
   return false;
 }
 
+/**
+ * Se dois números com hífen entre eles formam uma faixa, como "4000-5000 chamados" ou
+ * "Portas 3000-3010": o começo redondo (múltiplo de 100), o fim múltiplo de 10 e maior que
+ * o começo. Um fixo assim (um em cada 1.700, mais ou menos) passa: é um limite conhecido.
+ * @param {string} inicio
+ * @param {string} separador
+ * @param {string} fim
+ */
+function ehFaixa(inicio, separador, fim) {
+  return (
+    separador !== '.' &&
+    Number(inicio) % 100 === 0 &&
+    Number(fim) % 10 === 0 &&
+    Number(fim) > Number(inicio)
+  );
+}
+
 /** @param {string} texto */
 function temFixoSemDdd(texto) {
   return [...texto.matchAll(FIXO_SEM_DDD)].some(
-    ([, inicio = '', fim = '']) => !ehPeriodo(inicio, fim),
+    ([, inicio = '', separador = '', fim = '']) =>
+      !ehPeriodo(inicio, fim) && !ehFaixa(inicio, separador, fim),
   );
 }
 

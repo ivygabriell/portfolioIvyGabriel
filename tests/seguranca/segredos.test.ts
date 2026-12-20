@@ -32,7 +32,7 @@ import {
   TELEFONES_EM_OUTROS_FORMATOS,
   TELEFONES_PARECIDOS_COM_PERIODO,
   TOKEN_GITHUB_FALSO,
-  CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
+  IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/segredos.mjs');
@@ -116,7 +116,7 @@ describe('segredos: o que viola', () => {
     ...TELEFONES_PARECIDOS_COM_PERIODO,
     ...TELEFONES_DEPOIS_DE_BARRA,
     ...TELEFONES_DA_REVISAO,
-    CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
+    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
   ])('acha o telefone em %s', (texto) => {
     const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${texto}';\n` }));
     expect(r.codigo, r.saida).toBe(1);

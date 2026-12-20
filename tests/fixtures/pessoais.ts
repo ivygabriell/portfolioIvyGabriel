@@ -22,3 +22,9 @@ export const CELULAR_SEM_DDD_COM_PONTO = ['98765', '4321'].join('.');
 export const FIXO_SEM_DDD = ['3456', '7890'].join('-');
 export const FIXO_SEM_DDD_COM_ESPACO = ['3456', '7890'].join(' ');
 export const FIXO_SEM_DDD_COM_PONTO = ['3456', '7890'].join('.');
+// Faixas numéricas num currículo: não são um fixo sem DDD.
+export const FAIXAS_NUMERICAS = [
+  `${['4000', '5000'].join('-')} chamados`,
+  `${['2000', '2500'].join('-')} tickets`,
+  `Portas ${['3000', '3010'].join('-')}`,
+];
