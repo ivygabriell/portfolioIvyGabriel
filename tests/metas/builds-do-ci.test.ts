@@ -1,5 +1,6 @@
 // Prova de que o CI gera os três builds da tabela do CONSTRAINTS.md e confere cada um com
-// as mesmas variáveis, e de que o fim da tarefa faz o mesmo com a prévia.
+// as mesmas variáveis, com os dados pessoais e o Lighthouse nos builds da tabela, e de que o
+// fim da tarefa faz o mesmo com a prévia.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -33,7 +34,7 @@ function desligados(texto: string): string[] {
 }
 
 const COMANDO_EXATO =
-  /^(?:npm run [\w:-]+|npm ci --ignore-scripts|node scripts\/[\w-]+\.mjs(?: \w+)?|node "\$RUNNER_TEMP\/verificadores\/[\w-]+\.mjs")$/;
+  /^(?:npm run [\w:-]+|npm ci --ignore-scripts|node scripts\/[\w-]+\.mjs(?: \w+)?|node "\$RUNNER_TEMP\/verificadores\/[\w-]+\.mjs"(?: \w+)?)$/;
 
 // Os comandos de uma linha com algo a mais, como "|| :" ou "; true", que esconderia a falha.
 // O YAML junta ao comando as linhas seguintes com mais recuo, e por isso elas contam.
@@ -78,6 +79,29 @@ describe('passos do CI', () => {
   });
 });
 
+const CONFERIR_NODE_MODULES = 'run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir\n';
+const todosOsPassos = ci.split(/\n {6}- /);
+
+// O env de um passo, pelas linhas do bloco env dele.
+const envDe = (passo: string) =>
+  Object.fromEntries([...passo.matchAll(/^ {10}([A-Z_]+): (.+)$/gm)].map((m) => [m[1], m[2]]));
+
+// Os passos na ordem do arquivo, sem as conferências do node_modules (testadas à parte), e a
+// posição do primeiro que traz o trecho.
+const passos = todosOsPassos.filter((passo) => !passo.includes(CONFERIR_NODE_MODULES));
+const indice = (trecho: string) => passos.findIndex((passo) => passo.includes(trecho));
+const indices = (trecho: string) =>
+  passos.flatMap((passo, i) => (passo.includes(trecho) ? [i] : []));
+const DADOS_PESSOAIS = 'run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"';
+const LIGHTHOUSE_PELA_COPIA = [
+  '        run: |',
+  '          node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+  '          node node_modules/@lhci/cli/src/cli.js assert --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+  '          node "$RUNNER_TEMP/verificadores/conferir-lighthouse.mjs"',
+  '',
+].join('\n');
+const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"';
+
 describe('builds do CI', () => {
   it('gera a prévia do repositório, a prévia com as fixtures e a produção', () => {
     expect(variaveisDosPassos('npm run build')).toEqual([PREVIA, PREVIA, PRODUCAO]);
@@ -92,14 +116,7 @@ describe('builds do CI', () => {
   });
 
   it('os testes de tela servem a prévia e a produção que o conferir-build aprovou', () => {
-    const passos = ci.split(/\n {6}- /);
-    const indice = (trecho: string) => passos.findIndex((passo) => passo.includes(trecho));
-    const conferencias = passos
-      .map((passo, i) => [passo, i] as const)
-      .filter(([passo]) =>
-        passo.includes('run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"'),
-      )
-      .map(([, i]) => i);
+    const conferencias = indices(CONFERIR_BUILD);
 
     const [, previa = -2, producao = -2] = conferencias;
 
@@ -115,16 +132,98 @@ describe('builds do CI', () => {
     ]);
   });
 
+  it('confere os dados pessoais na prévia do repositório e na produção, depois de guardá-la', () => {
+    const [repositorio = -2, , producao = -2] = indices(CONFERIR_BUILD);
+    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 2]);
+  });
+
+  it('na produção, os dados pessoais sabem o endereço do site, para os PDFs citados por ele', () => {
+    expect(variaveisDosPassos('node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"')).toEqual([
+      {},
+      { SITE_URL: PRODUCAO.SITE_URL },
+    ]);
+  });
+
+  it('confere os dados pessoais do histórico logo depois do npm ci e da soma do node_modules', () => {
+    expect(indices(`${DADOS_PESSOAIS} historico\n`)).toEqual([
+      indice('run: npm ci --ignore-scripts') + 2,
+    ]);
+  });
+
+  it('mede com o Lighthouse a prévia das fixtures e a produção, depois de guardá-las', () => {
+    expect(indices(LIGHTHOUSE_PELA_COPIA)).toEqual([
+      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 1,
+      indice('cp -R dist "$RUNNER_TEMP/dist-producao"') + 2,
+    ]);
+    expect(indices(LIGHTHOUSE_PELA_COPIA).map((i) => envDe(passos[i] ?? ''))).toEqual([
+      PREVIA,
+      PRODUCAO,
+    ]);
+    expect(ci).not.toContain('run: npm run lhci');
+  });
+
+  it('o Lighthouse roda com o lighthouserc.mjs e o verificador da cópia', () => {
+    expect(indice('cp lighthouserc.mjs "$RUNNER_TEMP/verificadores/"\n')).toBe(
+      indice('cp -R scripts "$RUNNER_TEMP/verificadores"'),
+    );
+    expect(ci).toMatch(
+      /cp lighthouserc\.mjs "\$RUNNER_TEMP\/verificadores\/"\n {10}chmod -R a-w "\$RUNNER_TEMP\/verificadores"\n/,
+    );
+  });
+
+  it('confere as dependências antes do npm ci, com o osv-scanner instalado antes', () => {
+    const instalar = indice('run: node scripts/instalar-osv-scanner.mjs\n');
+    const conferir = indice('run: node scripts/vulnerabilidades.mjs\n');
+    expect(instalar).toBeGreaterThan(0);
+    expect(conferir).toBe(instalar + 1);
+    expect(conferir).toBeLessThan(indice('run: npm ci --ignore-scripts'));
+  });
+
+  it('grava a soma do node_modules logo depois do npm ci, na saída do passo', () => {
+    const gravar = todosOsPassos.findIndex((passo) =>
+      passo.includes('node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"'),
+    );
+    expect(gravar).toBe(
+      todosOsPassos.findIndex((passo) => passo.includes('run: npm ci --ignore-scripts')) + 1,
+    );
+    expect(todosOsPassos[gravar]).toMatch(/^ {8}id: node-modules$/m);
+    expect(todosOsPassos[gravar]).toMatch(/^ {8}shell: bash$/m);
+  });
+
+  it('confere o node_modules logo antes de cada passo pela cópia', () => {
+    const pelaCopia = todosOsPassos.flatMap((passo, i) =>
+      /\$RUNNER_TEMP\/verificadores\/(?!node-modules)[\w-]+\.mjs/.test(passo) &&
+      !passo.includes('cp -R scripts')
+        ? [i]
+        : [],
+    );
+    // Os três conferir-build, os três dados pessoais, os testes pulados, a cobertura e os
+    // dois Lighthouse.
+    expect(pelaCopia).toHaveLength(10);
+    for (const i of pelaCopia) {
+      const anterior = todosOsPassos[i - 1] ?? '';
+      expect(anterior, todosOsPassos[i]).toContain(CONFERIR_NODE_MODULES);
+      expect(envDe(anterior)).toEqual({
+        SOMA_DO_NODE_MODULES: '${{ steps.node-modules.outputs.soma }}',
+      });
+    }
+  });
+
   it('desliga a telemetria do wrangler no job inteiro', () => {
     expect(ci).toMatch(/^ {6}WRANGLER_SEND_METRICS: 'false'$/m);
   });
 });
 
-it('o check:tarefa gera e confere a prévia', () => {
+it('o check:tarefa gera e confere a prévia, com os dados pessoais e o histórico por último', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as {
     scripts: Record<string, string>;
   };
   expect(scripts['check:tarefa']).toMatch(
-    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build$/,
+    / && AMBIENTE=previa npm run build && AMBIENTE=previa npm run check:build && npm run check:dados-pessoais && npm run check:dados-pessoais:historico$/,
+  );
+  expect(scripts['check:dados-pessoais']).toBe('node scripts/dados-pessoais.mjs');
+  // Antes do primeiro push, como pede o CONSTRAINTS.md: contra a origin/main.
+  expect(scripts['check:dados-pessoais:historico']).toBe(
+    'node scripts/dados-pessoais.mjs historico --base origin/main',
   );
 });
