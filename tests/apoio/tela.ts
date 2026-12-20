@@ -182,10 +182,22 @@ const AVISO = '__guardaDaTelaViolacao';
 // Os controles que abrem outro contexto de propósito, relativos à pasta dos testes: os mesmos
 // que o ESLint deixa abrir (eslint.config.mjs, CONTROLES_DOS_REDIRECIONAMENTOS).
 const CONTROLES_COM_OUTRO_CONTEXTO = ['seguranca/redirecionamentos.spec.ts'];
+// Os controles que desligam a CSP de propósito: os mesmos que o ESLint deixa desligar
+// (eslint.config.mjs, CONTROLES_DO_SEM_RASTRO).
+const CONTROLES_COM_A_CSP_DESLIGADA = ['seguranca/sem-rastro.spec.ts'];
 
 // O arquivo do teste, relativo à pasta dos testes, como 'tela/guarda.spec.ts'.
 function arquivoDoTeste(testInfo: TestInfo): string {
   return relative(testInfo.project.testDir, testInfo.file).split('\\').join('/');
+}
+
+// A CSP desligada (bypassCSP), por qualquer caminho: o test.use num apoio, o contextOptions ou
+// um contexto trocado. As opções com que o contexto foi criado ficam no _options do
+// BrowserContext, que os tipos não declaram: se ele sumir, a guarda falha em todo teste.
+function cspDesligada(contexto: BrowserContext): boolean {
+  const opcoes = (contexto as unknown as { _options?: { bypassCSP?: boolean } })._options;
+  afirmar(typeof opcoes === 'object', 'a guarda da tela não leu as opções do contexto');
+  return opcoes?.bypassCSP === true;
 }
 
 // As origens dos dois builds que a preparação global serve (tests/apoio/servidores-da-tela.ts).
@@ -199,6 +211,12 @@ function origensDoSite(): string[] {
 export const test = base.extend<{ guarda: Guarda }>({
   guarda: [
     async ({ context }, use, testInfo) => {
+      const arquivo = arquivoDoTeste(testInfo);
+      if (!CONTROLES_COM_A_CSP_DESLIGADA.includes(arquivo))
+        afirmar(
+          !cspDesligada(context),
+          `a CSP do contexto está desligada (bypassCSP) fora de ${CONTROLES_COM_A_CSP_DESLIGADA.join(', ')}`,
+        );
       const avisos: Avisos = { violacoes: [], console: [], errosDaPagina: [] };
       const avisosDo404 = new AvisosDo404();
       await context.exposeBinding(AVISO, (_origem, tipo: string, texto: string) => {
@@ -297,7 +315,7 @@ export const test = base.extend<{ guarda: Guarda }>({
       navegador?.on('context', ouvintes.context);
 
       const guarda = new Guarda(context, avisos, avisosDo404);
-      ligarAvisos(guarda, avisos, arquivoDoTeste(testInfo));
+      ligarAvisos(guarda, avisos, arquivo);
       await use(guarda);
 
       // Daqui em diante, só a closure: o teste não alcança estas listas nem estas funções.
@@ -313,7 +331,7 @@ export const test = base.extend<{ guarda: Guarda }>({
           emissor.listeners(evento).includes(ouvintes[evento]),
           `ouvinte da guarda em ${evento}`,
         );
-      if (!CONTROLES_COM_OUTRO_CONTEXTO.includes(arquivoDoTeste(testInfo)))
+      if (!CONTROLES_COM_OUTRO_CONTEXTO.includes(arquivo))
         afirmar(outrosContextos.size === 0, `contextos fora da guarda: ${outrosContextos.size}`);
       afirmarVazio('páginas do site sem a CSP', semCsp);
       afirmarVazio('violações da CSP', avisos.violacoes);
