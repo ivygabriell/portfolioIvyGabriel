@@ -25,7 +25,6 @@ const TIPO_POR_EXTENSAO = new Map([
   ['.jpeg', 'outro'],
   ['.webp', 'outro'],
   ['.avif', 'outro'],
-  ['.ico', 'outro'],
   ['.woff2', 'outro'],
 ]);
 
