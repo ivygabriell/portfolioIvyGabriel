@@ -53,13 +53,36 @@ const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|$
 
 // As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
 // Mês e anos, como "10.2023-2024" ou "10/2023-2024" num currículo: só de 10 a 12, os meses
-// que parecem um DDD, e dois anos de 19xx ou 20xx, nunca de 20xx para 19xx.
+// que parecem um DDD, e dois anos de 1950 a 2039. Aqui, além da forma, o fim vem no mesmo ano
+// ou até dez anos depois do início (ehPeriodo); o gitleaks só confere a forma.
 // Limite conhecido: um fixo de DDD 10 a 12 cujas metades pareçam esses anos também passa.
 const PERIODO = new RegExp(
-  String.raw`^[^0-9A-Za-z]?1[0-2][./](?:19[0-9]{2}${HIFEN_COM_ESPACOS}(?:19|20)|20[0-9]{2}${HIFEN_COM_ESPACOS}20)[0-9]{2}[^0-9A-Za-z]?$`,
+  String.raw`^[^0-9A-Za-z]?1[0-2][./](?:19[5-9][0-9]${HIFEN_COM_ESPACOS}(?:19[5-9]|20[0-3])|20[0-3][0-9]${HIFEN_COM_ESPACOS}20[0-3])[0-9][^0-9A-Za-z]?$`,
 );
-// O número de um certificado no caminho do endereço: só depois de "/verify/".
-const CERTIFICADO = /^\/verify\/[0-9]{10,13}[^0-9A-Za-z]?$/;
+// O número de um certificado no caminho do endereço: só depois de "/verify/", e só com um DDD
+// que não existe (10, 20, 23, 25, 26, 29, 30, 36, 39, 40, 50, 52, 56 a 60, 70, 72, 76, 78,
+// 80 e 90). Com um DDD que existe, o número pode ser um telefone posto ali, e acusa.
+const CERTIFICADO =
+  /^\/verify\/(?:55)?0?(?:[1-9]0|2[3569]|3[69]|5[26-9]|7[268])(?:9[0-9]{8}|[2-5][0-9]{7})[^0-9A-Za-z]?$/;
+
+/**
+ * Se dois anos formam um período: de 1950 a 2039, o fim no mesmo ano do início ou até dez
+ * anos depois.
+ * @param {string} inicio
+ * @param {string} fim
+ */
+export function ehPeriodo(inicio, fim) {
+  const ano = /^(?:19[5-9]|20[0-3])[0-9]$/;
+  if (!ano.test(inicio) || !ano.test(fim)) return false;
+  const anos = Number(fim) - Number(inicio);
+  return anos >= 0 && anos <= 10;
+}
+
+/** @param {string} valor O achado inteiro, como "10/2023-2024". */
+function periodoPermitido(valor) {
+  const [inicio = '', fim = ''] = valor.match(/(?:19|20)[0-9]{2}/g) ?? [];
+  return PERIODO.test(valor) && ehPeriodo(inicio, fim);
+}
 
 const TELEFONE_E164 = String.raw`(\+[1-9][0-9]{7,14})(?:[^0-9]|$)`;
 
@@ -84,7 +107,7 @@ const REGRAS = [
   {
     id: 'telefone-br',
     fonte: TELEFONE_BR,
-    permitido: (valor) => PERIODO.test(valor) || CERTIFICADO.test(valor),
+    permitido: (valor) => periodoPermitido(valor) || CERTIFICADO.test(valor),
   },
   {
     id: 'telefone-e164',

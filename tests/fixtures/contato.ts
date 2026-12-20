@@ -135,15 +135,30 @@ export const TELEFONES_PARECIDOS_COM_PERIODO = [
   `${DDD}.${FIXO.join('-')}`,
   `55 ${DDD}.2023-2024`,
   `${DDD}/2023-2024`,
-  // Montados por partes, para este arquivo não ser um achado.
-  ['55 11', '2023-2024'].join('/'),
+  // Montados por partes, para este arquivo não ser um achado. DDD 10, que não existe e
+  // parece um mês.
+  ['55 10', '2023-2024'].join('/'),
   // Do ano 20xx para o 19xx não é um período.
-  ['11', '2023-1999'].join('/'),
-  ['11', '2023-1999'].join('.'),
+  ['10', '2023-1999'].join('/'),
+  ['10', '2023-1999'].join('.'),
   // As metades não são dois anos.
-  `11/${FIXO.join('-')}`,
-  ['11', '2023-3024'].join('/'),
+  `10/${FIXO.join('-')}`,
+  ['10', ['2023', '3024'].join('-')].join('/'),
+  // Anos depois de 2039 (antes de 1950, começam com 1 e não têm a forma de um fixo).
+  ['10', ['2040', '2041'].join('-')].join('/'),
 ];
+
+// Parecem um período, mas o fim vem antes do início ou mais de dez anos depois: acusam nas
+// buscas do piso e nos dados pessoais. O gitleaks só confere a forma e os deixa passar.
+export const PERIODOS_FORA_DE_ORDEM = [
+  ['10', ['2023', '2020'].join('-')].join('/'),
+  ['12', ['2023', '2034'].join('-')].join('.'),
+];
+
+// O número de um certificado com a forma de um celular de DDD que existe: acusa, porque a
+// exceção do /verify/ vale só para DDD que não existe. É o único fixture com um DDD que
+// existe, porque a regra depende disso; montado por partes.
+export const CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE = `https://certificados.test/verify/${['99', PRIMEIRA, SEGUNDA].join('')}`;
 
 // O número de um certificado no caminho do endereço: não acusa, só depois de /verify/.
 export const CAMINHOS_COM_NUMERO = [

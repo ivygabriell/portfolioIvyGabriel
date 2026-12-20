@@ -29,6 +29,8 @@ import {
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
   TELEFONES_PARECIDOS_COM_PERIODO,
+  CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
+  PERIODOS_FORA_DE_ORDEM,
 } from '../fixtures/contato';
 
 const SCRIPT = resolve('scripts/buscas-do-piso.mjs');
@@ -214,8 +216,10 @@ describe('buscas do piso: o que viola, comitado', () => {
     ...TELEFONES_COM_TRACO_TIPOGRAFICO,
     ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
     ...TELEFONES_PARECIDOS_COM_PERIODO,
+    ...PERIODOS_FORA_DE_ORDEM,
     ...TELEFONES_DEPOIS_DE_BARRA,
     ...TELEFONES_DA_REVISAO,
+    CAMINHO_COM_CELULAR_DE_DDD_QUE_EXISTE,
   ])('acha o telefone no formato %s num .svg', (telefone) => {
     const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
     expect(r.codigo, r.saida).toBe(1);

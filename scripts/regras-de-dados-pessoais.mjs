@@ -5,38 +5,40 @@
 // - Estas regras valem só para o que o site publica (o HTML do dist/, os PDFs e o
 //   conteúdo), e não para o repositório inteiro, onde um número de nove dígitos ou um
 //   NNNN-NNNN é quase sempre outra coisa:
-//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; só com dígitos ou espaços, quando os dígitos
-//     verificadores conferem;
-//   - celular-sem-ddd: nove dígitos juntos começando com 9;
-//   - fixo-sem-ddd: NNNN-NNNN começando com 2 a 5, menos dois anos (2023-2024);
+//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
+//     dígitos verificadores conferem;
+//   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN;
+//   - fixo-sem-ddd: NNNN-NNNN, NNNN NNNN ou NNNN.NNNN começando com 2 a 5, menos um período
+//     de anos (2023-2024; ehPeriodo, em regras-do-piso.mjs);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
-//   caracteres invisíveis e com os espaços especiais trocados por espaço.
+//   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço.
 // - Limites conhecidos: o celular sem DDD com pontos (987.654.321), que é igual a um número
-//   com separador de milhar, e o fixo sem DDD só com dígitos (oito dígitos).
-import { contatoNaLinha } from './regras-do-piso.mjs';
+//   com separador de milhar; o fixo sem DDD só com dígitos (oito dígitos); o telefone de
+//   outro país com espaços ou traços (+1 202 555 0100), que só acusa junto (E.164); e os
+//   algarismos de outras escritas, como os arábico-índicos, que o NFKC não troca.
+import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
 
-const INVISIVEIS = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
+// Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
+// separador de vogal mongol, que já foi Zs.
+const INVISIVEIS = /[\p{Cf}\u180e]/gu;
 const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
 const CPF = new RegExp(
-  `(?<![0-9A-Za-z])([0-9]{3})([.\\s]?)([0-9]{3})\\2([0-9]{3})\\s?[${HIFENS}.\\s/]?\\s?([0-9]{2})(?![0-9A-Za-z])`,
+  `(?<![0-9A-Za-z])([0-9]{3})([.\\s${HIFENS}]?)([0-9]{3})\\2([0-9]{3})\\s?[${HIFENS}.\\s/]?\\s?([0-9]{2})(?![0-9A-Za-z])`,
   'g',
 );
-const CELULAR_SEM_DDD = /(?<![0-9A-Za-z.,])9[0-9]{8}(?![0-9A-Za-z]|[.,][0-9])/;
+const CELULAR_SEM_DDD = /(?<![0-9A-Za-z.,])9[0-9]{4}\.?[0-9]{4}(?![0-9A-Za-z]|[.,][0-9])/;
 const FIXO_SEM_DDD = new RegExp(
-  `(?<![0-9A-Za-z])([2-5][0-9]{3})\\s?[${HIFENS}]\\s?([0-9]{4})(?![0-9A-Za-z])`,
+  `(?<![0-9A-Za-z])([2-5][0-9]{3})(?:\\s?[${HIFENS}]\\s?|\\s|\\.)([0-9]{4})(?![0-9A-Za-z])`,
   'g',
 );
-const ANO = /^(?:19|20)[0-9]{2}$/;
 const LINK_DE_TELEFONE =
   /(?<![0-9A-Za-z+.-])(?:tel|sms|callto|whatsapp):|wa\.me\/|whatsapp\.com\//i;
 
 // Uma linha que começa com dois anos, como "2023 - 2024": é o período do item de cima.
-const ANOS_NO_COMECO = new RegExp(
-  `^\\s*(?:19|20)[0-9]{2}\\s*[${HIFENS}]\\s*(?:19|20)[0-9]{2}(?![0-9])`,
-);
+const ANOS_NO_COMECO = new RegExp(`^\\s*([0-9]{4})\\s*[${HIFENS}]\\s*([0-9]{4})(?![0-9])`);
 
 /** @param {string} texto */
 export function normalizar(texto) {
@@ -78,7 +80,7 @@ function temCpf(texto) {
 /** @param {string} texto */
 function temFixoSemDdd(texto) {
   return [...texto.matchAll(FIXO_SEM_DDD)].some(
-    ([, inicio = '', fim = '']) => !(ANO.test(inicio) && ANO.test(fim)),
+    ([, inicio = '', fim = '']) => !ehPeriodo(inicio, fim),
   );
 }
 
@@ -113,7 +115,8 @@ export function dadosNasLinhas(caminho, linhas) {
   for (let i = 0; i + 1 < comTexto.length; i += 1) {
     const atual = /** @type {number} */ (comTexto[i]);
     const seguinte = /** @type {number} */ (comTexto[i + 1]);
-    if (ANOS_NO_COMECO.test(normalizar(linhas[seguinte] ?? ''))) continue;
+    const [, inicio = '', fim = ''] = ANOS_NO_COMECO.exec(normalizar(linhas[seguinte] ?? '')) ?? [];
+    if (ehPeriodo(inicio, fim)) continue;
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);
     for (const regra of dadosNaLinha(caminho, `${linhas[atual]} ${linhas[seguinte]}`))
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });

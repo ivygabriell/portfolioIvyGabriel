@@ -66,12 +66,14 @@ const ATRIBUTO_COM_PDF = /^[^\s<>"']+\.pdf(?:[?#][^\s<>"']*)?$/i;
 // O endereço da prévia (scripts/ambiente.mjs) e o SITE_URL, quando há: um PDF citado por um
 // endereço deles é do site.
 const SITE_DA_PREVIA = 'https://previa.test';
-// Os elementos que quebram a linha no navegador.
+// Os elementos que quebram a linha no navegador, e alguns que costumam ficar sozinhos na
+// linha (label, output).
 const BLOCOS = new Set(
   (
     'address article aside blockquote body br caption dd details dialog div dl dt fieldset ' +
-    'figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hr html li main nav ol ' +
-    'option p pre section summary table tbody td tfoot th thead title tr ul'
+    'figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html label legend ' +
+    'li main menu nav ol option output p pre search section summary table tbody td tfoot th ' +
+    'thead title tr ul'
   ).split(' '),
 );
 
@@ -153,17 +155,26 @@ function guardarCitados(resultado, caminho, texto) {
 
 /**
  * As linhas do texto como o navegador as mostra e os outros textos: atributos, comentários
- * e o conteúdo dos scripts. O <template> entra também.
+ * e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
+ * como o navegador junta o texto de elementos vizinhos (<span>A</span><span>B</span> é
+ * "AB"), e com um espaço em cada fronteira de elemento ("A B"), para um número logo depois
+ * de uma palavra não passar.
  * @param {Document} documento
  */
 function lerDocumento(documento) {
-  const linhas = [''];
+  const coladas = [''];
+  const separadas = [''];
   /** @type {string[]} */
   const outros = [];
   /** @type {string[]} */
   const atributos = [];
   const quebrar = () => {
-    if (linhas.at(-1) !== '') linhas.push('');
+    for (const linhas of [coladas, separadas]) if (linhas.at(-1) !== '') linhas.push('');
+  };
+  /** @param {string} texto */
+  const juntar = (texto) => {
+    coladas[coladas.length - 1] += texto;
+    separadas[separadas.length - 1] += texto;
   };
   /** @param {Node} no */
   const visitar = (no) => {
@@ -172,7 +183,7 @@ function lerDocumento(documento) {
         const pai = filho.parentNode?.nodeName.toLowerCase();
         const texto = /** @type {Text} */ (filho).data;
         if (pai === 'script' || pai === 'style') outros.push(texto);
-        else linhas[linhas.length - 1] += texto;
+        else juntar(texto);
       } else if (filho.nodeType === filho.COMMENT_NODE) {
         outros.push(/** @type {Comment} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
@@ -181,23 +192,23 @@ function lerDocumento(documento) {
           outros.push(value, decodificar(value));
           atributos.push(value.trim());
         }
-        const bloco = BLOCOS.has(elemento.localName);
-        if (bloco) quebrar();
+        const fronteira = BLOCOS.has(elemento.localName)
+          ? quebrar
+          : () => (separadas[separadas.length - 1] += ' ');
+        fronteira();
         visitar(
           elemento.localName === 'template' && 'content' in elemento
             ? /** @type {HTMLTemplateElement} */ (elemento).content
             : elemento,
         );
-        if (bloco) quebrar();
+        fronteira();
       }
     }
   };
   visitar(documento);
-  return {
-    linhas: linhas.map((linha) => linha.replace(/\s+/g, ' ').trim()),
-    outros,
-    atributos,
-  };
+  /** @param {string[]} linhas */
+  const limpar = (linhas) => linhas.map((linha) => linha.replace(/\s+/g, ' ').trim());
+  return { coladas: limpar(coladas), separadas: limpar(separadas), outros, atributos };
 }
 
 /**
@@ -215,16 +226,17 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: não deu para ler (${mensagem(erro)})`);
     return;
   }
-  const { linhas, outros, atributos } = lerDocumento(documento);
+  const { coladas, separadas, outros, atributos } = lerDocumento(documento);
   const pagina = `${SITE_DA_PREVIA}/${caminho.slice('dist/'.length)}`;
   for (const atributo of atributos)
     if (ATRIBUTO_COM_PDF.test(atributo)) guardarCitado(resultado, caminho, atributo, pagina);
-  if (formato === 'html' && linhas.every((linha) => linha === '')) {
+  if (formato === 'html' && coladas.every((linha) => linha === '')) {
     resultado.falhas.push(`${caminho}: página sem texto`);
     return;
   }
-  for (const { regra } of dadosNasLinhas(caminho, linhas))
-    resultado.achados.push({ local: caminho, regra });
+  for (const linhas of [coladas, separadas])
+    for (const { regra } of dadosNasLinhas(caminho, linhas))
+      resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
 }
 

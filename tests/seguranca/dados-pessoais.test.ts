@@ -39,10 +39,16 @@ import {
 } from '../fixtures/documentos';
 import {
   CELULAR_SEM_DDD,
+  CELULAR_SEM_DDD_COM_PONTO,
   CPF_COM_ESPACOS,
+  CPF_COM_HIFENS,
   CPF_FORMATADO,
+  CPF_FORMATADO_COM_VERIFICADORES_ERRADOS,
   CPF_SO_DIGITOS,
+  DECIMAL_COM_CELULAR,
   FIXO_SEM_DDD,
+  FIXO_SEM_DDD_COM_ESPACO,
+  FIXO_SEM_DDD_COM_PONTO,
   ONZE_DIGITOS_QUE_NAO_SAO_CPF,
 } from '../fixtures/pessoais';
 
@@ -137,8 +143,22 @@ describe('HTML do dist/ e conteúdo: o que viola', () => {
     ['cpf', CPF_FORMATADO],
     ['cpf', CPF_SO_DIGITOS],
     ['cpf', CPF_COM_ESPACOS],
+    ['cpf', CPF_COM_HIFENS],
+    ['cpf', CPF_FORMATADO_COM_VERIFICADORES_ERRADOS],
     ['celular-sem-ddd', CELULAR_SEM_DDD],
+    ['celular-sem-ddd', CELULAR_SEM_DDD_COM_PONTO],
     ['fixo-sem-ddd', FIXO_SEM_DDD],
+    ['fixo-sem-ddd', FIXO_SEM_DDD_COM_ESPACO],
+    ['fixo-sem-ddd', FIXO_SEM_DDD_COM_PONTO],
+  ];
+  // Elementos vizinhos: o navegador cola o texto deles, ou põe cada um numa linha.
+  const ELEMENTOS = ['span', 'b', 'legend', 'menu', 'hgroup', 'search', 'label', 'output'];
+  // Caracteres invisíveis de formatação (Unicode Cf) e o separador mongol, no meio do número.
+  const INVISIVEIS: Array<[string, string]> = [
+    ['a marca da esquerda para a direita', '\u200e'],
+    ['o isolamento da esquerda para a direita', '\u2066'],
+    ['o separador de vogal mongol', '\u180e'],
+    ['uma etiqueta Unicode', '\u{e0041}'],
   ];
   // [caso, HTML, regra]
   const NA_PAGINA: Array<[string, string, string]> = [
@@ -168,6 +188,21 @@ describe('HTML do dist/ e conteúdo: o que viola', () => {
       '<b>20</b> <i>98765</i><span>-4321</span>',
       'telefone-br',
     ],
+    ...ELEMENTOS.map((elemento): [string, string, string] => [
+      `o CPF num <${elemento}> logo depois de outro`,
+      `<${elemento}>Documento</${elemento}><${elemento}>${CPF_FORMATADO}</${elemento}>`,
+      'cpf',
+    ]),
+    [
+      'o celular sem DDD num <span> logo depois de outro',
+      `<span>Fone</span><span>${CELULAR_SEM_DDD}</span>`,
+      'celular-sem-ddd',
+    ],
+    ...INVISIVEIS.map(([caso, invisivel]): [string, string, string] => [
+      `${caso} no meio do número`,
+      TELEFONE_FORMATADO.replace('-', `-${invisivel}`).replace(' ', `${invisivel} `),
+      'telefone-br',
+    ]),
     ['um atributo', `<img alt="${TELEFONE_FORMATADO}" src="/a.png">`, 'telefone-br'],
     ['um comentário', `<!-- ${TELEFONE_FORMATADO} -->`, 'telefone-br'],
     ['um <template>', `<template><p>${TELEFONE_FORMATADO}</p></template>`, 'telefone-br'],
@@ -607,13 +642,17 @@ describe('o que passa', () => {
 
   // [caso, arquivo, bytes]
   const LIMPOS: Array<[string, string, Buffer]> = [
-    ...[...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO, ONZE_DIGITOS_QUE_NAO_SAO_CPF].map(
-      (texto, i): [string, string, Buffer] => [
-        `${texto} no texto do PDF`,
-        `public/curriculo/texto-${i}.pdf`,
-        pdfComLinhas(texto.replace('\u2013', '\x96')),
-      ],
-    ),
+    ...[
+      ...PERIODOS,
+      ...OUTRAS_DATAS,
+      ...CAMINHOS_COM_NUMERO,
+      ONZE_DIGITOS_QUE_NAO_SAO_CPF,
+      DECIMAL_COM_CELULAR,
+    ].map((texto, i): [string, string, Buffer] => [
+      `${texto} no texto do PDF`,
+      `public/curriculo/texto-${i}.pdf`,
+      pdfComLinhas(texto.replace('\u2013', '\x96')),
+    ]),
     [
       'um período logo depois de um número, em outra linha',
       'public/curriculo/periodos.pdf',
