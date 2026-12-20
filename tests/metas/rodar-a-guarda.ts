@@ -4,7 +4,7 @@
 // num arquivo só, os casos passavam o tempo do check:tarefa (CONSTRAINTS.md).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
 const pastas: string[] = [];
@@ -37,6 +37,8 @@ export interface Caso {
   obrigatorios?: string[];
   // Argumentos a mais na linha de comando do Playwright.
   argumentos?: string[];
+  // Variáveis de ambiente a mais. A origem do site é http://site.test, como se a preparação
+  // global tivesse servido a prévia ali: a guarda falha sem as origens do site.
   variaveis?: Record<string, string>;
 }
 
@@ -65,7 +67,7 @@ const escolhidos = (base.projects ?? []).filter((p) => ${JSON.stringify(projetos
 export default {
   ...base,
   testDir: '.',
-  testMatch: '**/caso.spec.ts',
+  testMatch: '**/${basename(arquivo)}',
   globalSetup: '${resolve('tests/apoio/relator-presente.ts')}',
   outputDir: './saida',
   reporter: [['list'], ['${resolve('tests/apoio/relator-da-tela.ts')}', { obrigatorios: ${JSON.stringify(obrigatorios)} }]],
@@ -78,7 +80,13 @@ export default {
     [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
     {
       encoding: 'utf8',
-      env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...variaveis },
+      env: {
+        ...process.env,
+        CI: '1',
+        FORCE_COLOR: '0',
+        TELA_ENDERECO_PREVIA: 'http://site.test',
+        ...variaveis,
+      },
     },
   );
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };

@@ -705,6 +705,139 @@ describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
   },
 );
 
+// Rodada final das revisões do PR #91 (issue #82): um apoio fora de tests/apoio/ não passa
+// pelo lint da guarda. Cada caso que viola dava [] no 60021ae.
+describe.each(['tests/tela/caso.spec.ts', 'tests/seguranca/caso.spec.ts'])(
+  'piso: a rodada final da guarda em %s',
+  (arquivo) => {
+    const TELA = "import { test } from '../apoio/tela';";
+
+    it.each([
+      ['de tests/fixtures/', "import { semCsp } from '../fixtures/sem-csp';"],
+      ['de tests/metas/', "import { semCsp } from '../metas/sem-csp';"],
+      ['de fora de tests/', "import { semCsp } from '../../src/sem-csp';"],
+      ['da mesma pasta', "import { semCsp } from './sem-csp';"],
+      ['passando por tests/apoio/', "import { semCsp } from '../apoio/../fixtures/sem-csp';"],
+      ['por um caminho absoluto', "import { semCsp } from '/tmp/sem-csp';"],
+      ['por um file://', "import { semCsp } from 'file:///tmp/sem-csp.ts';"],
+    ])('recusa um import relativo %s', async (_forma, linha) => {
+      const codigo = `${linha}\n${TELA}\nsemCsp(test);\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('recusa reexportar de tests/fixtures/', async () => {
+      const codigo = "export { semCsp } from '../fixtures/sem-csp';\n";
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([
+        '@typescript-eslint/no-restricted-imports',
+      ]);
+    });
+
+    it('aceita o import de tests/apoio/', async () => {
+      const codigo = `import { enderecoDe } from '../apoio/servidores-da-tela';\n${TELA}\ntest('x', async ({ page }) => {\n  await page.goto(enderecoDe('previa'));\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+
+    it.each([
+      [
+        'desestruturado',
+        "test('x', async ({ playwright }) => {\n  await playwright.chromium.connect('ws://x');\n});",
+      ],
+      [
+        'pelo objeto dos fixtures',
+        "test('x', async (fixtures) => {\n  void fixtures.playwright;\n});",
+      ],
+    ])('recusa o fixture playwright %s', async (_forma, linhas) => {
+      const codigo = `${TELA}\n${linhas}\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('recusa o newCDPSession', async () => {
+      const codigo = `${TELA}\ntest('x', async ({ context, page }) => {\n  await context.newCDPSession(page);\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it.each([
+      [
+        'o console.error pelo defineProperty',
+        "Object.defineProperty(console, 'error', { value: () => undefined });",
+      ],
+      [
+        'o console.error pelo Reflect',
+        "Reflect.defineProperty(console, 'error', { value: () => undefined });",
+      ],
+      [
+        'o console pelo defineProperties',
+        'Object.defineProperties(console, { error: { value: () => undefined } });',
+      ],
+      [
+        'o console.error pelo window',
+        "Object.defineProperty(window.console, 'error', { value: () => undefined });",
+      ],
+      [
+        'o window.console pelo defineProperty',
+        "Object.defineProperty(window, 'console', { value: {} });",
+      ],
+      ['o window.console', 'window.console = { ...console, error: () => undefined };'],
+      ['o window.console entre colchetes', "window['console'] = { ...console };"],
+      ['o console.assert', 'console.assert = () => undefined;'],
+    ])('recusa trocar %s', async (_forma, linha) => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  await page.addInitScript(() => {\n    ${linha}\n  });\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+
+    it('aceita ler o console na página', async () => {
+      const codigo = `${TELA}\ntest('x', async ({ page }) => {\n  await page.evaluate(() => console.assert(Object.isFrozen(window.console)));\n});\n`;
+      expect(await regrasAcionadas(codigo, arquivo)).toEqual([]);
+    });
+  },
+);
+
+describe('piso: a rodada final da guarda em tests/apoio/', () => {
+  const arquivo = 'tests/apoio/caso.ts';
+
+  it.each([
+    ['de tests/fixtures/', "export { semCsp } from '../fixtures/sem-csp';"],
+    ['de tests/metas/', "export { semCsp } from '../metas/sem-csp';"],
+    ['de fora de tests/', "export { semCsp } from '../../src/sem-csp';"],
+    ['de uma subpasta que sai', "export { semCsp } from './pasta/../../fixtures/sem-csp';"],
+  ])('recusa um import relativo %s', async (_forma, linha) => {
+    expect(await regrasAcionadas(`${linha}\n`, arquivo)).toEqual([
+      '@typescript-eslint/no-restricted-imports',
+    ]);
+  });
+
+  it.each([
+    ['./', "export { enderecoDe } from './servidores-da-tela';"],
+    ['../apoio/', "export { enderecoDe } from '../apoio/servidores-da-tela';"],
+  ])('aceita o import da própria pasta por %s', async (_forma, linha) => {
+    expect(await regrasAcionadas(`${linha}\n`, arquivo)).toEqual([]);
+  });
+});
+
+describe.each(['tests/apoio/caso.ts', 'tests/seguranca/caso.ts'])(
+  'piso: a rodada final da guarda nos apoios, em %s',
+  (arquivo) => {
+    it.each([
+      [
+        'o fixture playwright',
+        'export async function abrir({ playwright }: { playwright: unknown }) {\n  return playwright;\n}',
+      ],
+      [
+        'o newCDPSession',
+        "import type { BrowserContext, Page } from '@playwright/test';\nexport const sessao = (contexto: BrowserContext, pagina: Page) => contexto.newCDPSession(pagina);",
+      ],
+      [
+        'trocar o console.error',
+        "export const calar = () => Object.defineProperty(console, 'error', { value: () => undefined });",
+      ],
+    ])('recusa %s', async (_forma, codigo) => {
+      expect(await regrasAcionadas(`${codigo}\n`, arquivo)).toEqual(['no-restricted-syntax']);
+    });
+  },
+);
+
 // Os apoios dos testes (tests/apoio/) e os arquivos de tests/seguranca/ que não são spec: um
 // spec que os importa poderia receber deles o test do Playwright sem a guarda (issue #82).
 describe.each(['tests/apoio/caso.ts', 'tests/seguranca/caso.ts'])(
