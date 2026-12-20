@@ -222,6 +222,53 @@ test('um apelido para outra coleção do export aparece com o nome cru e não re
   );
 });
 
+test('o mesmo apelido quebrado nos dois lados diverge, sem falso verde', () => {
+  const origem = origemMudada((o) => {
+    o['semantico/claro'].texto.principal.$value = '{cor.tinta.950}';
+  });
+  const exportado = exportMudado((t) => {
+    t.texto_principal.$value = '{Tokens.Tokens.cor_tinta_950}';
+  });
+  const r = conferir(origem, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  texto\.principal  tokens\.json: \{cor\.tinta\.950\} = \(não resolvido\)  export: \{cor\.tinta\.950\} = \(não resolvido\)$/m,
+  );
+});
+
+test('o mesmo apelido, quebrado só no tokens.json, diverge', () => {
+  const origem = origemMudada((o) => {
+    o['semantico/claro'].texto.principal.$value = '{cor.tinta.950}';
+  });
+  const exportado = exportMudado((t) => {
+    t.cor_tinta_950 = { $type: 'color', $value: { hex: '#000000' } };
+    t.texto_principal.$value = '{Tokens.Tokens.cor_tinta_950}';
+  });
+  const r = conferir(origem, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  texto\.principal  tokens\.json: \{cor\.tinta\.950\} = \(não resolvido\)  export: \{cor\.tinta\.950\} = #000000$/m,
+  );
+});
+
+test('o mesmo apelido, quebrado só no export, diverge', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.tinta['950'] = { $type: 'color', $value: '#000000' };
+    o['semantico/claro'].texto.principal.$value = '{cor.tinta.950}';
+  });
+  const exportado = exportMudado((t) => {
+    t.texto_principal.$value = '{Tokens.Tokens.cor_tinta_950}';
+  });
+  const r = conferir(origem, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  texto\.principal  tokens\.json: \{cor\.tinta\.950\} = #000000  export: \{cor\.tinta\.950\} = \(não resolvido\)$/m,
+  );
+});
+
 test('um apelido em ciclo termina e aparece como não resolvido', () => {
   const exportado = exportMudado((t) => {
     t.texto_principal.$value = '{Tokens.Tokens.texto_link}';
@@ -302,6 +349,18 @@ test('uma cor do export que não é objeto é inválida e diverge', () => {
   );
 });
 
+test('um token do tokens.json sem $type aparece como inválido, sem "undefined"', () => {
+  const origem = origemMudada((o) => {
+    delete o.primitivos.cor.papel['50'].$type;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(
+    r.saida,
+    /^diverge  cor\.papel\.50  tokens\.json: \(inválido: token sem \$type\)  export: #fbf7f0$/m,
+  );
+});
+
 test('dois valores inválidos iguais ainda divergem', () => {
   const origem = origemMudada((o) => {
     o.primitivos.cor.papel['50'].$value = 'papel';
@@ -376,34 +435,45 @@ test('uma lista de fontes no tokens.json vira um texto com vírgulas', () => {
 
 // --- Saída para o terminal ---
 
-test('o nome com caractere de controle sai escapado, sem chegar cru ao terminal', () => {
+test('um nome do export com caractere de controle é recusado com saída 2, escapado', () => {
   const exportado = exportMudado((t) => {
     t['cor_\u001b[31mx'] = { $type: 'color', $value: { hex: '#000000' } };
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.ok(!r.saida.includes('\u001b'), 'a saída não pode trazer o ESC cru');
-  assert.match(r.saida, /^sobra    cor\.\\u001b\[31mx  /m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.ok(!r.erro.includes('\u001b'), 'a mensagem não pode trazer o ESC cru');
+  assert.match(r.erro, /export: nome fora do padrão: cor_\\u001b\[31mx\./);
 });
 
-test('o nome com marca de direção do texto sai escapado', () => {
+test('um nome do export com crases e menção é recusado com saída 2', () => {
   const exportado = exportMudado((t) => {
-    t['cor_\u202ex'] = { $type: 'color', $value: { hex: '#000000' } };
+    t['x```@alguem'] = { $type: 'color', $value: { hex: '#000000' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /export: nome fora do padrão: x\\u0060\\u0060\\u0060@alguem\./);
+});
+
+test('um nome do tokens.json com marca de direção do texto é recusado com saída 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor['papel\u202ex'] = { $type: 'color', $value: '#FFFFFF' };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.ok(!r.erro.includes('\u202e'), 'a mensagem não pode trazer o RLO cru');
+  assert.match(r.erro, /tokens\.json: nome fora do padrão: cor\.papel\\u202ex\./);
+});
+
+test('um valor com controles, marcas invisíveis e crases sai escapado', () => {
+  const exportado = exportMudado((t) => {
+    t.fonte_nome.$value = 'A\u001b\u009b\u202e\u2060\u{E0041}`B';
   });
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 1, r.saida + r.erro);
-  assert.ok(!r.saida.includes('\u202e'), 'a saída não pode trazer o RLO cru');
-  assert.match(r.saida, /^sobra    cor\.\\u202ex  /m);
-});
-
-test('o controle C1 de 8 bits (CSI) no nome sai escapado', () => {
-  const exportado = exportMudado((t) => {
-    t['cor_\u009b31mx'] = { $type: 'color', $value: { hex: '#000000' } };
-  });
-  const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.ok(!r.saida.includes('\u009b'), 'a saída não pode trazer o CSI cru');
-  assert.match(r.saida, /^sobra    cor\.\\u009b31mx  /m);
+  assert.match(
+    r.saida,
+    /export: "A\\u001b\\u009b\\u202e\\u2060\\u\{e0041\}\\u0060B"$/m,
+  );
 });
 
 test('o apelido do export para outra coleção sai com o nome escapado', () => {

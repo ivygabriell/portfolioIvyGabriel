@@ -45,13 +45,16 @@ const TIPOS_NUMERICOS = new Set([
 
 class ErroDeEntrada extends Error {}
 
-// Escapa caracteres de controle e de direção do texto antes de mostrar no terminal: os nomes e os
-// valores vêm de arquivos de fora.
+// Escapa antes de mostrar no terminal os caracteres de controle (C0, DEL, C1), os invisíveis e de
+// direção do texto (a classe Unicode Cf, com as tags de U+E0000), os separadores de linha e a crase:
+// os nomes e os valores vêm de arquivos de fora, e a saída vai colada num PR, dentro de um bloco
+// de código que uma crase poderia fechar.
 function escapar(texto) {
-  return String(texto).replace(
-    /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
-  );
+  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}`]/gu, (c) => {
+    const ponto = c.codePointAt(0);
+    const hex = ponto.toString(16);
+    return ponto > 0xffff ? `\\u{${hex}}` : `\\u${hex.padStart(4, '0')}`;
+  });
 }
 
 const comPontos = (chave) => chave.replaceAll('_', '.');
@@ -117,8 +120,17 @@ const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const NUMERO_EM_TEXTO = /^-?\d+(\.\d+)?$/;
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const APELIDO = /^\{([^{}]+)\}$/;
+// Os nomes que a conferência aceita: letras, números e hífen em cada parte (e "_" entre as partes,
+// no export). Outro caractere sai com 2, para nada estranho chegar à saída colada no PR.
+const PARTE_DO_NOME = /^[A-Za-z0-9-]+$/;
+const NOME_DO_EXPORT = /^[A-Za-z0-9_-]+$/;
 
 const invalido = (motivo) => ({ tipo: 'invalido', valor: motivo });
+
+function tipoNaoConferido(tipo) {
+  if (tipo === undefined) return invalido('token sem $type');
+  return invalido(`tipo não conferido: ${typeof tipo === 'string' ? tipo : typeof tipo}`);
+}
 
 // O hex em minúsculas; o par final "ff" (opaco) cai, para "#rrggbbff" bater com "#rrggbb".
 function cor(texto) {
@@ -161,7 +173,7 @@ function normalizarDaOrigem(token) {
     }
     return invalido('fonte inválida');
   }
-  return invalido(`tipo não conferido: ${tipo}`);
+  return tipoNaoConferido(tipo);
 }
 
 // Um token do export dtcg do FigCraft no formato comum.
@@ -188,7 +200,7 @@ function normalizarDoExport(token) {
     const marcado = token.$extensions?.[EXTENSAO_DO_FIGCRAFT]?.type === 'string';
     return marcado ? { tipo: 'texto', valor } : invalido('texto sem o tipo string');
   }
-  return invalido(`tipo não conferido: ${tipo}`);
+  return tipoNaoConferido(tipo);
 }
 
 function guardar(tokens, chave, nome, valor) {
@@ -210,6 +222,9 @@ function percorrer(no, caminho, tokens, profundidade) {
     if (chave.includes('_')) {
       // No export, "_" separa os grupos: um "_" no nome deixaria duas leituras possíveis.
       throw new ErroDeEntrada(`tokens.json: nome com _ não se normaliza: ${escapar(nome.join('.'))}.`);
+    }
+    if (!PARTE_DO_NOME.test(chave)) {
+      throw new ErroDeEntrada(`tokens.json: nome fora do padrão: ${escapar(nome.join('.'))}.`);
     }
     if (Object.hasOwn(filho, '$value')) {
       guardar(tokens, nome.join('_'), nome.join('.'), normalizarDaOrigem(filho));
@@ -265,6 +280,9 @@ function lerExport(dados) {
   const tokens = new Map();
   for (const [chave, token] of Object.entries(grupo)) {
     if (chave.startsWith('$')) continue;
+    if (!NOME_DO_EXPORT.test(chave)) {
+      throw new ErroDeEntrada(`export: nome fora do padrão: ${escapar(chave)}.`);
+    }
     if (!ehObjeto(token) || !Object.hasOwn(token, '$value')) {
       throw new ErroDeEntrada(`export: estrutura inesperada em ${escapar(chave)}.`);
     }
@@ -303,10 +321,17 @@ function mostrar(tokens, valor) {
   return `{${escapar(alvo)}} = ${resolvido ? mostrarSolto(resolvido) : '(não resolvido)'}`;
 }
 
-function iguais(a, b) {
+// a vem da origem e b do export. Dois apelidos batem quando apontam para o mesmo token e cada um
+// se resolve no próprio lado: o mesmo apelido quebrado nos dois lados não é acerto.
+function iguais(a, b, daOrigem, doExport) {
   if (a.tipo === 'apelido' || b.tipo === 'apelido') {
     // O alvo da origem nunca é null; um apelido de um lado só nunca bate.
-    return a.tipo === b.tipo && a.alvo === b.alvo;
+    return (
+      a.tipo === b.tipo &&
+      a.alvo === b.alvo &&
+      resolver(daOrigem, a) !== null &&
+      resolver(doExport, b) !== null
+    );
   }
   if (a.tipo === 'invalido' || b.tipo === 'invalido') return false;
   return a.tipo === b.tipo && a.valor === b.valor && (a.unidade ?? '') === (b.unidade ?? '');
@@ -319,7 +344,7 @@ function conferir(origem, exportado) {
   for (const [chave, { nome, valor }] of daOrigem) {
     const outro = doExport.get(chave);
     if (!outro) achados.push({ tipo: 'falta', nome, a: valor, b: null });
-    else if (!iguais(valor, outro.valor)) achados.push({ tipo: 'diverge', nome, a: valor, b: outro.valor });
+    else if (!iguais(valor, outro.valor, daOrigem, doExport)) achados.push({ tipo: 'diverge', nome, a: valor, b: outro.valor });
   }
   for (const [chave, { nome, valor }] of doExport) {
     if (!daOrigem.has(chave)) achados.push({ tipo: 'sobra', nome, a: null, b: valor });
