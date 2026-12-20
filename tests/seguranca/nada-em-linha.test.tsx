@@ -223,8 +223,13 @@ describe('nada em linha: o que o React gera e o lint não vê', () => {
 
 describe('ativos embutidos nos arquivos do navegador', () => {
   it.each([
+    // O SVG sem base64 é texto: a verificação de dados pessoais o lê e deixa passar.
+    ['imagem no JavaScript', 'const a="data:image/svg+xml,%3csvg%3e"'],
     // O esquema e o tipo montados por partes, para este arquivo não ter uma imagem embutida.
-    ['imagem no JavaScript', `const a="${['data', 'image/svg+xml'].join(':')};base64,AAAA"`],
+    [
+      'imagem em base64 no JavaScript',
+      `const a="${['data', 'image/svg+xml'].join(':')};base64,AAAA"`,
+    ],
     ['fonte no CSS', '@font-face{src:url(data:font/woff2;base64,AAAA)}'],
     ['url() com aspas e sem tipo', 'a{background:url( "data:,x")}'],
   ])('acusa %s', (_caso, texto) => {
