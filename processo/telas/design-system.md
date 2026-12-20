@@ -236,7 +236,7 @@ Cada peça se reconhece pela forma e pelo ícone. Dentro dela fica só o nome cu
   - As peças, com nome acessível, e os bots, que são `<button>`, ficam fora da região escondida.
   - Um elemento que recebe foco dentro de `aria-hidden` falha a WCAG 4.1.2 e a regra `aria-hidden-focus` do axe.
 - **Celular e 768:** o fluxo vira uma espinha de cartões de 60 px, um por passo, com o número, o texto e o status ao lado (seção "Telas"). O trilho fica à direita, como no desktop. Não há rolagem lateral.
-- **Mapa das seções (R-36), decidido nas telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs, sobre mim → Autenticação, contato → Requisição e resposta (201). Logs aparece duas vezes, de propósito: na experiência, como peça da seção, e dentro do fluxo dos projetos, como o rolo que registra cada passo.
+- **Mapa das seções (R-36), decidido nas telas:** topo → Tela, projetos → API, habilidades → Contêiner e CI, experiência → Logs (a mesma peça vira a impressora do rolo), sobre mim → Autenticação (o cordão do crachá sai dela), contato → Requisição e resposta (201). Logs aparece duas vezes, de propósito: na experiência, como peça da seção, e dentro do fluxo dos projetos, como o rolo que registra cada passo.
 
 ## Movimento (prancheta 07)
 
@@ -263,7 +263,7 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 2. **Projetos em linhas.** O destaque fica aberto. Os outros mostram o nome, o estado, uma linha com o problema, as tecnologias e o botão "Detalhes" ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)).
 3. **Simulação:** dois rádios (Comum, R$ 120,00; Suspeito, R$ 9.800,00), o botão "Enviar pagamento fictício" e a caixa de resultado (`role="status"`). As telas mostram o 201 em 1280, o 402 em 768 e o estado antes do envio em 360, com os Logs vazios: "Cada passo vai ganhar uma linha aqui, com o nível escrito."
 4. **O fluxo em 1280** tem três partes separadas: o diagrama, o rolo de Logs e a lista em texto. **Em 768 e 360**, vira uma espinha de cartões, com o número, o texto e o status de cada passo.
-5. **Bots:** a faixa "Quem constrói: os bots do IvyAIDevelopment" fecha a seção de projetos, com um balão aberto.
+5. **Bots:** a faixa "Quem constrói" fecha a seção de projetos. Desde 2026-12-20 ela é a linha de montagem (seção "Variações escolhidas").
 6. **Links externos** abrem na mesma aba, com ↗.
 7. **Nicho financeiro (R-01 e R-03).** O topo diz "Foco em sistemas financeiros: pagamentos, análise de risco e banco." ("Focused on financial systems: payments, risk analysis and banking."), com "sistemas financeiros" em sinal.700 e negrito (6,49:1). A frase cabe na dobra nos três tamanhos e nos dois idiomas. A abertura dos projetos diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco". Os financeiros vêm primeiro (IvyBanking, IvyPay, IvyRisk) e o IvyAIDevelopment por último. Cada um diz, numa linha, que problema de finanças resolve. A história do suporte foi para "Sobre mim".
 8. **Tecnologias de cada projeto:** só as usadas de fato. As que ela estuda aparecem com contorno tracejado e a etiqueta "planejada". O Kafka saiu.
@@ -291,13 +291,71 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 | Linha de projeto | `<article>` com `<h3>` | Nome, selo de estado, problema, tecnologias e links. Os detalhes ficam num [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) "Detalhes" (`<button aria-expanded>`), fechado por padrão. |
 | Selo de estado do projeto | texto | "Em construção", "Concluído" ou "Arquivado": ícone e palavra em tinta.900 sobre papel.50 (16,80:1). O ícone completa o sentido, mas sozinho não basta. |
 | Chip de tecnologia do projeto | `<li>` numa `<ul>` | Estático. Contorno contínuo quando usada. Tracejado quando estudada, seguido da etiqueta "planejada". |
-| Chip de habilidade | `<button aria-pressed>`; [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) de alternância | Um por vez: escolher outro solta o anterior, e escolher o mesmo de novo limpa. Pressionado, fica com fundo tinta.900 e um ✓ antes do nome. Abaixo, a caixa "Java aparece em" (`role="status"`) lista links para os projetos e a experiência que usam a tecnologia. O destaque é uma lista de links, não uma cor nos projetos. Sem JavaScript, os chips são texto e a caixa não aparece. |
-| Chip "estudando" | `<li>` | Contorno tracejado, 13 px, sem ação. Fica numa lista separada de "Usei em projeto" (R-11). |
-| Linha de experiência | `<article>` com `<h3>` | Período, nível pela forma e pela palavra (quadrado sinal.500 "desenvolvimento", círculo cobalto.500 "suporte"), papel, vínculo, até três frases e, no suporte, "Serve para o código". Sem data de fim, aparece "atual" ("present"). |
+| Item de habilidade | `<li>` numa `<ul>` | Texto parado, sem foco e sem ação: não destaca projetos (decisão da pessoa em 2026-12-20, que tirou "usei em projeto" e "estudando"). Pílula com contorno de tinta, 15 px, 14 px de respiro dos lados; texto que não cabe quebra em duas linhas, com canto de 16 px. |
+| Registro de experiência | `<article>` com `<h3>`, dentro de uma `<ol>` | Nível pela forma e pela palavra (quadrado sinal.500 "desenvolvimento", círculo cobalto.500 "suporte"), cargo e de 1 a 3 frases. Período e vínculo são opcionais (R-05, PR #85): sem eles, a linha some e o resto sobe. No suporte, "Serve para o código" é opcional. Fica no papel do rolo de Logs (seção "Variações escolhidas"). |
 | Cartão da espinha (768 e 360) | `<li>` da `<ol>` do fluxo | A peça a 60 px, o número do passo num círculo de 26 px, o texto e o status. É a mesma lista da versão em texto, não uma cópia. |
 | Copiar e-mail | `<button>` com a mensagem em `role="status"` | O resultado aparece ao lado: "E-mail copiado." com ✓ (estado.ok, 6,07:1). Sem permissão, o e-mail fica selecionado e o texto diz "Não deu para copiar. Copie manualmente: o e-mail já está selecionado." Sem JavaScript, o botão não aparece, e o `mailto:` funciona. |
-| Mini-mapa do contato | `<ol aria-label="As peças desta página">` | As seis peças ligadas, em linha (1280 e 768) ou em coluna (360). Cada item é texto, não link. |
-| Rodapé | `<footer>` | Fundo tinta.900, texto papel.50 (16,80:1), sublinhado sinal.300 (8,67:1). Nome, título, "Como foi feito ↗" para o README, idioma e "Voltar ao topo". |
+| Rodapé | `<footer>` | É o "Fim da linha" (seção "Variações escolhidas"). O mini-mapa do contato e a frase "Como foi feito" saíram por pedido da pessoa. |
+
+### Variações escolhidas (pessoa, 2026-12-20)
+
+A pessoa pediu duas variações mais ousadas para cinco pontos, na página "D2 · Variações", e escolheu uma de cada. As escolhidas estão nas telas completas, nas três larguras, no lugar das seções antigas. Cada uma tem ao lado uma prancheta "Notas · …", com a tira do movimento e as notas de movimento reduzido, sem JavaScript e acessibilidade. Nada fica escondido sem JavaScript.
+
+O conteúdo real (as categorias e os itens de habilidades, o texto sobre a pessoa, as soft skills, o prêmio e os temas dos cursos) está só no Penpot até a verificação de dados pessoais (T04, issue #55). Este catálogo descreve os componentes, não o conteúdo.
+
+| Ponto | Escolhida | Prancheta de notas |
+|---|---|---|
+| Quem constrói | 1A · Linha de montagem | "Notas · Quem constrói" |
+| Habilidades | 2A · Bancada de módulos | "Notas · Habilidades" |
+| Experiência | 3A · Rolo de Logs | "Notas · Experiência" |
+| Sobre mim | 4B · Crachá | "Notas · Sobre mim" |
+| Rodapé | 5A · Fim da linha | "Notas · Rodapé · Fim da linha" |
+
+**1A · Linha de montagem (R-38).**
+- Os quatro bots ficam numa esteira e montam uma peça em cadeia, num laço de 6 s: o Builder traz, o Designer encaixa (de −1,5° a 0°), a Revisão confere com a lupa e carimba ✓, e o Lead liga a linha. A peça pronta segue para o trilho.
+- A linha que se desenha passa **por trás** dos bots: no Penpot e no código, ela vem antes deles na ordem de pintura.
+- O balão é um contorno só, com a ponta ligada à caixa, e nunca cobre bot, texto nem botão. Em 1280 e 768 abre por cima da fila; em 360, embaixo da esteira, com a ponta no bot que fala.
+- É a única área que se repete sozinha. Por isso, além do botão do cabeçalho, ela mostra o botão "Pausar o movimento" junto do laço (WCAG 2.2.2). É o mesmo controle, `<button aria-pressed>`: os dois mudam juntos. Em 360 aparece só o ícone, com o mesmo nome acessível.
+- O título é o h3 "Quem constrói", com letra de rótulo. Nenhum texto fala de método ou processo.
+- Cada bot é `<button aria-expanded>` ("Bot Builder" etc.), e a fala sai numa região `role="status"`. Esc fecha, e o foco fica no bot. Olhos: como na seção "Bots".
+- Movimento reduzido: a fila fica parada, com a peça já ligada, e a pausa começa pressionada. Sem JavaScript: `<figure>` com os quatro bots parados e as quatro falas na `<figcaption>`, sem botão de pausa.
+
+**2A · Bancada de módulos (R-11 e R-36).**
+- Cada categoria é um módulo: corpo papel.100 com contorno de tinta de 2,5 px, caixa de ícone de 56 px, h3 em Bricolage 700 de 22 px, a contagem de itens em rótulo e os itens em pílulas. Os módulos se ligam por linhas de sinal com portas cheias, e a peça Contêiner e CI abre a seção.
+- A categoria longa ganha o módulo escuro (tinta.900): os itens ficam numa rede, ligados por uma linha de sinal na ordem de leitura, com pílulas papel.50 sobre tinta.900 (16,80) e contorno sinal.300 (8,67). Em 360, a rede vira uma espinha vertical, um item por linha.
+- **Grade:** em 1280, três colunas; os módulos largos ocupam duas, e os dois módulos curtos ficam empilhados ao lado do módulo escuro, com a mesma altura dele, sem vazio embaixo. Em 768, duas colunas, com o módulo escuro e o último módulo na largura toda. Em 360, uma coluna.
+- **Título de duas linhas:** a contagem desce junto, a 6 px da última linha. As pílulas ficam a 16 px da borda do módulo.
+- Os itens são texto parado (componente "Item de habilidade"). Cada módulo é uma `<section>` com h3 e `<ul>`; ícones, portas e linhas são enfeite (`aria-hidden`).
+- Movimento: uma vez, com 30% da seção na tela, os módulos chegam soltos, encaixam um a um (120 ms entre eles, mola de 300 ms), a tampa abre e os itens caem para dentro; por último a rede acende nó por nó (`stroke-dashoffset`). Em 768 e 360, cada módulo encaixa ao entrar na tela. Reduzido e sem JavaScript: tudo montado e aceso.
+
+**3A · Rolo de Logs (R-05 e R-36).**
+- A peça Logs vira a impressora: o **mesmo desenho** de rolo da peça Logs do fluxo dos projetos, sem moldura. O papel sai por um eixo ligado ao trilho e termina rasgado no picote. Na impressora ficam o contador "N de T registros", uma barra e um LED.
+- **Contador e barra leem o mesmo número** (impressos ÷ total). Com tudo impresso, "2 de 2", barra cheia, LED apagado e o selo ✓ no fim do papel.
+- **Ordem:** a do R-05, desenvolvimento primeiro e depois suporte, do mais recente ao mais antigo.
+- **Texto provisório (R-05, PR #85):** as telas mostram dois registros sem período, vínculo, empresa nem resultado: o cargo e uma frase curta. O nível é sempre a primeira linha, então o que falta não deixa buraco.
+- Movimento: a seção fica presa com `position: sticky` por até cerca de 1,5 tela, sem bloquear a rolagem, e cada trecho imprime um registro; rolar de volta enrola o papel.
+- **Mais trabalhos e textos longos:** o 1,5 tela é dividido pela altura de cada registro. Se o papel inteiro não cabe na tela, a seção não prende: só a impressora acompanha, e cada registro sai ao chegar a 70% da tela. O cargo quebra em até duas linhas, a descrição vai até três frases, e o papel cresce para baixo, sem cortar nem ganhar rolagem própria.
+- Acessibilidade: `<ol>` de `<article>` com h3. Impressora, eixo e picote são enfeite. O contador não é região viva. Reduzido e sem JavaScript: o papel aparece inteiro, sem contador nem barra.
+
+**4B · Crachá (R-19 e R-36).**
+- Sem foto. O crachá pende de um cordão de sinal que sai da peça Autenticação: faixa tinta.900 com o rótulo "Acesso · sobre mim", o texto curto sobre a pessoa e a lista "Acessos liberados".
+- Cada soft skill é uma linha com uma chave desenhada (enfeite) e "✓ liberado" escrito em ok.700 (5,58 sobre papel.100). Em 360, só o "✓", com o texto completo no HTML.
+- **Medalha do prêmio:** a fita passa por uma argola presa ao mesmo cordão (em 360, a um segundo cordão que sai do trilho). Ao lado, h3, uma frase, a etiqueta do valor e o link para o post ↗. É um `<figure>` com o texto do prêmio.
+- **Cursos:** um cartão perfurado com canto cortado, um furo por tema (enfeite) e os temas numa `<ul>`, em 5, 3 ou 2 colunas.
+- **Quadro parado** é o fim da animação: todos os acessos ligados e o cartão todo furado. O texto nunca fica inclinado parado: o crachá só balança na entrada (±6°, mola de 900 ms) e termina reto.
+- Com mouse, crachá e medalha inclinam até 3° para o ponteiro (enfeite). Reduzido e sem JavaScript: tudo parado e reto.
+
+**5A · Fim da linha (rodapé).**
+- O trilho da direita desce até o rodapé, faz a curva e termina num **para-choque**: bloco sinal.500 com listras de tinta, contorno de 2,5 px e batente, sobre a estação de papel.100. Os quatro bots esperam na estação.
+- O balão "Até logo!" abre do lado livre (à direita do Lead; em 360, em cima dele) e não cobre bot.
+- Ficam nome e título, contato rápido (e-mail, LinkedIn e GitHub), PT e EN (`aria-current` no atual, `lang` em cada um) e "Voltar ao topo", `<a href="#topo">` com tinta.900 sobre sinal.500 (4,93). Saíram a frase das stacks e "Como foi feito".
+- Movimento: na chegada, a linha corre até o para-choque (500 ms) e o Lead acena; ao escolher "Voltar ao topo", o Builder pula na vagoneta, que sobe pelo trilho enquanto a página rola. Reduzido: salto direto, sem vagoneta. Sem JavaScript: a âncora funciona e a estação fica parada, com "Até logo!" em texto.
+- A estação, a linha, a vagoneta e os bots do rodapé são enfeite (`aria-hidden`): o rodapé não tem bot clicável.
+
+**Página como um todo.**
+- O trilho é uma linha só, contínua, da peça Tela no topo até o para-choque do rodapé, nas três larguras. Cada seção se liga a ele por uma linha de sinal com porta.
+- O contato perdeu o selo 201 solto, que repetia o da peça Requisição: fica "✓ Sistema completo" embaixo da peça.
+- Mesma peça nos dois lugares: o Logs da experiência usa o desenho do rolo da peça Logs do fluxo; a Autenticação do sobre mim é a mesma peça do fluxo, com o cordão.
 
 ### Pendências do catálogo (comentário da Lead na issue #51)
 
@@ -312,7 +370,7 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 **R2 · Status de cada passo:** definido na tabela da "Versão em texto", com símbolo e palavra para o 201 e o 402. A frase "cada passo diz a peça e o status" agora vale.
 
 **R3 · Bots e pausa sem JavaScript (R-38).**
-- Sem JavaScript, os bots aparecem parados, como `<figure>`, com a fala na `<figcaption>` ("Builder: Escrevo o teste antes do código."). Não há balão.
+- Sem JavaScript, os bots aparecem parados, como `<figure>`, com a fala na `<figcaption>` ("Builder: Essa é pesada!"). Não há balão.
 - O botão de pausa não aparece, porque nada se move. O de som também não.
 - Com JavaScript, cada bot é `<button aria-expanded>` com o nome "Bot Lead", "Bot Designer", "Bot Builder" e "Bot Revisão".
 - Esc fecha o balão, e o foco fica no bot que o abriu. Um clique fora fecha o balão sem mover o foco.
@@ -341,7 +399,8 @@ As telas usam só os tokens e os componentes acima. Estão no Penpot, na página
 - **Seção vazia (R-36):** a seção, o item do menu e a peça somem, e as peças vizinhas se ligam direto.
 - **Atalho ausente (R-01 e R-12):** sem o PDF num idioma, o botão do currículo some e Contato vira o botão principal. Sem LinkedIn ou GitHub, só aquele link some.
 - **Projeto (R-03):** sem demonstração, "Sem demonstração online" entra no lugar do botão; sem repositório, só o botão do código some.
-- **Sobre mim (R-19):** sem foto, o texto ocupa a largura; sem certificações, a parte some; mais de seis, "Ver todas (N)" abre o resto ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)).
+- **Sobre mim (R-19):** a parte não tem foto desde 2026-12-20 (o crachá). Sem prêmio, a medalha e o cordão dela somem. Sem certificações, o cartão perfurado some. Os temas ficam todos à vista, em colunas, sem botão de abrir.
+- **Experiência (R-05):** sem período ou sem vínculo, só aquela linha some, e o registro não deixa buraco. Sem data de fim, "atual" ("present").
 - **Raiz sem JavaScript (R-02):** os botões "Português" e "English", cada um com o seu `lang`.
 - **404 (R-30):** a peça Tela desligada, com o selo ✕ 404 e o cabo solto (decorativos), o h1 "Esta página não existe." e o link para o início daquele idioma. Funciona sem JavaScript.
 - **Imagem de prévia (R-07):** 1200×630, nome, título, a linha do nicho, o domínio e duas peças ligadas. Uma por idioma.

@@ -43,8 +43,15 @@ Original: arquivo "New File 8" no Penpot, página "D2 · Telas" ([abrir](https:/
 | `tela-previa-1200x630-pt.png` | R-07 | "Imagem de prévia · 1200×630 · pt" |
 | `tela-previa-1200x630-en.png` | R-02, R-07 | "Imagem de prévia · 1200×630 · en" |
 | `tela-estados-1280.png` | R-01, R-02, R-03, R-05, R-06, R-12, R-19, R-36 a R-39 | "Estados · 1280" |
+| `notas-quem-constroi.png` | R-38 | "Notas · Quem constrói" |
+| `notas-habilidades.png` | R-11, R-36 | "Notas · Habilidades" |
+| `notas-experiencia.png` | R-05, R-36 | "Notas · Experiência" |
+| `notas-sobre-mim.png` | R-19, R-36 | "Notas · Sobre mim" |
+| `notas-rodape.png` | R-36, R-38 | "Notas · Rodapé · Fim da linha" |
 
-- As capturas mostram o marcador "avatar a definir" e "foto a definir". A versão com a foto fica só no Penpot até a verificação de dados pessoais (T04, issue #55).
+- Em 2026-12-20 a pessoa escolheu cinco variações (página "D2 · Variações"), que entraram nas telas completas: 1A Linha de montagem (quem constrói), 2A Bancada de módulos (habilidades), 3A Rolo de Logs (experiência), 4B Crachá (sobre mim) e 5A Fim da linha (rodapé). Cada uma tem uma prancheta "Notas · …" ao lado das telas, na mesma página, com o movimento quadro a quadro e as notas de movimento reduzido, sem JavaScript e acessibilidade. As regras estão em `design-system.md`, "Variações escolhidas".
+- As telas da parte 2 já mostram conteúdo real da pessoa (habilidades, texto sobre ela, soft skills, prêmio e temas dos cursos). Por isso **nenhuma captura entra neste registro antes da verificação de dados pessoais (T04, issue #55)**: as imagens ficam só no Penpot até lá. O topo mostra o marcador "avatar a definir".
+- A experiência usa o texto provisório do R-05 (PR #85): cargo e uma frase, sem período, vínculo, empresa nem resultado.
 - O conteúdo é de exemplo e diz isso. O e-mail é `ivy@exemplo.test`. O conteúdo real vem na T18.
 - As pranchetas "Prévia · … · topo e projetos" da primeira rodada viraram as "Tela · … · parte 1" e não têm captura própria.
 
