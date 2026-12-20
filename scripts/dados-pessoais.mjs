@@ -52,6 +52,8 @@ import { ehGerado } from './regras-do-piso.mjs';
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = 'public/curriculo/';
 const CONTEUDO = 'conteudo/';
+// Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
+const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
 // Um caminho local que termina em .pdf: começa com "/", sem esquema nem domínio antes.
 const PDF_CITADO = /(?<![0-9A-Za-z_:/.-])\/[0-9A-Za-z_\-./%]*\.pdf(?![0-9A-Za-z])/gi;
 // Os elementos que quebram a linha no navegador.
@@ -294,6 +296,8 @@ async function conferirPdf(resultado, caminho, bytes) {
  */
 async function conferirArquivo(resultado, caminho, bytes) {
   try {
+    if (bytes.length > MAXIMO_POR_ARQUIVO)
+      throw new Falha('grande demais (mais de 50 MB); a verificação não lê');
     if (extname(caminho).toLowerCase() === '.pdf' || bytes.subarray(0, 5).toString() === '%PDF-') {
       resultado.pdfs += 1;
       await conferirPdf(resultado, caminho, bytes);

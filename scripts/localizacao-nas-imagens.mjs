@@ -1,14 +1,22 @@
 // Localização nas imagens, da linha "Sem telefone nem dado pessoal" do CONSTRAINTS.md.
 // Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
+// Uma foto de celular guarda onde foi tirada: as coordenadas no EXIF ou no XMP, e às vezes
+// a cidade e o bairro, no XMP ou no IPTC. Publicada, ela mostra onde a pessoa mora. Este
+// módulo diz se uma imagem tem algum desses dados e recusa o que não consegue ler inteiro,
+// para nada passar em silêncio. Quem chama é o scripts/dados-pessoais.mjs.
+//
 // - O formato vem dos primeiros bytes, e não só da extensão: uma foto sem extensão ou com a
 //   extensão errada também é lida. Uma extensão de imagem com outro conteúdo falha.
 // - O arquivo é percorrido de ponta a ponta antes de ler os metadados: um arquivo cortado ou
 //   com dados depois do fim falha, porque o ExifReader lê só o que encontra e não reclama.
-// - A localização é qualquer etiqueta GPS que o ExifReader encontra (EXIF e XMP), qualquer
-//   bloco "Exif" do arquivo (uma segunda foto colada no fim, por exemplo) e as etiquetas de
-//   localização do XMP no texto do arquivo e nos blocos comprimidos do PNG, que o ExifReader
-//   não descomprime.
+// - A localização é qualquer etiqueta GPS ou de lugar (cidade, estado, país, bairro, local)
+//   que o ExifReader encontra (EXIF, XMP e IPTC), qualquer bloco "Exif" do arquivo (uma
+//   segunda foto colada no fim, por exemplo) e as etiquetas de localização do XMP no texto do
+//   arquivo e nos blocos de texto do PNG, comprimidos ou não, inclusive o perfil cru em
+//   hexadecimal ("Raw profile type exif"), que o ExifReader não lê.
+// - Um bloco comprimido que passa de 16 MB descomprimido falha, para um arquivo pequeno não
+//   ocupar a memória inteira.
 // - Lê JPEG, PNG, WebP, AVIF, HEIC e GIF. TIFF, BMP, ICO e JPEG XL falham: o site não os
 //   usa, e a verificação não os lê. Limite conhecido: vídeos não são lidos.
 // - O ExifReader vem sempre do projeto (a pasta atual), como o jsdom em ler-html.mjs.
@@ -42,9 +50,14 @@ const MARCAS_DE_IMAGEM = new Set([
   'msf1',
   'mif2',
 ]);
+// As etiquetas de lugar, com qualquer prefixo: photoshop:City, Iptc4xmpCore:Location e afins.
 const LOCALIZACAO_NO_XMP =
-  /GPS(?:Latitude|Longitude|Altitude|Position|Coordinates)|Location(?:Shown|Created)/;
+  /GPS(?:Latitude|Longitude|Altitude|Position|Coordinates)|:(?:City|State|Country|CountryName|CountryCode|ProvinceState|Location|Sublocation|LocationShown|LocationCreated)(?![A-Za-z])/i;
+// Os nomes que o ExifReader dá às etiquetas de lugar do XMP e do IPTC.
+const ETIQUETA_DE_LUGAR =
+  /^(?:GPS.*|L(?:at|ong)itude|City|State|Country.*|ProvinceState|Province\/State|Location.*|Sub-?location)$/i;
 const EXIF = Buffer.from('Exif\0\0', 'latin1');
+const MAXIMO_DESCOMPRIMIDO = 16 * 1024 * 1024;
 
 /**
  * @param {Buffer} bytes
@@ -133,8 +146,32 @@ function conferirJpeg(bytes) {
   return [];
 }
 
+/** @param {Buffer} dados */
+function descomprimir(dados) {
+  try {
+    return inflateSync(dados, { maxOutputLength: MAXIMO_DESCOMPRIMIDO });
+  } catch (erro) {
+    if (/** @type {{ code?: string }} */ (erro).code === 'ERR_BUFFER_TOO_LARGE')
+      throw new Error('PNG com um bloco comprimido grande demais (mais de 16 MB)', { cause: erro });
+    throw new Error('PNG com um bloco comprimido que não dá para ler', { cause: erro });
+  }
+}
+
 /**
- * Percorre os blocos do PNG e devolve o texto dos blocos comprimidos.
+ * O perfil cru do ImageMagick: "\n<nome>\n<tamanho>\n<hexadecimal>". Devolve os bytes, com o
+ * "Exif\0\0" na frente quando o perfil começa direto no TIFF.
+ * @param {Buffer} texto
+ */
+function perfilCru(texto) {
+  const partes = /^\s*[^\n]*\n\s*([0-9]+)\n([0-9A-Fa-f\s]*)$/.exec(texto.toString('latin1'));
+  const bytes = Buffer.from(partes?.[2]?.replace(/\s/g, '') ?? '', 'hex');
+  if (!partes || bytes.length !== Number(partes[1]))
+    throw new Error('PNG com um perfil cru que não dá para ler');
+  return comeca(bytes, 'II*\0') || comeca(bytes, 'MM\0*') ? Buffer.concat([EXIF, bytes]) : bytes;
+}
+
+/**
+ * Percorre os blocos do PNG e devolve o texto dos blocos comprimidos e dos perfis crus.
  * https://www.w3.org/TR/png-3/#5Chunk-layout
  * @param {Buffer} bytes
  */
@@ -152,11 +189,18 @@ function conferirPng(bytes) {
     if (crc32(bytes.subarray(posicao + 4, posicao + 8 + tamanho)) !== bytes.readUInt32BE(fim - 4))
       throw new Error(`PNG com o bloco ${tipo} corrompido`);
     const nome = dados.indexOf(0);
-    if (tipo === 'zTXt' && nome >= 0) textos.push(inflateSync(dados.subarray(nome + 2)));
-    if (tipo === 'iTXt' && nome >= 0 && dados[nome + 1] === 1) {
+    /** @type {Buffer | null} */
+    let texto = null;
+    if (tipo === 'tEXt' && nome >= 0) texto = dados.subarray(nome + 1);
+    if (tipo === 'zTXt' && nome >= 0) texto = descomprimir(dados.subarray(nome + 2));
+    if (tipo === 'iTXt' && nome >= 0) {
       const idioma = dados.indexOf(0, nome + 3);
-      const traduzido = dados.indexOf(0, idioma + 1);
-      textos.push(inflateSync(dados.subarray(traduzido + 1)));
+      const traduzido = dados.subarray(dados.indexOf(0, idioma + 1) + 1);
+      texto = dados[nome + 1] === 1 ? descomprimir(traduzido) : traduzido;
+    }
+    if (texto) {
+      const palavra = dados.toString('latin1', 0, nome);
+      textos.push(palavra.startsWith('Raw profile type') ? perfilCru(texto) : texto);
     }
     posicao = fim;
     if (tipo === 'IEND') break;
@@ -200,9 +244,38 @@ function conferirBmff(bytes) {
   return [];
 }
 
-/** @param {Buffer} bytes */
+/**
+ * Percorre os blocos do GIF até o fim (0x3B), que precisa ser o último byte.
+ * https://www.w3.org/Graphics/GIF/spec-gif89a.txt, apêndice B.
+ * @param {Buffer} bytes
+ */
 function conferirGif(bytes) {
-  if (bytes.at(-1) !== 0x3b) throw new Error('GIF cortado');
+  const cortado = () => new Error('GIF cortado');
+  /** @param {number} inicio Pula a tabela de cores, se o byte de sinais em `inicio` disser. */
+  const tabela = (inicio) => {
+    const sinais = bytes[inicio];
+    if (sinais === undefined) throw cortado();
+    return sinais & 0x80 ? 3 * 2 ** ((sinais & 7) + 1) : 0;
+  };
+  /** @param {number} inicio Pula os sub-blocos até o de tamanho zero. */
+  const subBlocos = (inicio) => {
+    let posicao = inicio;
+    for (let tamanho = bytes[posicao]; tamanho !== 0; tamanho = bytes[posicao]) {
+      if (tamanho === undefined) throw cortado();
+      posicao += tamanho + 1;
+    }
+    return posicao + 1;
+  };
+  let posicao = 13 + tabela(10);
+  for (;;) {
+    const bloco = bytes[posicao];
+    if (bloco === 0x3b) break;
+    if (bloco === 0x21) posicao = subBlocos(posicao + 2);
+    else if (bloco === 0x2c) posicao = subBlocos(posicao + 10 + tabela(posicao + 9) + 1);
+    else if (bloco === undefined) throw cortado();
+    else throw new Error('GIF com um bloco inválido');
+  }
+  if (posicao + 1 !== bytes.length) throw new Error('dados depois do fim do GIF');
   return [];
 }
 
@@ -212,11 +285,10 @@ function exifReader() {
 }
 
 /** @param {Etiquetas} etiquetas */
-function temGps(etiquetas) {
+function temLugar(etiquetas) {
   return Object.values(etiquetas).some(
     (grupo) =>
-      grupo !== undefined &&
-      Object.keys(grupo).some((chave) => /^GPS/i.test(chave) || /^L(?:at|ong)itude$/.test(chave)),
+      grupo !== undefined && Object.keys(grupo).some((chave) => ETIQUETA_DE_LUGAR.test(chave)),
   );
 }
 
@@ -236,7 +308,7 @@ export function localizacaoNosBlocosExif(bytes) {
     } catch {
       throw new Error('um bloco EXIF que não dá para ler');
     }
-    if (temGps(etiquetas)) return true;
+    if (temLugar(etiquetas)) return true;
   }
   return false;
 }
@@ -262,7 +334,7 @@ const CONFERIR = {
 export function localizacaoNaImagem(bytes, formato) {
   if (formato === 'outro')
     throw new Error('formato que a verificação não lê; use JPEG, PNG, WebP, AVIF, HEIC ou GIF');
-  const comprimidos = CONFERIR[formato](bytes);
+  const textos = CONFERIR[formato](bytes);
   let etiquetas;
   try {
     etiquetas = exifReader().load(bytes, { expanded: true });
@@ -270,9 +342,9 @@ export function localizacaoNaImagem(bytes, formato) {
     throw new Error(`o ExifReader não leu a imagem: ${erro instanceof Error ? erro.name : erro}`);
   }
   return (
-    temGps(etiquetas) ||
+    temLugar(etiquetas) ||
     localizacaoNosBlocosExif(bytes) ||
     localizacaoNoXmp(bytes) ||
-    comprimidos.some(localizacaoNoXmp)
+    textos.some((texto) => localizacaoNoXmp(texto) || localizacaoNosBlocosExif(texto))
   );
 }

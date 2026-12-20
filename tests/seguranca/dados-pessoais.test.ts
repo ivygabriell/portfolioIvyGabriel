@@ -28,11 +28,14 @@ import {
 import {
   criarAvif,
   criarExif,
+  criarGif,
+  criarHeic,
   criarJpeg,
   criarPdf,
   criarPng,
   criarWebp,
   XMP_COM_LOCALIZACAO,
+  XMPS_COM_LUGAR,
 } from '../fixtures/documentos';
 import {
   CELULAR_SEM_DDD,
@@ -389,25 +392,120 @@ describe('imagens', () => {
       'docs/foto',
       criarJpeg({ exif: COM_LOCALIZACAO }),
     ],
+    [
+      'no XMP de um .png, num iTXt comprimido',
+      'public/midia/xmp-itxt.png',
+      criarPng({ xmp: XMP_COM_LOCALIZACAO, blocoDoXmp: 'iTXt' }),
+    ],
+    [
+      'no perfil cru do EXIF de um .png, comprimido',
+      'public/midia/perfil-ztxt.png',
+      criarPng({ exif: COM_LOCALIZACAO, perfilCru: 'zTXt' }),
+    ],
+    [
+      'no perfil cru do EXIF de um .png, sem compressão',
+      'public/midia/perfil-text.png',
+      criarPng({ exif: COM_LOCALIZACAO, perfilCru: 'tEXt' }),
+    ],
+    ['no XMP de um .gif', 'public/midia/xmp.gif', criarGif({ xmp: XMP_COM_LOCALIZACAO })],
+    ['no EXIF de um .heic', 'public/midia/exif.heic', criarHeic({ exif: COM_LOCALIZACAO })],
+    ...XMPS_COM_LUGAR.map(([lugar, xmp], i): [string, string, Buffer] => [
+      `com ${lugar} no XMP de um .jpg`,
+      `public/midia/lugar-${i}.jpg`,
+      criarJpeg({ xmp }),
+    ]),
+    ...XMPS_COM_LUGAR.map(([lugar, xmp], i): [string, string, Buffer] => [
+      `com ${lugar} no XMP comprimido de um .png`,
+      `public/midia/lugar-${i}.png`,
+      criarPng({ xmp }),
+    ]),
+    ['com a cidade no IPTC', 'public/midia/iptc-cidade.jpg', criarJpeg({ iptc: [[90, 'Cidade']] })],
+    ['com o bairro no IPTC', 'public/midia/iptc-bairro.jpg', criarJpeg({ iptc: [[92, 'Bairro']] })],
   ];
-  const QUE_FALHAM: Array<[string, string, Buffer]> = [
-    ['um texto com a extensão de imagem', 'texto.jpg', Buffer.from('um texto')],
-    ['um arquivo vazio', 'vazio.png', Buffer.alloc(0)],
-    ['um formato que o site não usa', 'imagem.bmp', Buffer.from('BM000000')],
-    ['um JPEG cortado', 'cortado.jpg', criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, 60)],
+  // [caso, arquivo, bytes, o motivo na saída]
+  const QUE_FALHAM: Array<[string, string, Buffer, string]> = [
+    ['um texto com a extensão de imagem', 'texto.jpg', Buffer.from('um texto'), 'formato'],
+    ['um arquivo vazio', 'vazio.png', Buffer.alloc(0), 'formato'],
+    ['um formato que o site não usa', 'imagem.bmp', Buffer.from('BM000000'), 'formato'],
+    ['um ícone ICO', 'favicon.ico', Buffer.from([0, 0, 1, 0, 1, 0]), 'formato'],
+    [
+      'um JPEG cortado',
+      'cortado.jpg',
+      criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, 60),
+      'JPEG cortado',
+    ],
     [
       'um JPEG sem o marcador do fim',
       'sem-fim.jpg',
       criarJpeg({ exif: COM_LOCALIZACAO }).subarray(0, -2),
+      'JPEG cortado',
+    ],
+    [
+      'um JPEG com bytes depois do fim',
+      'depois.jpg',
+      Buffer.concat([criarJpeg(), Buffer.from('mais')]),
+      'dados depois do fim do JPEG',
     ],
     [
       'um PNG sem o bloco do fim',
       'sem-fim.png',
       criarPng({ exif: COM_LOCALIZACAO }).subarray(0, -12),
+      'PNG cortado',
     ],
-    ['um PNG cortado', 'cortado.png', criarPng({ exif: COM_LOCALIZACAO }).subarray(0, 70)],
-    ['um WebP cortado', 'cortado.webp', criarWebp({ exif: COM_LOCALIZACAO }).subarray(0, 50)],
-    ['um AVIF cortado', 'cortado.avif', criarAvif({ exif: COM_LOCALIZACAO }).subarray(0, 230)],
+    [
+      'um PNG cortado',
+      'cortado.png',
+      criarPng({ exif: COM_LOCALIZACAO }).subarray(0, 70),
+      'PNG cortado',
+    ],
+    [
+      'um PNG com bytes depois do IEND',
+      'depois.png',
+      Buffer.concat([criarPng(), Buffer.from('mais')]),
+      'dados depois do fim do PNG',
+    ],
+    [
+      'um PNG com um bloco que descomprime em mais de 16 MB',
+      'bomba.png',
+      criarPng({ descomprimido: 17 * 1024 * 1024 }),
+      'grande demais',
+    ],
+    [
+      'um WebP cortado',
+      'cortado.webp',
+      criarWebp({ exif: COM_LOCALIZACAO }).subarray(0, 50),
+      'WebP cortado',
+    ],
+    [
+      'um WebP com dados depois do fim',
+      'depois.webp',
+      Buffer.concat([criarWebp(), Buffer.from('mais')]),
+      'dados depois do fim',
+    ],
+    [
+      'um AVIF cortado',
+      'cortado.avif',
+      criarAvif({ exif: COM_LOCALIZACAO }).subarray(0, 230),
+      'imagem cortada',
+    ],
+    [
+      'um GIF cortado',
+      'cortado.gif',
+      criarGif({ xmp: XMP_COM_LOCALIZACAO }).subarray(0, 40),
+      'GIF cortado',
+    ],
+    [
+      'um GIF com dados depois do fim',
+      'depois.gif',
+      Buffer.concat([criarGif(), Buffer.from('mais;')]),
+      'dados depois do fim do GIF',
+    ],
+    [
+      'uma imagem com mais de 50 MB',
+      'grande.png',
+      Buffer.alloc(50 * 1024 * 1024 + 1),
+      'grande demais',
+    ],
   ];
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(COM_LOCALIZACAO_NA_IMAGEM.map(([, arquivo, bytes]) => [arquivo, bytes])),
@@ -422,8 +520,8 @@ describe('imagens', () => {
     expect(resultado().saida).toContain(`${arquivo}: localização`);
   });
 
-  it.each(QUE_FALHAM)('falha com %s', (_caso, nome) => {
-    expect(linhaDe(resultado().saida, `public/midia/${nome}`)).not.toBe('');
+  it.each(QUE_FALHAM)('falha com %s', (_caso, nome, _bytes, motivo) => {
+    expect(linhaDe(resultado().saida, `public/midia/${nome}`)).toContain(motivo);
     expect(linhaDe(resultado().saida, `public/midia/${nome}`)).not.toContain('localização');
   });
 });
@@ -492,7 +590,20 @@ describe('o que passa', () => {
       `public/midia/camera.${extensao}`,
       criar({ exif: SO_A_CAMERA }),
     ]),
+    [
+      'um .heic só com o nome da câmera',
+      'public/midia/camera.heic',
+      criarHeic({ exif: SO_A_CAMERA }),
+    ],
+    [
+      'um .png com o perfil cru do EXIF só com o nome da câmera',
+      'public/midia/perfil.png',
+      criarPng({ exif: SO_A_CAMERA, perfilCru: 'zTXt' }),
+    ],
+    ['um .gif sem metadados', 'public/midia/limpa.gif', criarGif()],
+    ['um .jpg com legenda no IPTC', 'public/midia/legenda.jpg', criarJpeg({ iptc: [[120, 'Oi']] })],
   ];
+  const IMAGENS_LIMPAS = 8;
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(LIMPOS.map(([, arquivo, bytes]) => [arquivo, bytes])),
     'conteudo/site.ts': "export const pdf = 'https://certificados.test/a/b.pdf';\n",
@@ -500,7 +611,9 @@ describe('o que passa', () => {
 
   it('um lote de PDFs, imagens e conteúdo sem dado pessoal, e um PDF de outro site citado', () => {
     expect(resultado().codigo, resultado().saida).toBe(0);
-    expect(resultado().saida).toContain(`${LIMPOS.length - 4} PDF(s), 4 imagem(ns)`);
+    expect(resultado().saida).toContain(
+      `${LIMPOS.length - IMAGENS_LIMPAS} PDF(s), ${IMAGENS_LIMPAS} imagem(ns)`,
+    );
   });
 
   it.each(LIMPOS)('%s', (_caso, arquivo) => {

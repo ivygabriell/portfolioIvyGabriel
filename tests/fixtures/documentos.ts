@@ -206,31 +206,94 @@ export function criarExif({ comLocalizacao }: { comLocalizacao: boolean }): Buff
   ]);
 }
 
-export const XMP_COM_LOCALIZACAO =
-  '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="1,2N" exif:GPSLongitude="4,5E"/></rdf:RDF></x:xmpmeta>';
+function xmpCom(propriedades: string): string {
+  return `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description ${propriedades}/></rdf:RDF></x:xmpmeta>`;
+}
+
+export const XMP_COM_LOCALIZACAO = xmpCom(
+  'xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="1,2N" exif:GPSLongitude="4,5E"',
+);
+// Outras formas de dizer onde a foto foi feita, sem coordenadas.
+export const XMPS_COM_LUGAR: Array<[string, string]> = [
+  [
+    'a cidade do Photoshop',
+    xmpCom('xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:City="Cidade"'),
+  ],
+  [
+    'o estado do Photoshop',
+    xmpCom('xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:State="Estado"'),
+  ],
+  [
+    'o país do Photoshop',
+    xmpCom('xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:Country="País"'),
+  ],
+  [
+    'o local do IPTC',
+    xmpCom(
+      'xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/" Iptc4xmpCore:Location="Bairro"',
+    ),
+  ],
+  [
+    'o GPS com outras maiúsculas',
+    xmpCom('xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GpsLatitude="1,2N"'),
+  ],
+];
 
 interface Metadados {
   exif?: Buffer;
   xmp?: string;
 }
 
-export function criarJpeg({ exif, xmp }: Metadados = {}): Buffer {
+interface OpcoesDoJpeg extends Metadados {
+  /** Campos do IPTC (o número do campo do registro 2 e o valor), num bloco do Photoshop. */
+  iptc?: Array<[number, string]>;
+}
+
+export function criarJpeg({ exif, xmp, iptc }: OpcoesDoJpeg = {}): Buffer {
   const segmento = (marca: number, dados: Buffer) =>
     Buffer.concat([
       Buffer.from([0xff, marca, (dados.length + 2) >> 8, (dados.length + 2) & 255]),
       dados,
     ]);
+  // https://www.iptc.org/std/IIM/4.2/specification/IIMV4.2.pdf, e o recurso 0x0404 do Photoshop.
+  const campos = Buffer.concat(
+    (iptc ?? []).map(([numero, valor]) =>
+      Buffer.concat([Buffer.from([0x1c, 2, numero, 0, valor.length]), Buffer.from(valor)]),
+    ),
+  );
+  const recurso = Buffer.concat([
+    Buffer.from('Photoshop 3.0\0' + '8BIM'),
+    Buffer.from([4, 4, 0, 0, 0, 0, 0, campos.length]),
+    campos,
+    Buffer.alloc(campos.length % 2),
+  ]);
   return Buffer.concat([
     Buffer.from([0xff, 0xd8]),
     ...(exif ? [segmento(0xe1, Buffer.concat([Buffer.from('Exif\0\0'), exif]))] : []),
     ...(xmp ? [segmento(0xe1, Buffer.from(`http://ns.adobe.com/xap/1.0/\0${xmp}`))] : []),
+    ...(iptc ? [segmento(0xed, recurso)] : []),
     segmento(0xc0, Buffer.from([8, 0, 8, 0, 8, 1, 1, 0x11, 0])),
     segmento(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
     Buffer.from([0x00, 0xff, 0xd9]),
   ]);
 }
 
-export function criarPng({ exif, xmp }: Metadados = {}): Buffer {
+interface OpcoesDoPng extends Metadados {
+  /** O bloco do XMP: zTXt (o padrão) ou iTXt, comprimido nos dois. */
+  blocoDoXmp?: 'zTXt' | 'iTXt';
+  /** O EXIF como perfil cru, em hexadecimal, como o ImageMagick grava, em vez do eXIf. */
+  perfilCru?: 'tEXt' | 'zTXt';
+  /** Um bloco zTXt que, descomprimido, tem esse tamanho em bytes. */
+  descomprimido?: number;
+}
+
+export function criarPng({
+  exif,
+  xmp,
+  blocoDoXmp = 'zTXt',
+  perfilCru,
+  descomprimido,
+}: OpcoesDoPng = {}): Buffer {
   const bloco = (tipo: string, dados: Buffer) => {
     const corpo = Buffer.concat([Buffer.from(tipo), dados]);
     const saida = Buffer.alloc(corpo.length + 8);
@@ -239,21 +302,59 @@ export function criarPng({ exif, xmp }: Metadados = {}): Buffer {
     saida.writeUInt32BE(crc32(corpo), corpo.length + 4);
     return saida;
   };
+  // https://www.w3.org/TR/png-3/#11zTXt e #11iTXt: palavra, zero, método e o texto comprimido.
+  const comprimido = (tipo: 'zTXt' | 'iTXt', palavra: string, texto: Buffer) =>
+    bloco(
+      tipo,
+      Buffer.concat([
+        Buffer.from(`${palavra}\0`),
+        Buffer.from(tipo === 'iTXt' ? [1, 0, 0, 0] : [0]),
+        deflateSync(texto),
+      ]),
+    );
+  const blocos: Buffer[] = [];
+  if (xmp) blocos.push(comprimido(blocoDoXmp, 'XML:com.adobe.xmp', Buffer.from(xmp)));
+  if (descomprimido) blocos.push(comprimido('zTXt', 'Comment', Buffer.alloc(descomprimido)));
+  if (exif && perfilCru) {
+    const hex = Buffer.concat([Buffer.from('Exif\0\0'), exif]).toString('hex');
+    const linhas = hex.match(/.{1,72}/g)?.join('\n') ?? '';
+    const perfil = Buffer.from(`\nexif\n${String(hex.length / 2).padStart(8)}\n${linhas}\n`);
+    blocos.push(
+      perfilCru === 'zTXt'
+        ? comprimido('zTXt', 'Raw profile type exif', perfil)
+        : bloco('tEXt', Buffer.concat([Buffer.from('Raw profile type exif\0'), perfil])),
+    );
+  }
   return Buffer.concat([
     Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
     bloco('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0])),
-    ...(xmp
-      ? [
-          bloco(
-            'zTXt',
-            Buffer.concat([Buffer.from('XML:com.adobe.xmp\0\0'), deflateSync(Buffer.from(xmp))]),
-          ),
-        ]
-      : []),
+    ...blocos,
     bloco('IDAT', deflateSync(Buffer.from([0, 0]))),
     // Depois da imagem, que é onde alguns programas o guardam.
-    ...(exif ? [bloco('eXIf', exif)] : []),
+    ...(exif && !perfilCru ? [bloco('eXIf', exif)] : []),
     bloco('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+// https://www.w3.org/Graphics/GIF/spec-gif89a.txt. O XMP vai numa extensão de aplicação, em
+// sub-blocos de até 255 bytes.
+export function criarGif({ xmp }: Metadados = {}): Buffer {
+  const subBlocos = (dados: Buffer) =>
+    Buffer.concat([
+      ...(dados.toString('latin1').match(/[\s\S]{1,255}/g) ?? []).map((parte) =>
+        Buffer.concat([Buffer.from([parte.length]), Buffer.from(parte, 'latin1')]),
+      ),
+      Buffer.from([0]),
+    ]);
+  return Buffer.concat([
+    Buffer.from('GIF89a'),
+    Buffer.from([1, 0, 1, 0, 0, 0, 0]),
+    ...(xmp
+      ? [Buffer.from([0x21, 0xff, 11]), Buffer.from('XMP DataXMP'), subBlocos(Buffer.from(xmp))]
+      : []),
+    Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
+    Buffer.from([2, 2, 0x4c, 0x01, 0]),
+    Buffer.from([0x3b]),
   ]);
 }
 
@@ -277,7 +378,8 @@ export function criarWebp({ exif, xmp }: Metadados = {}): Buffer {
   );
 }
 
-export function criarAvif({ exif }: Metadados = {}): Buffer {
+// O AVIF e o HEIC são caixas do ISO/IEC 14496-12, e só a marca do ftyp muda.
+function criarBmff(marcaDoArquivo: string, { exif }: Metadados = {}): Buffer {
   const u16 = (n: number) => Buffer.from([n >> 8, n & 255]);
   const u32 = (n: number) => Buffer.concat([u16(n >>> 16), u16(n & 0xffff)]);
   const caixa = (tipo: string, ...dados: Buffer[]) => {
@@ -289,7 +391,12 @@ export function criarAvif({ exif }: Metadados = {}): Buffer {
     caixa('infe', versao(2), u16(numero), u16(0), Buffer.from(`${tipo}\0`));
   // O item do EXIF começa com a posição do TIFF dentro dele (ISO/IEC 23008-12, A.2.1).
   const dados = [Buffer.from([0x12, 0]), ...(exif ? [Buffer.concat([u32(0), exif])] : [])];
-  const marca = caixa('ftyp', Buffer.from('avif'), u32(0), Buffer.from('avifmif1miaf'));
+  const marca = caixa(
+    'ftyp',
+    Buffer.from(marcaDoArquivo),
+    u32(0),
+    Buffer.from(`${marcaDoArquivo}mif1miaf`),
+  );
   const meta = (inicio: number) => {
     let posicao = inicio;
     const extensoes = dados.map((bytes, i) => {
@@ -315,4 +422,12 @@ export function criarAvif({ exif }: Metadados = {}): Buffer {
   };
   const tamanhoDoMeta = meta(0).length;
   return Buffer.concat([marca, meta(marca.length + tamanhoDoMeta + 8), caixa('mdat', ...dados)]);
+}
+
+export function criarAvif(metadados: Metadados = {}): Buffer {
+  return criarBmff('avif', metadados);
+}
+
+export function criarHeic(metadados: Metadados = {}): Buffer {
+  return criarBmff('heic', metadados);
 }
