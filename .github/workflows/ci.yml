@@ -194,8 +194,11 @@ jobs:
         run: |
           cp -R dist "$RUNNER_TEMP/dist-producao"
 
+      # Com o SITE_URL, um PDF citado pelo endereço do site também é conferido.
       - name: Dados pessoais na produção (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
+        env:
+          SITE_URL: https://portfolio.test
 
       # Com o script da medição contando nos 100 KB.
       - name: Lighthouse da produção

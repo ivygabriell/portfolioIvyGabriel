@@ -122,6 +122,13 @@ describe('builds do CI', () => {
     expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 2]);
   });
 
+  it('na produção, os dados pessoais sabem o endereço do site, para os PDFs citados por ele', () => {
+    expect(variaveisDosPassos('node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"')).toEqual([
+      {},
+      { SITE_URL: PRODUCAO.SITE_URL },
+    ]);
+  });
+
   it('confere os dados pessoais do histórico logo depois do npm ci', () => {
     expect(indices(`${DADOS_PESSOAIS} historico\n`)).toEqual([
       indice('run: npm ci --ignore-scripts') + 1,

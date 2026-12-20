@@ -19,11 +19,14 @@
 // - as páginas e os SVG do dist/: o texto, por linha como o navegador mostra, os atributos
 //   (também com os %XX decodificados), os comentários e os scripts de dados;
 // - o conteúdo (conteudo/), por linha;
-// - todo PDF do repositório e do dist/ (pela extensão ou pelos primeiros bytes): o texto de
-//   cada página, os links e comentários, o índice e os metadados. Um PDF cifrado, cortado,
-//   com uma página sem texto (só imagem) ou com arquivo anexado não passa. O currículo
-//   (public/curriculo/) precisa trazer o nome da Ivy no texto: é a prova de que o texto
-//   extraído é o que se lê na página;
+// - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
+//   quilobyte): o texto de cada página, os links e comentários, o índice e os metadados. Um
+//   PDF cifrado, cortado, com uma página sem texto (só imagem) ou com arquivo anexado não
+//   passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
+//   no texto: é a prova de que o texto extraído é o que se lê na página;
+// - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
+//   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
+//   dist/, inclusive os que o Vite gera em /assets/;
 // - toda imagem do repositório e do dist/, pela localização (localizacao-nas-imagens.mjs),
 //   inclusive as fotos sem compressão dentro de um PDF.
 // Limites conhecidos, que a pessoa confere antes do envio: endereço, texto dentro de imagem,
@@ -56,6 +59,13 @@ const CONTEUDO = 'conteudo/';
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
 // Um caminho local que termina em .pdf: começa com "/", sem esquema nem domínio antes.
 const PDF_CITADO = /(?<![0-9A-Za-z_:/.-])\/[0-9A-Za-z_\-./%]*\.pdf(?![0-9A-Za-z])/gi;
+// Um endereço absoluto que termina em .pdf; vale quando é do próprio site.
+const PDF_POR_ENDERECO = /https?:\/\/[0-9A-Za-z_\-.:@]+\/[0-9A-Za-z_\-./%]*\.pdf(?![0-9A-Za-z])/gi;
+// Um valor de atributo que aponta para um PDF, com ou sem ?consulta e #trecho.
+const ATRIBUTO_COM_PDF = /^[^\s<>"']+\.pdf(?:[?#][^\s<>"']*)?$/i;
+// O endereço da prévia (scripts/ambiente.mjs) e o SITE_URL, quando há: um PDF citado por um
+// endereço deles é do site.
+const SITE_DA_PREVIA = 'https://previa.test';
 // Os elementos que quebram a linha no navegador.
 const BLOCOS = new Set(
   (
@@ -68,9 +78,12 @@ const BLOCOS = new Set(
 class Falha extends Error {}
 
 /**
+ * - citados: o caminho no site de cada PDF citado, e onde foi citado.
+ * - comNome: para cada PDF lido, se o texto traz o nome da Ivy.
  * @typedef {{ local: string, regra: string }} Achado
  * @typedef {{
- *   achados: Achado[], falhas: string[], citados: Map<string, string>,
+ *   achados: Achado[], falhas: string[], origens: Set<string>,
+ *   citados: Map<string, string>, comNome: Map<string, boolean>,
  *   paginas: number, pdfs: number, imagens: number, conteudos: number,
  * }} Resultado
  */
@@ -80,7 +93,9 @@ function novoResultado() {
   return {
     achados: [],
     falhas: [],
+    origens: origensDoSite(),
     citados: new Map(),
+    comNome: new Map(),
     paginas: 0,
     pdfs: 0,
     imagens: 0,
@@ -100,14 +115,40 @@ function conferirTextos(resultado, local, caminho, textos) {
       for (const regra of dadosNaLinha(caminho, linha)) resultado.achados.push({ local, regra });
 }
 
+/** As origens do próprio site: a da prévia e a do SITE_URL. */
+function origensDoSite() {
+  const origens = new Set([SITE_DA_PREVIA]);
+  const site = process.env.SITE_URL;
+  if (site) {
+    if (!URL.canParse(site)) throw new Falha(`SITE_URL inválido: "${site}".`);
+    origens.add(new URL(site).origin);
+  }
+  return origens;
+}
+
+/**
+ * Guarda o caminho no site de um PDF citado, se o endereço for do próprio site.
+ * @param {Resultado} resultado
+ * @param {string} onde
+ * @param {string} endereco
+ * @param {string} [base] O endereço da página, para os links relativos.
+ */
+function guardarCitado(resultado, onde, endereco, base = SITE_DA_PREVIA) {
+  if (!URL.canParse(endereco, base)) return;
+  const url = new URL(endereco, base);
+  if (!resultado.origens.has(url.origin)) return;
+  if (!resultado.citados.has(url.pathname)) resultado.citados.set(url.pathname, onde);
+}
+
 /**
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {string} texto
  */
 function guardarCitados(resultado, caminho, texto) {
-  for (const [citado] of texto.matchAll(PDF_CITADO))
-    if (!resultado.citados.has(citado)) resultado.citados.set(citado, caminho);
+  for (const [citado] of texto.matchAll(PDF_CITADO)) guardarCitado(resultado, caminho, citado);
+  for (const [citado] of texto.matchAll(PDF_POR_ENDERECO))
+    guardarCitado(resultado, caminho, citado);
 }
 
 /**
@@ -119,6 +160,8 @@ function lerDocumento(documento) {
   const linhas = [''];
   /** @type {string[]} */
   const outros = [];
+  /** @type {string[]} */
+  const atributos = [];
   const quebrar = () => {
     if (linhas.at(-1) !== '') linhas.push('');
   };
@@ -134,7 +177,10 @@ function lerDocumento(documento) {
         outros.push(/** @type {Comment} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
         const elemento = /** @type {Element} */ (filho);
-        for (const { value } of elemento.attributes) outros.push(value, decodificar(value));
+        for (const { value } of elemento.attributes) {
+          outros.push(value, decodificar(value));
+          atributos.push(value.trim());
+        }
         const bloco = BLOCOS.has(elemento.localName);
         if (bloco) quebrar();
         visitar(
@@ -147,7 +193,11 @@ function lerDocumento(documento) {
     }
   };
   visitar(documento);
-  return { linhas: linhas.map((linha) => linha.replace(/\s+/g, ' ').trim()), outros };
+  return {
+    linhas: linhas.map((linha) => linha.replace(/\s+/g, ' ').trim()),
+    outros,
+    atributos,
+  };
 }
 
 /**
@@ -165,7 +215,10 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: não deu para ler (${mensagem(erro)})`);
     return;
   }
-  const { linhas, outros } = lerDocumento(documento);
+  const { linhas, outros, atributos } = lerDocumento(documento);
+  const pagina = `${SITE_DA_PREVIA}/${caminho.slice('dist/'.length)}`;
+  for (const atributo of atributos)
+    if (ATRIBUTO_COM_PDF.test(atributo)) guardarCitado(resultado, caminho, atributo, pagina);
   if (formato === 'html' && linhas.every((linha) => linha === '')) {
     resultado.falhas.push(`${caminho}: página sem texto`);
     return;
@@ -173,6 +226,14 @@ function conferirMarcacao(resultado, caminho, formato) {
   for (const { regra } of dadosNasLinhas(caminho, linhas))
     resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
+}
+
+/**
+ * Os leitores de PDF aceitam o cabeçalho em qualquer lugar do primeiro quilobyte.
+ * @param {Buffer} bytes
+ */
+function ehPdf(bytes) {
+  return bytes.subarray(0, 1024).includes('%PDF-');
 }
 
 /**
@@ -234,7 +295,7 @@ async function linhasDaPagina(pagina) {
  * @param {Buffer} bytes
  */
 async function conferirPdf(resultado, caminho, bytes) {
-  if (!bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Falha('não é um PDF');
+  if (!ehPdf(bytes)) throw new Falha('não é um PDF');
   pdfjs ??= carregarPdfjs();
   const { getDocument, AnnotationType } = await pdfjs;
   const tarefa = getDocument({
@@ -281,7 +342,9 @@ async function conferirPdf(resultado, caminho, bytes) {
     conferirTextos(resultado, local, caminho, textosDe(await documento.getOutline()));
     if (localizacaoNoXmp(xmp) || localizacaoNosBlocosExif(bytes))
       resultado.achados.push({ local: caminho, regra: 'localização' });
-    if (caminho.startsWith(CURRICULO) && !semAcentosNemEspacos(texto).includes('ivygabriel'))
+    const comNome = semAcentosNemEspacos(texto).includes('ivygabriel');
+    resultado.comNome.set(caminho, comNome);
+    if (caminho.startsWith(CURRICULO) && !comNome)
       throw new Falha('sem o nome da Ivy Gabriel no texto; o texto extraído pode estar errado');
   } finally {
     await tarefa.destroy();
@@ -298,7 +361,7 @@ async function conferirArquivo(resultado, caminho, bytes) {
   try {
     if (bytes.length > MAXIMO_POR_ARQUIVO)
       throw new Falha('grande demais (mais de 50 MB); a verificação não lê');
-    if (extname(caminho).toLowerCase() === '.pdf' || bytes.subarray(0, 5).toString() === '%PDF-') {
+    if (extname(caminho).toLowerCase() === '.pdf' || ehPdf(bytes)) {
       resultado.pdfs += 1;
       await conferirPdf(resultado, caminho, bytes);
       return;
@@ -354,10 +417,16 @@ async function conferirArvore() {
   for (const caminho of [...doRepositorio, ...binariosDoDist])
     await conferirArquivo(resultado, caminho, readFileSync(caminho));
 
+  // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
+  // caminho vem de um URL, já normalizado: nunca sai do dist/.
   for (const [citado, onde] of resultado.citados) {
-    const arquivo = posix.normalize(posix.join('public', decodificar(citado)));
-    if (!arquivo.startsWith('public/') || !existsSync(arquivo))
+    const arquivo = posix.join('dist', decodificar(citado));
+    if (!existsSync(arquivo) || !lstatSync(arquivo).isFile())
       resultado.falhas.push(`falta o ${arquivo}, citado em ${onde}`);
+    else if (resultado.comNome.get(arquivo) === false)
+      resultado.falhas.push(
+        `${arquivo}: citado em ${onde}, sem o nome da Ivy Gabriel no texto; o texto extraído pode estar errado`,
+      );
   }
   return {
     resultado,

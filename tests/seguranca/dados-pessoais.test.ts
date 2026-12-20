@@ -302,11 +302,19 @@ describe('PDF: o que viola', () => {
       ': localização',
     ],
     ['um anexo, que a verificação não lê', criarPdf({ anexo: 'oi' }), ': arquivo anexado'],
+    ['um anexo numa anotação da página', criarPdf({ anexoNaPagina: 'oi' }), ': arquivo anexado'],
+    ['o dado no índice', criarPdf({ indice: TELEFONE_FORMATADO }), ' (metadados): telefone-br'],
   ];
   const arquivo = (i: number) => `public/curriculo/caso-${i}.pdf`;
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(CASOS.map(([, pdf], i) => [arquivo(i), pdf])),
     'docs/rascunho': criarPdf({ paginas: [[TELEFONE_FORMATADO]] }),
+    'docs/com-prefixo': Buffer.concat([
+      Buffer.from('lixo antes do PDF\n'),
+      criarPdf({ paginas: [[TELEFONE_FORMATADO]] }),
+    ]),
+    'dist/so-no-dist.pdf': criarPdf({ paginas: [[TELEFONE_FORMATADO]] }),
+    'dist/midia/so-no-dist.jpg': criarJpeg({ exif: COM_LOCALIZACAO }),
   }));
 
   it('sai com o código de achado, sem mostrar os valores', () => {
@@ -325,6 +333,18 @@ describe('PDF: o que viola', () => {
   it('acha o dado num PDF fora de public/curriculo/ e sem a extensão', () => {
     expect(resultado().saida).toContain('docs/rascunho (página 1): telefone-br');
   });
+
+  it('acha o dado num PDF sem a extensão e com bytes antes do %PDF-', () => {
+    expect(resultado().saida).toContain('docs/com-prefixo (página 1): telefone-br');
+  });
+
+  it('acha o dado num PDF que só existe no dist/', () => {
+    expect(resultado().saida).toContain('dist/so-no-dist.pdf (página 1): telefone-br');
+  });
+
+  it('acha a localização numa imagem que só existe no dist/', () => {
+    expect(resultado().saida).toContain('dist/midia/so-no-dist.jpg: localização');
+  });
 });
 
 describe('PDF: o que falha sem dar para conferir', () => {
@@ -340,8 +360,21 @@ describe('PDF: o que falha sem dar para conferir', () => {
   const arquivo = (i: number) => `public/curriculo/caso-${i}.pdf`;
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(CASOS.map(([, pdf], i) => [arquivo(i), pdf])),
-    'conteudo/site.ts': "export const pdf = '/curriculo/falta-no-conteudo.pdf';\n",
-    'dist/pt/index.html': pagina('<p>Olá</p><a href="/curriculo/falta-na-pagina.pdf">CV</a>'),
+    'conteudo/site.ts': [
+      "export const pdf = '/curriculo/falta-no-conteudo.pdf';",
+      "export const url = 'https://previa.test/curriculo/falta-pelo-endereco.pdf';",
+      "export const fora = '/../falta-fora.pdf';",
+      '',
+    ].join('\n'),
+    'dist/pt/index.html': pagina(
+      [
+        '<p>Olá</p>',
+        '<a href="/curriculo/falta-na-pagina.pdf">CV</a>',
+        '<a href="../curriculo/falta-relativo.pdf?v=1">CV</a>',
+        '<a href="/docs/sem-nome.pdf">Outro</a>',
+      ].join(''),
+    ),
+    'dist/docs/sem-nome.pdf': criarPdf({ paginas: [['Outra pessoa']] }),
   }));
 
   it('sai com o código de erro', () => {
@@ -356,10 +389,22 @@ describe('PDF: o que falha sem dar para conferir', () => {
   );
 
   it.each([
-    ['no conteúdo', 'falta-no-conteudo.pdf, citado em conteudo/site.ts'],
-    ['numa página', 'falta-na-pagina.pdf, citado em dist/pt/index.html'],
+    ['no conteúdo', 'curriculo/falta-no-conteudo.pdf, citado em conteudo/site.ts'],
+    [
+      'no conteúdo, pelo endereço do site',
+      'curriculo/falta-pelo-endereco.pdf, citado em conteudo/site.ts',
+    ],
+    ['no conteúdo, com /../', 'falta-fora.pdf, citado em conteudo/site.ts'],
+    ['numa página', 'curriculo/falta-na-pagina.pdf, citado em dist/pt/index.html'],
+    ['numa página, por um link relativo', 'curriculo/falta-relativo.pdf, citado em dist/pt/'],
   ])('um PDF citado %s e que não existe', (_caso, falta) => {
-    expect(resultado().saida).toContain(`falta o public/curriculo/${falta}`);
+    expect(resultado().saida).toContain(`falta o dist/${falta}`);
+  });
+
+  it('um PDF citado fora do currículo e sem o nome da Ivy', () => {
+    expect(resultado().saida).toContain(
+      'dist/docs/sem-nome.pdf: citado em dist/pt/index.html, sem o nome da Ivy',
+    );
   });
 });
 
@@ -536,6 +581,7 @@ describe('o que passa', () => {
   it('um currículo, uma foto e páginas sem dado pessoal', () => {
     const r = conferir({
       [CURRICULO]: criarPdf({ link: 'https://exemplo.test/projeto' }),
+      'dist/curriculo/ivy-pt.pdf': criarPdf({ link: 'https://exemplo.test/projeto' }),
       'public/midia/foto.jpg': criarJpeg(),
       'conteudo/site.ts': "export const pdf = '/curriculo/ivy-pt.pdf';\n",
       'dist/pt/index.html': pagina(
@@ -543,7 +589,20 @@ describe('o que passa', () => {
       ),
     });
     expect(r.codigo, r.saida).toBe(0);
-    expect(r.saida).toContain('2 página(s), 1 PDF(s), 1 imagem(ns)');
+    expect(r.saida).toContain('2 página(s), 2 PDF(s), 1 imagem(ns)');
+  });
+
+  it('um PDF importado pelo Vite, citado pelo caminho do dist/', () => {
+    const r = conferir({
+      'dist/assets/cv-a1b2c3.pdf': criarPdf(),
+      'dist/index.html': pagina('<p>Ivy</p><a href="/assets/cv-a1b2c3.pdf">CV</a>'),
+      'dist/pt/index.html': pagina('<p>Ivy</p><a href="../assets/cv-a1b2c3.pdf">CV</a>'),
+      'dist/en/index.html': pagina(
+        '<p>Ivy</p><a href="https://previa.test/assets/cv-a1b2c3.pdf">CV</a>',
+      ),
+    });
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 PDF(s)');
   });
 
   // [caso, arquivo, bytes]

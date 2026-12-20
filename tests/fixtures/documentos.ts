@@ -17,6 +17,10 @@ interface OpcoesDoPdf {
   xmp?: string;
   /** Um arquivo anexado. */
   anexo?: string;
+  /** Um arquivo anexado por uma anotação da primeira página, e não pelo catálogo. */
+  anexoNaPagina?: string;
+  /** O título de um item do índice (os marcadores do leitor). */
+  indice?: string;
   /** Cifrado: abre sem senha, ou só com uma senha que ninguém informou. */
   cifra?: 'sem senha' | 'com senha';
   /** Bytes de uma imagem, guardados como estão. */
@@ -66,6 +70,8 @@ export function criarPdf({
   informacoes = { Title: 'Currículo', CreationDate: "D:20261215103045-03'00'" },
   xmp,
   anexo,
+  anexoNaPagina,
+  indice,
   cifra,
   imagem,
 }: OpcoesDoPdf = {}): Buffer {
@@ -121,6 +127,15 @@ export function criarPdf({
       gravar(numero, `<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ${texto} >>`),
     );
   }
+  if (anexoNaPagina !== undefined) {
+    const arquivo = fluxo('/Type /EmbeddedFile', Buffer.from(anexoNaPagina));
+    anotacoes.push(
+      gravar(
+        reservar(),
+        `<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 9 9] /FS << /Type /Filespec /F (a.txt) /EF << /F ${arquivo} 0 R >> >> >>`,
+      ),
+    );
+  }
   const folhas = paginas.map((linhas, i) => {
     const texto = linhas.map((linha) => `${cadeia(linha)} Tj 0 -20 Td`).join('\n');
     const conteudo = fluxo(
@@ -147,7 +162,16 @@ export function criarPdf({
     nomes = `/Names << /EmbeddedFiles << /Names [(a.txt) << /Type /Filespec /F (a.txt) /EF << /F ${arquivo} 0 R >> >>] >> >>`;
   }
   if (imagem) fluxo('/Type /XObject /Subtype /Image /Width 8 /Height 8 /Filter /DCTDecode', imagem);
-  gravar(catalogo, `<< /Type /Catalog /Pages ${arvore} 0 R ${metadados} ${nomes} >>`);
+  let marcadores = '';
+  if (indice !== undefined) {
+    const raiz = reservar();
+    const item = reservar();
+    const titulo = cadeia(cifrar(item, Buffer.from(indice, 'latin1')));
+    gravar(item, `<< /Title ${titulo} /Parent ${raiz} 0 R /Dest [${folhas[0]} 0 R /Fit] >>`);
+    gravar(raiz, `<< /Type /Outlines /First ${item} 0 R /Last ${item} 0 R /Count 1 >>`);
+    marcadores = `/Outlines ${raiz} 0 R`;
+  }
+  gravar(catalogo, `<< /Type /Catalog /Pages ${arvore} 0 R ${metadados} ${nomes} ${marcadores} >>`);
   const info = reservar();
   const campos = Object.entries(informacoes).map(
     ([nome, valor]) => `/${nome} ${cadeia(cifrar(info, Buffer.from(valor, 'latin1')))}`,
