@@ -1428,3 +1428,57 @@ describe('as regras de texto num texto grande', () => {
     expect(performance.now() - inicio).toBeLessThan(5_000);
   }, 120_000);
 });
+
+describe('histórico: o committer dos merges do GitHub', () => {
+  // O GitHub grava este committer em todo merge de PR e no "Update branch". Montado por
+  // partes, para este arquivo não ser um achado.
+  const DO_GITHUB = ['noreply', 'github.com'].join('@');
+
+  // Um merge com --no-ff de uma branch com um commit, sobre a base, com o committer dado.
+  function mergeCom(nome: string, email: string): string {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    commitar(raiz, 'muda');
+    git(raiz, 'switch', '-qc', 'lado');
+    escrever(raiz, { 'b.txt': 'oi\n' });
+    commitar(raiz, 'do lado');
+    git(raiz, 'switch', '-q', 'trabalho');
+    const r = spawnSync('git', ['merge', '-q', '--no-ff', '-m', 'Merge pull request', 'lado'], {
+      cwd: raiz,
+      env: { ...process.env, GIT_COMMITTER_NAME: nome, GIT_COMMITTER_EMAIL: email },
+    });
+    expect(r.status, r.stderr?.toString()).toBe(0);
+    return raiz;
+  }
+
+  it('aceita o merge com o committer do GitHub', () => {
+    const r = rodar(mergeCom('GitHub', DO_GITHUB), 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('acusa o merge com um committer de fora da lista (controle)', () => {
+    const r = rodar(mergeCom('GitHub', EMAIL_FORA_DA_LISTA), 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(e-mail do committer\): email-fora-da-lista/);
+  });
+
+  it('acusa o e-mail do GitHub no autor', () => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    git(raiz, 'add', '-A');
+    const r0 = spawnSync('git', ['commit', '-qm', 'muda'], {
+      cwd: raiz,
+      env: { ...process.env, GIT_AUTHOR_EMAIL: DO_GITHUB },
+    });
+    expect(r0.status).toBe(0);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(e-mail do autor\): email-fora-da-lista/);
+  });
+
+  it('acusa o e-mail do GitHub na mensagem', () => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    commitar(raiz, `muda\n\nCo-Authored-By: G <${DO_GITHUB}>`);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(mensagem, linha 3\): email-fora-da-lista/);
+  });
+});

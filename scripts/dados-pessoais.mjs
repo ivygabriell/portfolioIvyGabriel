@@ -45,7 +45,9 @@
 //   caminho em que entrou, inclusive os já apagados; os caminhos; e o autor, o committer
 //   (nome e e-mail) e a mensagem de cada commit. E-mail de commit só da lista fechada: o
 //   noreply do GitHub (users.noreply.github.com) e o noreply da Anthropic, além do domínio
-//   reservado das fixtures (.test), que é o dos repositórios dos testes;
+//   reservado das fixtures (.test), que é o dos repositórios dos testes. No committer vale
+//   também o noreply do próprio GitHub, sem usuário, que ele grava nos merges de PR e no
+//   "Update branch"; no autor e na mensagem, não;
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
@@ -756,6 +758,9 @@ function lerConteudos(shas) {
 // noreply do GitHub e o da linha de coautoria do Claude Code. Lista fechada (decisão da Lead).
 const NOREPLY = String.raw`(?:[0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com|noreply@anthropic\.com`;
 const EMAIL_DE_COMMIT = new RegExp(`^(?:${NOREPLY})$`, 'i');
+// O committer que o GitHub grava em todo merge de PR e no "Update branch". Vale só no campo do
+// committer: no autor e na mensagem, continua fora da lista.
+const COMMITTER_DO_GITHUB = /^noreply@github\.com$/i;
 const NOREPLY_NA_MENSAGEM = new RegExp(
   `(?<![A-Za-z0-9._%+-])(?:${NOREPLY})(?![A-Za-z0-9.-])`,
   'gi',
@@ -792,7 +797,8 @@ function conferirCommits(resultado, intervalo) {
     ]) {
       acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? ''));
       // O e-mail das fixtures (.test) vale também: é o dos repositórios dos testes.
-      if (!EMAIL_DE_COMMIT.test(email ?? '') && !emailDaLista(email ?? ''))
+      const doGithub = quem === 'committer' && COMMITTER_DO_GITHUB.test(email ?? '');
+      if (!doGithub && !EMAIL_DE_COMMIT.test(email ?? '') && !emailDaLista(email ?? ''))
         acusar(`e-mail do ${quem}`, ['email-fora-da-lista']);
     }
     const linhas = corpo.replace(NOREPLY_NA_MENSAGEM, '').split('\n');
