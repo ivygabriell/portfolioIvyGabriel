@@ -69,7 +69,23 @@ async function pares(): Promise<Par[]> {
   );
 }
 
+// O dicionário não tem texto que não se traduz: um texto igual nos dois idiomas é um texto
+// que ficou sem tradução, e o filtro de pares() o deixaria passar.
+function semTraducao(pt: unknown, en: unknown): Par[] {
+  return paresDoDicionario(pt, en).filter(([textoPt, textoEn]) => textoPt === textoEn);
+}
+
 describe('cada idioma só com o próprio texto (R-02)', () => {
+  it('todo texto do dicionário muda de um idioma para o outro', () => {
+    expect(semTraducao(TEXTOS.pt, TEXTOS.en)).toEqual([]);
+  });
+
+  it('controle: acusa um texto do dicionário que ficou sem tradução', () => {
+    const en = { ...TEXTOS.en, idioma: { rotulo: 'Idioma' } };
+
+    expect(semTraducao(TEXTOS.pt, en)).toEqual([['Idioma', 'Idioma']]);
+  });
+
   it('controle: há textos que mudam de um idioma para o outro, do dicionário e do conteúdo', async () => {
     const lista = await pares();
 
