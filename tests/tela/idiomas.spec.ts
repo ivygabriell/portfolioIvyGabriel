@@ -47,10 +47,14 @@ test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
   }
 
   // O destino é fixo (R-02): a âncora do endereço pedido não entra nele.
-  test('com uma âncora na raiz, vai ao início fixo, sem a âncora', async ({ page }) => {
-    await page.goto(`${site()}/#//evil.com`);
+  test.describe(() => {
+    test.use({ locale: 'en-US' });
 
-    await expect(page).toHaveURL(`${site()}/en/`);
+    test('com uma âncora na raiz, vai ao início fixo, sem a âncora', async ({ page }) => {
+      await page.goto(`${site()}/#//evil.com`);
+
+      await expect(page).toHaveURL(`${site()}/en/`);
+    });
   });
 });
 
@@ -133,8 +137,11 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await page.evaluate(() => {
       location.hash = '#habilidades';
     });
+    const link = page.getByRole('banner').getByRole('link', { name: 'English' });
+    // O hashchange chega numa tarefa à parte: espera o link acompanhar antes de clicar.
+    await expect(link).toHaveAttribute('href', '/en/#habilidades');
 
-    await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
+    await link.click();
 
     await expect(page).toHaveURL(`${site()}/en/#habilidades`);
   });
@@ -160,7 +167,10 @@ test.describe('página não encontrada (R-30)', () => {
         await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
 
-        await page.getByRole('link', { name: 'Voltar ao início' }).click();
+        const voltar = page.getByRole('link', { name: 'Voltar ao início' });
+        // O href, e não só o destino: um link para / também chegaria lá, pelo salto da raiz.
+        await expect(voltar).toHaveAttribute('href', '/pt/');
+        await voltar.click();
 
         await expect(page).toHaveURL(`${site()}/pt/`);
       });
@@ -176,7 +186,10 @@ test.describe('página não encontrada (R-30)', () => {
           'This page does not exist.',
         );
 
-        await page.getByRole('link', { name: 'Back to home' }).click();
+        const voltar = page.getByRole('link', { name: 'Back to home' });
+        // O href, e não só o destino: um link para / também chegaria lá, pelo salto da raiz.
+        await expect(voltar).toHaveAttribute('href', '/en/');
+        await voltar.click();
 
         await expect(page).toHaveURL(`${site()}/en/`);
       });
