@@ -3,7 +3,7 @@
 // enfeites e entram com ela.
 import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
-import { LugarDaIlhaDeProva } from './IlhaDaProva';
+import { LugarDaIlhaDeProva } from './LugarDaIlhaDeProva';
 import { LinkDoIdioma } from './LinkDoIdioma';
 
 export function NaoEncontrada({ idioma, nome }: { idioma: Idioma; nome: string }) {

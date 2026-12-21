@@ -2,7 +2,7 @@
 // src/idiomas/navegador.ts leva ao idioma do navegador. Fica em português, o de reserva.
 import { INICIO, NOME_DO_IDIOMA, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
-import { LugarDaIlhaDeProva } from './IlhaDaProva';
+import { LugarDaIlhaDeProva } from './LugarDaIlhaDeProva';
 
 const IDIOMAS: readonly Idioma[] = ['pt', 'en'];
 

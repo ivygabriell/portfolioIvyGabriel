@@ -4,7 +4,7 @@
 import type { Site } from '../conteudo/esquemas';
 import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
 import { SECOES, type Idioma } from '../idiomas/tipos';
-import { LugarDaIlhaDeProva } from './IlhaDaProva';
+import { LugarDaIlhaDeProva } from './LugarDaIlhaDeProva';
 import { LinkDoIdioma } from './LinkDoIdioma';
 
 export function Inicio({ idioma, topo }: { idioma: Idioma; topo: Site['topo'] }) {
