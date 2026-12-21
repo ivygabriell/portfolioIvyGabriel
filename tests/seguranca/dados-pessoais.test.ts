@@ -1812,6 +1812,26 @@ describe('ids de certificado com a forma de um CPF', () => {
       'conteudo/dentro-longo.md',
       `https://outro.test/${'a'.repeat(2100)}(${LINK}${ID}`,
     ],
+    [
+      'o link dentro de um endereço que começa com //',
+      'conteudo/dentro-barras.md',
+      `//outro.test/p(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de um endereço com barras invertidas',
+      'conteudo/dentro-invertidas.md',
+      `https:\\\\outro.test\\p(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de um endereço que começa com barras invertidas',
+      'conteudo/dentro-so-invertidas.md',
+      `\\\\outro.test\\p(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de um endereço com http: sem as barras',
+      'conteudo/dentro-http.md',
+      `http:outro.test/p(${LINK}${ID}`,
+    ],
     ['um tab antes do link', 'conteudo/tab-antes.md', `Veja\t${LINK}${ID}`],
     // O id inteiro só na variante decodificada; na linha como veio, o link e o id em claro
     // não formam um id de onze dígitos com o fim do caminho.
@@ -1911,6 +1931,30 @@ describe('ids de certificado com a forma de um CPF', () => {
     'dist/rotulo-invisivel-no-bloco/index.html': pagina(
       `<p>Ivy</p><p>C&#8203;PF: <a href="${LINK}${ID}">ver</a></p>`,
     ),
+    'dist/href-com-espacos/index.html': pagina(`<p>Ivy</p><a href=" ${LINK}${ID} ">ver</a>`),
+    'dist/href-aspa/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/p'${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-crase/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/p\`${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-menor/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/p&lt;${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-espaco/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/p ${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-barras/index.html': pagina(
+      `<p>Ivy</p><a href="//outro.test/p(${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-invertidas/index.html': pagina(
+      `<p>Ivy</p><a href="https:\\\\outro.test\\p(${LINK}${ID}">ver</a>`,
+    ),
+    'dist/href-http/index.html': pagina(
+      `<p>Ivy</p><a href="http:outro.test/p(${LINK}${ID}">ver</a>`,
+    ),
+    'dist/quebra-no-svg.svg': `<svg xmlns="http://www.w3.org/2000/svg"><a href="https://outro.test/p\n${LINK}${ID}"><text>Ivy</text></a></svg>`,
+    'public/curriculo/link-dentro.pdf': criarPdf({ link: `https://outro.test/p'${LINK}${ID}` }),
     'dist/quebra-no-href/index.html': pagina(
       `<p>Ivy</p><a href="https://outro.test/p\n${LINK}${ID}">ver</a>`,
     ),
@@ -1939,10 +1983,29 @@ describe('ids de certificado com a forma de um CPF', () => {
     ['o rótulo no texto do elemento do atributo', 'dist/rotulo-no-bloco/index.html'],
     ['o rótulo com um invisível no mesmo bloco', 'dist/rotulo-invisivel-no-bloco/index.html'],
     ['o link depois de uma quebra de linha no href', 'dist/quebra-no-href/index.html'],
+    // No atributo, o valor inteiro é o endereço: o link precisa ser ele todo.
+    ['o link depois de uma aspa no href', 'dist/href-aspa/index.html'],
+    ['o link depois de uma crase no href', 'dist/href-crase/index.html'],
+    ['o link depois de um < no href', 'dist/href-menor/index.html'],
+    ['o link depois de um espaço no href', 'dist/href-espaco/index.html'],
+    ['o link num href que começa com //', 'dist/href-barras/index.html'],
+    ['o link num href com barras invertidas', 'dist/href-invertidas/index.html'],
+    ['o link num href com http: sem as barras', 'dist/href-http/index.html'],
+    ['o link depois de uma quebra de linha num SVG', 'dist/quebra-no-svg.svg'],
   ])('acusa o link num atributo com %s (controle)', (_caso, arquivo) => {
     const { codigo, saida } = resultado();
     expect(codigo, saida).toBe(1);
     expect(saida.split('\n')).toContain(`  ${arquivo}: cpf`);
+  });
+
+  it('aceita o link com espaços em volta no href', () => {
+    expect(resultado().saida).not.toContain('dist/href-com-espacos/index.html');
+  });
+
+  it('acusa o link dentro de outro endereço num link de PDF (controle)', () => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida.split('\n')).toContain('  public/curriculo/link-dentro.pdf (página 1): cpf');
   });
 
   it('aceita o link no texto de um PDF', () => {

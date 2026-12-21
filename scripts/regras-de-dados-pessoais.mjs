@@ -15,7 +15,9 @@
 //     dígitos verificadores conferem, menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO (classificarLinkDeCertificado, só com a
 //     opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
-//     lida; num host fora da lista, a regra diz que o host precisa entrar nela. O rótulo de um
+//     lida (num atributo de uma página e num link de PDF, o valor inteiro é o endereço, e o
+//     link precisa ser ele todo); num host fora da lista, a regra diz que o host precisa
+//     entrar nela. O rótulo de um
 //     CPF desliga essa exceção: na mesma linha, no par de linhas seguidas de um arquivo de
 //     texto (sem linha em branco no meio) e, numa página, no mesmo bloco, para o texto dele e
 //     para os atributos dos elementos dele;
@@ -43,8 +45,12 @@
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
 //   escrito com outras letras (cirílicas), com separadores (C - P - F) ou em outra língua
 //   (Taxpayer ID); o host das fixtures (certificados.test) fica na lista, e um link para ele
-//   no que se publica passa (aceito pela Lead: .test é reservado e nunca resolve); e o mesmo
-//   link, escrito de novo de forma codificada na mesma linha, passa.
+//   no que se publica passa (aceito pela Lead: .test é reservado e nunca resolve); num
+//   texto (fora de um atributo e de um link de PDF), as aspas, a crase e o < fecham um
+//   endereço, e o link logo depois deles não é visto como dentro do endereço anterior
+//   (https://outro.test/p'https://...), porque o JSON e o código minificados põem um
+//   endereço logo depois do outro; e o mesmo link, escrito de novo de forma codificada na
+//   mesma linha, passa.
 import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
 
 // Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
@@ -199,12 +205,14 @@ const LINK_ANTES_DO_ID = new RegExp(String.raw`https://(${SEGMENTO})(?:/${SEGMEN
 // o tira de um endereço), nem um = ou uma barra: o link estaria dentro de outro endereço
 // (?u=https://..., /go/https://...), cujo host é outro.
 const ANTES_DO_LINK = /[ "'`([<>]/;
-// O trecho logo antes do link, até o espaço, as aspas, a crase ou o < mais próximos: o que
-// um endereço anterior poderia continuar. Se ele tem um esquema (://) ou um www., o link
-// está dentro de outro endereço (https://outro.test/p(https://...); menos no link do
-// Markdown, [texto](https://...), em que o texto entre colchetes não é o endereço.
-const TRECHO_ANTES = /[^ "'`<]*$/;
-const OUTRO_ENDERECO = /:\/\/|www\./i;
+// Num texto, o trecho logo antes do link, até o espaço, as aspas, a crase ou o < mais
+// próximos, é o que um endereço anterior poderia continuar. Se ele tem um esquema (https:,
+// http:, mailto:), duas barras (//, \\) ou um www., o link está dentro de outro endereço
+// (https://outro.test/p(https://...); menos no link do Markdown, [texto](https://...), em
+// que o texto entre colchetes não é o endereço. Num atributo e na URI de um link de PDF, o
+// valor inteiro é o endereço, e o link precisa ser ele todo (a opção endereco).
+const FECHA_O_TRECHO = ' "\'`<';
+const OUTRO_ENDERECO = /[a-z][a-z0-9+.-]*:|\/\/|\\\\|www\./i;
 const LINK_DO_MARKDOWN = /^\[[^\]]*\]\($/;
 // Quantos caracteres antes do id se procura o link. Um link mais longo acusa.
 const JANELA = 2000;
@@ -223,24 +231,33 @@ export const CPF_EM_HOST_FORA_DA_LISTA =
 /**
  * O link de certificado cujo id começa na posição `indice` de `texto`, ou null. O link é
  * https://<host>/<caminho>/verify/ seguido dos onze dígitos juntos e do fim do caminho, com
- * ANTES_DO_LINK antes dele e fora de outro endereço (TRECHO_ANTES).
+ * ANTES_DO_LINK antes dele e fora de outro endereço (o trecho antes dele; ou, com
+ * `endereco`, só espaços antes dele).
  * @param {string} texto
  * @param {number} indice
+ * @param {boolean} endereco Se o texto inteiro é um endereço (um atributo, a URI de um link).
  * @returns {{ link: string, host: string } | null} O link inteiro, com o id, e o host.
  */
-function linkDeCertificadoEm(texto, indice) {
+function linkDeCertificadoEm(texto, indice, endereco) {
   const id = texto.slice(indice, indice + 11);
   if (!/^[0-9]{11}$/.test(id) || !FIM_DO_CAMINHO.test(texto.slice(indice + 11))) return null;
   const inicio = Math.max(0, indice - JANELA);
   const link = LINK_ANTES_DO_ID.exec(texto.slice(inicio, indice));
   if (!link) return null;
   const comeco = inicio + link.index;
-  if (comeco > 0 && !ANTES_DO_LINK.test(texto[comeco - 1] ?? '')) return null;
-  const antes = texto.slice(Math.max(0, comeco - JANELA), comeco);
-  const trecho = TRECHO_ANTES.exec(antes)?.[0] ?? '';
-  // Um trecho do tamanho da janela pode continuar antes dela: não dá para saber, acusa.
-  if (trecho.length === JANELA) return null;
-  if (OUTRO_ENDERECO.test(trecho) && !LINK_DO_MARKDOWN.test(trecho)) return null;
+  if (endereco) {
+    if (texto.slice(0, comeco).trim() !== '') return null;
+  } else {
+    if (comeco > 0 && !ANTES_DO_LINK.test(texto[comeco - 1] ?? '')) return null;
+    // Um laço, e não uma regex sem âncora no começo, que custaria o quadrado da janela.
+    const limite = Math.max(0, comeco - JANELA);
+    let i = comeco;
+    while (i > limite && !FECHA_O_TRECHO.includes(texto[i - 1] ?? ' ')) i -= 1;
+    // Um trecho do tamanho da janela pode continuar antes dela: não dá para saber, acusa.
+    if (comeco - i === JANELA) return null;
+    const trecho = texto.slice(i, comeco);
+    if (OUTRO_ENDERECO.test(trecho) && !LINK_DO_MARKDOWN.test(trecho)) return null;
+  }
   return { link: `${link[0]}${id}`, host: link[1] ?? '' };
 }
 
@@ -249,11 +266,12 @@ function linkDeCertificadoEm(texto, indice) {
  * NFKC nem caracteres invisíveis: cada /verify/ seguido de um id que linkDeCertificadoEm
  * aceita na própria linha.
  * @param {string} linha
+ * @param {boolean} endereco
  */
-function linksNaLinhaComoVeio(linha) {
+function linksNaLinhaComoVeio(linha, endereco) {
   const links = new Set();
   for (let i = linha.indexOf('/verify/'); i >= 0; i = linha.indexOf('/verify/', i + 1)) {
-    const link = linkDeCertificadoEm(linha, i + '/verify/'.length);
+    const link = linkDeCertificadoEm(linha, i + '/verify/'.length, endereco);
     if (link) links.add(link.link);
   }
   return links;
@@ -273,11 +291,12 @@ function linksNaLinhaComoVeio(linha) {
  * @param {string} texto A variante lida: a linha normalizada, e talvez decodificada.
  * @param {RegExpExecArray} achado Um achado da regex CPF em `texto`.
  * @param {() => Set<string>} comoVeio Os links da linha como veio.
+ * @param {boolean} endereco Se o texto inteiro é um endereço.
  * @returns {'aceito' | 'host-fora-da-lista' | null}
  */
-function classificarLinkDeCertificado(texto, achado, comoVeio) {
+function classificarLinkDeCertificado(texto, achado, comoVeio, endereco) {
   if (!/^[0-9]{11}$/.test(achado[0])) return null;
-  const link = linkDeCertificadoEm(texto, achado.index);
+  const link = linkDeCertificadoEm(texto, achado.index, endereco);
   if (!link || !comoVeio().has(link.link)) return null;
   return HOSTS_DE_CERTIFICADO.includes(link.host) ? 'aceito' : 'host-fora-da-lista';
 }
@@ -288,20 +307,23 @@ function classificarLinkDeCertificado(texto, achado, comoVeio) {
  * host precisa entrar nela); o id num link de um host da lista não aciona nada.
  * @param {string} linha A linha como veio.
  * @param {string} texto A variante lida.
- * @param {boolean} certificado Se a exceção do link de certificado vale (a opção, e sem o
- *   rótulo de um CPF no contexto). O rótulo na variante lida também a desliga.
+ * @param {boolean} certificado Se a exceção do link de certificado vale. O rótulo de um CPF
+ *   na variante lida também a desliga.
+ * @param {boolean} endereco Se o texto inteiro é um endereço.
  */
-function cpfNoTexto(linha, texto, certificado) {
+function cpfNoTexto(linha, texto, certificado, endereco) {
   let regra = null;
   const excecao = certificado && !ROTULO_DE_CPF.test(texto);
   /** @type {Set<string> | undefined} */
   let comoVeio;
-  const linksComoVeio = () => (comoVeio ??= linksNaLinhaComoVeio(linha));
+  const linksComoVeio = () => (comoVeio ??= linksNaLinhaComoVeio(linha, endereco));
   for (const achado of texto.matchAll(CPF)) {
     const [inteiro, a, , b, c, d] = achado;
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
     if (!cpfValido(`${a}${b}${c}${d}`)) continue;
-    const link = excecao ? classificarLinkDeCertificado(texto, achado, linksComoVeio) : null;
+    const link = excecao
+      ? classificarLinkDeCertificado(texto, achado, linksComoVeio, endereco)
+      : null;
     if (link === null) return 'cpf';
     if (link === 'host-fora-da-lista') regra = CPF_EM_HOST_FORA_DA_LISTA;
   }
@@ -334,7 +356,7 @@ function temFixoSemDdd(texto) {
 }
 
 /**
- * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, contexto?: string }} Opcoes
+ * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, endereco?: boolean }} Opcoes
  * - publicado: a linha é texto que o site publica (as páginas, os PDFs e o conteúdo); nele,
  *   qualquer link de telefone acusa, e fora dele só o link com número.
  * - semDdd: aplica as regras do número sem DDD (padrão: sim). Os atributos numéricos de um
@@ -344,9 +366,19 @@ function temFixoSemDdd(texto) {
  * - certificado: aceita o id de um link de certificado com a forma de um CPF (padrão: não).
  *   Ligada só onde se lê o texto de um arquivo, de uma página ou de um PDF; nos caminhos,
  *   nos commits e no conteúdo de um data: em base64 (uma forma codificada), não.
- * - contexto: o texto em volta da linha, em que o rótulo de um CPF também desliga a exceção
- *   do link de certificado: o texto do bloco de uma página, para os atributos dele.
+ * - endereco: a linha inteira é um endereço (um atributo, a URI de um link de PDF), e o
+ *   link de certificado precisa ser ela toda, com espaços em volta no máximo (padrão: não).
  */
+
+/**
+ * Se há o rótulo de um CPF no texto, depois de normalizado. Num bloco de uma página, o
+ * rótulo desliga a exceção do link de certificado também para os atributos dos elementos
+ * dele (conferirMarcacao, em dados-pessoais.mjs).
+ * @param {string} texto
+ */
+export function temRotuloDeCpf(texto) {
+  return ROTULO_DE_CPF.test(normalizar(texto));
+}
 
 /**
  * As regras acionadas por uma linha do arquivo `caminho`, sem o valor. A linha é lida como
@@ -358,15 +390,20 @@ function temFixoSemDdd(texto) {
 export function dadosNaLinha(
   caminho,
   linha,
-  { publicado = false, semDdd = true, decodificar = true, certificado = false, contexto = '' } = {},
+  {
+    publicado = false,
+    semDdd = true,
+    decodificar = true,
+    certificado = false,
+    endereco = false,
+  } = {},
 ) {
   const regras = new Set();
-  const excecao = certificado && !ROTULO_DE_CPF.test(normalizar(contexto));
   const decodificada = decodificar ? decodificarFormas(linha) : linha;
   for (const variante of decodificada === linha ? [linha] : [linha, decodificada]) {
     const texto = normalizar(variante);
     for (const regra of contatoNaLinha(caminho, texto)) regras.add(regra);
-    const cpf = cpfNoTexto(linha, texto, excecao);
+    const cpf = cpfNoTexto(linha, texto, certificado, endereco);
     if (cpf) regras.add(cpf);
     if (semDdd && !caminho.startsWith(FIXTURES)) {
       if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');

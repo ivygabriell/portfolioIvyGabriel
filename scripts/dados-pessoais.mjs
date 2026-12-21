@@ -87,6 +87,7 @@ import {
   dadosNasLinhas,
   decodificar,
   juntarLetras,
+  temRotuloDeCpf,
 } from './regras-de-dados-pessoais.mjs';
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
@@ -164,17 +165,25 @@ function novoResultado() {
  * @param {string} local
  * @param {string} caminho
  * @param {string[]} textos
- * @param {{ semDdd?: boolean, contexto?: string }} [opcoes] contexto: o texto do bloco de
- *   um atributo, em que o rótulo de um CPF desliga a exceção do link de certificado.
+ * @param {{ semDdd?: boolean, certificado?: boolean, endereco?: boolean }} [opcoes]
+ *   certificado: a exceção do link de certificado vale (padrão: sim; não, com o rótulo de um
+ *   CPF no bloco de um atributo); endereco: cada texto é um endereço (um atributo, a URI de
+ *   um link), e o link de certificado precisa ser ele todo.
  */
-function conferirTextos(resultado, local, caminho, textos, { semDdd = true, contexto = '' } = {}) {
+function conferirTextos(
+  resultado,
+  local,
+  caminho,
+  textos,
+  { semDdd = true, certificado = true, endereco = false } = {},
+) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
       for (const regra of dadosNaLinha(caminho, linha, {
         publicado: true,
         semDdd,
-        certificado: true,
-        contexto,
+        certificado,
+        endereco,
       }))
         resultado.achados.push({ local, regra });
 }
@@ -324,10 +333,14 @@ function conferirMarcacao(resultado, caminho, formato) {
     }))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
+  // O rótulo de um CPF no texto do bloco desliga a exceção do link de certificado para os
+  // atributos dos elementos dele; conferido uma vez por bloco.
+  const comRotulo = separadas.map((linha) => temRotuloDeCpf(linha));
   for (const { valores, numerico, bloco } of atributosDosBlocos)
     conferirTextos(resultado, caminho, caminho, valores, {
       semDdd: !numerico,
-      contexto: separadas[bloco] ?? '',
+      certificado: !comRotulo[bloco],
+      endereco: true,
     });
 }
 
@@ -495,7 +508,9 @@ async function conferirPdf(resultado, caminho, bytes) {
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
         resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
-      conferirTextos(resultado, local, caminho, textosDe(anotacoes));
+      // Cada texto de uma anotação (a URI de um link, o conteúdo) é lido como um endereço:
+      // o link de certificado precisa ser ele todo.
+      conferirTextos(resultado, local, caminho, textosDe(anotacoes), { endereco: true });
     }
 
     const xmp = metadata?.getRaw() ?? '';
