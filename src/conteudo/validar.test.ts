@@ -153,10 +153,10 @@ describe('campo obrigatório faltando', () => {
   });
 
   it('acusa o campo que não existe na experiência', () => {
-    const experiencia = { ...EXPERIENCIA, empresa: 'Empresa' };
+    const experiencia = { ...EXPERIENCIA, cargo: 'Analista' };
 
     expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
-      'conteudo/experiencias/suporte.ts: campo que não existe: "empresa"',
+      'conteudo/experiencias/suporte.ts: campo que não existe: "cargo"',
     ]);
   });
 
@@ -632,6 +632,87 @@ describe('ordem dos projetos (R-03)', () => {
         'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
       }),
     ).toEqual(['destaque-em-andamento', 'destaque-terminado', 'comum']);
+  });
+});
+
+describe('nome de cliente ou empresa (R-03, R-05)', () => {
+  const AUTORIZACAO = { data: '2026-01-15', forma: 'por e-mail' };
+  const SEM_AUTORIZACAO =
+    'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }';
+
+  it('aceita o projeto com o cliente autorizado', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('o nome do cliente sem a autorização faz o build falhar', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      `conteudo/projetos/loja.ts: cliente.autorizacao: ${SEM_AUTORIZACAO}`,
+    ]);
+  });
+
+  it('acusa a autorização escrita só como "sim"', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: 'sim' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa a autorização sem a forma', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { data: '2026-01-15' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.forma: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa a autorização sem a data', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { forma: 'por e-mail' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.data: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each([['15/01/2026'], ['2026-01'], ['2026-02-30'], ['2026-13-01']])(
+    'acusa a data da autorização "%s"',
+    (data) => {
+      const projeto = {
+        ...PROJETO,
+        cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, data } },
+      };
+
+      expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+        'conteudo/projetos/loja.ts: cliente.autorizacao.data: precisa ser um dia que existe, no formato AAAA-MM-DD, como 2026-01-15',
+      ]);
+    },
+  );
+
+  it('aceita a experiência com a empresa autorizada', () => {
+    const experiencia = {
+      ...EXPERIENCIA,
+      empresa: { nome: 'Empresa Fictícia', autorizacao: AUTORIZACAO },
+    };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([]);
+  });
+
+  it('o nome da empresa sem a autorização faz o build falhar', () => {
+    const experiencia = { ...EXPERIENCIA, empresa: { nome: 'Empresa Fictícia' } };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      `conteudo/experiencias/suporte.ts: empresa.autorizacao: ${SEM_AUTORIZACAO}`,
+    ]);
   });
 });
 

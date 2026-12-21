@@ -44,6 +44,30 @@ const mes = z
   .string({ error: seVeio('precisa estar no formato AAAA-MM, como 2025-03') })
   .regex(MES, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
 
+/** Um dia que existe no calendário, no formato AAAA-MM-DD (o Zod confere o 29 de fevereiro). */
+const dia = z.iso.date({
+  error: seVeio('precisa ser um dia que existe, no formato AAAA-MM-DD, como 2026-01-15'),
+});
+
+/**
+ * Nome de cliente ou de empresa só entra com a autorização registrada: o dia e a forma em que
+ * a pessoa permitiu (R-03 e R-05). Sem ela, o build falha.
+ */
+const nomeAutorizado = z.strictObject({
+  nome: texto,
+  // Quando a autorização falta, a mensagem diz o que escrever; o tipo errado fica com o
+  // mapa de erros de validar.ts.
+  autorizacao: z.strictObject(
+    { data: dia, forma: texto },
+    {
+      error: (problema) =>
+        problema.input === undefined
+          ? 'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }'
+          : undefined,
+    },
+  ),
+});
+
 const inteiroMaiorQueZero = z
   .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
   .positive({ error: 'precisa ser um número inteiro maior que zero' });
@@ -104,6 +128,8 @@ export const esquemaDoProjeto = z
     repositorio: link.optional(),
     demonstracao: link.optional(),
     feitoComIa: textoNosDoisIdiomas.optional(),
+    /** O cliente do trabalho de freelance, só com a autorização. */
+    cliente: nomeAutorizado.optional(),
   })
   .superRefine(fimDepoisDoInicio);
 
@@ -113,6 +139,8 @@ export const esquemaDaExperiencia = z
     papel: textoNosDoisIdiomas,
     area: z.enum(['desenvolvimento', 'suporte']),
     vinculo: z.enum(['freelance', 'clt']).optional(),
+    /** A empresa ou o cliente, só com a autorização. */
+    empresa: nomeAutorizado.optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
     descricao: textoNosDoisIdiomas,
