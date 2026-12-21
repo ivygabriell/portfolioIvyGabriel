@@ -1,0 +1,198 @@
+// Os critérios [auto] do R-02 e do R-30 no navegador, nos nove projetos, com e sem
+// JavaScript. O texto de cada idioma é conferido no HTML gerado, em
+// src/idiomas/paginas.test.tsx; a tradução que falta, em src/conteudo/validar.test.ts; e os
+// endereços maliciosos, em tests/seguranca/redirecionamentos.spec.ts.
+// "Sem JavaScript" é como em tests/tela/acessibilidade.spec.ts: os scripts do site chegam
+// vazios. Desligar o JavaScript do navegador também desligaria a guarda, que roda na página.
+import type { Page } from '@playwright/test';
+import { enderecoDe } from '../apoio/servidores-da-tela';
+import { expect, test } from '../apoio/tela';
+
+const site = () => enderecoDe('previa');
+
+// Os scripts do site respondem vazios, pelo tipo do pedido. Devolve os que a página pediu,
+// para o teste provar que ela pediu o do idioma e que ele não rodou.
+async function semJavaScript(pagina: Page): Promise<string[]> {
+  const bloqueados: string[] = [];
+  await pagina.route(`${site()}/**`, (rota) => {
+    if (rota.request().resourceType() !== 'script') return rota.fallback();
+    bloqueados.push(new URL(rota.request().url()).pathname);
+    return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  });
+  return bloqueados;
+}
+
+const SCRIPTS_DA_PAGINA = [
+  expect.stringMatching(/^\/assets\/ilhas-[\w-]+\.js$/),
+  expect.stringMatching(/^\/assets\/idioma-[\w-]+\.js$/),
+];
+
+test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
+  for (const [locale, destino] of [
+    ['pt-BR', '/pt/'],
+    ['pt-PT', '/pt/'],
+    ['en-US', '/en/'],
+    ['fr-FR', '/en/'],
+  ] as const) {
+    test.describe(`com ${locale} como primeiro idioma`, () => {
+      test.use({ locale });
+
+      test(`vai para ${destino}`, async ({ page }) => {
+        await page.goto(`${site()}/`);
+
+        await expect(page).toHaveURL(`${site()}${destino}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      });
+    });
+  }
+
+  // O destino é fixo (R-02): a âncora do endereço pedido não entra nele.
+  test.describe(() => {
+    test.use({ locale: 'en-US' });
+
+    test('com uma âncora na raiz, vai ao início fixo, sem a âncora', async ({ page }) => {
+      await page.goto(`${site()}/#//evil.com`);
+
+      await expect(page).toHaveURL(`${site()}/en/`);
+    });
+  });
+});
+
+test.describe('sem JavaScript', () => {
+  test.use({ locale: 'en-US' });
+
+  test('a raiz fica em português e mostra os links dos dois idiomas', async ({ page }) => {
+    const bloqueados = await semJavaScript(page);
+    await page.goto(`${site()}/`, { waitUntil: 'load' });
+
+    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+    await expect(page).toHaveURL(`${site()}/`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await page.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(`${site()}/en/`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+
+  test('o link do idioma leva ao início do outro idioma', async ({ page }) => {
+    const bloqueados = await semJavaScript(page);
+    await page.goto(`${site()}/pt/#projetos`, { waitUntil: 'load' });
+    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+
+    await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
+
+    await expect(page).toHaveURL(`${site()}/en/`);
+  });
+
+  test('/es leva a /pt/', async ({ page }) => {
+    const bloqueados = await semJavaScript(page);
+    await page.goto(`${site()}/es`, { waitUntil: 'load' });
+
+    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  });
+});
+
+// A seção na tela: a âncora aponta para ela (:target) e a página rolou até ela. Numa janela
+// baixa, a página não cabe inteira, e o h1 do topo sai da tela.
+async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string): Promise<void> {
+  await expect(pagina.locator(':target')).toHaveAttribute('id', ancora);
+  await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
+  await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
+}
+
+test.describe('trocar o idioma mantém a seção (R-02)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 300 });
+  });
+
+  test('no cabeçalho, /pt/#projetos leva a /en/#projetos, com a seção na tela', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/#projetos`);
+
+    await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
+
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
+    await afirmarASecaoNaTela(page, 'projetos', 'Projects');
+  });
+
+  test('no rodapé, /en/#contato leva a /pt/#contato, com a seção na tela', async ({ page }) => {
+    await page.goto(`${site()}/en/#contato`);
+
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Português' }).click();
+
+    await expect(page).toHaveURL(`${site()}/pt/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  test('controle: acusa a seção que não existe no destino', async ({ page }) => {
+    await page.goto(`${site()}/en/#nao-existe`);
+
+    await expect(afirmarASecaoNaTela(page, 'nao-existe', 'Projects')).rejects.toThrow();
+  });
+
+  test('acompanha a seção escolhida depois de abrir a página', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await page.evaluate(() => {
+      location.hash = '#habilidades';
+    });
+    const link = page.getByRole('banner').getByRole('link', { name: 'English' });
+    // O hashchange chega numa tarefa à parte: espera o link acompanhar antes de clicar.
+    await expect(link).toHaveAttribute('href', '/en/#habilidades');
+
+    await link.click();
+
+    await expect(page).toHaveURL(`${site()}/en/#habilidades`);
+  });
+});
+
+test.describe('página não encontrada (R-30)', () => {
+  for (const comJavaScript of [true, false]) {
+    test.describe(comJavaScript ? 'com JavaScript' : 'sem JavaScript', () => {
+      let bloqueados: string[] = [];
+      test.beforeEach(async ({ page }) => {
+        bloqueados = comJavaScript ? [] : await semJavaScript(page);
+      });
+      // Na própria 404, antes de seguir o link: a página seguinte pede os scripts de novo.
+      const afirmarOsScripts = () =>
+        expect(bloqueados).toEqual(comJavaScript ? [] : SCRIPTS_DA_PAGINA);
+
+      test('/pt/nao-existe responde 404 em português e leva ao início', async ({
+        page,
+        guarda,
+      }) => {
+        guarda.paginaNaoEncontrada(await page.goto(`${site()}/pt/nao-existe`));
+        afirmarOsScripts();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
+
+        const voltar = page.getByRole('link', { name: 'Voltar ao início' });
+        // O href, e não só o destino: um link para / também chegaria lá, pelo salto da raiz.
+        await expect(voltar).toHaveAttribute('href', '/pt/');
+        await voltar.click();
+
+        await expect(page).toHaveURL(`${site()}/pt/`);
+      });
+
+      test('/en/does-not-exist responde 404 em inglês e leva ao início', async ({
+        page,
+        guarda,
+      }) => {
+        guarda.paginaNaoEncontrada(await page.goto(`${site()}/en/does-not-exist`));
+        afirmarOsScripts();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          'This page does not exist.',
+        );
+
+        const voltar = page.getByRole('link', { name: 'Back to home' });
+        // O href, e não só o destino: um link para / também chegaria lá, pelo salto da raiz.
+        await expect(voltar).toHaveAttribute('href', '/en/');
+        await voltar.click();
+
+        await expect(page).toHaveURL(`${site()}/en/`);
+      });
+    });
+  }
+});

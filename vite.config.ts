@@ -11,7 +11,13 @@ export default defineConfig({
     assetsInlineLimit: 0,
     // O que vai para o navegador. O HTML sai do src/gerar.tsx, pelo scripts/build.mjs.
     rolldownOptions: {
-      input: { ilhas: 'src/ilhas/ilhas.tsx', estilos: 'src/estilos/tokens.css' },
+      // O idioma é um script à parte, sem React: a raiz não espera o React para escolher o
+      // idioma (SPEC.md, "Idiomas").
+      input: {
+        ilhas: 'src/ilhas/ilhas.tsx',
+        idioma: 'src/idiomas/navegador.ts',
+        estilos: 'src/estilos/tokens.css',
+      },
     },
   },
   test: {

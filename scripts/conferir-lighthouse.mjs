@@ -22,7 +22,9 @@ import { mensagem } from './apoio.mjs';
 import { SCRIPT_DA_MEDICAO } from './conferir-medicao.mjs';
 
 const PASTA = '.lighthouseci';
-const PAGINAS = ['/', '/pt/', '/en/'];
+// As do lighthouserc.mjs. A raiz salta para o idioma do navegador (R-02) e não é medida: uma
+// medição dela é "página inesperada".
+const PAGINAS = ['/pt/', '/en/'];
 const MEDICOES_POR_PAGINA = 3;
 // Abaixo disto, os cabeçalhos da resposta podem pesar mais que o que a compressão economiza,
 // e um script comprimido chega com mais bytes que o arquivo. O tamanho medido conta os

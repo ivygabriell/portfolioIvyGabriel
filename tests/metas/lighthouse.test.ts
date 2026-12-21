@@ -35,7 +35,9 @@ const CONFIG = resolve('lighthouserc.mjs');
 const SERVIDOR = resolve('scripts/servidor-do-lighthouse.mjs');
 // O endereço dos relatórios montados aqui; a coleta de verdade usa uma porta livre.
 const SITE = 'http://127.0.0.1:8917';
-const PAGINAS = ['/', '/pt/', '/en/'];
+// A raiz só salta para o idioma do navegador (R-02) e não é medida: o Lighthouse terminaria
+// nela em /en/. O CONSTRAINTS.md manda medir /pt/ e /en/.
+const PAGINAS = ['/pt/', '/en/'];
 const MEDICAO = 'https://static.cloudflareinsights.com/beacon.min.js';
 const pastas: string[] = [];
 const projetos: Projeto[] = [];
@@ -130,7 +132,7 @@ function relatorio({
 type Relatorio = ReturnType<typeof relatorio>;
 
 // Três medições de cada endereço, como a coleta de verdade faz.
-function noveMedidas(medida: Medida = {}): Relatorio[] {
+function seisMedidas(medida: Medida = {}): Relatorio[] {
   return PAGINAS.flatMap((caminho) => [1, 2, 3].map(() => relatorio({ caminho, ...medida })));
 }
 
@@ -215,10 +217,10 @@ describe('lighthouserc.mjs', () => {
     });
   });
 
-  it('mede /, /pt/ e /en/ três vezes, no celular simulado, sem enviar a medição de visitas', () => {
+  it('mede exatamente /pt/ e /en/ três vezes, no celular simulado, sem enviar a medição de visitas', () => {
     const { url, numberOfRuns, settings } = configuracao.ci.collect;
     const { origin } = new URL(url[0] ?? '');
-    expect(url).toEqual(PAGINAS.map((pagina) => `${origin}${pagina}`));
+    expect(url).toEqual([`${origin}/pt/`, `${origin}/en/`]);
     expect(numberOfRuns).toBe(3);
     expect(settings).toEqual({
       formFactor: 'mobile',
@@ -240,7 +242,7 @@ describe('lighthouserc.mjs: a porta', () => {
 
   it('com PORTA_DO_LIGHTHOUSE, usa a porta pedida', () => {
     const { url, startServerCommand } = configuracaoCom({ PORTA_DO_LIGHTHOUSE: '18917' });
-    expect(url[0]).toBe('http://127.0.0.1:18917/');
+    expect(url[0]).toBe('http://127.0.0.1:18917/pt/');
     expect(startServerCommand).toMatch(/ 18917$/);
   });
 
@@ -365,9 +367,9 @@ describe('a coleta espera o servidor', () => {
 
 describe('lhci assert, com o lighthouserc.mjs', () => {
   it('passa nos limites exatos', () => {
-    const r = afirmarMetas(noveMedidas({ lcp: 2500, cls: 0.1, tbt: 200, somaDosScripts: 102_400 }));
+    const r = afirmarMetas(seisMedidas({ lcp: 2500, cls: 0.1, tbt: 200, somaDosScripts: 102_400 }));
     expect(r.codigo, r.saida).toBe(0);
-    expect(r.saida).toContain('3 URL(s), 9 total run(s)');
+    expect(r.saida).toContain('2 URL(s), 6 total run(s)');
   });
 
   it.each([
@@ -376,15 +378,15 @@ describe('lhci assert, com o lighthouserc.mjs', () => {
     ['total-blocking-time', { tbt: 201 }],
     ['resource-summary', { somaDosScripts: 102_401 }],
   ])('barra %s acima do limite', (auditoria, medida) => {
-    const r = afirmarMetas(noveMedidas(medida));
+    const r = afirmarMetas(seisMedidas(medida));
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(auditoria);
   });
 
   it('barra quando só o /en/ passa do limite', () => {
     const r = afirmarMetas([
-      ...noveMedidas().slice(0, 6),
-      ...noveMedidas({ caminho: '/en/', lcp: 2501 }).slice(6),
+      ...seisMedidas().slice(0, 3),
+      ...seisMedidas({ caminho: '/en/', lcp: 2501 }).slice(3),
     ]);
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(`${SITE}/en/`);
@@ -393,14 +395,14 @@ describe('lhci assert, com o lighthouserc.mjs', () => {
 
 describe('conferir-lighthouse: medições que valem', () => {
   it('na prévia, com o script do site', () => {
-    const r = conferir(noveMedidas());
+    const r = conferir(seisMedidas());
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('/pt/');
     expect(r.saida).toContain('/en/');
   });
 
   it('na produção, com o script da medição contando nos 100 KB', () => {
-    const r = conferir(noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] }), PRODUCAO);
+    const r = conferir(seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] }), PRODUCAO);
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('80000 bytes');
   });
@@ -412,7 +414,7 @@ describe('conferir-lighthouse: medições que valem', () => {
       transferSize: 450,
       resourceSize: 300,
     };
-    const r = conferir(noveMedidas({ scripts: [DO_SITE, pequeno] }));
+    const r = conferir(seisMedidas({ scripts: [DO_SITE, pequeno] }));
     expect(r.codigo, r.saida).toBe(0);
   });
 });
@@ -446,24 +448,29 @@ describe('conferir-lighthouse: os números mostrados', () => {
 
 describe('conferir-lighthouse: medições que não valem', () => {
   it.each([
-    ['nenhum relatório', [], 'esperava 3 medições de / e veio 0'],
-    ['só / e /pt/', noveMedidas().slice(0, 6), 'esperava 3 medições de /en/ e veio 0'],
-    ['sem /', noveMedidas().slice(3), 'esperava 3 medições de / e veio 0'],
-    ['duas medições de /en/', noveMedidas().slice(0, 8), 'esperava 3 medições de /en/ e veio 2'],
+    ['nenhum relatório', [], 'esperava 3 medições de /pt/ e veio 0'],
+    ['só /pt/', seisMedidas().slice(0, 3), 'esperava 3 medições de /en/ e veio 0'],
+    ['sem /pt/', seisMedidas().slice(3), 'esperava 3 medições de /pt/ e veio 0'],
+    ['duas medições de /en/', seisMedidas().slice(0, 5), 'esperava 3 medições de /en/ e veio 2'],
     [
       'quatro medições de /pt/',
-      [...noveMedidas(), relatorio({ caminho: '/pt/' })],
+      [...seisMedidas(), relatorio({ caminho: '/pt/' })],
       'esperava 3 medições de /pt/ e veio 4',
     ],
     [
       'uma página a mais',
-      [...noveMedidas(), relatorio({ caminho: '/outra/' })],
+      [...seisMedidas(), relatorio({ caminho: '/outra/' })],
       'página inesperada: /outra/',
+    ],
+    [
+      'a raiz, que só salta para o idioma (R-02)',
+      [...seisMedidas(), relatorio({ caminho: '/' })],
+      'página inesperada: /',
     ],
     [
       'uma medição que o Lighthouse não terminou',
       [
-        ...noveMedidas().slice(0, 8),
+        ...seisMedidas().slice(0, 5),
         relatorio({
           caminho: '/en/',
           runtimeError: { code: 'NO_FCP', message: 'a página não pintou nada' },
@@ -471,28 +478,28 @@ describe('conferir-lighthouse: medições que não valem', () => {
       ],
       '/en/: o Lighthouse não terminou: a página não pintou nada',
     ],
-    ['um endereço que levou a outro', noveMedidas({ final: '/outra/' }), 'terminou em /outra/'],
-    ['o perfil de desktop', noveMedidas({ formFactor: 'desktop' }), 'perfil desktop'],
-    ['sem rede simulada', noveMedidas({ throttlingMethod: 'provided' }), 'provided'],
-    ['nenhum script do site', noveMedidas({ scripts: [] }), 'nenhum script do site'],
+    ['um endereço que levou a outro', seisMedidas({ final: '/outra/' }), 'terminou em /outra/'],
+    ['o perfil de desktop', seisMedidas({ formFactor: 'desktop' }), 'perfil desktop'],
+    ['sem rede simulada', seisMedidas({ throttlingMethod: 'provided' }), 'provided'],
+    ['nenhum script do site', seisMedidas({ scripts: [] }), 'nenhum script do site'],
     [
       'o script do site com erro',
-      noveMedidas({ scripts: [{ ...DO_SITE, statusCode: 404 }] }),
+      seisMedidas({ scripts: [{ ...DO_SITE, statusCode: 404 }] }),
       'não carregou (código 404)',
     ],
     [
       'o script do site sem compressão',
-      noveMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_300 }] }),
+      seisMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_300 }] }),
       'sem compressão',
     ],
     [
       'o script do site com o tamanho transferido igual ao do arquivo',
-      noveMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_000 }] }),
+      seisMedidas({ scripts: [{ ...DO_SITE, transferSize: 210_000 }] }),
       'sem compressão',
     ],
     [
       'a soma do Lighthouse diferente dos scripts que carregaram',
-      noveMedidas({ somaDosScripts: 10 }),
+      seisMedidas({ somaDosScripts: 10 }),
       'a soma dos scripts',
     ],
     ['um arquivo que não é um relatório', [{}], 'não é um relatório'],
@@ -508,26 +515,26 @@ describe('conferir-lighthouse: medições que não valem', () => {
     ['bloqueado', [DO_SITE, { ...DA_MEDICAO, statusCode: -1 }], 'não carregou (código -1)'],
     ['com tamanho zero', [DO_SITE, { ...DA_MEDICAO, transferSize: 0 }], 'veio com zero bytes'],
   ])('na produção, o script da medição %s', (_caso, scripts, motivo) => {
-    const r = conferir(noveMedidas({ scripts }), PRODUCAO);
+    const r = conferir(seisMedidas({ scripts }), PRODUCAO);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain(motivo);
   });
 
   it('na produção, o script da medição ausente numa só medição', () => {
-    const boas = noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] });
-    const r = conferir([...boas.slice(0, 8), relatorio({ caminho: '/en/' })], PRODUCAO);
+    const boas = seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] });
+    const r = conferir([...boas.slice(0, 5), relatorio({ caminho: '/en/' })], PRODUCAO);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('sem o script da medição');
   });
 
   it('na prévia, um script de fora do site', () => {
-    const r = conferir(noveMedidas({ scripts: [DO_SITE, DA_MEDICAO] }));
+    const r = conferir(seisMedidas({ scripts: [DO_SITE, DA_MEDICAO] }));
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain(`script de fora do site: ${MEDICAO}`);
   });
 
   it('sem o AMBIENTE', () => {
-    const r = conferir(noveMedidas(), { AMBIENTE: '' });
+    const r = conferir(seisMedidas(), { AMBIENTE: '' });
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('AMBIENTE');
   });

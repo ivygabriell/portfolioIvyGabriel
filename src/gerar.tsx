@@ -4,8 +4,13 @@
 import { text } from 'node:stream/consumers';
 import type { ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
+import type { Conteudo } from './conteudo/esquemas';
 import { carregarConteudo } from './conteudo/ler';
-import { PaginaDeProva } from './paginas/PaginaDeProva';
+import { TEXTOS } from './idiomas/textos';
+import { Documento } from './paginas/Documento';
+import { Inicio } from './paginas/Inicio';
+import { NaoEncontrada } from './paginas/NaoEncontrada';
+import { Raiz } from './paginas/Raiz';
 
 interface Site {
   ambiente: 'previa' | 'producao';
@@ -16,26 +21,62 @@ interface Site {
 /** Os endereços dos arquivos do navegador, com o hash que o Vite põe no nome. */
 interface Arquivos {
   ilhas: string;
+  idioma: string;
   estilos: string;
 }
 
-const PAGINAS = [
-  { arquivo: 'index.html', idioma: 'pt-BR', titulo: 'Página de prova' },
-  { arquivo: 'pt/index.html', idioma: 'pt-BR', titulo: 'Página de prova' },
-  { arquivo: 'en/index.html', idioma: 'en', titulo: 'Test page' },
-  { arquivo: '404.html', idioma: 'pt-BR', titulo: 'Prova da página não encontrada' },
-  { arquivo: 'en/404.html', idioma: 'en', titulo: 'Not found test page' },
-] as const;
+interface Pagina {
+  lang: 'pt-BR' | 'en';
+  titulo: string;
+  foraDosBuscadores?: boolean;
+  /** A raiz só salta para o idioma: a visita conta na página de destino (R-10). */
+  semMedicao?: boolean;
+  corpo: ReactNode;
+}
+
+// Cada arquivo de dist/ e a página dele (Estratégia como mapa). A 404 da raiz vale para
+// qualquer endereço fora de /en/, e a de en/ para os de dentro: a hospedagem serve o 404.html
+// mais próximo do endereço pedido (SPEC.md, "Página não encontrada").
+const PAGINAS: Readonly<Record<string, (conteudo: Conteudo) => Pagina>> = {
+  'index.html': ({ site }) => ({
+    lang: 'pt-BR',
+    titulo: site.topo.nome,
+    semMedicao: true,
+    corpo: <Raiz nome={site.topo.nome} />,
+  }),
+  'pt/index.html': ({ site }) => ({
+    lang: TEXTOS.pt.lang,
+    titulo: `${site.topo.nome} · ${site.topo.titulo.pt}`,
+    corpo: <Inicio idioma="pt" topo={site.topo} />,
+  }),
+  'en/index.html': ({ site }) => ({
+    lang: TEXTOS.en.lang,
+    titulo: `${site.topo.nome} · ${site.topo.titulo.en}`,
+    corpo: <Inicio idioma="en" topo={site.topo} />,
+  }),
+  '404.html': ({ site }) => ({
+    lang: TEXTOS.pt.lang,
+    titulo: `${TEXTOS.pt.naoEncontrada.titulo} · ${site.topo.nome}`,
+    foraDosBuscadores: true,
+    corpo: <NaoEncontrada idioma="pt" nome={site.topo.nome} />,
+  }),
+  'en/404.html': ({ site }) => ({
+    lang: TEXTOS.en.lang,
+    titulo: `${TEXTOS.en.naoEncontrada.titulo} · ${site.topo.nome}`,
+    foraDosBuscadores: true,
+    corpo: <NaoEncontrada idioma="en" nome={site.topo.nome} />,
+  }),
+};
 
 /**
  * O HTML de um documento. Um erro dentro de um <Suspense> não derruba a geração: o React só
  * avisa no onError e deixa o fallback no lugar. Aqui ele vira erro, para o build falhar.
  * https://react.dev/reference/react-dom/static/prerenderToNodeStream#parameters
  */
-async function gerarHtml(documento: ReactNode, script: string): Promise<string> {
+async function gerarHtml(documento: ReactNode, scripts: string[]): Promise<string> {
   const erros: unknown[] = [];
   const { prelude } = await prerenderToNodeStream(documento, {
-    bootstrapModules: [script],
+    bootstrapModules: scripts,
     onError: (erro) => {
       erros.push(erro);
     },
@@ -47,8 +88,7 @@ async function gerarHtml(documento: ReactNode, script: string): Promise<string> 
 
 /**
  * O HTML de cada página, pelo caminho do arquivo dentro de dist/. Antes de tudo, o conteúdo:
- * com qualquer problema, o build falha com a lista inteira (R-04). As páginas passam a usar o
- * conteúdo a partir da T08.
+ * com qualquer problema, o build falha com a lista inteira (R-04).
  * @param pastaDoConteudo a variável CONTEUDO; sem ela, conteudo/.
  */
 export async function gerarPaginas(
@@ -60,18 +100,23 @@ export async function gerarPaginas(
   if (!conteudo.ok) throw new Error(`o conteúdo tem problemas:\n${conteudo.erros.join('\n')}`);
 
   const paginas = new Map<string, string>();
-  for (const { arquivo, idioma, titulo } of PAGINAS) {
-    const pagina = (
-      <PaginaDeProva
-        idioma={idioma}
-        titulo={titulo}
+  for (const [arquivo, montar] of Object.entries(PAGINAS)) {
+    const pagina = montar(conteudo.valor);
+    const documento = (
+      <Documento
+        lang={pagina.lang}
+        titulo={pagina.titulo}
+        foraDosBuscadores={pagina.foraDosBuscadores}
+        nome={conteudo.valor.site.topo.nome}
         estilos={arquivos.estilos}
         siteUrl={site.siteUrl}
-        token={site.token}
-      />
+        token={pagina.semMedicao ? null : site.token}
+      >
+        {pagina.corpo}
+      </Documento>
     );
     try {
-      paginas.set(arquivo, await gerarHtml(pagina, arquivos.ilhas));
+      paginas.set(arquivo, await gerarHtml(documento, [arquivos.ilhas, arquivos.idioma]));
     } catch (erro) {
       const motivo = erro instanceof Error ? erro.message : String(erro);
       throw new Error(`${arquivo}: ${motivo}`, { cause: erro });
