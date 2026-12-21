@@ -29,11 +29,55 @@ const link = z
     error: 'precisa ser um endereço que começa com https://',
   });
 
+/**
+ * Um id: letras minúsculas, números e hífen, sem hífen nas pontas nem dobrado. É o formato do
+ * nome do arquivo de cada item e do id de cada categoria.
+ */
+export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const idDeCategoria = z
+  .string({
+    error: seVeio('use só letras minúsculas sem acento, números e hífen, como banco-de-dados'),
+  })
+  .regex(ID, {
+    error: 'use só letras minúsculas sem acento, números e hífen, como banco-de-dados',
+  });
+
 /** Mês no formato AAAA-MM, que também ordena certo como texto. */
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const mes = z
   .string({ error: seVeio('precisa estar no formato AAAA-MM, como 2025-03') })
   .regex(MES, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
+
+/** Um dia que existe no calendário, no formato AAAA-MM-DD (o Zod confere o 29 de fevereiro). */
+const dia = z.iso.date({
+  error: seVeio('precisa ser um dia que existe, no formato AAAA-MM-DD, como 2026-01-15'),
+});
+
+/**
+ * Nome de cliente ou de empresa só entra com a autorização registrada: o dia e a forma em que
+ * a pessoa permitiu (R-03 e R-05). Sem ela, o build falha. A autorização é registro, não
+ * conteúdo: as páginas recebem só o nome, e ela não chega ao HTML.
+ */
+const nomeAutorizado = z
+  .strictObject({
+    nome: texto,
+    // Quando a autorização falta, a mensagem diz o que escrever; o tipo errado fica com o
+    // mapa de erros de validar.ts.
+    autorizacao: z.strictObject(
+      { data: dia, forma: texto },
+      {
+        error: (problema) =>
+          problema.input === undefined
+            ? 'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }'
+            : undefined,
+      },
+    ),
+  })
+  .transform(({ nome }) => ({ nome }));
+
+const inteiroMaiorQueZero = z
+  .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
+  .positive({ error: 'precisa ser um número inteiro maior que zero' });
 
 /** Marca o item inventado, que o build de produção recusa. */
 const exemplo = z
@@ -71,7 +115,7 @@ export const esquemaDoSite = z.strictObject({
     github: link.optional(),
   }),
   habilidades: z.strictObject({
-    categorias: z.array(z.strictObject({ id: texto, nome: textoNosDoisIdiomas })),
+    categorias: z.array(z.strictObject({ id: idDeCategoria, nome: textoNosDoisIdiomas })),
   }),
 });
 
@@ -86,11 +130,18 @@ export const esquemaDoProjeto = z
     tecnologias: z.array(texto).min(1),
     estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
     destaque: z.boolean().optional(),
+    /**
+     * Nicho financeiro (R-03): a linha que diz que problema de finanças o projeto resolve. A
+     * presença dela marca o projeto como de finanças, que vem primeiro entre os destaques.
+     */
+    financas: textoNosDoisIdiomas.optional(),
     inicio: mes,
     fim: mes.optional(),
     repositorio: link.optional(),
     demonstracao: link.optional(),
     feitoComIa: textoNosDoisIdiomas.optional(),
+    /** O cliente do trabalho de freelance, só com a autorização. */
+    cliente: nomeAutorizado.optional(),
   })
   .superRefine(fimDepoisDoInicio);
 
@@ -100,6 +151,8 @@ export const esquemaDaExperiencia = z
     papel: textoNosDoisIdiomas,
     area: z.enum(['desenvolvimento', 'suporte']),
     vinculo: z.enum(['freelance', 'clt']).optional(),
+    /** A empresa ou o cliente, só com a autorização. */
+    empresa: nomeAutorizado.optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
     descricao: textoNosDoisIdiomas,
@@ -111,15 +164,15 @@ export const esquemaDaHabilidade = z.strictObject({
   nome: texto,
   /** O id de uma categoria de habilidades.categorias, em site.ts. */
   categoria: texto,
+  /** A posição do item dentro da categoria: 1 vem primeiro. */
+  ordem: inteiroMaiorQueZero,
 });
 
 export const esquemaDaCertificacao = z.strictObject({
   exemplo,
   nome: textoNosDoisIdiomas,
   emissor: texto,
-  horas: z
-    .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
-    .positive({ error: 'precisa ser um número inteiro maior que zero' }),
+  horas: inteiroMaiorQueZero,
   temas: z.array(textoNosDoisIdiomas),
   concluidaEm: mes,
   link: link.optional(),

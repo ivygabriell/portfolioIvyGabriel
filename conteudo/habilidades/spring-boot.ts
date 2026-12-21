@@ -5,4 +5,5 @@ export default {
   exemplo: true,
   nome: 'Spring Boot',
   categoria: 'back-end',
+  ordem: 2,
 } satisfies ArquivoDeHabilidade;

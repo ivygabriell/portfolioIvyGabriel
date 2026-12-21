@@ -49,7 +49,7 @@ const EXPERIENCIA = {
   descricao: { pt: 'O que fiz.', en: 'What I did.' },
 };
 
-const HABILIDADE = { nome: 'Java', categoria: 'back-end' };
+const HABILIDADE = { nome: 'Java', categoria: 'back-end', ordem: 1 };
 
 const CERTIFICACAO = {
   nome: { pt: 'Curso fictício', en: 'Fictional course' },
@@ -153,10 +153,10 @@ describe('campo obrigatório faltando', () => {
   });
 
   it('acusa o campo que não existe na experiência', () => {
-    const experiencia = { ...EXPERIENCIA, empresa: 'Empresa' };
+    const experiencia = { ...EXPERIENCIA, cargo: 'Analista' };
 
     expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
-      'conteudo/experiencias/suporte.ts: campo que não existe: "empresa"',
+      'conteudo/experiencias/suporte.ts: campo que não existe: "cargo"',
     ]);
   });
 
@@ -413,6 +413,31 @@ describe('identificadores', () => {
     ]);
   });
 
+  it.each([
+    ['Back-end'],
+    ['back end'],
+    ['back_end'],
+    ['-back-end'],
+    ['back--end'],
+    ['programação'],
+  ])('recusa o id de categoria "%s": só letras minúsculas sem acento, números e hífen', (id) => {
+    const categoria = { id, nome: { pt: 'Back-end', en: 'Back-end' } };
+    const site = { ...SITE, habilidades: { categorias: [categoria] } };
+    const habilidade = { ...HABILIDADE, categoria: id };
+
+    expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[0].id: use só letras minúsculas sem acento, números e hífen, como banco-de-dados',
+    ]);
+  });
+
+  it('aceita o id de categoria com números e hífen', () => {
+    const categoria = { id: 'web-3', nome: { pt: 'Web 3', en: 'Web 3' } };
+    const site = { ...SITE, habilidades: { categorias: [categoria] } };
+    const habilidade = { ...HABILIDADE, categoria: 'web-3' };
+
+    expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([]);
+  });
+
   it.each([['Loja.ts'], ['minha loja.ts'], ['loja_nova.ts'], ['-loja.ts']])(
     'recusa o nome de arquivo "%s", que vira o id',
     (nome) => {
@@ -433,6 +458,481 @@ describe('identificadores', () => {
   ])('recusa o arquivo fora do lugar: %s', (caminho) => {
     expect(erros(arquivos({ [caminho]: PROJETO }))).toEqual([
       `conteudo/${caminho}: fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item`,
+    ]);
+  });
+});
+
+describe('habilidades (R-11)', () => {
+  const DUAS_CATEGORIAS = {
+    ...SITE,
+    habilidades: {
+      categorias: [
+        { id: 'front-end', nome: { pt: 'Front-end', en: 'Front-end' } },
+        { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } },
+      ],
+    },
+  };
+
+  it('saem na ordem das categorias de site.ts e, dentro de cada uma, pela ordem do item', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({
+        'site.ts': DUAS_CATEGORIAS,
+        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+        'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
+        // Ordem maior que a dos dois do back-end: só a ordem das categorias a põe primeiro.
+        'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 5 },
+      }),
+    );
+
+    expect(resultado.ok && resultado.valor.habilidades.map(({ id }) => id)).toEqual([
+      'react',
+      'spring',
+      'java',
+    ]);
+  });
+
+  it('a ordem não depende do nome do arquivo', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({
+        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+        // 10 depois de 2: a ordem é a do número, não a do texto.
+        'habilidades/a-sql.ts': { nome: 'SQL', categoria: 'back-end', ordem: 10 },
+      }),
+    );
+
+    expect(resultado.ok && resultado.valor.habilidades.map(({ id }) => id)).toEqual([
+      'java',
+      'a-sql',
+    ]);
+  });
+
+  it('acusa a habilidade sem ordem', () => {
+    const habilidade = { nome: 'Java', categoria: 'back-end' };
+
+    expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/habilidades/java.ts: ordem: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each([[0], [-1], [1.5], ['1']])(
+    'acusa a ordem %j, que não é inteiro maior que zero',
+    (ordem) => {
+      const habilidade = { ...HABILIDADE, ordem };
+
+      expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+        'conteudo/habilidades/java.ts: ordem: precisa ser um número inteiro maior que zero',
+      ]);
+    },
+  );
+
+  it('acusa a mesma ordem duas vezes na mesma categoria', () => {
+    const lidos = arquivos({
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/spring.ts: ordem: 1 já é a ordem de conteudo/habilidades/java.ts, na categoria "back-end"',
+    ]);
+  });
+
+  it('aceita a mesma ordem em categorias diferentes', () => {
+    const lidos = arquivos({
+      'site.ts': DUAS_CATEGORIAS,
+      'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([]);
+  });
+
+  it('acusa o mesmo item duas vezes na mesma categoria, no que vem depois na página', () => {
+    // a-java.ts vem antes pelo nome do arquivo, mas depois na página, pela ordem.
+    const lidos = arquivos({
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/a-java.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+    ]);
+  });
+
+  it('acusa o item repetido mesmo com outras maiúsculas e espaços nas pontas', () => {
+    const lidos = arquivos({
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: ' JAVA ', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/a-java.ts: nome: "JAVA" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+    ]);
+  });
+
+  it('acusa o item repetido com dois espaços no meio', () => {
+    const lidos = arquivos({
+      'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 2 },
+      'habilidades/spring-2.ts': { nome: 'Spring  Boot', categoria: 'back-end', ordem: 3 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/spring-2.ts: nome: "Spring  Boot" já está na categoria "back-end", em conteudo/habilidades/spring.ts',
+    ]);
+  });
+
+  it('acusa o item repetido com o acento escrito de outro jeito (Unicode NFD)', () => {
+    const cafeComAcentoSeparado = 'Cafe\u0301';
+    const lidos = arquivos({
+      'habilidades/cafe.ts': { nome: 'Café', categoria: 'back-end', ordem: 2 },
+      'habilidades/cafe-2.ts': { nome: cafeComAcentoSeparado, categoria: 'back-end', ordem: 3 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      `conteudo/habilidades/cafe-2.ts: nome: "${cafeComAcentoSeparado}" já está na categoria "back-end", em conteudo/habilidades/cafe.ts`,
+    ]);
+  });
+
+  it('acusa o item repetido também quando o site.ts tem erro, junto com o erro dele', () => {
+    const site = { ...SITE, topo: { ...SITE.topo, nome: '' } };
+    const lidos = arquivos({
+      'site.ts': site,
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/a-java.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+      'conteudo/site.ts: topo.nome: está vazio',
+    ]);
+  });
+
+  it('aceita o mesmo item em categorias diferentes', () => {
+    const lidos = arquivos({
+      'site.ts': DUAS_CATEGORIAS,
+      'habilidades/java-web.ts': { nome: 'Java', categoria: 'front-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([]);
+  });
+});
+
+describe('ordem dos projetos (R-03)', () => {
+  /** Os ids dos projetos na ordem da página; com o conteúdo inválido, os erros, para a falha dizer o motivo. */
+  function idsNaPagina(projetos: Record<string, Record<string, unknown>>): readonly string[] {
+    const lidos = arquivos().filter(({ caminho }) => caminho !== 'projetos/loja.ts');
+    for (const [id, campos] of Object.entries(projetos))
+      lidos.push({ caminho: `projetos/${id}.ts`, dados: { ...PROJETO, ...campos } });
+    const resultado = validarConteudo(PASTA, lidos);
+    return resultado.ok ? resultado.valor.projetos.map(({ id }) => id) : resultado.erros;
+  }
+
+  it('o destaque vem primeiro, mesmo mais antigo', () => {
+    expect(
+      idsNaPagina({
+        'a-novo': { inicio: '2025-06' },
+        'b-antigo': { inicio: '2023-01', fim: '2023-06', destaque: true },
+      }),
+    ).toEqual(['b-antigo', 'a-novo']);
+  });
+
+  it('entre os destaques, o projeto de finanças vem primeiro, mesmo mais antigo', () => {
+    expect(
+      idsNaPagina({
+        'a-novo': { destaque: true, inicio: '2025-06' },
+        'b-financas': {
+          destaque: true,
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+      }),
+    ).toEqual(['b-financas', 'a-novo']);
+  });
+
+  it('entre dois destaques de finanças, a data desempata', () => {
+    expect(
+      idsNaPagina({
+        'a-antigo': {
+          destaque: true,
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-novo': {
+          destaque: true,
+          inicio: '2025-06',
+          financas: { pt: 'Calcula risco.', en: 'Scores risk.' },
+        },
+      }),
+    ).toEqual(['b-novo', 'a-antigo']);
+  });
+
+  it('fora dos destaques, ser de finanças não muda a ordem', () => {
+    expect(
+      idsNaPagina({
+        'a-financas': {
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-novo': { inicio: '2025-06' },
+      }),
+    ).toEqual(['b-novo', 'a-financas']);
+  });
+
+  it('o projeto de finanças sem destaque não passa à frente de um destaque', () => {
+    expect(
+      idsNaPagina({
+        'a-financas': {
+          inicio: '2025-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-destaque': { destaque: true, inicio: '2023-01', fim: '2023-06' },
+      }),
+    ).toEqual(['b-destaque', 'a-financas']);
+  });
+
+  it('o projeto em andamento, sem fim, vem antes do terminado', () => {
+    expect(
+      idsNaPagina({
+        'a-terminado': { inicio: '2025-01', fim: '2025-12' },
+        'b-em-andamento': { inicio: '2024-01' },
+      }),
+    ).toEqual(['b-em-andamento', 'a-terminado']);
+  });
+
+  it('entre os terminados, o fim mais novo vem primeiro', () => {
+    expect(
+      idsNaPagina({
+        a: { inicio: '2025-01', fim: '2025-02' },
+        b: { inicio: '2024-01', fim: '2025-08' },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('com o mesmo fim, o início mais novo vem primeiro', () => {
+    expect(
+      idsNaPagina({
+        a: { inicio: '2024-01', fim: '2025-08' },
+        b: { inicio: '2025-03', fim: '2025-08' },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('com as mesmas datas, o título em português desempata, com os acentos no lugar', () => {
+    expect(
+      idsNaPagina({
+        a: { titulo: { pt: 'Banco', en: 'Aaa bank' } },
+        b: { titulo: { pt: 'Álbum', en: 'Zzz album' } },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('as regras valem juntas, também entre os destaques', () => {
+    expect(
+      idsNaPagina({
+        comum: { inicio: '2025-10' },
+        'destaque-terminado': { destaque: true, inicio: '2024-01', fim: '2024-12' },
+        'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
+      }),
+    ).toEqual(['destaque-em-andamento', 'destaque-terminado', 'comum']);
+  });
+});
+
+describe('projeto de finanças (R-03)', () => {
+  it('aceita a linha de finanças nos dois idiomas', () => {
+    const projeto = {
+      ...PROJETO,
+      financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('acusa a linha de finanças sem o inglês', () => {
+    const projeto = { ...PROJETO, financas: { pt: 'Concilia pagamentos.' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: financas.en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa a marca de finanças sem a linha', () => {
+    const projeto = { ...PROJETO, financas: true };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: financas: precisa ser um objeto, entre { }',
+    ]);
+  });
+});
+
+describe('nome de cliente ou empresa (R-03, R-05)', () => {
+  const AUTORIZACAO = { data: '2026-01-15', forma: 'por e-mail' };
+  const SEM_AUTORIZACAO =
+    'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }';
+
+  it('aceita o projeto com o cliente autorizado', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('o nome do cliente sem a autorização faz o build falhar', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      `conteudo/projetos/loja.ts: cliente.autorizacao: ${SEM_AUTORIZACAO}`,
+    ]);
+  });
+
+  it('acusa o nome do cliente escrito como texto, sem a autorização', () => {
+    const projeto = { ...PROJETO, cliente: 'Cliente Fictício' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa o nome da empresa escrito como texto, sem a autorização', () => {
+    const experiencia = { ...EXPERIENCIA, empresa: 'Empresa Fictícia' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: empresa: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa o nome do cliente vazio', () => {
+    const projeto = { ...PROJETO, cliente: { nome: '', autorizacao: AUTORIZACAO } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.nome: está vazio',
+    ]);
+  });
+
+  it('acusa um campo a mais no cliente', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO, apelido: 'CF' },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente: campo que não existe: "apelido"',
+    ]);
+  });
+
+  it('acusa a forma só com espaços', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, forma: '   ' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.forma: está vazio',
+    ]);
+  });
+
+  it('acusa um campo a mais na autorização', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, quem: 'Fulana' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao: campo que não existe: "quem"',
+    ]);
+  });
+
+  it('aceita o 29 de fevereiro de um ano bissexto', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, data: '2024-02-29' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('a autorização não chega às páginas: o projeto validado leva só o nome do cliente', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO } };
+
+    const resultado = validarConteudo(PASTA, arquivos({ 'projetos/loja.ts': projeto }));
+
+    expect(resultado.ok && resultado.valor.projetos[0]?.cliente).toEqual({
+      nome: 'Cliente Fictício',
+    });
+  });
+
+  it('a autorização não chega às páginas: a experiência validada leva só o nome da empresa', () => {
+    const experiencia = {
+      ...EXPERIENCIA,
+      empresa: { nome: 'Empresa Fictícia', autorizacao: AUTORIZACAO },
+    };
+
+    const resultado = validarConteudo(PASTA, arquivos({ 'experiencias/suporte.ts': experiencia }));
+
+    expect(resultado.ok && resultado.valor.experiencias[0]?.empresa).toEqual({
+      nome: 'Empresa Fictícia',
+    });
+  });
+
+  it('acusa a autorização escrita só como "sim"', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: 'sim' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa a autorização sem a forma', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { data: '2026-01-15' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.forma: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa a autorização sem a data', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { forma: 'por e-mail' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.data: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each([['15/01/2026'], ['2026-01'], ['2026-02-30'], ['2026-13-01']])(
+    'acusa a data da autorização "%s"',
+    (data) => {
+      const projeto = {
+        ...PROJETO,
+        cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, data } },
+      };
+
+      expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+        'conteudo/projetos/loja.ts: cliente.autorizacao.data: precisa ser um dia que existe, no formato AAAA-MM-DD, como 2026-01-15',
+      ]);
+    },
+  );
+
+  it('aceita a experiência com a empresa autorizada', () => {
+    const experiencia = {
+      ...EXPERIENCIA,
+      empresa: { nome: 'Empresa Fictícia', autorizacao: AUTORIZACAO },
+    };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([]);
+  });
+
+  it('o nome da empresa sem a autorização faz o build falhar', () => {
+    const experiencia = { ...EXPERIENCIA, empresa: { nome: 'Empresa Fictícia' } };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      `conteudo/experiencias/suporte.ts: empresa.autorizacao: ${SEM_AUTORIZACAO}`,
     ]);
   });
 });

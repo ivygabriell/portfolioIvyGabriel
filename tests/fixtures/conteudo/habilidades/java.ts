@@ -4,4 +4,5 @@ import type { ArquivoDeHabilidade } from '../../../../src/conteudo/esquemas';
 export default {
   nome: 'Java',
   categoria: 'back-end',
+  ordem: 1,
 } satisfies ArquivoDeHabilidade;
