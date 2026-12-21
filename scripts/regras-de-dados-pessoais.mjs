@@ -246,7 +246,8 @@ function linkDeCertificadoEm(texto, indice, endereco) {
   if (!link) return null;
   const comeco = inicio + link.index;
   if (endereco) {
-    if (texto.slice(0, comeco).trim() !== '') return null;
+    // Só o que o navegador tira do começo de um endereço: tab, quebra de linha e espaço.
+    if (!/^[\t\n\f\r ]*$/.test(texto.slice(0, comeco))) return null;
   } else {
     if (comeco > 0 && !ANTES_DO_LINK.test(texto[comeco - 1] ?? '')) return null;
     // Um laço, e não uma regex sem âncora no começo, que custaria o quadrado da janela.
@@ -367,7 +368,8 @@ function temFixoSemDdd(texto) {
  *   Ligada só onde se lê o texto de um arquivo, de uma página ou de um PDF; nos caminhos,
  *   nos commits e no conteúdo de um data: em base64 (uma forma codificada), não.
  * - endereco: a linha inteira é um endereço (um atributo, a URI de um link de PDF), e o
- *   link de certificado precisa ser ela toda, com espaços em volta no máximo (padrão: não).
+ *   link de certificado precisa ser ela toda, depois de tab, quebra de linha ou espaço no
+ *   máximo (padrão: não).
  */
 
 /**

@@ -1955,6 +1955,17 @@ describe('ids de certificado com a forma de um CPF', () => {
     ),
     'dist/quebra-no-svg.svg': `<svg xmlns="http://www.w3.org/2000/svg"><a href="https://outro.test/p\n${LINK}${ID}"><text>Ivy</text></a></svg>`,
     'public/curriculo/link-dentro.pdf': criarPdf({ link: `https://outro.test/p'${LINK}${ID}` }),
+    'public/curriculo/link-quebrado.pdf': criarPdf({ link: `smb://outro.test/p\n${LINK}${ID}` }),
+    'public/curriculo/indice-dentro.pdf': criarPdf({
+      indice: 'Certificados',
+      indiceLink: `https://outro.test/p'${LINK}${ID}`,
+    }),
+    'public/curriculo/indice-certo.pdf': criarPdf({
+      indice: 'Certificados',
+      indiceLink: `${LINK}${ID}`,
+    }),
+    'dist/quebra-codificada.svg': `<svg xmlns="http://www.w3.org/2000/svg"><a href="https://outro.test/p&#10;${LINK}${ID}"><text>Ivy</text></a></svg>`,
+    'dist/href-nbsp/index.html': pagina(`<p>Ivy</p><a href="&#160;${LINK}${ID}">ver</a>`),
     'dist/quebra-no-href/index.html': pagina(
       `<p>Ivy</p><a href="https://outro.test/p\n${LINK}${ID}">ver</a>`,
     ),
@@ -1992,6 +2003,8 @@ describe('ids de certificado com a forma de um CPF', () => {
     ['o link num href com barras invertidas', 'dist/href-invertidas/index.html'],
     ['o link num href com http: sem as barras', 'dist/href-http/index.html'],
     ['o link depois de uma quebra de linha num SVG', 'dist/quebra-no-svg.svg'],
+    ['o link depois de uma quebra de linha codificada num SVG', 'dist/quebra-codificada.svg'],
+    ['o link depois de um espaço sem quebra no href', 'dist/href-nbsp/index.html'],
   ])('acusa o link num atributo com %s (controle)', (_caso, arquivo) => {
     const { codigo, saida } = resultado();
     expect(codigo, saida).toBe(1);
@@ -2000,6 +2013,22 @@ describe('ids de certificado com a forma de um CPF', () => {
 
   it('aceita o link com espaços em volta no href', () => {
     expect(resultado().saida).not.toContain('dist/href-com-espacos/index.html');
+  });
+
+  it('acusa o link depois de uma quebra de linha num link de PDF (controle)', () => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida.split('\n')).toContain('  public/curriculo/link-quebrado.pdf (página 1): cpf');
+  });
+
+  it('acusa o link dentro de outro endereço num item do índice de um PDF (controle)', () => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida.split('\n')).toContain('  public/curriculo/indice-dentro.pdf (metadados): cpf');
+  });
+
+  it('aceita o link num item do índice de um PDF', () => {
+    expect(resultado().saida).not.toContain('public/curriculo/indice-certo.pdf');
   });
 
   it('acusa o link dentro de outro endereço num link de PDF (controle)', () => {

@@ -43,6 +43,8 @@ interface OpcoesDoPdf {
   anexoNaPagina?: string;
   /** O título de um item do índice (os marcadores do leitor). */
   indice?: string;
+  /** O destino de um link no item do índice (só junto com o título). */
+  indiceLink?: string;
   /** Cifrado: abre sem senha, ou só com uma senha que ninguém informou. */
   cifra?: 'sem senha' | 'com senha';
   /** Bytes de uma imagem, guardados como estão. */
@@ -96,6 +98,7 @@ export function criarPdf({
   anexo,
   anexoNaPagina,
   indice,
+  indiceLink,
   cifra,
   imagem,
   espacamento,
@@ -196,7 +199,11 @@ export function criarPdf({
     const raiz = reservar();
     const item = reservar();
     const titulo = cadeia(cifrar(item, Buffer.from(indice, 'latin1')));
-    gravar(item, `<< /Title ${titulo} /Parent ${raiz} 0 R /Dest [${folhas[0]} 0 R /Fit] >>`);
+    const acao =
+      indiceLink === undefined
+        ? ''
+        : ` /A << /S /URI /URI ${cadeia(cifrar(item, Buffer.from(indiceLink, 'latin1')))} >>`;
+    gravar(item, `<< /Title ${titulo} /Parent ${raiz} 0 R /Dest [${folhas[0]} 0 R /Fit]${acao} >>`);
     gravar(raiz, `<< /Type /Outlines /First ${item} 0 R /Last ${item} 0 R /Count 1 >>`);
     marcadores = `/Outlines ${raiz} 0 R`;
   }

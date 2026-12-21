@@ -269,11 +269,8 @@ function lerDocumento(documento) {
         // o rótulo de um CPF no texto do bloco valer para eles. O navegador tira o tab e a
         // quebra de linha de um endereço: o valor também é lido sem eles.
         for (const { localName, value } of elemento.attributes) {
-          const valores = [value, decodificar(value)];
-          for (const valor of valores.slice())
-            if (/[\t\n\r]/.test(valor)) valores.push(valor.replace(/[\t\n\r]/g, ''));
           atributosDosBlocos.push({
-            valores,
+            valores: comoEndereco([value, decodificar(value)]),
             numerico: ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()),
             bloco: separadas.length - 1,
           });
@@ -413,6 +410,38 @@ async function carregarPdfjs() {
 let pdfjs = null;
 
 /**
+ * Os valores de um endereço como o navegador os lê: como vieram e, quando têm tab ou
+ * quebra de linha, também sem eles (o navegador os tira de um endereço).
+ * @param {string[]} valores
+ */
+function comoEndereco(valores) {
+  return valores.flatMap((valor) =>
+    /[\t\n\r]/.test(valor) ? [valor, valor.replace(/[\t\n\r]/g, '')] : [valor],
+  );
+}
+
+/**
+ * Os endereços (url e unsafeUrl, do pdf.js) de um valor, de um objeto ou de uma lista, até
+ * alguns níveis: os links das anotações e dos itens do índice de um PDF.
+ * @param {unknown} valor
+ * @param {number} [nivel]
+ * @returns {string[]}
+ */
+function enderecosDe(valor, nivel = 0) {
+  if (nivel > 8 || valor === null || typeof valor !== 'object' || ArrayBuffer.isView(valor))
+    return [];
+  const objeto = /** @type {Record<string, unknown>} */ (valor);
+  const proprios = [objeto['url'], objeto['unsafeUrl']].filter(
+    (endereco) => typeof endereco === 'string',
+  );
+  const itens = valor instanceof Map ? [...valor.values()] : Object.values(valor);
+  return [
+    ...comoEndereco(proprios.flatMap((endereco) => [endereco, decodificar(endereco)])),
+    ...itens.flatMap((item) => enderecosDe(item, nivel + 1)),
+  ];
+}
+
+/**
  * Os textos de um valor, de um objeto ou de uma lista, até alguns níveis.
  * @param {unknown} valor
  * @param {number} [nivel]
@@ -511,12 +540,16 @@ async function conferirPdf(resultado, caminho, bytes) {
       // Cada texto de uma anotação (a URI de um link, o conteúdo) é lido como um endereço:
       // o link de certificado precisa ser ele todo.
       conferirTextos(resultado, local, caminho, textosDe(anotacoes), { endereco: true });
+      conferirTextos(resultado, local, caminho, enderecosDe(anotacoes), { endereco: true });
     }
 
     const xmp = metadata?.getRaw() ?? '';
     const local = `${caminho} (metadados)`;
     conferirTextos(resultado, local, caminho, [...textosDe(info), xmp]);
-    conferirTextos(resultado, local, caminho, textosDe(await documento.getOutline()));
+    const indice = await documento.getOutline();
+    conferirTextos(resultado, local, caminho, textosDe(indice));
+    // O link de um item do índice é um endereço: o link de certificado precisa ser ele todo.
+    conferirTextos(resultado, local, caminho, enderecosDe(indice), { endereco: true });
     if (localizacaoNoXmp(xmp) || localizacaoNosBlocosExif(bytes))
       resultado.achados.push({ local: caminho, regra: 'localização' });
     jpegsDoPdf(bytes).forEach((jpeg, i) => {
