@@ -87,6 +87,7 @@ import {
   dadosNasLinhas,
   decodificar,
   juntarLetras,
+  temRotuloDeCpf,
 } from './regras-de-dados-pessoais.mjs';
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
@@ -164,12 +165,26 @@ function novoResultado() {
  * @param {string} local
  * @param {string} caminho
  * @param {string[]} textos
- * @param {{ semDdd?: boolean }} [opcoes]
+ * @param {{ semDdd?: boolean, certificado?: boolean, endereco?: boolean }} [opcoes]
+ *   certificado: a exceção do link de certificado vale (padrão: sim; não, com o rótulo de um
+ *   CPF no bloco de um atributo); endereco: cada texto é um endereço (um atributo, a URI de
+ *   um link), e o link de certificado precisa ser ele todo.
  */
-function conferirTextos(resultado, local, caminho, textos, { semDdd = true } = {}) {
+function conferirTextos(
+  resultado,
+  local,
+  caminho,
+  textos,
+  { semDdd = true, certificado = true, endereco = false } = {},
+) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
-      for (const regra of dadosNaLinha(caminho, linha, { publicado: true, semDdd }))
+      for (const regra of dadosNaLinha(caminho, linha, {
+        publicado: true,
+        semDdd,
+        certificado,
+        endereco,
+      }))
         resultado.achados.push({ local, regra });
 }
 
@@ -210,8 +225,8 @@ function guardarCitados(resultado, caminho, texto) {
 }
 
 /**
- * As linhas do texto como o navegador as mostra e os outros textos: atributos, comentários
- * e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
+ * As linhas do texto como o navegador as mostra, os atributos com o bloco em que estão e os
+ * outros textos: comentários e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
  * como o navegador junta o texto de elementos vizinhos (<span>A</span><span>B</span> é
  * "AB"), e com um espaço em cada fronteira de elemento ("A B"), para um número logo depois
  * de uma palavra não passar.
@@ -224,8 +239,8 @@ function lerDocumento(documento) {
   const outros = [];
   /** @type {string[]} */
   const atributos = [];
-  /** @type {string[]} */
-  const numericos = [];
+  /** @type {Array<{ valores: string[], numerico: boolean, bloco: number }>} */
+  const atributosDosBlocos = [];
   const quebrar = () => {
     for (const linhas of [coladas, separadas]) if (linhas.at(-1) !== '') linhas.push('');
   };
@@ -246,15 +261,21 @@ function lerDocumento(documento) {
         outros.push(/** @type {Comment} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
         const elemento = /** @type {Element} */ (filho);
-        for (const { localName, value } of elemento.attributes) {
-          const destino = ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()) ? numericos : outros;
-          destino.push(value, decodificar(value));
-          atributos.push(value.trim());
-        }
         const fronteira = BLOCOS.has(elemento.localName)
           ? quebrar
           : () => (separadas[separadas.length - 1] += ' ');
         fronteira();
+        // Os atributos vão com o bloco em que o elemento está (o dele, se for um bloco), para
+        // o rótulo de um CPF no texto do bloco valer para eles. O navegador tira o tab e a
+        // quebra de linha de um endereço: o valor também é lido sem eles.
+        for (const { localName, value } of elemento.attributes) {
+          atributosDosBlocos.push({
+            valores: comoEndereco([value, decodificar(value)]),
+            numerico: ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()),
+            bloco: separadas.length - 1,
+          });
+          atributos.push(value.trim());
+        }
         visitar(
           elemento.localName === 'template' && 'content' in elemento
             ? /** @type {HTMLTemplateElement} */ (elemento).content
@@ -267,7 +288,13 @@ function lerDocumento(documento) {
   visitar(documento);
   /** @param {string[]} linhas */
   const limpar = (linhas) => linhas.map((linha) => linha.replace(/\s+/g, ' ').trim());
-  return { coladas: limpar(coladas), separadas: limpar(separadas), outros, numericos, atributos };
+  return {
+    coladas: limpar(coladas),
+    separadas: limpar(separadas),
+    outros,
+    atributos,
+    atributosDosBlocos,
+  };
 }
 
 /**
@@ -286,7 +313,7 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: não deu para ler (${mensagem(erro)})`);
     return;
   }
-  const { coladas, separadas, outros, numericos, atributos } = lerDocumento(documento);
+  const { coladas, separadas, outros, atributos, atributosDosBlocos } = lerDocumento(documento);
   const pagina = `${SITE_DA_PREVIA}/${caminho.slice('dist/'.length)}`;
   for (const atributo of atributos)
     if (ATRIBUTO_COM_PDF.test(atributo)) guardarCitado(resultado, caminho, atributo, pagina);
@@ -296,10 +323,22 @@ function conferirMarcacao(resultado, caminho, formato) {
   }
   // Cada linha é um bloco: um par de blocos não forma um número.
   for (const linhas of [coladas, separadas])
-    for (const { regra } of dadosNasLinhas(caminho, linhas, { publicado: true, juntar: false }))
+    for (const { regra } of dadosNasLinhas(caminho, linhas, {
+      publicado: true,
+      juntar: false,
+      certificado: true,
+    }))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
-  conferirTextos(resultado, caminho, caminho, numericos, { semDdd: false });
+  // O rótulo de um CPF no texto do bloco desliga a exceção do link de certificado para os
+  // atributos dos elementos dele; conferido uma vez por bloco.
+  const comRotulo = separadas.map((linha) => temRotuloDeCpf(linha));
+  for (const { valores, numerico, bloco } of atributosDosBlocos)
+    conferirTextos(resultado, caminho, caminho, valores, {
+      semDdd: !numerico,
+      certificado: !comRotulo[bloco],
+      endereco: true,
+    });
 }
 
 /**
@@ -369,6 +408,38 @@ async function carregarPdfjs() {
 }
 /** @type {Promise<typeof import('pdfjs-dist')> | null} */
 let pdfjs = null;
+
+/**
+ * Os valores de um endereço como o navegador os lê: como vieram e, quando têm tab ou
+ * quebra de linha, também sem eles (o navegador os tira de um endereço).
+ * @param {string[]} valores
+ */
+function comoEndereco(valores) {
+  return valores.flatMap((valor) =>
+    /[\t\n\r]/.test(valor) ? [valor, valor.replace(/[\t\n\r]/g, '')] : [valor],
+  );
+}
+
+/**
+ * Os endereços (url e unsafeUrl, do pdf.js) de um valor, de um objeto ou de uma lista, até
+ * alguns níveis: os links das anotações e dos itens do índice de um PDF.
+ * @param {unknown} valor
+ * @param {number} [nivel]
+ * @returns {string[]}
+ */
+function enderecosDe(valor, nivel = 0) {
+  if (nivel > 8 || valor === null || typeof valor !== 'object' || ArrayBuffer.isView(valor))
+    return [];
+  const objeto = /** @type {Record<string, unknown>} */ (valor);
+  const proprios = [objeto['url'], objeto['unsafeUrl']].filter(
+    (endereco) => typeof endereco === 'string',
+  );
+  const itens = valor instanceof Map ? [...valor.values()] : Object.values(valor);
+  return [
+    ...comoEndereco(proprios.flatMap((endereco) => [endereco, decodificar(endereco)])),
+    ...itens.flatMap((item) => enderecosDe(item, nivel + 1)),
+  ];
+}
 
 /**
  * Os textos de um valor, de um objeto ou de uma lista, até alguns níveis.
@@ -458,18 +529,27 @@ async function conferirPdf(resultado, caminho, bytes) {
       for (const versao of [linhas, linhas.map(juntarLetras), separadas])
         versoes.set(versao.join('\n'), versao);
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, { publicado: true }))
+        for (const { regra } of dadosNasLinhas(caminho, versao, {
+          publicado: true,
+          certificado: true,
+        }))
           resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
         resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
-      conferirTextos(resultado, local, caminho, textosDe(anotacoes));
+      // Cada texto de uma anotação (a URI de um link, o conteúdo) é lido como um endereço:
+      // o link de certificado precisa ser ele todo.
+      conferirTextos(resultado, local, caminho, textosDe(anotacoes), { endereco: true });
+      conferirTextos(resultado, local, caminho, enderecosDe(anotacoes), { endereco: true });
     }
 
     const xmp = metadata?.getRaw() ?? '';
     const local = `${caminho} (metadados)`;
     conferirTextos(resultado, local, caminho, [...textosDe(info), xmp]);
-    conferirTextos(resultado, local, caminho, textosDe(await documento.getOutline()));
+    const indice = await documento.getOutline();
+    conferirTextos(resultado, local, caminho, textosDe(indice));
+    // O link de um item do índice é um endereço: o link de certificado precisa ser ele todo.
+    conferirTextos(resultado, local, caminho, enderecosDe(indice), { endereco: true });
     if (localizacaoNoXmp(xmp) || localizacaoNosBlocosExif(bytes))
       resultado.achados.push({ local: caminho, regra: 'localização' });
     jpegsDoPdf(bytes).forEach((jpeg, i) => {
@@ -617,6 +697,7 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
     for (const { indice, regra } of dadosNasLinhas(caminho, linhas, {
       publicado,
       decodificar: !soComoVeio,
+      certificado: true,
     }))
       resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
     if (!soComoVeio) {
