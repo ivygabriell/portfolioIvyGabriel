@@ -36,8 +36,29 @@ conteudo/
 
 1. Abra o arquivo da habilidade, por exemplo `conteudo/habilidades/java.ts`.
 2. Troque `categoria` pelo id de outra categoria. As categorias ficam em `conteudo/site.ts`, em `habilidades.categorias`.
-3. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' } }` nessa lista.
-4. Rode `AMBIENTE=previa npm run build`.
+3. Troque `ordem` pela posição do item na categoria nova (veja "A ordem na página", abaixo).
+4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' } }` nessa lista. O id usa só letras minúsculas, números e hífen.
+5. Rode `AMBIENTE=previa npm run build`.
+
+## A ordem na página
+
+A ordem não depende do nome dos arquivos.
+
+- **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
+- **Projetos:** os destaques (`destaque: true`) vêm primeiro. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim`, ainda em andamento, vem antes dos terminados. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+
+## Nome de cliente ou de empresa
+
+O nome de um cliente ou de uma empresa só entra no site com a autorização registrada: o dia e a forma em que a pessoa permitiu. Sem ela, o build falha.
+
+```ts
+cliente: {
+  nome: 'Nome do cliente',
+  autorizacao: { data: '2026-01-15', forma: 'por e-mail' },
+},
+```
+
+No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente no título nem nos outros textos.
 
 ## Os campos
 
@@ -69,6 +90,7 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `destaque`                                                | não         | `true` para aparecer entre os destaques                         |
 | `repositorio`, `demonstracao`                             | não         | links que começam com `https://`                                |
 | `feitoComIa`                                              | não         | a linha que diz o que a IA gerou                                |
+| `cliente`                                                 | não         | o cliente, com a autorização (veja "Nome de cliente")           |
 
 **Experiência** (`experiencias/`)
 
@@ -78,13 +100,15 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `area`               | sim         | `'desenvolvimento'` ou `'suporte'`                       |
 | `vinculo`            | não         | `'freelance'` ou `'clt'`                                 |
 | `inicio`, `fim`      | não         | meses no formato `'2024-01'`; sem `fim`, aparece "atual" |
+| `empresa`            | não         | a empresa ou o cliente, com a autorização                |
 
 **Habilidade** (`habilidades/`)
 
-| Campo       | Obrigatório | O que é                            |
-| ----------- | ----------- | ---------------------------------- |
-| `nome`      | sim         | o nome, como `'Spring Boot'`       |
-| `categoria` | sim         | o id de uma categoria de `site.ts` |
+| Campo       | Obrigatório | O que é                                  |
+| ----------- | ----------- | ---------------------------------------- |
+| `nome`      | sim         | o nome, como `'Spring Boot'`             |
+| `categoria` | sim         | o id de uma categoria de `site.ts`       |
+| `ordem`     | sim         | a posição na categoria: `1` vem primeiro |
 
 **Certificação** (`certificacoes/`)
 
@@ -105,6 +129,9 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 - Uma data fora do formato `AAAA-MM`, ou um `fim` antes do `inicio`.
 - Um e-mail malformado, ou nenhum e-mail.
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
+- Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
+- A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
+- Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.
 - **Na produção:** qualquer arquivo com `exemplo: true`.
 
