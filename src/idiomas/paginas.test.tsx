@@ -313,6 +313,29 @@ describe('início de cada idioma (R-02)', () => {
     },
   );
 
+  // O design-system.md: o "Voltar ao topo" leva o foco ao h1, que por isso aceita o foco
+  // sem entrar na ordem do Tab.
+  it('o h1 do topo aceita o foco sem entrar na ordem do Tab', async () => {
+    const pagina = await abrir('en/index.html');
+
+    expect(pagina.querySelector('h1#topo')?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it.each([
+    ['pt/index.html', '/pt/'],
+    ['en/index.html', '/en/'],
+    ['404.html', '/pt/'],
+    ['en/404.html', '/en/'],
+  ])('em %s, o nome no cabeçalho leva ao início do mesmo idioma', async (arquivo, inicio) => {
+    const pagina = await abrir(arquivo);
+    const links = [...pagina.querySelectorAll('header a:not([hreflang])')].map((link) => ({
+      href: link.getAttribute('href'),
+      texto: link.textContent,
+    }));
+
+    expect(links).toEqual([{ href: inicio, texto: 'Pessoa Fictícia' }]);
+  });
+
   it.each(['pt/index.html', 'en/index.html'])('%s entra nos buscadores', async (arquivo) => {
     expect((await abrir(arquivo)).querySelector('meta[name="robots"]')).toBeNull();
   });
