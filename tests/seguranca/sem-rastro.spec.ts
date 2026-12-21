@@ -284,6 +284,8 @@ test.describe('controle positivo', () => {
     await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`])).rejects.toThrow(
       'a raiz saltou para o idioma',
     );
+    // De volta a /pt/, sem âncora: só o site errado faz falhar.
+    await page.goto(`${site}/pt/`);
     await expect(afirmarOSaltoDaRaiz(page, `${site}/x`, [`${site}/x/`])).rejects.toThrow(
       'a raiz saltou para o idioma',
     );

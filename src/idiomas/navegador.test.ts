@@ -72,6 +72,19 @@ describe('na raiz', () => {
     expect(j.destinos).toEqual(['/en/']);
   });
 
+  // R-02: todo redirecionamento vai para um caminho fixo, nunca montado a partir do endereço.
+  it.each(['#//evil.com', '#projetos', '#javascript:alert(1)'])(
+    'com a âncora %s na raiz, vai ao início fixo, sem a âncora',
+    (ancora) => {
+      raiz();
+      const j = janela(['pt-BR'], ancora);
+
+      iniciar(document, j);
+
+      expect(j.destinos).toEqual(['/pt/']);
+    },
+  );
+
   it('sem idioma do navegador, fica na raiz com os dois links', () => {
     raiz();
     const j = janela([]);

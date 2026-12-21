@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
 import { gerarPaginas } from '../gerar';
-import { TEXTOS } from './textos';
+import { NOME_DO_IDIOMA, TEXTOS } from './textos';
+import type { Idioma } from './tipos';
 
 const ARQUIVOS = {
   ilhas: '/assets/ilhas-abc.js',
@@ -116,6 +117,109 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
   });
 });
 
+// O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
+// campos do conteúdo que não se traduzem (como o nome), o nome do próprio idioma e o "404".
+function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
+  if (typeof valor === 'string') return [valor];
+  if (typeof valor !== 'object' || valor === null) return [];
+  const par = valor as { pt?: unknown; en?: unknown };
+  if (typeof par.pt === 'string' && typeof par.en === 'string') return [par[idioma] as string];
+  return Object.values(valor).flatMap((filho) => textosDoConteudo(filho, idioma));
+}
+
+async function permitidos(idioma: Idioma): Promise<Set<string>> {
+  const conteudo = await carregarConteudo(process.cwd(), FIXTURES, 'previa');
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  // O lang é código, e não texto.
+  const interfaceSemLang = { ...TEXTOS[idioma], lang: undefined };
+  return new Set([
+    ...textosDoConteudo(interfaceSemLang, idioma),
+    ...textosDoConteudo(conteudo.valor, idioma),
+    NOME_DO_IDIOMA[idioma],
+    '404',
+  ]);
+}
+
+const IDIOMA_DO_LANG: Readonly<Record<string, Idioma>> = {
+  [TEXTOS.pt.lang]: 'pt',
+  [TEXTOS.en.lang]: 'en',
+};
+
+// Os textos da página fora da lista do idioma de onde estão: o do lang mais próximo, como o
+// link "English" com lang="en" numa página em português. O " · " só separa partes.
+async function foraDaLista(pagina: Document): Promise<string[]> {
+  const listas = { pt: await permitidos('pt'), en: await permitidos('en') };
+  const fora = (texto: string, elemento: Element) => {
+    const lang = elemento.closest('[lang]')?.getAttribute('lang') ?? '';
+    const idioma = IDIOMA_DO_LANG[lang];
+    const partes = texto.split(' · ').map((parte) => parte.trim());
+    return !idioma || partes.some((parte) => parte !== '' && !listas[idioma].has(parte));
+  };
+  const achados = fora(pagina.title, pagina.documentElement) ? [pagina.title] : [];
+  const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let no = caminhante.nextNode(); no; no = caminhante.nextNode()) {
+    const pai = no.parentElement;
+    const texto = no.textContent ?? '';
+    if (pai && !pai.closest('script, style') && texto.trim() !== '' && fora(texto, pai))
+      achados.push(texto);
+  }
+  for (const elemento of pagina.querySelectorAll('[aria-label], [alt], [title]'))
+    for (const atributo of ['aria-label', 'alt', 'title']) {
+      const texto = elemento.getAttribute(atributo);
+      if (texto !== null && texto.trim() !== '' && fora(texto, elemento)) achados.push(texto);
+    }
+  return achados;
+}
+
+describe('cada idioma só com o texto da lista dele (R-02)', () => {
+  it.each(['index.html', 'pt/index.html', 'en/index.html', '404.html', 'en/404.html'])(
+    '%s só tem textos do idioma de cada trecho',
+    async (arquivo) => {
+      expect(await foraDaLista(await abrir(arquivo))).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      'uma frase em português escrita no componente',
+      'p',
+      {},
+      'Role para ver mais',
+      'Role para ver mais',
+    ],
+    ['um aria-label sem tradução', 'span', { 'aria-label': 'Fechar' }, '', 'Fechar'],
+    ['o nome do outro idioma sem o lang dele', 'p', {}, 'Português', 'Português'],
+    ['um texto num lang que o site não tem', 'p', { lang: 'es' }, 'Projects', 'Projects'],
+  ])('controle: acusa %s', async (_caso, tag, atributos, texto, acusado) => {
+    const pagina = await abrir('en/index.html');
+    const antes = await foraDaLista(pagina);
+    const elemento = pagina.createElement(tag);
+    for (const [nome, valor] of Object.entries(atributos)) elemento.setAttribute(nome, valor);
+    elemento.textContent = texto;
+    pagina.body.append(elemento);
+
+    expect(antes).toEqual([]);
+    expect(await foraDaLista(pagina)).toEqual([acusado]);
+  });
+
+  it('controle: acusa uma parte do título fora da lista', async () => {
+    const pagina = await abrir('en/index.html');
+    pagina.title = 'Página inicial · Pessoa Fictícia';
+
+    expect(await foraDaLista(pagina)).toEqual(['Página inicial · Pessoa Fictícia']);
+  });
+
+  it('controle: aceita o texto de outro idioma com o lang dele', async () => {
+    const pagina = await abrir('en/index.html');
+    const trecho = pagina.createElement('p');
+    trecho.setAttribute('lang', 'pt-BR');
+    trecho.textContent = 'Projetos';
+    pagina.body.append(trecho);
+
+    expect(await foraDaLista(pagina)).toEqual([]);
+  });
+});
+
 describe('início de cada idioma (R-02)', () => {
   it.each([
     ['pt/index.html', 'pt-BR'],
@@ -142,6 +246,22 @@ describe('início de cada idioma (R-02)', () => {
     const pagina = await abrir('en/index.html');
 
     expect(pagina.querySelector('#projetos h2')?.textContent).toBe('Projects');
+  });
+
+  it('cada seção leva o nome do próprio h2, para o leitor de tela', async () => {
+    const pagina = await abrir('en/index.html');
+    const nomes = [...pagina.querySelectorAll('section')].map((secao) => {
+      const titulo = pagina.getElementById(secao.getAttribute('aria-labelledby') ?? '');
+      return [secao.id, titulo?.tagName, titulo?.textContent];
+    });
+
+    expect(nomes).toEqual([
+      ['projetos', 'H2', 'Projects'],
+      ['habilidades', 'H2', 'Skills'],
+      ['experiencia', 'H2', 'Experience'],
+      ['sobre-mim', 'H2', 'About me'],
+      ['contato', 'H2', 'Contact'],
+    ]);
   });
 
   it('o topo traz o nome no h1, com a âncora #topo, e o conteúdo do idioma', async () => {
@@ -188,12 +308,13 @@ describe('raiz (R-02)', () => {
     const links = [...pagina.querySelectorAll('[data-escolher-idioma] a')].map((link) => ({
       href: link.getAttribute('href'),
       lang: link.getAttribute('lang'),
+      hreflang: link.getAttribute('hreflang'),
       texto: link.textContent,
     }));
 
     expect(links).toEqual([
-      { href: '/pt/', lang: 'pt-BR', texto: 'Português' },
-      { href: '/en/', lang: 'en', texto: 'English' },
+      { href: '/pt/', lang: 'pt-BR', hreflang: 'pt-BR', texto: 'Português' },
+      { href: '/en/', lang: 'en', hreflang: 'en', texto: 'English' },
     ]);
   });
 

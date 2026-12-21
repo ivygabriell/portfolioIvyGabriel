@@ -45,6 +45,13 @@ test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
       });
     });
   }
+
+  // O destino é fixo (R-02): a âncora do endereço pedido não entra nele.
+  test('com uma âncora na raiz, vai ao início fixo, sem a âncora', async ({ page }) => {
+    await page.goto(`${site()}/#//evil.com`);
+
+    await expect(page).toHaveURL(`${site()}/en/`);
+  });
 });
 
 test.describe('sem JavaScript', () => {
@@ -73,15 +80,28 @@ test.describe('sem JavaScript', () => {
   });
 
   test('/es leva a /pt/', async ({ page }) => {
-    await semJavaScript(page);
-    await page.goto(`${site()}/es`);
+    const bloqueados = await semJavaScript(page);
+    await page.goto(`${site()}/es`, { waitUntil: 'load' });
 
+    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
     await expect(page).toHaveURL(`${site()}/pt/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   });
 });
 
+// A seção na tela: a âncora aponta para ela (:target) e a página rolou até ela. Numa janela
+// baixa, a página não cabe inteira, e o h1 do topo sai da tela.
+async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string): Promise<void> {
+  await expect(pagina.locator(':target')).toHaveAttribute('id', ancora);
+  await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
+  await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
+}
+
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 300 });
+  });
+
   test('no cabeçalho, /pt/#projetos leva a /en/#projetos, com a seção na tela', async ({
     page,
   }) => {
@@ -90,7 +110,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
 
     await expect(page).toHaveURL(`${site()}/en/#projetos`);
-    await expect(page.getByRole('heading', { name: 'Projects' })).toBeInViewport();
+    await afirmarASecaoNaTela(page, 'projetos', 'Projects');
   });
 
   test('no rodapé, /en/#contato leva a /pt/#contato, com a seção na tela', async ({ page }) => {
@@ -99,7 +119,13 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Português' }).click();
 
     await expect(page).toHaveURL(`${site()}/pt/#contato`);
-    await expect(page.getByRole('heading', { name: 'Contato' })).toBeInViewport();
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  test('controle: acusa a seção que não existe no destino', async ({ page }) => {
+    await page.goto(`${site()}/en/#nao-existe`);
+
+    await expect(afirmarASecaoNaTela(page, 'nao-existe', 'Projects')).rejects.toThrow();
   });
 
   test('acompanha a seção escolhida depois de abrir a página', async ({ page }) => {
@@ -117,15 +143,20 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 test.describe('página não encontrada (R-30)', () => {
   for (const comJavaScript of [true, false]) {
     test.describe(comJavaScript ? 'com JavaScript' : 'sem JavaScript', () => {
+      let bloqueados: string[] = [];
       test.beforeEach(async ({ page }) => {
-        if (!comJavaScript) await semJavaScript(page);
+        bloqueados = comJavaScript ? [] : await semJavaScript(page);
       });
+      // Na própria 404, antes de seguir o link: a página seguinte pede os scripts de novo.
+      const afirmarOsScripts = () =>
+        expect(bloqueados).toEqual(comJavaScript ? [] : SCRIPTS_DA_PAGINA);
 
       test('/pt/nao-existe responde 404 em português e leva ao início', async ({
         page,
         guarda,
       }) => {
         guarda.paginaNaoEncontrada(await page.goto(`${site()}/pt/nao-existe`));
+        afirmarOsScripts();
         await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
 
@@ -139,6 +170,7 @@ test.describe('página não encontrada (R-30)', () => {
         guarda,
       }) => {
         guarda.paginaNaoEncontrada(await page.goto(`${site()}/en/does-not-exist`));
+        afirmarOsScripts();
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(
           'This page does not exist.',
