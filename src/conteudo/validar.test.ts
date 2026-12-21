@@ -413,6 +413,27 @@ describe('identificadores', () => {
     ]);
   });
 
+  it.each([['Back-end'], ['back end'], ['back_end'], ['-back-end'], ['back--end']])(
+    'recusa o id de categoria "%s": só letras minúsculas, números e hífen',
+    (id) => {
+      const categoria = { id, nome: { pt: 'Back-end', en: 'Back-end' } };
+      const site = { ...SITE, habilidades: { categorias: [categoria] } };
+      const habilidade = { ...HABILIDADE, categoria: id };
+
+      expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([
+        'conteudo/site.ts: habilidades.categorias[0].id: use só letras minúsculas, números e hífen, como banco-de-dados',
+      ]);
+    },
+  );
+
+  it('aceita o id de categoria com números e hífen', () => {
+    const categoria = { id: 'web-3', nome: { pt: 'Web 3', en: 'Web 3' } };
+    const site = { ...SITE, habilidades: { categorias: [categoria] } };
+    const habilidade = { ...HABILIDADE, categoria: 'web-3' };
+
+    expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([]);
+  });
+
   it.each([['Loja.ts'], ['minha loja.ts'], ['loja_nova.ts'], ['-loja.ts']])(
     'recusa o nome de arquivo "%s", que vira o id',
     (nome) => {

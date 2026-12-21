@@ -8,6 +8,7 @@ import {
   esquemaDaHabilidade,
   esquemaDoProjeto,
   esquemaDoSite,
+  ID,
   type Conteudo,
   type Site,
 } from './esquemas';
@@ -26,7 +27,6 @@ export type Resultado<T> =
 type Pasta = 'projetos' | 'experiencias' | 'habilidades' | 'certificacoes';
 
 const ITEM = /^(projetos|experiencias|habilidades|certificacoes)\/([^/]+)\.ts$/;
-const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FORA_DO_LUGAR =
   'fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item';
 const ID_INVALIDO =

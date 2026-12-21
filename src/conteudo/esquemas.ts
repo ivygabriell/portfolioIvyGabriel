@@ -29,6 +29,15 @@ const link = z
     error: 'precisa ser um endereço que começa com https://',
   });
 
+/**
+ * Um id: letras minúsculas, números e hífen, sem hífen nas pontas nem dobrado. É o formato do
+ * nome do arquivo de cada item e do id de cada categoria.
+ */
+export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const idDeCategoria = z
+  .string({ error: seVeio('use só letras minúsculas, números e hífen, como banco-de-dados') })
+  .regex(ID, { error: 'use só letras minúsculas, números e hífen, como banco-de-dados' });
+
 /** Mês no formato AAAA-MM, que também ordena certo como texto. */
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const mes = z
@@ -71,7 +80,7 @@ export const esquemaDoSite = z.strictObject({
     github: link.optional(),
   }),
   habilidades: z.strictObject({
-    categorias: z.array(z.strictObject({ id: texto, nome: textoNosDoisIdiomas })),
+    categorias: z.array(z.strictObject({ id: idDeCategoria, nome: textoNosDoisIdiomas })),
   }),
 });
 
