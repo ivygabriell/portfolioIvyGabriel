@@ -355,6 +355,22 @@ test('uma cadeia de apelidos mais longa que 64 saltos aparece como não resolvid
   );
 });
 
+test('uma cadeia de exatamente 64 saltos se resolve, e a de 65 não', () => {
+  const exportado = exportMudado((t) => {
+    t.cadeia_0 = { $type: 'color', $value: '{Tokens.Tokens.cor_papel_50}' };
+    for (let i = 1; i <= 64; i += 1) {
+      t[`cadeia_${i}`] = { $type: 'color', $value: `{Tokens.Tokens.cadeia_${i - 1}}` };
+    }
+  });
+  const r = conferir(ORIGEM, exportado, { lista: listaComTotal(93 + 65) });
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^sobra    cadeia\.63  tokens\.json: \(ausente\)  export: \{cadeia\.62\} = #fbf7f0$/m);
+  assert.match(
+    r.saida,
+    /^sobra    cadeia\.64  tokens\.json: \(ausente\)  export: \{cadeia\.63\} = \(não resolvido\)$/m,
+  );
+});
+
 test('uma medida numa unidade que não é px diverge', () => {
   const exportado = exportMudado((t) => {
     t.espaco_4.$value.unit = 'rem';
@@ -1185,6 +1201,15 @@ test('uma lista sem a coleção Tokens sai com 2', () => {
   const r = conferir(ORIGEM, EXPORT, { lista });
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /^lista: precisa ter uma coleção Tokens, e tem 0\.$/m);
+});
+
+test('uma lista sem as variáveis sai com 2 e diz o que falta', () => {
+  const lista = listaMudada((meta) => {
+    delete meta.variables;
+  });
+  const r = conferir(ORIGEM, EXPORT, { lista });
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^lista: precisa ter meta\.variableCollections e meta\.variables/m);
 });
 
 test('uma lista com duas coleções Tokens sai com 2', () => {
