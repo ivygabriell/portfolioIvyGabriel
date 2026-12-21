@@ -1606,17 +1606,24 @@ describe('o conteúdo real: links de certificado e faixas numéricas', () => {
   });
 });
 
-// Issue #103: um id de certificado de 11 dígitos pode ter a forma de um CPF. No caminho do
-// link (/verify/ seguido dos 11 dígitos e do fim do caminho), passa; com qualquer outra forma
-// ou fora dele, o mesmo número continua acusando.
+// Issue #103: um id de certificado de 11 dígitos pode ter a forma de um CPF. No link de um
+// host da lista (https://<host>/<caminho>/verify/ seguido dos 11 dígitos e do fim do
+// caminho, escrito assim), passa; com qualquer outra forma ou fora dele, o mesmo número
+// continua acusando. Num host fora da lista, a saída diz que o host precisa entrar nela.
 describe('ids de certificado com a forma de um CPF', () => {
   const IDS = idsComFormaDeCpf(60);
   const [ID = '', OUTRO_ID = ''] = IDS;
   const LINK = 'https://certificados.test/verify/';
+  const HOST_FORA_DA_LISTA =
+    'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs)';
   // [caso, arquivo, texto]: passam.
   const ACEITOS: Array<[string, string, string]> = [
     ['o link de cada id sorteado', 'conteudo/links.md', IDS.map((id) => `${LINK}${id}`).join('\n')],
-    ['só o caminho', 'conteudo/caminho.md', `/verify/${ID}`],
+    [
+      'com um caminho antes do verify',
+      'conteudo/idioma.md',
+      `https://certificados.test/pt/c/verify/${ID}`,
+    ],
     ['com parâmetro', 'conteudo/parametro.md', `${LINK}${ID}?ref=1`],
     ['com âncora', 'conteudo/ancora.md', `${LINK}${ID}#topo`],
     ['num link do Markdown', 'conteudo/markdown.md', `[Certificado](${LINK}${ID})`],
@@ -1628,36 +1635,100 @@ describe('ids de certificado com a forma de um CPF', () => {
     ['entre < e >', 'conteudo/autolink.md', `<${LINK}${ID}>`],
     ['entre colchetes', 'conteudo/colchetes.md', `[${LINK}${ID}]`],
     ['antes de uma etiqueta HTML', 'conteudo/etiqueta.md', `<b>${LINK}${ID}</b>`],
+    ['com um %XX em outro lugar da linha', 'conteudo/outro-xx.md', `${LINK}${ID} 100%25`],
+    ['antes de uma vírgula', 'conteudo/virgula.md', `Veja ${LINK}${ID}, de 2024`],
+    ['antes de um ponto e vírgula', 'conteudo/ponto-e-virgula.md', `Veja ${LINK}${ID}; de 2024`],
+    ['antes de dois pontos', 'conteudo/dois-pontos.md', `Veja ${LINK}${ID}: de 2024`],
+    ['antes de uma exclamação', 'conteudo/exclamacao.md', `Veja ${LINK}${ID}! De 2024`],
+    ['antes de um ponto com texto depois', 'conteudo/ponto-texto.md', `Veja ${LINK}${ID}. De 2024`],
   ];
   // [caso, arquivo, texto]: acusam cpf.
   const ACUSADOS: Array<[string, string, string]> = [
     ['o id solto, sem link', 'conteudo/solto.md', ID],
     ['o id com rótulo', 'conteudo/rotulo.md', `CPF: ${ID}`],
+    ['o rótulo antes do link', 'conteudo/rotulo-link.md', `CPF: ${LINK}${ID}`],
+    ['o rótulo depois do link', 'conteudo/link-rotulo.md', `${LINK}${ID} (cpf)`],
     ['o id formatado no link', 'conteudo/formatado.md', `${LINK}${formatarComoCpf(ID)}`],
     [
       'o id com espaços no link',
       'conteudo/espacos.md',
       `${LINK}${[ID.slice(0, 3), ID.slice(3, 6), ID.slice(6, 9), ID.slice(9)].join(' ')}`,
     ],
-    ['um CPF solto depois do link', 'conteudo/depois.md', `${LINK}${ID} ${OUTRO_ID}`],
     [
-      'um CPF com rótulo depois do link',
-      'conteudo/rotulo-depois.md',
-      `${LINK}${ID}, CPF ${OUTRO_ID}`,
+      'o id com traços no link',
+      'conteudo/tracos.md',
+      `${LINK}${[ID.slice(0, 3), ID.slice(3, 6), ID.slice(6, 9), ID.slice(9)].join('-')}`,
     ],
+    [
+      'o id só com pontos no link',
+      'conteudo/pontos.md',
+      `${LINK}${[ID.slice(0, 3), ID.slice(3, 6), ID.slice(6, 9), ID.slice(9)].join('.')}`,
+    ],
+    [
+      'o id com barra antes dos verificadores',
+      'conteudo/barra-verificadores.md',
+      `${LINK}${ID.slice(0, 9)}/${ID.slice(9)}`,
+    ],
+    ['um CPF solto depois do link', 'conteudo/depois.md', `${LINK}${ID} ${OUTRO_ID}`],
+    ['o mesmo id solto depois do link', 'conteudo/mesmo-depois.md', `${LINK}${ID} ${ID}`],
     ['um CPF antes do link', 'conteudo/antes.md', `${OUTRO_ID} ${LINK}${ID}`],
+    ['só o caminho, sem https://', 'conteudo/caminho.md', `/verify/${ID}`],
+    ['o link com http://', 'conteudo/http.md', `http://certificados.test/verify/${ID}`],
     ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf`],
     ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf`],
     ['a barra no fim', 'conteudo/barra.md', `${LINK}${ID}/`],
     ['outro caminho', 'conteudo/outro.md', `https://certificados.test/c/${ID}`],
     ['o caminho com maiúscula', 'conteudo/maiuscula.md', `https://certificados.test/Verify/${ID}`],
-    ['sem a barra antes do verify', 'conteudo/sem-barra.md', `verify/${ID}`],
     ['um segmento entre o verify e o id', 'conteudo/entre.md', `${LINK}tel/${ID}`],
     ['no parâmetro', 'conteudo/no-parametro.md', `https://certificados.test/verify?id=${ID}`],
+    ['as barras em %XX', 'conteudo/barras-xx.md', `https://certificados.test%2Fverify%2F${ID}`],
+    ['a barra num escape', 'conteudo/escape.md', `https://certificados.test/verify\\u002f${ID}`],
+    [
+      'a barra de largura inteira',
+      'conteudo/barra-larga.md',
+      `https://certificados.test/verify\uff0f${ID}`,
+    ],
+    [
+      'um invisível no verify',
+      'conteudo/invisivel.md',
+      `https://certificados.test/veri\u200bfy/${ID}`,
+    ],
+    [
+      'um invisível no id',
+      'conteudo/invisivel-id.md',
+      `${LINK}${ID.slice(0, 5)}\u200b${ID.slice(5)}`,
+    ],
+    [
+      'o id em dígitos de largura inteira',
+      'conteudo/digitos-largos.md',
+      `${LINK}${[...ID].map((digito) => String.fromCharCode(0xff10 + Number(digito))).join('')}`,
+    ],
+  ];
+  // [caso, arquivo, texto]: acusam cpf e dizem que o host precisa entrar na lista.
+  const HOSTS_FORA_DA_LISTA: Array<[string, string, string]> = [
+    ['outro host', 'conteudo/host-outro.md', `https://outro.test/verify/${ID}`],
+    [
+      'o host em maiúsculas',
+      'conteudo/host-maiusculo.md',
+      `https://Certificados.test/verify/${ID}`,
+    ],
+    ['um subdomínio', 'conteudo/host-sub.md', `https://www.certificados.test/verify/${ID}`],
+    [
+      'o host da lista no começo de outro',
+      'conteudo/host-sufixo.md',
+      `https://certificados.test.outro.test/verify/${ID}`,
+    ],
+    ['com porta', 'conteudo/host-porta.md', `https://certificados.test:443/verify/${ID}`],
+    [
+      'com usuário e senha',
+      'conteudo/host-usuario.md',
+      `https://usuario:senha@certificados.test/verify/${ID}`,
+    ],
   ];
   const resultado = rodarAntes(() => ({
     ...Object.fromEntries(ACEITOS.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
     ...Object.fromEntries(ACUSADOS.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
+    ...Object.fromEntries(HOSTS_FORA_DA_LISTA.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
     'conteudo/ids-soltos.md': `${IDS.join('\n\n')}\n`,
     'dist/pt/index.html': pagina(`<p>Ivy</p><a href="${LINK}${ID}">Certificado</a>`),
     [CURRICULO]: criarPdf({ link: `${LINK}${ID}` }),
@@ -1678,8 +1749,17 @@ describe('ids de certificado com a forma de um CPF', () => {
   it.each(ACUSADOS)('acusa %s (controle)', (_caso, arquivo) => {
     const { codigo, saida } = resultado();
     expect(codigo, saida).toBe(1);
-    expect(saida).toContain(`${arquivo}:1: cpf`);
+    expect(saida.split('\n')).toContain(`  ${arquivo}:1: cpf`);
   });
+
+  it.each(HOSTS_FORA_DA_LISTA)(
+    'acusa o link com %s e diz que o host precisa entrar na lista',
+    (_caso, arquivo) => {
+      const { codigo, saida } = resultado();
+      expect(codigo, saida).toBe(1);
+      expect(saida.split('\n')).toContain(`  ${arquivo}:1: ${HOST_FORA_DA_LISTA}`);
+    },
+  );
 
   // Controle do sorteio: cada id, fora do link, é um CPF para a verificação. Sem isso, o teste
   // dos links passaria com ids que não têm a forma de um CPF.
@@ -1689,6 +1769,34 @@ describe('ids de certificado com a forma de um CPF', () => {
       expect(resultado().saida).toContain(`conteudo/ids-soltos.md:${linha}: cpf`);
     },
   );
+
+  it('acusa o link de certificado na mensagem de um commit', () => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    commitar(raiz, `muda\n\n${LINK}${ID}`);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(mensagem, linha 3\): cpf$/m);
+  });
+
+  it('acusa o link de certificado no nome do autor de um commit', () => {
+    const raiz = repositorio({ 'a.txt': 'oi\n' });
+    git(raiz, 'add', '-A');
+    const r0 = spawnSync('git', ['commit', '-qm', 'muda'], {
+      cwd: raiz,
+      env: { ...process.env, GIT_AUTHOR_NAME: `${LINK}${ID}` },
+    });
+    expect(r0.status, r0.stderr?.toString()).toBe(0);
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/commit [0-9a-f]{12} \(nome do autor\): cpf$/m);
+  });
+
+  it('aceita o link de certificado num arquivo do commit (controle)', () => {
+    const raiz = repositorio({ 'conteudo/certificado.md': `${LINK}${ID}\n` });
+    commitar(raiz, 'certificado');
+    const r = rodar(raiz, 'historico', '--base', 'base');
+    expect(r.codigo, r.saida).toBe(0);
+  });
 });
 
 describe('um texto com %PDF- no começo, que não é PDF', () => {

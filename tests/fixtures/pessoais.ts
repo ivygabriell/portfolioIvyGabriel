@@ -31,8 +31,8 @@ export const FAIXAS_NUMERICAS = [
 
 // Ids de certificado de 11 dígitos com a forma de um CPF (os dois verificadores calculados),
 // sorteados com semente fixa para o teste ser reproduzível. Entre ids sorteados ao acaso,
-// cerca de 0,9% têm essa forma (18 de 2.000, issue #103). Nenhum valor fica no arquivo: são
-// gerados na hora do teste.
+// cerca de 0,9% têm essa forma (18 de 2.000 na conferência do PR #88, issue #103). Nenhum
+// valor fica no arquivo: são gerados na hora do teste.
 export function idsComFormaDeCpf(quantidade: number, semente = 103): string[] {
   // mulberry32: um gerador pequeno e conhecido, que dá a mesma sequência para a mesma semente.
   let estado = semente >>> 0;

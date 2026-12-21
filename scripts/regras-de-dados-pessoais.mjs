@@ -13,7 +13,8 @@
 // - As regras:
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
 //     dígitos verificadores conferem, menos os onze dígitos juntos no id de um link de
-//     certificado (/verify/ seguido deles e do fim do caminho; ehIdDeCertificado);
+//     certificado de um host de HOSTS_DE_CERTIFICADO (idDeCertificado); num host fora da
+//     lista, a regra diz que o host precisa entrar nela;
 //   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN, também
 //     colados depois de um ponto ou de uma vírgula que não seguem um dígito;
 //   - fixo-sem-ddd: NNNN-NNNN ou NNNN.NNNN começando com 2 a 5 (com espaço entre as metades
@@ -171,38 +172,65 @@ function cpfValido(digitos) {
   });
 }
 
+// Os hosts dos links de certificado em que um id de 11 dígitos com a forma de um CPF passa
+// (issue #103). Lista fechada, comparada exata: o host em minúsculas como veio, sem
+// subdomínio, porta, usuário nem senha. Cada host real entra aqui, um por um, com a
+// aprovação da pessoa (é a área "regras"), e só de plataforma que sorteia o id, nunca de uma
+// que usa o CPF do titular no endereço.
+export const HOSTS_DE_CERTIFICADO = ['certificados.test'];
+
+// O começo de um link de certificado, logo antes do id: https://, o host (o que vier até a
+// barra, para comparar com a lista), qualquer caminho e /verify/.
+const SEGMENTO = String.raw`[^/\s?#"'<>\x60)\]]+`;
+const LINK_ANTES_DO_ID = new RegExp(String.raw`https://(${SEGMENTO})(?:/${SEGMENTO})*/verify/$`);
 // O fim do caminho de um endereço: o fim do texto, um espaço, o começo do parâmetro (?) ou
-// da âncora (#), o que fecha o endereço num texto (aspas, crase, >, ), ]) ou uma pontuação
-// de fim de frase seguida de espaço ou do fim do texto. A barra, o ponto de uma extensão e
-// qualquer outro caractere não são.
+// da âncora (#), o que fecha o endereço num texto (aspas, crase, <, >, ), ]) ou uma
+// pontuação de fim de frase seguida de espaço ou do fim do texto. A barra, o ponto de uma
+// extensão e qualquer outro caractere não são.
 const FIM_DO_CAMINHO = /^(?:$|[\s?#"'`<>)\]]|[.,;:!](?:\s|$))/;
+const ROTULO_DE_CPF = /(?<![0-9A-Za-z])cpf(?![0-9A-Za-z])/i;
+
+export const CPF_EM_HOST_FORA_DA_LISTA =
+  'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs)';
 
 /**
- * Se o achado é o id de um certificado no caminho do endereço: os onze dígitos juntos,
- * logo depois de "/verify/" e no fim do caminho. Um id de 11 dígitos tem a forma de um CPF
- * em cerca de 0,9% dos casos (issue #103). Com pontos, espaços ou traços, com outro caminho
- * ou com algo depois do id, o mesmo número acusa. A exceção do telefone (CERTIFICADO, em
- * regras-do-piso.mjs) aceita qualquer quantidade de dígitos e qualquer caractere depois;
- * esta é mais estreita, porque o CPF tem sempre onze dígitos.
- * @param {string} texto
+ * O que é o achado de um CPF só de dígitos dentro de um link de certificado: 'aceito', quando
+ * o host está na lista; 'host-fora-da-lista'; ou null, quando não é um link de certificado.
+ * O link é https://<host>/<caminho>/verify/ seguido dos onze dígitos juntos e do fim do
+ * caminho, escrito assim na linha como veio (sem passar por %XX, entidades, NFKC nem
+ * caracteres invisíveis), e numa linha sem o rótulo "cpf". Um id de 11 dígitos tem a forma
+ * de um CPF em cerca de 0,9% dos casos (issue #103). A exceção do telefone (CERTIFICADO, em
+ * regras-do-piso.mjs) é outra: aceita qualquer quantidade de dígitos, sem host.
+ * @param {string} linha A linha como veio.
+ * @param {string} texto A variante lida (normalizada e talvez decodificada).
  * @param {RegExpExecArray} achado
+ * @returns {'aceito' | 'host-fora-da-lista' | null}
  */
-function ehIdDeCertificado(texto, achado) {
-  return (
-    /^[0-9]{11}$/.test(achado[0]) &&
-    texto.slice(0, achado.index).endsWith('/verify/') &&
-    FIM_DO_CAMINHO.test(texto.slice(achado.index + achado[0].length))
-  );
+function idDeCertificado(linha, texto, achado) {
+  if (!/^[0-9]{11}$/.test(achado[0]) || ROTULO_DE_CPF.test(texto)) return null;
+  const link = LINK_ANTES_DO_ID.exec(texto.slice(Math.max(0, achado.index - 2000), achado.index));
+  if (!link || !FIM_DO_CAMINHO.test(texto.slice(achado.index + achado[0].length))) return null;
+  if (!linha.includes(`${link[0]}${achado[0]}`)) return null;
+  return HOSTS_DE_CERTIFICADO.includes(link[1] ?? '') ? 'aceito' : 'host-fora-da-lista';
 }
 
-/** @param {string} texto */
-function temCpf(texto) {
+/**
+ * A regra acionada por um CPF no texto, ou null.
+ * @param {string} linha A linha como veio.
+ * @param {string} texto
+ * @param {boolean} certificado Se a exceção do link de certificado vale.
+ */
+function cpfNoTexto(linha, texto, certificado) {
+  let regra = null;
   for (const achado of texto.matchAll(CPF)) {
     const [inteiro, a, , b, c, d] = achado;
-    if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return true;
-    if (cpfValido(`${a}${b}${c}${d}`) && !ehIdDeCertificado(texto, achado)) return true;
+    if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
+    if (!cpfValido(`${a}${b}${c}${d}`)) continue;
+    const id = certificado ? idDeCertificado(linha, texto, achado) : null;
+    if (id === null) return 'cpf';
+    if (id === 'host-fora-da-lista') regra = CPF_EM_HOST_FORA_DA_LISTA;
   }
-  return false;
+  return regra;
 }
 
 /**
@@ -231,13 +259,15 @@ function temFixoSemDdd(texto) {
 }
 
 /**
- * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean }} Opcoes
+ * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean }} Opcoes
  * - publicado: a linha é texto que o site publica (as páginas, os PDFs e o conteúdo); nele,
  *   qualquer link de telefone acusa, e fora dele só o link com número.
  * - semDdd: aplica as regras do número sem DDD (padrão: sim). Os atributos numéricos de um
  *   desenho SVG ficam sem elas.
  * - juntar: em dadosNasLinhas, confere também cada par de linhas seguidas (padrão: sim).
  * - decodificar: lê também a linha com as formas codificadas trocadas (padrão: sim).
+ * - certificado: aceita o id de um link de certificado com a forma de um CPF (padrão: sim).
+ *   Desligada no nome e na mensagem dos commits, onde um link de certificado não cabe.
  */
 
 /**
@@ -250,14 +280,15 @@ function temFixoSemDdd(texto) {
 export function dadosNaLinha(
   caminho,
   linha,
-  { publicado = false, semDdd = true, decodificar = true } = {},
+  { publicado = false, semDdd = true, decodificar = true, certificado = true } = {},
 ) {
   const regras = new Set();
   const decodificada = decodificar ? decodificarFormas(linha) : linha;
   for (const variante of decodificada === linha ? [linha] : [linha, decodificada]) {
     const texto = normalizar(variante);
     for (const regra of contatoNaLinha(caminho, texto)) regras.add(regra);
-    if (temCpf(texto)) regras.add('cpf');
+    const cpf = cpfNoTexto(linha, texto, certificado);
+    if (cpf) regras.add(cpf);
     if (semDdd && !caminho.startsWith(FIXTURES)) {
       if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
       if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');

@@ -93,6 +93,10 @@ import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = 'public/curriculo/';
 const CONTEUDO = 'conteudo/';
+// No nome e na mensagem de um commit, um link de certificado não cabe: o id com a forma de
+// um CPF acusa ali (issue #103). Num caminho de arquivo, o link nunca casa: o Git não
+// aceita o // do https://.
+const SEM_CERTIFICADO = { certificado: false };
 // Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
 // Um caminho local que termina em .pdf: começa com "/", sem esquema nem domínio antes.
@@ -855,14 +859,14 @@ function conferirCommits(resultado, intervalo) {
       ['autor', autor, emailDoAutor],
       ['committer', committer, emailDoCommitter],
     ]) {
-      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? ''));
+      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? '', SEM_CERTIFICADO));
       // O e-mail das fixtures (.test) vale também: é o dos repositórios dos testes.
       const doGithub = quem === 'committer' && COMMITTER_DO_GITHUB.test(email ?? '');
       if (!doGithub && !EMAIL_DE_COMMIT.test(email ?? '') && !emailDaLista(email ?? ''))
         acusar(`e-mail do ${quem}`, ['email-fora-da-lista']);
     }
     const linhas = corpo.replace(NOREPLY_NA_MENSAGEM, '').split('\n');
-    for (const { indice, regra } of dadosNasLinhas('', linhas))
+    for (const { indice, regra } of dadosNasLinhas('', linhas, SEM_CERTIFICADO))
       resultado.achados.push({ local: `${commit} (mensagem, linha ${indice + 1})`, regra });
   }
 }
