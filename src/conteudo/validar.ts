@@ -1,6 +1,6 @@
 // Confere o conteúdo lido dos arquivos (R-04) e devolve o resultado, em vez de lançar erro:
-// ou o conteúdo pronto para as páginas, ou a lista de todos os problemas, cada um com o
-// arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
+// ou o conteúdo pronto para as páginas, já na ordem delas (R-03 e R-11), ou a lista de todos
+// os problemas, cada um com o arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
 import { z } from 'zod';
 import {
   esquemaDaCertificacao,
@@ -164,12 +164,13 @@ function ligarHabilidades(
       );
     else ordens.set(`${categoria} ${ordem}`, id);
     // Java e JAVA são o mesmo item.
-    const mesmoNome = nomes.get(`${categoria} ${nome.toLocaleLowerCase('pt-BR')}`);
+    const chaveDoNome = `${categoria} ${nome.toLocaleLowerCase('pt-BR')}`;
+    const mesmoNome = nomes.get(chaveDoNome);
     if (mesmoNome)
       erros.push(
         `${arquivo(id)}: nome: "${nome}" já está na categoria "${categoria}", em ${arquivo(mesmoNome)}`,
       );
-    else nomes.set(`${categoria} ${nome.toLocaleLowerCase('pt-BR')}`, id);
+    else nomes.set(chaveDoNome, id);
   }
   return ordenadas;
 }
