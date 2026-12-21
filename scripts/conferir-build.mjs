@@ -59,7 +59,7 @@ function conferirArquivo(arquivo, tipo, site) {
         ...acharEmLinha(html),
         ...conferirEnderecos(html, site),
         ...conferirArquivosDaPagina(html, tamanho),
-        ...(site.token ? conferirMedicao(html, site.token) : []),
+        ...(site.token ? conferirMedicao(html, site.token, arquivo) : []),
       ];
     }
     case 'xml': {

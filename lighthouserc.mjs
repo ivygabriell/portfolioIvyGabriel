@@ -1,5 +1,5 @@
 // Lighthouse CI (CONSTRAINTS.md, "Carregamento", "Estabilidade", "Resposta" e "JavaScript na
-// abertura"): perfil de celular, três medições de /, de /pt/ e de /en/, no dist/ servido
+// abertura"): perfil de celular, três medições de /pt/ e de /en/, no dist/ servido
 // pelo wrangler dev. Mudar este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 // O scripts/conferir-lighthouse.mjs confere depois se as medições valem, porque o
 // "lhci assert" passa quando não há nenhuma.
@@ -50,7 +50,9 @@ export default {
       startServerCommand: `"${process.execPath}" "${SERVIDOR_DA_COLETA}" ${PORTA}`,
       startServerReadyPattern: 'Ready on',
       startServerReadyTimeout: 30_000,
-      url: [`${SERVIDOR}/`, `${SERVIDOR}/pt/`, `${SERVIDOR}/en/`],
+      // A raiz não: ela salta para o idioma do navegador (R-02), e a medição terminaria em
+      // /en/. Ela fica com os testes de tela (axe, rastro e CSP).
+      url: [`${SERVIDOR}/pt/`, `${SERVIDOR}/en/`],
       numberOfRuns: 3,
       settings: {
         formFactor: 'mobile',

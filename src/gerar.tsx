@@ -29,6 +29,8 @@ interface Pagina {
   lang: 'pt-BR' | 'en';
   titulo: string;
   foraDosBuscadores?: boolean;
+  /** A raiz só salta para o idioma: a visita conta na página de destino (R-10). */
+  semMedicao?: boolean;
   corpo: ReactNode;
 }
 
@@ -39,6 +41,7 @@ const PAGINAS: Readonly<Record<string, (conteudo: Conteudo) => Pagina>> = {
   'index.html': ({ site }) => ({
     lang: 'pt-BR',
     titulo: site.topo.nome,
+    semMedicao: true,
     corpo: <Raiz nome={site.topo.nome} />,
   }),
   'pt/index.html': ({ site }) => ({
@@ -107,7 +110,7 @@ export async function gerarPaginas(
         nome={conteudo.valor.site.topo.nome}
         estilos={arquivos.estilos}
         siteUrl={site.siteUrl}
-        token={site.token}
+        token={pagina.semMedicao ? null : site.token}
       >
         {pagina.corpo}
       </Documento>
