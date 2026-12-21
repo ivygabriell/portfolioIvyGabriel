@@ -38,9 +38,10 @@ async function bloquearScriptsDoSite(pagina: Page, site: string): Promise<string
 }
 
 test.describe('com JavaScript', () => {
+  // O h1 do início é o nome, que vem do conteúdo das fixtures (R-02).
   for (const [caminho, titulo] of [
-    ['/pt/', 'Página de prova'],
-    ['/en/', 'Test page'],
+    ['/pt/', 'Pessoa Fictícia'],
+    ['/en/', 'Pessoa Fictícia'],
   ] as const) {
     test(`${caminho} não tem violação do axe`, async ({ page }) => {
       await page.goto(`${enderecoDe('previa')}${caminho}`);
@@ -52,8 +53,8 @@ test.describe('com JavaScript', () => {
   }
 
   for (const [caminho, titulo] of [
-    ['/nao-existe', 'Prova da página não encontrada'],
-    ['/en/nao-existe', 'Not found test page'],
+    ['/nao-existe', 'Esta página não existe.'],
+    ['/en/nao-existe', 'This page does not exist.'],
   ] as const) {
     test(`${caminho} (não encontrada) não tem violação do axe`, async ({ page, guarda }) => {
       guarda.paginaNaoEncontrada(await page.goto(`${enderecoDe('previa')}${caminho}`));
@@ -67,18 +68,21 @@ test.describe('com JavaScript', () => {
 
 test.describe('sem JavaScript', () => {
   for (const [caminho, titulo] of [
-    ['/', 'Página de prova'],
-    ['/pt/', 'Página de prova'],
-    ['/en/', 'Test page'],
+    ['/', 'Pessoa Fictícia'],
+    ['/pt/', 'Pessoa Fictícia'],
+    ['/en/', 'Pessoa Fictícia'],
   ] as const) {
     test(`${caminho} não tem violação do axe`, async ({ page }) => {
       const bloqueados = await bloquearScriptsDoSite(page, enderecoDe('previa'));
 
       await page.goto(`${enderecoDe('previa')}${caminho}`, { waitUntil: 'load' });
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
-      // A página pediu o script das ilhas, que chegou vazio: a ilha, que só o JavaScript
-      // monta, não está.
-      expect(bloqueados).toEqual([expect.stringMatching(/\/assets\/ilhas-[\w-]+\.js$/)]);
+      // A página pediu o script das ilhas e o do idioma (R-02), que chegaram vazios: a ilha,
+      // que só o JavaScript monta, não está.
+      expect(bloqueados).toEqual([
+        expect.stringMatching(/\/assets\/ilhas-[\w-]+\.js$/),
+        expect.stringMatching(/\/assets\/idioma-[\w-]+\.js$/),
+      ]);
       await expect(page.getByRole('button', { name: 'Ilha de prova' })).toHaveCount(0);
 
       expect((await analisar(page)).violations).toEqual([]);

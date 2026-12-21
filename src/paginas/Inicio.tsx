@@ -12,7 +12,9 @@ export function Inicio({ idioma, topo }: { idioma: Idioma; topo: Site['topo'] })
   return (
     <>
       <header>
-        <a href={INICIO[idioma]}>{topo.nome}</a>
+        <p>
+          <a href={INICIO[idioma]}>{topo.nome}</a>
+        </p>
         <LinkDoIdioma para={OUTRO[idioma]} rotulo={textos.idioma.rotulo} />
       </header>
       <main>

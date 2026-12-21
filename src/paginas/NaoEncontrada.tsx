@@ -11,15 +11,21 @@ export function NaoEncontrada({ idioma, nome }: { idioma: Idioma; nome: string }
   return (
     <>
       <header>
-        <a href={INICIO[idioma]}>{nome}</a>
+        <p>
+          <a href={INICIO[idioma]}>{nome}</a>
+        </p>
         <LinkDoIdioma para={OUTRO[idioma]} rotulo={textos.idioma.rotulo} />
       </header>
       <main>
         <p aria-hidden="true">404</p>
         <h1>{textos.naoEncontrada.mensagem}</h1>
         <p>{textos.naoEncontrada.explicacao}</p>
-        <a href={INICIO[idioma]}>{textos.naoEncontrada.voltar}</a>{' '}
-        <a href={`${INICIO[idioma]}#projetos`}>{textos.naoEncontrada.verProjetos}</a>
+        <p>
+          <a href={INICIO[idioma]}>{textos.naoEncontrada.voltar}</a>
+        </p>
+        <p>
+          <a href={`${INICIO[idioma]}#projetos`}>{textos.naoEncontrada.verProjetos}</a>
+        </p>
         <LugarDaIlhaDeProva />
       </main>
     </>

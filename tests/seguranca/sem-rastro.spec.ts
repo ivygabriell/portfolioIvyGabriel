@@ -1,8 +1,8 @@
 // Prova de "Sem rastro de quem visita" (CONSTRAINTS.md): em cada endereço e nos dois builds,
 // o teste percorre a página, usa cada ilha (e só conta depois de o efeito aparecer) e então
 // confere que não há cookie, localStorage, sessionStorage nem IndexedDB, e que nenhuma
-// requisição foi a outro domínio; na produção, só aos dois endereços da medição. A troca de
-// idioma entra com o seletor de idioma, na tarefa dele.
+// requisição foi a outro domínio; na produção, só aos dois endereços da medição. Depois, troca
+// de idioma pelo link do cabeçalho (R-02) e faz o mesmo na página do outro idioma.
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
@@ -96,7 +96,22 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
   expect(usadas, 'ilhas usadas').toBe(nomes.length);
 }
 
+// Troca de idioma pelo primeiro link de idioma (o do cabeçalho) e espera a página do outro
+// idioma. Falha se a página não tiver o link ou se o idioma não mudar.
+async function trocarDeIdioma(pagina: Page): Promise<void> {
+  const links = pagina.locator('a[data-trocar-idioma]');
+  await expect(links, 'links de idioma na página').not.toHaveCount(0);
+  const antes = (await pagina.locator('html').getAttribute('lang')) ?? '';
+
+  await links.first().click();
+
+  await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
+}
+
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
+  await percorrer(pagina);
+  await usarCadaIlha(pagina);
+  await trocarDeIdioma(pagina);
   await percorrer(pagina);
   await usarCadaIlha(pagina);
 }
@@ -227,6 +242,27 @@ test.describe('controle positivo', () => {
     });
 
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
+  });
+
+  test('acusa uma página sem o link de idioma', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]')) link.remove();
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('links de idioma na página');
+  });
+
+  test('acusa um link de idioma que não troca o idioma', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]'))
+        link.setAttribute('href', '/pt/#contato');
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('idioma depois da troca');
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {
