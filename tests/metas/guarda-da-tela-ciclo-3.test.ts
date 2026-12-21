@@ -120,7 +120,7 @@ test('afirma no console', async ({ page }) => {
     expect(r.saida).toContain('Error: erros no console');
   });
 
-  // Passava no 53100a0 sem a trava do console.assert.
+  // Passa (a guarda não acusa) se a trava do console.assert sair.
   it('acusa um console.assert que falha depois de a página trocar o console.assert', () => {
     const r = rodar({
       teste: `${TELA}
@@ -137,6 +137,7 @@ test('cala o console.assert', async ({ page }) => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('Error: erros no console');
+    expect(r.saida).toContain('afirmação que falhou');
   });
 
   it('controle: um console.assert que passa não é acusado', () => {
@@ -186,8 +187,8 @@ test('trezentos', async ({ page }) => {
     expect(r.saida).toContain('Error: páginas do site sem a CSP');
   });
 
-  // O Chromium e o WebKit não seguem o 300 nem o 399, mesmo com o Location: mostram o corpo.
-  // Os dois passavam no 53100a0.
+  // O Chromium não segue o 300 nem o 399, mesmo com o Location: mostra o corpo. Os dois
+  // passavam no 53100a0.
   it.each([300, 399])('falha com um %i com Location, que o navegador não segue', (status) => {
     const r = rodar({
       teste: `${TELA}
@@ -202,15 +203,32 @@ test('não redireciona', async ({ page }) => {
     expect(r.saida).toContain('Error: páginas do site sem a CSP');
   });
 
-  // O route não responde ao destino de um redirecionamento: o caso abre um servidor local.
-  it('controle: passa com um redirecionamento de verdade, que traz o Location', () => {
+  // O Chromium ignora o Location vazio e mostra o corpo. Passava no e7ac95d.
+  it('falha com um 302 com o Location vazio, que o navegador não segue', () => {
     const r = rodar({
-      teste: `import { createServer } from 'node:http';
+      teste: `${TELA}
+test('não redireciona', async ({ page }) => {
+  ${documento('http://site.test/', `{ location: '' }`, SCRIPT_EM_LINHA, 302)}
+  await page.goto('http://site.test/');
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Error: páginas do site sem a CSP');
+  });
+
+  // O route não responde ao destino de um redirecionamento: o caso abre um servidor local.
+  it.each([301, 302, 303, 307, 308])(
+    'controle: passa com um %i de verdade, que traz o Location',
+    (status) => {
+      const r = rodar({
+        teste: `import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 ${TELA}
 test('redireciona', async ({ page }) => {
   const servidor = createServer((pedido, resposta) => {
-    if (pedido.url === '/vai') resposta.writeHead(302, { location: '/fim' }).end();
+    if (pedido.url === '/vai') resposta.writeHead(${status}, { location: '/fim' }).end();
     else
       resposta
         .writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" })
@@ -222,11 +240,12 @@ test('redireciona', async ({ page }) => {
   await new Promise((pronto) => servidor.close(pronto));
 });
 `,
-    });
+      });
 
-    expect(r.codigo, r.saida).toBe(0);
-    expect(r.saida).toContain('1 passed');
-  });
+      expect(r.codigo, r.saida).toBe(0);
+      expect(r.saida).toContain('1 passed');
+    },
+  );
 
   it('falha quando não há as origens do site', () => {
     const r = rodar({
@@ -332,7 +351,20 @@ test('janela nova', async ({ page }) => {
     expect(r.saida).toContain('Error: documentos de topo sem a CSP');
   });
 
-  it('controle: o WebKit, que mantém o documento, acusa o mesmo caso', () => {
+  it('controle: passa com uma janela nova sem conteúdo', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('janela nova', async ({ page }) => {
+  await page.evaluate(() => void window.open(''));
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
+
+  it('falha também no WebKit, que mantém o documento', () => {
     const r = rodar({
       teste: `${TELA}
 test('janela nova', async ({ page }) => {

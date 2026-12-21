@@ -207,13 +207,14 @@ function cspDesligada(contexto: BrowserContext): boolean {
 // https://fetch.spec.whatwg.org/#redirect-status
 const REDIRECIONAMENTOS = [301, 302, 303, 307, 308];
 
-// Uma resposta que de fato redireciona: um dos cinco códigos, com o cabeçalho Location. Ela não
-// mostra documento nenhum, e o WebKit avisa a resposta dela. Os outros 3xx (como o 300 e o 399)
-// e um redirecionamento sem o Location não redirecionam: o navegador mostra o corpo.
+// Uma resposta que de fato redireciona: um dos cinco códigos, com o cabeçalho Location
+// preenchido. Ela não mostra documento nenhum, e o WebKit avisa a resposta dela. No Chromium e
+// no WebKit, os outros 3xx (como o 300 e o 399) não redirecionam, e o Chromium ignora o
+// Location vazio: mostram o corpo. (O Firefox pode seguir o 300; a guarda o acusaria mesmo
+// assim, do lado seguro.)
 function redireciona(resposta: Response): boolean {
-  return (
-    REDIRECIONAMENTOS.includes(resposta.status()) && resposta.headers()['location'] !== undefined
-  );
+  const destino = resposta.headers()['location']?.trim() ?? '';
+  return REDIRECIONAMENTOS.includes(resposta.status()) && destino !== '';
 }
 
 // As origens dos dois builds que a preparação global serve (tests/apoio/servidores-da-tela.ts).
