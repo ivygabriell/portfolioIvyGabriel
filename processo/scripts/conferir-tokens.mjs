@@ -59,12 +59,12 @@ class ErroDeEntrada extends Error {}
 
 // Escapa antes de mostrar no terminal os caracteres de controle (C0, DEL, C1), os invisíveis e de
 // direção do texto (a classe Unicode Cf, com as tags de U+E0000), as letras de preenchimento que não
-// aparecem (U+115F, U+1160, U+3164, U+FFA0), o U+034F, os seletores de variação (U+FE00 a U+FE0F)
-// e os separadores de linha: os nomes e os valores vêm de arquivos de fora, e a saída vai colada
+// aparecem (U+115F, U+1160, U+3164, U+FFA0), o U+034F, os seletores de variação (U+FE00 a U+FE0F
+// e U+E0100 a U+E01EF) e os separadores de linha: os nomes e os valores vêm de arquivos de fora, e a saída vai colada
 // num PR. A crase fica como está: uma cerca de código só fecha numa linha que começa com três
 // crases, e toda linha da saída começa com um texto do script.
 function escapar(texto) {
-  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u3164\uffa0\ufe00-\ufe0f]/gu, (c) => {
+  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu, (c) => {
     const ponto = c.codePointAt(0);
     const hex = ponto.toString(16);
     return ponto > 0xffff ? `\\u{${hex}}` : `\\u${hex.padStart(4, '0')}`;
@@ -176,17 +176,19 @@ function conferirFilhos(lado, token, nome) {
 
 // O hex em minúsculas; o par final "ff" (opaco) cai, para "#rrggbbff" bater com "#rrggbb".
 function cor(texto) {
-  if (typeof texto !== 'string' || !HEX.test(texto)) return invalido('cor sem hex');
+  if (typeof texto !== 'string' || !HEX.test(texto)) return invalido('cor não é um hex em texto');
   const hex = texto.toLowerCase();
   return { tipo: 'cor', valor: hex.length === 9 && hex.endsWith('ff') ? hex.slice(0, 7) : hex };
 }
 
+// Só um número finito: um 1e400 no JSON, ou um texto de 400 dígitos, vira Infinity.
+function numero(valor, unidade, motivo) {
+  return Number.isFinite(valor) ? { tipo: 'numero', valor, unidade } : invalido(motivo);
+}
+
 function numeroDaOrigem(valor) {
-  if (typeof valor === 'number' && Number.isFinite(valor)) return { tipo: 'numero', valor, unidade: '' };
-  if (typeof valor === 'string' && NUMERO_EM_TEXTO.test(valor)) {
-    return { tipo: 'numero', valor: Number(valor), unidade: '' };
-  }
-  return invalido('número inválido');
+  const lido = typeof valor === 'string' && NUMERO_EM_TEXTO.test(valor) ? Number(valor) : valor;
+  return numero(lido, '', 'número inválido');
 }
 
 function fonteDaOrigem(valor) {
@@ -222,14 +224,11 @@ function corDoExport(valor) {
 }
 
 function medidaDoExport(valor) {
-  if (ehObjeto(valor) && typeof valor.value === 'number' && typeof valor.unit === 'string') {
-    return { tipo: 'numero', valor: valor.value, unidade: valor.unit === 'px' ? '' : valor.unit };
-  }
-  return invalido('medida inválida');
+  if (!ehObjeto(valor) || typeof valor.unit !== 'string') return invalido('medida inválida');
+  return numero(valor.value, valor.unit === 'px' ? '' : valor.unit, 'medida inválida');
 }
 
-const numeroDoExport = (valor) =>
-  typeof valor === 'number' ? { tipo: 'numero', valor, unidade: '' } : invalido('número inválido');
+const numeroDoExport = (valor) => numero(valor, '', 'número inválido');
 
 const textoDoExport = (valor) =>
   typeof valor === 'string' ? { tipo: 'texto', valor } : invalido('texto que não é string');
@@ -446,6 +445,8 @@ function contarVariaveis(lista) {
     throw new ErroDeEntrada(`lista: precisa ter uma coleção Tokens, e tem ${colecoes.length}.`);
   }
   const { id } = colecoes[0];
+  // Sem o id, a comparação abaixo seria undefined === undefined e contaria qualquer variável.
+  if (typeof id !== 'string') throw new ErroDeEntrada('lista: a coleção Tokens não tem id.');
   return Object.values(meta.variables).filter((v) => v?.variableCollectionId === id).length;
 }
 
@@ -496,7 +497,11 @@ function principal() {
   try {
     // multiple, para um argumento repetido sair com 2 em vez de valer só o último.
     ({ values: valores } = parseArgs({
-      options: Object.fromEntries(ARGUMENTOS.map((nome) => [nome, { type: 'string', multiple: true }])),
+      options: {
+        origem: { type: 'string', multiple: true },
+        export: { type: 'string', multiple: true },
+        lista: { type: 'string', multiple: true },
+      },
       strict: true,
     }));
   } catch {
@@ -513,7 +518,7 @@ function principal() {
     const lista = lerJson(caminhoDaLista, 'lista');
     const { linhas, divergencias } = conferir(origem, exportado, lista);
     process.stdout.write(
-      `Conferência dos tokens: ${mostrarCaminho(caminhoDaOrigem)} × ${mostrarCaminho(caminhoDoExport)}\n${linhas.join('\n')}\n`,
+      `Conferência dos tokens: ${mostrarCaminho(caminhoDaOrigem)} × ${mostrarCaminho(caminhoDoExport)}, com a lista ${mostrarCaminho(caminhoDaLista)}\n${linhas.join('\n')}\n`,
     );
     return divergencias === 0 ? 0 : 1;
   } catch (erro) {
