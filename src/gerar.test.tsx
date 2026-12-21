@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../scripts/ler-html.mjs';
 import { gerarPaginas } from './gerar';
 
-const ARQUIVOS = { ilhas: '/assets/ilhas-abc.js', estilos: '/assets/estilos-abc.css' };
+const ARQUIVOS = {
+  ilhas: '/assets/ilhas-abc.js',
+  idioma: '/assets/idioma-abc.js',
+  estilos: '/assets/estilos-abc.css',
+};
 const PREVIA = { ambiente: 'previa', siteUrl: 'https://previa.test', token: null } as const;
 const PRODUCAO = {
   ambiente: 'producao',
@@ -20,7 +24,7 @@ async function abrir(arquivo: string, site: typeof PREVIA | typeof PRODUCAO): Pr
 }
 
 describe('páginas geradas', () => {
-  it('gera as cinco páginas de prova', async () => {
+  it('gera a raiz, o início e a página não encontrada de cada idioma', async () => {
     const paginas = await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES);
     expect([...paginas.keys()]).toEqual([
       'index.html',
@@ -89,6 +93,27 @@ describe('script da medição', () => {
   });
 });
 
+describe('script da medição por página (R-10)', () => {
+  it('a raiz da produção não o traz: ela só salta, e a visita conta na página do idioma', async () => {
+    const html = (await gerarPaginas(PRODUCAO, ARQUIVOS, FIXTURES)).get('index.html');
+
+    expect(html).not.toContain('cloudflareinsights');
+  });
+
+  it.each(['pt/index.html', 'en/index.html', '404.html', 'en/404.html'])(
+    '%s da produção traz um',
+    async (arquivo) => {
+      const pagina = await abrir(arquivo, PRODUCAO);
+
+      expect(
+        pagina.querySelectorAll(
+          'script[src="https://static.cloudflareinsights.com/beacon.min.js"]',
+        ),
+      ).toHaveLength(1);
+    },
+  );
+});
+
 describe('erro numa parte da página', () => {
   afterEach(() => {
     vi.doUnmock('./paginas/ScriptDaMedicao');
@@ -110,7 +135,7 @@ describe('erro numa parte da página', () => {
     const { gerarPaginas: gerarComErro } = await import('./gerar');
 
     await expect(gerarComErro(PRODUCAO, ARQUIVOS, FIXTURES)).rejects.toThrow(
-      'index.html: quebrou dentro do Suspense',
+      'pt/index.html: quebrou dentro do Suspense',
     );
   });
 });

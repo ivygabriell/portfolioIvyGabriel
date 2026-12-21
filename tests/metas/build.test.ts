@@ -56,6 +56,7 @@ describe('npm run build: o que sai', () => {
       '_headers',
       '_redirects',
       'assets/estilos-HASH.css',
+      'assets/idioma-HASH.js',
       'assets/ilhas-HASH.js',
       'en/404.html',
       'en/index.html',
@@ -68,15 +69,61 @@ describe('npm run build: o que sai', () => {
     const html = readFileSync(join(projeto.raiz, 'dist/pt/index.html'), 'utf8');
     const enderecos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
 
-    expect(new Set(enderecos).size).toBe(2);
+    // A folha de estilo, o script das ilhas e o do idioma (R-02).
+    expect(new Set(enderecos).size).toBe(3);
     for (const endereco of enderecos)
       expect(existsSync(join(projeto.raiz, 'dist', endereco ?? '')), endereco).toBe(true);
   });
 
+  // Um arquivo de dist/assets/ pelo nome, e só se houver exatamente um.
+  function lerUm(padrao: string): string {
+    const achados = globSync(padrao, { cwd: projeto.raiz });
+    if (achados.length !== 1)
+      throw new Error(
+        `esperava exatamente um ${padrao}, e o build gerou: ${achados.join(', ') || 'nenhum'}`,
+      );
+    return readFileSync(join(projeto.raiz, achados[0] ?? ''), 'utf8');
+  }
+
+  // O que só o React de produção traz: a mensagem curta dos erros (react-dom) e o símbolo
+  // dos elementos (react).
+  const REACT = ['Minified React error', 'react.transitional.element'];
+  // O import estático (com ou sem nomes) e o dinâmico.
+  const IMPORT = /\bimport\s*(?:[{*"'(]|\w+\s*from)|\bfrom\s*["']/;
+
   it('leva o React de produção, mesmo com outro NODE_ENV', () => {
-    const [script] = globSync('dist/assets/*.js', { cwd: projeto.raiz });
-    const codigo = readFileSync(join(projeto.raiz, script ?? ''), 'utf8');
-    expect(codigo).toContain('Minified React error');
+    expect(lerUm('dist/assets/ilhas-*.js')).toContain('Minified React error');
+  });
+
+  it('controle: as marcas do React aparecem no script das ilhas', () => {
+    const ilhas = lerUm('dist/assets/ilhas-*.js');
+
+    expect(REACT.filter((marca) => !ilhas.includes(marca))).toEqual([]);
+  });
+
+  it('o script do idioma não traz o React nem o react-dom', () => {
+    const idioma = lerUm('dist/assets/idioma-*.js');
+
+    expect(REACT.filter((marca) => idioma.includes(marca))).toEqual([]);
+  });
+
+  // Um import levaria o React por outro arquivo: o Rolldown separa o que dois scripts usam
+  // num pedaço comum, que o do idioma importaria.
+  it('o script do idioma não importa nenhum outro arquivo', () => {
+    const idioma = lerUm('dist/assets/idioma-*.js');
+
+    expect(idioma).not.toMatch(IMPORT);
+  });
+
+  it('controle: a busca do import acha a forma que o Rolldown escreve', () => {
+    expect('import{t as e}from"./react-a1.js";').toMatch(IMPORT);
+    expect('import"./a.js";').toMatch(IMPORT);
+    expect('await import("./a.js")').toMatch(IMPORT);
+  });
+
+  it('erro da prova: falha com mensagem clara se o arquivo procurado não for um só', () => {
+    expect(() => lerUm('dist/assets/*.js')).toThrow('esperava exatamente um dist/assets/*.js');
+    expect(() => lerUm('dist/assets/nada-*.js')).toThrow('e o build gerou: nenhum');
   });
 });
 
@@ -112,6 +159,7 @@ export function ScriptDaMedicao() {
     const r = projeto.npmRun('build', PRODUCAO);
 
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('Build: index.html: quebrou dentro do Suspense');
+    // A raiz não tem o script da medição (R-10): a primeira página que o usa é a pt/.
+    expect(r.saida).toContain('Build: pt/index.html: quebrou dentro do Suspense');
   });
 });

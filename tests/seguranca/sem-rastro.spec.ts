@@ -1,8 +1,10 @@
 // Prova de "Sem rastro de quem visita" (CONSTRAINTS.md): em cada endereço e nos dois builds,
 // o teste percorre a página, usa cada ilha (e só conta depois de o efeito aparecer) e então
 // confere que não há cookie, localStorage, sessionStorage nem IndexedDB, e que nenhuma
-// requisição foi a outro domínio; na produção, só aos dois endereços da medição. A troca de
-// idioma entra com o seletor de idioma, na tarefa dele.
+// requisição foi a outro domínio; na produção, só aos dois endereços da medição. Depois, troca
+// de idioma pelo link do cabeçalho (R-02) e faz o mesmo na página do outro idioma. A raiz
+// salta para o idioma do navegador; sem idioma no navegador, ela fica parada, e o percurso
+// usa a raiz e escolhe o idioma pelo link dela.
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
@@ -96,15 +98,78 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
   expect(usadas, 'ilhas usadas').toBe(nomes.length);
 }
 
+// Troca de idioma pelo primeiro link de idioma (o do cabeçalho) e espera a página do outro
+// idioma. Falha se a página não tiver o link ou se o idioma não mudar.
+async function trocarDeIdioma(pagina: Page): Promise<void> {
+  const links = pagina.locator('a[data-trocar-idioma]');
+  await expect(links, 'links de idioma na página').not.toHaveCount(0);
+  const antes = (await pagina.locator('html').getAttribute('lang')) ?? '';
+
+  await links.first().click();
+
+  await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
+}
+
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
+  await percorrer(pagina);
+  await usarCadaIlha(pagina);
+  await trocarDeIdioma(pagina);
   await percorrer(pagina);
   await usarCadaIlha(pagina);
 }
 
+// O site como texto literal dentro de uma expressão regular.
+function literal(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// A raiz salta para o idioma do navegador (R-02). O goto pode voltar antes do salto (o WebKit
+// do CI volta), e o percurso rodaria no meio da navegação: espera o destino, que é exatamente
+// /pt/ ou /en/. O primeiro pedido da página é o da raiz, e a resposta não veio de um
+// redirecionamento do servidor: a raiz foi mesmo vista, e quem saltou foi o script.
+async function afirmarOSaltoDaRaiz(
+  pagina: Page,
+  site: string,
+  pedidos: string[],
+  redirecionadaDe: string | null,
+): Promise<void> {
+  expect(pedidos[0], 'o primeiro pedido, o da raiz').toBe(`${site}/`);
+  expect(redirecionadaDe, 'a raiz sem redirecionamento do servidor').toBeNull();
+  await expect(pagina, 'a raiz saltou para o idioma').toHaveURL(
+    new RegExp(`^${literal(site)}/(pt|en)/$`),
+  );
+}
+
 async function abrir(pagina: Page, guarda: Guarda, build: Build, caminho: string): Promise<void> {
-  const resposta = await pagina.goto(`${enderecoDe(build)}${caminho}`);
+  const site = enderecoDe(build);
+  const pedidos: string[] = [];
+  pagina.on('request', (pedido) => pedidos.push(pedido.url()));
+  const resposta = await pagina.goto(`${site}${caminho}`);
   if (NAO_ENCONTRADAS.includes(caminho)) guarda.paginaNaoEncontrada(resposta);
   else expect(resposta?.status()).toBe(200);
+  if (caminho === '/') {
+    const redirecionadaDe = resposta?.request().redirectedFrom()?.url() ?? null;
+    await afirmarOSaltoDaRaiz(pagina, site, pedidos, redirecionadaDe);
+  }
+}
+
+// O navegador sem nenhum idioma preferido: a raiz não salta (R-02).
+async function semIdiomaNoNavegador(pagina: Page): Promise<void> {
+  await pagina.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { get: () => [] });
+  });
+}
+
+// A raiz parada: percorre, usa a ilha dela e escolhe o inglês pelo link da raiz, e faz o
+// mesmo na página escolhida.
+async function usarARaizEEscolherOIdioma(pagina: Page, site: string): Promise<void> {
+  await expect(pagina, 'a raiz ficou parada').toHaveURL(`${site}/`);
+  await percorrer(pagina);
+  await usarCadaIlha(pagina);
+  await pagina.locator('[data-escolher-idioma]').getByRole('link', { name: 'English' }).click();
+  await expect(pagina, 'o idioma escolhido na raiz').toHaveURL(`${site}/en/`);
+  await percorrer(pagina);
+  await usarCadaIlha(pagina);
 }
 
 test.describe('na prévia', () => {
@@ -123,6 +188,21 @@ test.describe('na prévia', () => {
       expect(rede.bloqueadas).toEqual([]);
     });
   }
+
+  test('/ sem idioma no navegador não deixa rastro nem pede nada a outro domínio', async ({
+    page,
+    context,
+  }) => {
+    const site = enderecoDe('previa');
+    const rede = await vigiarRede(context, site);
+    await semIdiomaNoNavegador(page);
+
+    expect((await page.goto(`${site}/`))?.status()).toBe(200);
+    await usarARaizEEscolherOIdioma(page, site);
+
+    expect(await rastrosDe(page, rede.requisicoes)).toEqual(SEM_RASTRO);
+    expect(rede.bloqueadas).toEqual([]);
+  });
 });
 
 test.describe('na produção', () => {
@@ -145,6 +225,25 @@ test.describe('na produção', () => {
       expect(rede.bloqueadas).toEqual([]);
     });
   }
+
+  test('/ sem idioma no navegador só pede os dois endereços da medição, na página escolhida', async ({
+    page,
+    context,
+  }) => {
+    const site = enderecoDe('producao');
+    const rede = await vigiarRede(context, site);
+    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    await semIdiomaNoNavegador(page);
+
+    expect((await page.goto(`${site}/`))?.status()).toBe(200);
+    await usarARaizEEscolherOIdioma(page, site);
+
+    await afirmarQueAMedicaoRodou(carga, rede.envios);
+    expect(await rastrosDe(page, rede.requisicoes, [SCRIPT_DA_MEDICAO, ENVIO_DA_MEDICAO])).toEqual(
+      SEM_RASTRO,
+    );
+    expect(rede.bloqueadas).toEqual([]);
+  });
 });
 
 // Controles positivos: com a CSP desligada só neste contexto, o que a página guardar ou
@@ -227,6 +326,73 @@ test.describe('controle positivo', () => {
     });
 
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
+  });
+
+  test('acusa a raiz que não salta para o idioma', async ({ page, context, guarda }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    // O script do idioma chega vazio: a raiz fica em /, com os dois links.
+    await page.route(/\/assets\/idioma-[\w-]+\.js$/, (rota) =>
+      rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+    );
+
+    await expect(abrir(page, guarda, 'previa', '/')).rejects.toThrow('a raiz saltou para o idioma');
+  });
+
+  test('o endereço esperado do salto é exato', async ({ page, context, guarda }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`], null)).resolves.toBeUndefined();
+    await page.goto(`${site}/pt/#contato`);
+    await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`], null)).rejects.toThrow(
+      'a raiz saltou para o idioma',
+    );
+    // De volta a /pt/, sem âncora: só o site errado faz falhar.
+    await page.goto(`${site}/pt/`);
+    await expect(afirmarOSaltoDaRaiz(page, `${site}/x`, [`${site}/x/`], null)).rejects.toThrow(
+      'a raiz saltou para o idioma',
+    );
+  });
+
+  test('acusa a raiz que o servidor redireciona', async ({ page, context, guarda }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`], `${site}/`)).rejects.toThrow(
+      'a raiz sem redirecionamento do servidor',
+    );
+  });
+
+  test('acusa a raiz que salta quando o navegador não tem idioma', async ({ page, context }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    await page.goto(`${site}/`);
+
+    await expect(usarARaizEEscolherOIdioma(page, site)).rejects.toThrow('a raiz ficou parada');
+  });
+
+  test('acusa uma página sem o link de idioma', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]')) link.remove();
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('links de idioma na página');
+  });
+
+  test('acusa um link de idioma que não troca o idioma', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]'))
+        link.setAttribute('href', '/pt/#contato');
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('idioma depois da troca');
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {

@@ -6,6 +6,7 @@ import { cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync } from 'n
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
+import { conferirMedicao, SCRIPT_DA_MEDICAO } from '../../scripts/conferir-medicao.mjs';
 
 const CODIGO = { limpo: 0, achou: 1, naoMediu: 2 };
 // O esquema e o tipo montados por partes, para este arquivo não ter uma imagem embutida.
@@ -223,17 +224,69 @@ describe('check:build na produção', () => {
   });
 
   it('acusa dois scripts da medição na mesma página', () => {
-    const [script = ''] = /<script[^>]+beacon[^>]+><\/script>/.exec(ler('dist/index.html')) ?? [];
-    trocar('dist/index.html', script, `${script}${script}`);
+    const [script = ''] =
+      /<script[^>]+beacon[^>]+><\/script>/.exec(ler('dist/pt/index.html')) ?? [];
+    trocar('dist/pt/index.html', script, `${script}${script}`);
     const r = projeto.npmRun('check:build', PRODUCAO);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
-    expect(r.saida).toContain('dist/index.html: mais de um script da medição');
+    expect(r.saida).toContain('dist/pt/index.html: mais de um script da medição');
   });
+
+  // A raiz só salta para o idioma do navegador (R-02): a visita conta uma vez, na página de
+  // destino (R-10). As duas 404 contam como as outras páginas.
+  it('acusa o script da medição na raiz', () => {
+    const [script = ''] =
+      /<script[^>]+beacon[^>]+><\/script>/.exec(ler('dist/pt/index.html')) ?? [];
+    trocar('dist/index.html', '</body>', `${script}</body>`);
+    const r = projeto.npmRun('check:build', PRODUCAO);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/index.html: script da medição na raiz');
+  });
+
+  it.each(['dist/404.html', 'dist/en/404.html'])(
+    'acusa a página não encontrada %s sem o script da medição',
+    (arquivo) => {
+      trocar(arquivo, 'https://static.cloudflareinsights.com/beacon.min.js', '/b.js');
+      const r = projeto.npmRun('check:build', PRODUCAO);
+      expect(r.codigo, r.saida).toBe(CODIGO.achou);
+      expect(r.saida).toContain(`${arquivo}: sem o script da medição`);
+    },
+  );
 
   it('acusa o script da medição com outro token', () => {
     const r = projeto.npmRun('check:build', { ...PRODUCAO, CF_ANALYTICS_TOKEN: 'outro-token' });
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('token');
+  });
+});
+
+describe('conferirMedicao: a raiz pelo caminho relativo ao dist/', () => {
+  const PAGINA_SEM = '<html><body><main>a</main></body></html>';
+  const PAGINA_COM = `<html><body><main>a</main><script type="module" src="${SCRIPT_DA_MEDICAO}" data-cf-beacon='{"token":"t"}'></script></body></html>`;
+
+  it.each(['index.html', './index.html'])('%s é a raiz: zero scripts passa', (arquivo) => {
+    expect(conferirMedicao(PAGINA_SEM, 't', arquivo)).toEqual([]);
+  });
+
+  it('a raiz com o script é acusada', () => {
+    expect(conferirMedicao(PAGINA_COM, 't', 'index.html')).toEqual([
+      'script da medição na raiz, que só salta para o idioma do navegador',
+    ]);
+  });
+
+  it.each([
+    'pt/index.html',
+    'en/index.html',
+    '404.html',
+    'en/404.html',
+    '/index.html',
+    'x/index.html',
+  ])('%s não é a raiz: sem o script é acusada', (arquivo) => {
+    expect(conferirMedicao(PAGINA_SEM, 't', arquivo)).toEqual(['sem o script da medição']);
+  });
+
+  it('uma página de idioma com um script passa', () => {
+    expect(conferirMedicao(PAGINA_COM, 't', 'pt/index.html')).toEqual([]);
   });
 });
 
