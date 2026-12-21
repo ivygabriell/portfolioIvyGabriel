@@ -4,7 +4,10 @@
 // As duas fixtures ficam congeladas em tests/fixtures/, para o teste medir só o script:
 // - tokens-figcraft.dtcg.json: o export real do arquivo do desenho (variable.export com
 //   {"format":"dtcg"}), de 2026-12-20, só reformatado pelo Prettier;
-// - tokens-origem.json: a cópia do processo/telas/tokens.json do mesmo dia.
+// - tokens-origem.json: a cópia do processo/telas/tokens.json do mesmo dia;
+// - tokens-figcraft.variaveis.json: a lista das variáveis do mesmo arquivo (variable.export com
+//   {"format":"json"}), de 2026-12-21, com o export dtcg do dia igual ao de 2026-12-20, só
+//   reformatada pelo Prettier.
 // Conferir os tokens vivos é o passo do Designer (processo/agentes/designer.md), não deste teste.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +22,7 @@ const RAIZ = join(AQUI, '..', '..');
 const SCRIPT = join(AQUI, 'conferir-tokens.mjs');
 const ORIGEM = join(RAIZ, 'tests', 'fixtures', 'tokens-origem.json');
 const EXPORT = join(RAIZ, 'tests', 'fixtures', 'tokens-figcraft.dtcg.json');
+const LISTA = join(RAIZ, 'tests', 'fixtures', 'tokens-figcraft.variaveis.json');
 
 const PASTA = mkdtempSync(join(tmpdir(), 'conferir-tokens-'));
 after(() => rmSync(PASTA, { recursive: true, force: true }));
@@ -32,8 +36,8 @@ function rodar(args, env = {}) {
   return { status: r.status, saida: r.stdout, erro: r.stderr };
 }
 
-const conferir = (origem, exportado, env) =>
-  rodar(['--origem', origem, '--export', exportado], env);
+const conferir = (origem, exportado, { env, lista = LISTA } = {}) =>
+  rodar(['--origem', origem, '--export', exportado, '--lista', lista], env);
 
 // Cada arquivo do teste numa pasta própria, dentro da pasta temporária apagada no fim.
 function arquivoTemporario(nome, conteudo) {
@@ -47,6 +51,26 @@ function exportMudado(mudar) {
   const dados = JSON.parse(readFileSync(EXPORT, 'utf8'));
   mudar(dados.Tokens.Tokens, dados);
   return arquivoTemporario('export.json', JSON.stringify(dados));
+}
+
+// Uma cópia da lista das variáveis, com uma mudança feita pelo teste.
+function listaMudada(mudar) {
+  const dados = JSON.parse(readFileSync(LISTA, 'utf8'));
+  mudar(dados.meta);
+  return arquivoTemporario('variaveis.json', JSON.stringify(dados));
+}
+
+// Uma cópia da lista com `total` variáveis na coleção Tokens, para um export com tokens a mais ou
+// a menos: no FigCraft, a lista e o export saem do mesmo arquivo.
+function listaComTotal(total) {
+  return listaMudada((meta) => {
+    const [colecao] = Object.values(meta.variableCollections);
+    const ids = Object.keys(meta.variables);
+    for (const id of ids.slice(total)) delete meta.variables[id];
+    for (let i = ids.length; i < total; i += 1) {
+      meta.variables[`teste:${i}`] = { id: `teste:${i}`, variableCollectionId: colecao.id };
+    }
+  });
 }
 
 // Uma cópia da origem congelada, com uma mudança feita pelo teste.
@@ -129,22 +153,22 @@ test('um número negativo em texto no tokens.json é lido como número', () => {
   assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: -16  export: 16$/m);
 });
 
-test('um número em texto terminado em ponto no tokens.json é inválido e diverge', () => {
+test('um número em texto terminado em ponto no tokens.json é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.espaco['4'].$value = '16.';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
 });
 
-test('uma transparência negativa no export é inválida e diverge', () => {
+test('uma transparência negativa no export é inválida e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.cor_papel_50.$value.alpha = -0.5;
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em cor\.papel\.50: transparência inválida\.$/m);
 });
 
 // --- Controles positivos do lado do export ---
@@ -182,7 +206,7 @@ test('controle positivo: um token tirado do export faz falhar com a linha "falta
   const exportado = exportMudado((t) => {
     delete t.raio_pilula;
   });
-  const r = conferir(ORIGEM, exportado);
+  const r = conferir(ORIGEM, exportado, { lista: listaComTotal(92) });
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(r.saida, /^falta    raio\.pilula  tokens\.json: 999  export: \(ausente\)$/m);
   assert.match(r.saida, /^Resultado: 1 divergência \(1 falta, 0 sobra, 0 diverge\)\.$/m);
@@ -192,7 +216,7 @@ test('controle positivo: um token acrescentado no export faz falhar com a linha 
   const exportado = exportMudado((t) => {
     t.cor_sinal_800 = { $type: 'color', $value: { colorSpace: 'srgb', hex: '#7a1f08' } };
   });
-  const r = conferir(ORIGEM, exportado);
+  const r = conferir(ORIGEM, exportado, { lista: listaComTotal(94) });
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(r.saida, /^sobra    cor\.sinal\.800  tokens\.json: \(ausente\)  export: #7a1f08$/m);
   assert.match(r.saida, /^Resultado: 1 divergência \(0 falta, 1 sobra, 0 diverge\)\.$/m);
@@ -281,7 +305,7 @@ test('o mesmo apelido, quebrado só no tokens.json, diverge', () => {
     t.cor_tinta_950 = { $type: 'color', $value: { hex: '#000000' } };
     t.texto_principal.$value = '{Tokens.Tokens.cor_tinta_950}';
   });
-  const r = conferir(origem, exportado);
+  const r = conferir(origem, exportado, { lista: listaComTotal(94) });
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(
     r.saida,
@@ -322,7 +346,7 @@ test('uma cadeia de apelidos mais longa que 64 saltos aparece como não resolvid
       t[`cadeia_${i}`] = { $type: 'color', $value: `{Tokens.Tokens.cadeia_${i - 1}}` };
     }
   });
-  const r = conferir(ORIGEM, exportado);
+  const r = conferir(ORIGEM, exportado, { lista: listaComTotal(93 + 71) });
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(r.saida, /^sobra    cadeia\.1  tokens\.json: \(ausente\)  export: \{cadeia\.0\} = #fbf7f0$/m);
   assert.match(
@@ -361,25 +385,22 @@ test('um texto do export sem o tipo string em $extensions é recusado com saída
   assert.match(r.erro, /^export: token sem \$type: fonte\.nome\.$/m);
 });
 
-test('uma medida malformada no export é inválida e diverge', () => {
+test('uma medida malformada no export é inválida e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.espaco_4.$value.value = '16';
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: 16  export: \(inválido: medida inválida\)$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em espaco\.4: medida inválida\.$/m);
 });
 
-test('uma cor do export que não é objeto é inválida e diverge', () => {
+test('uma cor do export que não é objeto é inválida e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.cor_papel_50.$value = '#fbf7f0';
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: \(inválido: cor não é objeto\)$/m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em cor\.papel\.50: cor não é objeto\.$/m);
 });
 
 test('um token do tokens.json sem $type, nem no grupo, é recusado com saída 2', () => {
@@ -447,22 +468,22 @@ test('um $type do export com caractere de controle sai escapado na recusa', () =
   assert.match(r.erro, /tipo não conferido: cor\\u001b\[31m em cor\.papel\.50\./);
 });
 
-test('uma transparência em texto no export é inválida e diverge', () => {
+test('uma transparência em texto no export é inválida e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.cor_papel_50.$value.alpha = '1';
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em cor\.papel\.50: transparência inválida\.$/m);
 });
 
-test('uma transparência acima de 1 no export é inválida e diverge', () => {
+test('uma transparência acima de 1 no export é inválida e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.cor_papel_50.$value.alpha = 1.001;
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  cor\.papel\.50  .* export: \(inválido: transparência inválida\)$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em cor\.papel\.50: transparência inválida\.$/m);
 });
 
 test('uma transparência pequena no export vira o par final com zero à esquerda', () => {
@@ -474,70 +495,67 @@ test('uma transparência pequena no export vira o par final com zero à esquerda
   assert.match(r.saida, /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: #fbf7f005$/m);
 });
 
-test('um número em hexadecimal no tokens.json é inválido e diverge', () => {
+test('um número em hexadecimal no tokens.json é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.espaco['4'].$value = '0x10';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
 });
 
-test('um número com espaço no tokens.json é inválido e diverge', () => {
+test('um número com espaço no tokens.json é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.espaco['4'].$value = ' 16';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
 });
 
-test('um número em notação científica no tokens.json é inválido e diverge', () => {
+test('um número em notação científica no tokens.json é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.espaco['4'].$value = '1.6e1';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  espaco\.4  tokens\.json: \(inválido: número inválido em spacing\)  export: 16$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
 });
 
-test('um número vazio no tokens.json é inválido e diverge', () => {
+test('um número vazio no tokens.json é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.raio['0'].$value = '';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  raio\.0  tokens\.json: \(inválido: número inválido em borderRadius\)  export: 0$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em raio\.0: número inválido\.$/m);
 });
 
-test('uma lista de fontes com item que não é texto é inválida e diverge', () => {
+test('uma lista de fontes com item que não é texto é inválida e sai com 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.fonte.nome.$value = ['Bricolage Grotesque', 7];
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  fonte\.nome  tokens\.json: \(inválido: fonte inválida\)  export: /m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em fonte\.nome: fonte inválida\.$/m);
 });
 
-test('um number do export com o valor em texto é inválido e diverge', () => {
+test('um number do export com o valor em texto é inválido e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.peso_regular = { $type: 'number', $value: '400' };
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /^diverge  peso\.regular  tokens\.json: 400  export: \(inválido: número inválido\)$/m);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em peso\.regular: número inválido\.$/m);
 });
 
-test('um apelido do tokens.json com _ é inválido e diverge', () => {
+test('um apelido do tokens.json com _ é inválido e sai com 2', () => {
   const origem = origemMudada((o) => {
     o['semantico/claro'].texto.principal.$value = '{cor_tinta_900}';
   });
   const r = conferir(origem, EXPORT);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  texto\.principal  tokens\.json: \(inválido: apelido com _\)  export: /m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em texto\.principal: apelido com _\.$/m);
 });
 
 test('uma cor que vira texto com o mesmo hex no export diverge', () => {
@@ -552,16 +570,13 @@ test('uma cor que vira texto com o mesmo hex no export diverge', () => {
   assert.match(r.saida, /^diverge  cor\.papel\.50  tokens\.json: #fbf7f0  export: "#fbf7f0"$/m);
 });
 
-test('um texto do export cujo valor não é texto é inválido e diverge', () => {
+test('um texto do export cujo valor não é texto é inválido e sai com 2', () => {
   const exportado = exportMudado((t) => {
     t.fonte_nome.$value = 7;
   });
   const r = conferir(ORIGEM, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  fonte\.nome  tokens\.json: "Bricolage Grotesque"  export: \(inválido: texto que não é string\)$/m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em fonte\.nome: texto que não é string\.$/m);
 });
 
 test('um $type do export que não é texto é recusado pelo tipo do valor', () => {
@@ -603,7 +618,7 @@ test('a unidade com separadores de linha, surrogate solto e letras invisíveis s
   );
 });
 
-test('dois valores inválidos iguais ainda divergem', () => {
+test('dois valores inválidos iguais saem com 2, sem falso verde', () => {
   const origem = origemMudada((o) => {
     o.primitivos.cor.papel['50'].$value = 'papel';
   });
@@ -611,11 +626,8 @@ test('dois valores inválidos iguais ainda divergem', () => {
     t.cor_papel_50.$value = { hex: 'papel' };
   });
   const r = conferir(origem, exportado);
-  assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /^diverge  cor\.papel\.50  tokens\.json: \(inválido: cor sem hex\)  export: \(inválido: cor sem hex\)$/m,
-  );
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em cor\.papel\.50: cor sem hex\.$/m);
 });
 
 // --- Controles positivos do lado do tokens.json ---
@@ -693,7 +705,27 @@ test('um nome do export com crases e menção é recusado com saída 2', () => {
   });
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 2, r.saida + r.erro);
-  assert.match(r.erro, /export: nome fora do padrão: x\\u0060\\u0060\\u0060@alguem\./);
+  assert.match(r.erro, /^export: nome fora do padrão: x```@alguem\.$/m);
+});
+
+// Uma cerca de código só fecha numa linha que começa com três crases, e toda linha da saída
+// começa com um texto do script: a crase não fecha o bloco e sai como está.
+test('a crase de um valor sai como está, porque nenhuma linha da saída começa com ela', () => {
+  const exportado = exportMudado((t) => {
+    t.fonte_nome.$value = '```';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /^diverge  fonte\.nome  tokens\.json: "Bricolage Grotesque"  export: "```"$/m);
+});
+
+test('os seletores de variação de U+FE00 a U+FE0F saem escapados', () => {
+  const exportado = exportMudado((t) => {
+    t.fonte_nome.$value = 'A\ufe00\ufe0fB';
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 1, r.saida + r.erro);
+  assert.match(r.saida, /export: "A\\ufe00\\ufe0fB"$/m);
 });
 
 test('um nome do tokens.json com marca de direção do texto é recusado com saída 2', () => {
@@ -706,16 +738,13 @@ test('um nome do tokens.json com marca de direção do texto é recusado com sa�
   assert.match(r.erro, /tokens\.json: nome fora do padrão: cor\.papel\\u202ex\./);
 });
 
-test('um valor com controles, marcas invisíveis e crases sai escapado', () => {
+test('um valor com controles e marcas invisíveis sai escapado', () => {
   const exportado = exportMudado((t) => {
-    t.fonte_nome.$value = 'A\u001b\u009b\u202e\u2060\u{E0041}`B';
+    t.fonte_nome.$value = 'A\u001b\u009b\u202e\u2060\u{E0041}B';
   });
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(
-    r.saida,
-    /export: "A\\u001b\\u009b\\u202e\\u2060\\u\{e0041\}\\u0060B"$/m,
-  );
+  assert.match(r.saida, /export: "A\\u001b\\u009b\\u202e\\u2060\\u\{e0041\}B"$/m);
 });
 
 test('o apelido do export para outra coleção sai com o nome escapado', () => {
@@ -729,7 +758,7 @@ test('o apelido do export para outra coleção sai com o nome escapado', () => {
 });
 
 test('o caminho dentro da pasta pessoal sai com ~, sem o nome do usuário', () => {
-  const r = conferir(ORIGEM, EXPORT, { HOME: dirname(EXPORT) });
+  const r = conferir(ORIGEM, EXPORT, { env: { HOME: dirname(EXPORT) } });
   assert.equal(r.status, 0, r.saida + r.erro);
   assert.match(
     r.saida,
@@ -740,13 +769,13 @@ test('o caminho dentro da pasta pessoal sai com ~, sem o nome do usuário', () =
 test('uma chave __proto__ no export não contamina os objetos do script', () => {
   const texto = '{"Tokens":{"Tokens":{"__proto__":{"$type":"color","$value":{"hex":"#000000"}}}}}';
   const exportado = arquivoTemporario('export.json', texto);
-  const r = conferir(ORIGEM, exportado);
+  const r = conferir(ORIGEM, exportado, { lista: listaComTotal(1) });
   assert.equal(r.status, 1, r.saida + r.erro);
   assert.match(r.saida, /^sobra    \.\.proto\.\.  tokens\.json: \(ausente\)  export: #000000$/m);
 });
 
 test('a pasta pessoal com barra no fim também sai como ~', () => {
-  const r = conferir(ORIGEM, EXPORT, { HOME: `${dirname(EXPORT)}/` });
+  const r = conferir(ORIGEM, EXPORT, { env: { HOME: `${dirname(EXPORT)}/` } });
   assert.equal(r.status, 0, r.saida + r.erro);
   assert.match(r.saida, /× ~\/tokens-figcraft\.dtcg\.json$/m);
 });
@@ -1005,42 +1034,6 @@ test('um tokens.json com um valor solto no lugar de um grupo é recusado com sa�
   assert.match(r.erro, /estrutura inesperada em cor\.solto/);
 });
 
-test('com --contagem igual ao número de tokens do export, a conferência segue', () => {
-  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--contagem', '93']);
-  assert.equal(r.status, 0, r.saida + r.erro);
-  assert.match(r.saida, /^Contagem conferida: 93 variáveis na coleção e 93 tokens no export\.$/m);
-});
-
-test('controle positivo: um export que deixou uma variável de fora é recusado com --contagem', () => {
-  const exportado = exportMudado((t) => {
-    delete t.cor_papel_50;
-  });
-  const r = rodar(['--origem', ORIGEM, '--export', exportado, '--contagem', '93']);
-  assert.equal(r.status, 2, r.saida + r.erro);
-  assert.match(
-    r.erro,
-    /^export: 92 tokens, mas a coleção Tokens tem 93 variáveis; o export deixou alguma de fora\.$/m,
-  );
-});
-
-test('controle positivo: um export com tokens a mais que a --contagem é recusado', () => {
-  const exportado = exportMudado((t) => {
-    t.cor_sinal_800 = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0], hex: '#7a1f08' } };
-  });
-  const r = rodar(['--origem', ORIGEM, '--export', exportado, '--contagem', '93']);
-  assert.equal(r.status, 2, r.saida + r.erro);
-  assert.match(
-    r.erro,
-    /^export: 94 tokens, mas a coleção Tokens tem 93 variáveis; o export tem tokens a mais\.$/m,
-  );
-});
-
-test('sem --contagem, a saída diz que a contagem não foi conferida', () => {
-  const r = conferir(ORIGEM, EXPORT);
-  assert.equal(r.status, 0, r.saida + r.erro);
-  assert.match(r.saida, /^Contagem não conferida: falta o --contagem\.$/m);
-});
-
 test('um token $root dentro de um grupo do tokens.json é recusado com saída 2', () => {
   const origem = origemMudada((o) => {
     o.primitivos.cor.papel.$root = { $type: 'color', $value: '#123456' };
@@ -1048,12 +1041,6 @@ test('um token $root dentro de um grupo do tokens.json é recusado com saída 2'
   const r = conferir(origem, EXPORT);
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /^tokens\.json: chave com \$ fora do formato: cor\.papel\.\$root\.$/m);
-});
-
-test('uma --contagem que não é um número inteiro é recusada com saída 2', () => {
-  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--contagem', '9x']);
-  assert.equal(r.status, 2, r.saida + r.erro);
-  assert.match(r.erro, /--contagem precisa ser um número inteiro/);
 });
 
 test('um token com um token dentro no tokens.json é recusado com saída 2', () => {
@@ -1123,4 +1110,179 @@ test('sem os dois argumentos, mostra o uso e sai com 2', () => {
   const r = rodar(['--export', EXPORT]);
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /^Uso: node processo\/scripts\/conferir-tokens\.mjs/m);
+});
+
+// --- A lista das variáveis (--lista) ---
+
+test('a conferência conta as variáveis da coleção Tokens na lista e mostra a contagem', () => {
+  const r = conferir(ORIGEM, EXPORT);
+  assert.equal(r.status, 0, r.saida + r.erro);
+  assert.match(r.saida, /^Contagem conferida: 93 variáveis na coleção e 93 tokens no export\.$/m);
+});
+
+test('sem --lista, mostra o uso e sai com 2, sem conferir', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT]);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^Uso: node processo\/scripts\/conferir-tokens\.mjs/m);
+  assert.equal(r.saida, '');
+});
+
+test('controle positivo: uma variável que o export deixou de fora, como na colisão de nomes, sai com 2', () => {
+  const lista = listaMudada((meta) => {
+    const colecao = Object.values(meta.variableCollections)[0];
+    meta.variables['VariableID:99'] = {
+      id: 'VariableID:99',
+      name: 'Tokens/cor_papel_50',
+      resolvedType: 'COLOR',
+      variableCollectionId: colecao.id,
+    };
+  });
+  const r = conferir(ORIGEM, EXPORT, { lista });
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(
+    r.erro,
+    /^export: 93 tokens, mas a coleção Tokens tem 94 variáveis; o export deixou alguma de fora\.$/m,
+  );
+});
+
+test('controle positivo: um export com um token a menos que a lista sai com 2', () => {
+  const exportado = exportMudado((t) => {
+    delete t.cor_papel_50;
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(
+    r.erro,
+    /^export: 92 tokens, mas a coleção Tokens tem 93 variáveis; o export deixou alguma de fora\.$/m,
+  );
+});
+
+test('controle positivo: um export com um token a mais que a lista sai com 2', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_sinal_800 = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0], hex: '#7a1f08' } };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(
+    r.erro,
+    /^export: 94 tokens, mas a coleção Tokens tem 93 variáveis; o export tem tokens a mais\.$/m,
+  );
+});
+
+test('uma variável de outra coleção na lista não entra na contagem', () => {
+  const lista = listaMudada((meta) => {
+    meta.variableCollections.outra = { id: 'outra', name: 'Outra', modes: [] };
+    meta.variables['VariableID:99'] = { id: 'VariableID:99', name: 'x', variableCollectionId: 'outra' };
+  });
+  const r = conferir(ORIGEM, EXPORT, { lista });
+  assert.equal(r.status, 0, r.saida + r.erro);
+});
+
+test('uma lista sem a coleção Tokens sai com 2', () => {
+  const lista = listaMudada((meta) => {
+    for (const colecao of Object.values(meta.variableCollections)) colecao.name = 'Outra';
+  });
+  const r = conferir(ORIGEM, EXPORT, { lista });
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^lista: precisa ter uma coleção Tokens, e tem 0\.$/m);
+});
+
+test('uma lista com duas coleções Tokens sai com 2', () => {
+  const lista = listaMudada((meta) => {
+    meta.variableCollections.outra = { id: 'outra', name: 'Tokens', modes: [] };
+  });
+  const r = conferir(ORIGEM, EXPORT, { lista });
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^lista: precisa ter uma coleção Tokens, e tem 2\.$/m);
+});
+
+test('uma lista que não é o variable.export no formato json sai com 2', () => {
+  const r = conferir(ORIGEM, EXPORT, { lista: EXPORT });
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^lista: precisa ter meta\.variableCollections e meta\.variables/m);
+});
+
+// --- Rodada 3 da revisão da Lead ---
+
+test('um argumento repetido sai com 2, em vez de valer só o último', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--export', EXPORT, '--lista', LISTA]);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^Uso: node processo\/scripts\/conferir-tokens\.mjs/m);
+});
+
+test('uma cor do export em Display P3, sem hex, sai com 2', () => {
+  const exportado = exportMudado((t) => {
+    t.cor_papel_50.$value = { colorSpace: 'display-p3', components: [0.98, 0.97, 0.94], alpha: 1 };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em cor\.papel\.50: cor sem hex\.$/m);
+});
+
+test('um spacing "4px" no tokens.json sai com 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['1'].$value = '4px';
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.1: número inválido\.$/m);
+});
+
+test('uma cor do tokens.json como objeto do DTCG 2025.10 sai com 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.papel['50'].$value = {
+      colorSpace: 'srgb',
+      components: [0.984, 0.969, 0.941],
+      hex: '#fbf7f0',
+    };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em cor\.papel\.50: cor sem hex\.$/m);
+});
+
+test('um $extensions num token do tokens.json, como o modificador do Tokens Studio, sai com 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.cor.papel['50'].$extensions = {
+      'studio.tokens': { modify: { type: 'alpha', value: '0.5', space: 'srgb' } },
+    };
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: \$extensions num token não é conferido: cor\.papel\.50\.$/m);
+});
+
+test('uma medida do export sem unit sai com 2', () => {
+  const exportado = exportMudado((t) => {
+    t.espaco_4.$value = { value: 16 };
+  });
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em espaco\.4: medida inválida\.$/m);
+});
+
+test('um número infinito no tokens.json (1e400) sai com 2', () => {
+  // JSON.stringify não escreve um infinito: a marca vira o texto 1e400, que o JSON.parse lê como Infinity.
+  const dados = JSON.parse(readFileSync(ORIGEM, 'utf8'));
+  dados.primitivos.espaco['4'].$value = 'MARCA';
+  const origem = arquivoTemporario('tokens.json', JSON.stringify(dados).replace('"MARCA"', '1e400'));
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
+});
+
+// O erro inesperado vem de um toLowerCase que falha, posto antes do script pelo --import: o script
+// não tem gancho de teste, e ele só chama o toLowerCase ao ler as cores, dentro da conferência. O
+// ESC na mensagem confere que ela sai escapada.
+test('um erro inesperado sai com 2 e com a mensagem escapada', () => {
+  const falha =
+    "String.prototype.toLowerCase = function () { throw new TypeError('falha \u001b[31m de teste'); };";
+  const r = spawnSync(
+    process.execPath,
+    ['--import', `data:text/javascript,${encodeURIComponent(falha)}`, SCRIPT, '--origem', ORIGEM, '--export', EXPORT, '--lista', LISTA],
+    { encoding: 'utf8', timeout: 10_000 },
+  );
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.ok(!r.stderr.includes('\u001b'), 'a mensagem não pode trazer o ESC cru');
+  assert.match(r.stderr, /^erro inesperado: falha \\u001b\[31m de teste$/m);
 });

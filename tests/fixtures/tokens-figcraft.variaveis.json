@@ -1,0 +1,1740 @@
+{
+  "error": false,
+  "meta": {
+    "variableCollections": {
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base": {
+        "defaultModeId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base",
+        "modes": [
+          {
+            "modeId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default",
+            "name": "Default"
+          }
+        ],
+        "name": "Tokens",
+        "remote": false,
+        "variableIds": [
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.fundo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.texto",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco-no-escuro",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo-ativo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto-ativo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.borda",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.texto",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.forte",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.linha",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.suave",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.builder",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.designer",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.lead",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.revisao",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.100",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.erro.700",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.700",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.ok.700",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.100",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.300",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.100",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.600",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.700",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.500",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.700",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.100",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.fundo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-ligada",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-solta",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.sinal",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.1",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.10",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.2",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.3",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.4",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.5",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.6",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.7",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.8",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.9",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.atencao",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.erro",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.info",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.ok",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.negrito",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.nome",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.regular",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.0",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.1",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.2",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.pilula",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.escura",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.pagina",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.peca",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.recuo",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.1",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.2",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.3",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.4",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.5",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.6",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.7",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.celular",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.desktop",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.desativado",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.destaque",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.inverso",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.link",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.principal",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.secundario",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.fino",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.forte",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.medio",
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.modulo",
+          "VariableID:1",
+          "VariableID:2",
+          "VariableID:3",
+          "VariableID:4",
+          "VariableID:5",
+          "VariableID:6",
+          "VariableID:7"
+        ]
+      }
+    },
+    "variables": {
+      "VariableID:1": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:1",
+        "key": "VariableID:1",
+        "name": "Tokens/destaque.sinal-no-escuro",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:2": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:2",
+        "key": "VariableID:2",
+        "name": "Tokens/nivel.desenvolvimento",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:3": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:3",
+        "key": "VariableID:3",
+        "name": "Tokens/nivel.suporte",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:4": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:4",
+        "key": "VariableID:4",
+        "name": "Tokens/enfeite.ouro",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:5": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:5",
+        "key": "VariableID:5",
+        "name": "Tokens/enfeite.chave",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:6": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:6",
+        "key": "VariableID:6",
+        "name": "Tokens/fonte.nome",
+        "remote": false,
+        "resolvedType": "STRING",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": "Bricolage Grotesque"
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "VariableID:7": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:7",
+        "key": "VariableID:7",
+        "name": "Tokens/fonte.texto",
+        "remote": false,
+        "resolvedType": "STRING",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": "Atkinson Hyperlegible Next"
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.fundo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.fundo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.fundo",
+        "name": "Tokens/acao.desativada.fundo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.texto": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.texto",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.desativada.texto",
+        "name": "Tokens/acao.desativada.texto",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco",
+        "name": "Tokens/acao.foco",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco-no-escuro": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco-no-escuro",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.foco-no-escuro",
+        "name": "Tokens/acao.foco-no-escuro",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo",
+        "name": "Tokens/acao.principal.fundo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo-ativo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo-ativo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.fundo-ativo",
+        "name": "Tokens/acao.principal.fundo-ativo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto",
+        "name": "Tokens/acao.principal.texto",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto-ativo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto-ativo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.principal.texto-ativo",
+        "name": "Tokens/acao.principal.texto-ativo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.borda": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.borda",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.borda",
+        "name": "Tokens/acao.secundaria.borda",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.texto": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.texto",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:acao.secundaria.texto",
+        "name": "Tokens/acao.secundaria.texto",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.forte": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.forte",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.forte",
+        "name": "Tokens/borda.forte",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.linha": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.linha",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.linha",
+        "name": "Tokens/borda.linha",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.300",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.suave": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.suave",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:borda.suave",
+        "name": "Tokens/borda.suave",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.builder": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.builder",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.builder",
+        "name": "Tokens/bot.builder",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.designer": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.designer",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.designer",
+        "name": "Tokens/bot.designer",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.lead": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.lead",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.lead",
+        "name": "Tokens/bot.lead",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.revisao": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.revisao",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:bot.revisao",
+        "name": "Tokens/bot.revisao",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.100": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.100",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.100",
+        "name": "Tokens/cor.cobalto.100",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.9843137264251709,
+            "g": 0.8901960849761963,
+            "r": 0.8627451062202454
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+        "name": "Tokens/cor.cobalto.500",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.8196078538894653,
+            "g": 0.30980393290519714,
+            "r": 0.1764705926179886
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.erro.700": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.erro.700",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.erro.700",
+        "name": "Tokens/cor.erro.700",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.22745098173618317,
+            "g": 0.07058823853731155,
+            "r": 0.6392157077789307
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.400",
+        "name": "Tokens/cor.mostarda.400",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.13725490868091583,
+            "g": 0.7019608020782471,
+            "r": 0.9411764740943909
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.700": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.700",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.700",
+        "name": "Tokens/cor.mostarda.700",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.0,
+            "g": 0.32549020648002625,
+            "r": 0.47843137383461
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.ok.700": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.ok.700",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.ok.700",
+        "name": "Tokens/cor.ok.700",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.2705882489681244,
+            "g": 0.41960784792900085,
+            "r": 0.10980392247438431
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.100": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.100",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.100",
+        "name": "Tokens/cor.papel.100",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.886274516582489,
+            "g": 0.929411768913269,
+            "r": 0.95686274766922
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200",
+        "name": "Tokens/cor.papel.200",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.8117647171020508,
+            "g": 0.8705882430076599,
+            "r": 0.9098039269447327
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.300": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.300",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.300",
+        "name": "Tokens/cor.papel.300",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.7137255072593689,
+            "g": 0.7882353067398071,
+            "r": 0.8392156958580017
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+        "name": "Tokens/cor.papel.50",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.9411764740943909,
+            "g": 0.9686274528503418,
+            "r": 0.9843137264251709
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.100": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.100",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.100",
+        "name": "Tokens/cor.sinal.100",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.8392156958580017,
+            "g": 0.886274516582489,
+            "r": 1.0
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.300",
+        "name": "Tokens/cor.sinal.300",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.47058823704719543,
+            "g": 0.6039215922355652,
+            "r": 1.0
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+        "name": "Tokens/cor.sinal.500",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.11372549086809158,
+            "g": 0.29019609093666077,
+            "r": 0.9490196108818054
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.600": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.600",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.600",
+        "name": "Tokens/cor.sinal.600",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.062745101749897,
+            "g": 0.22745098173618317,
+            "r": 0.8392156958580017
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.700": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.700",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.700",
+        "name": "Tokens/cor.sinal.700",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.04313725605607033,
+            "g": 0.1725490242242813,
+            "r": 0.658823549747467
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+        "name": "Tokens/cor.tinta.400",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.45098039507865906,
+            "g": 0.4941176474094391,
+            "r": 0.5411764979362488
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.500": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.500",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.500",
+        "name": "Tokens/cor.tinta.500",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.3176470696926117,
+            "g": 0.3529411852359772,
+            "r": 0.3960784375667572
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.700": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.700",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.700",
+        "name": "Tokens/cor.tinta.700",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.1764705926179886,
+            "g": 0.20000000298023224,
+            "r": 0.23137255012989044
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+        "name": "Tokens/cor.tinta.900",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.07450980693101883,
+            "g": 0.08627451211214066,
+            "r": 0.10588235408067703
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.100": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.100",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.100",
+        "name": "Tokens/cor.verdete.100",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.886274516582489,
+            "g": 0.929411768913269,
+            "r": 0.8352941274642944
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.verdete.600",
+        "name": "Tokens/cor.verdete.600",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "a": 1.0,
+            "b": 0.34117648005485535,
+            "g": 0.47843137383461,
+            "r": 0.11764705926179886
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.fundo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.fundo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.fundo",
+        "name": "Tokens/destaque.fundo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.100",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-ligada": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-ligada",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-ligada",
+        "name": "Tokens/destaque.linha-ligada",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-solta": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-solta",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.linha-solta",
+        "name": "Tokens/destaque.linha-solta",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.sinal": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.sinal",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:destaque.sinal",
+        "name": "Tokens/destaque.sinal",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.1": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.1",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.1",
+        "name": "Tokens/espaco.1",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 4.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.10": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.10",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.10",
+        "name": "Tokens/espaco.10",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 128.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.2": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.2",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.2",
+        "name": "Tokens/espaco.2",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 8.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.3": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.3",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.3",
+        "name": "Tokens/espaco.3",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 12.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.4": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.4",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.4",
+        "name": "Tokens/espaco.4",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 16.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.5": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.5",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.5",
+        "name": "Tokens/espaco.5",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 24.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.6": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.6",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.6",
+        "name": "Tokens/espaco.6",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 32.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.7": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.7",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.7",
+        "name": "Tokens/espaco.7",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 48.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.8": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.8",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.8",
+        "name": "Tokens/espaco.8",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 64.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.9": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.9",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:espaco.9",
+        "name": "Tokens/espaco.9",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 96.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.atencao": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.atencao",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.atencao",
+        "name": "Tokens/estado.atencao",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.mostarda.700",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.erro": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.erro",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.erro",
+        "name": "Tokens/estado.erro",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.erro.700",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.info": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.info",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.info",
+        "name": "Tokens/estado.info",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.cobalto.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.ok": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.ok",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:estado.ok",
+        "name": "Tokens/estado.ok",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.ok.700",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.negrito": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.negrito",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.negrito",
+        "name": "Tokens/peso.negrito",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 700.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.nome": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.nome",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.nome",
+        "name": "Tokens/peso.nome",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 800.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.regular": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.regular",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:peso.regular",
+        "name": "Tokens/peso.regular",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 400.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.0": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.0",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.0",
+        "name": "Tokens/raio.0",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 0.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.1": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.1",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.1",
+        "name": "Tokens/raio.1",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 4.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.2": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.2",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.2",
+        "name": "Tokens/raio.2",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 16.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.pilula": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.pilula",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:raio.pilula",
+        "name": "Tokens/raio.pilula",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 999.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.escura": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.escura",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.escura",
+        "name": "Tokens/superficie.escura",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.pagina": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.pagina",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.pagina",
+        "name": "Tokens/superficie.pagina",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.peca": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.peca",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.peca",
+        "name": "Tokens/superficie.peca",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.100",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.recuo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.recuo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:superficie.recuo",
+        "name": "Tokens/superficie.recuo",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.200",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.1": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.1",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.1",
+        "name": "Tokens/tamanho.1",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 13.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.2": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.2",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.2",
+        "name": "Tokens/tamanho.2",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 16.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.3": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.3",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.3",
+        "name": "Tokens/tamanho.3",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 20.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.4": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.4",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.4",
+        "name": "Tokens/tamanho.4",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 25.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.5": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.5",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.5",
+        "name": "Tokens/tamanho.5",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 31.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.6": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.6",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.6",
+        "name": "Tokens/tamanho.6",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 39.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.7": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.7",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.7",
+        "name": "Tokens/tamanho.7",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 49.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.celular": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.celular",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.celular",
+        "name": "Tokens/tamanho.nome.celular",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 88.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.desktop": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.desktop",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:tamanho.nome.desktop",
+        "name": "Tokens/tamanho.nome.desktop",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 232.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.desativado": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.desativado",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.desativado",
+        "name": "Tokens/texto.desativado",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.400",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.destaque": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.destaque",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.destaque",
+        "name": "Tokens/texto.destaque",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.sinal.700",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.inverso": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.inverso",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.inverso",
+        "name": "Tokens/texto.inverso",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.papel.50",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.link": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.link",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.link",
+        "name": "Tokens/texto.link",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.principal": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.principal",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.principal",
+        "name": "Tokens/texto.principal",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.900",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.secundario": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.secundario",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:texto.secundario",
+        "name": "Tokens/texto.secundario",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": {
+            "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:cor.tinta.500",
+            "type": "VARIABLE_ALIAS"
+          }
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.fino": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.fino",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.fino",
+        "name": "Tokens/traco.fino",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 1.5
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.forte": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.forte",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.forte",
+        "name": "Tokens/traco.forte",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 3.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.medio": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.medio",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.medio",
+        "name": "Tokens/traco.medio",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 2.0
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      },
+      "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.modulo": {
+        "codeSyntax": {},
+        "description": "",
+        "hiddenFromPublishing": false,
+        "id": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.modulo",
+        "key": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:traco.modulo",
+        "name": "Tokens/traco.modulo",
+        "remote": false,
+        "resolvedType": "FLOAT",
+        "scopes": ["ALL_SCOPES"],
+        "valuesByMode": {
+          "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base:default": 2.5
+        },
+        "variableCollectionId": "penpot:tokens:files/d8b5dc91-8a10-80c6-8009-1b37539607a2:collection:base"
+      }
+    }
+  },
+  "status": 200,
+  "textStyles": []
+}
