@@ -35,8 +35,12 @@ const link = z
  */
 export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const idDeCategoria = z
-  .string({ error: seVeio('use só letras minúsculas, números e hífen, como banco-de-dados') })
-  .regex(ID, { error: 'use só letras minúsculas, números e hífen, como banco-de-dados' });
+  .string({
+    error: seVeio('use só letras minúsculas sem acento, números e hífen, como banco-de-dados'),
+  })
+  .regex(ID, {
+    error: 'use só letras minúsculas sem acento, números e hífen, como banco-de-dados',
+  });
 
 /** Mês no formato AAAA-MM, que também ordena certo como texto. */
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -51,22 +55,25 @@ const dia = z.iso.date({
 
 /**
  * Nome de cliente ou de empresa só entra com a autorização registrada: o dia e a forma em que
- * a pessoa permitiu (R-03 e R-05). Sem ela, o build falha.
+ * a pessoa permitiu (R-03 e R-05). Sem ela, o build falha. A autorização é registro, não
+ * conteúdo: as páginas recebem só o nome, e ela não chega ao HTML.
  */
-const nomeAutorizado = z.strictObject({
-  nome: texto,
-  // Quando a autorização falta, a mensagem diz o que escrever; o tipo errado fica com o
-  // mapa de erros de validar.ts.
-  autorizacao: z.strictObject(
-    { data: dia, forma: texto },
-    {
-      error: (problema) =>
-        problema.input === undefined
-          ? 'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }'
-          : undefined,
-    },
-  ),
-});
+const nomeAutorizado = z
+  .strictObject({
+    nome: texto,
+    // Quando a autorização falta, a mensagem diz o que escrever; o tipo errado fica com o
+    // mapa de erros de validar.ts.
+    autorizacao: z.strictObject(
+      { data: dia, forma: texto },
+      {
+        error: (problema) =>
+          problema.input === undefined
+            ? 'só entra com a autorização registrada: a data e a forma, como autorizacao: { data: "2026-01-15", forma: "por e-mail" }'
+            : undefined,
+      },
+    ),
+  })
+  .transform(({ nome }) => ({ nome }));
 
 const inteiroMaiorQueZero = z
   .int({ error: seVeio('precisa ser um número inteiro maior que zero') })

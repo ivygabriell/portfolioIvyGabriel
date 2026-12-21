@@ -37,7 +37,7 @@ conteudo/
 1. Abra o arquivo da habilidade, por exemplo `conteudo/habilidades/java.ts`.
 2. Troque `categoria` pelo id de outra categoria. As categorias ficam em `conteudo/site.ts`, em `habilidades.categorias`.
 3. Troque `ordem` pela posição do item na categoria nova (veja "A ordem na página", abaixo).
-4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' } }` nessa lista. O id usa só letras minúsculas, números e hífen.
+4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' } }` nessa lista. O id usa só letras minúsculas sem acento, números e hífen.
 5. Rode `AMBIENTE=previa npm run build`.
 
 ## A ordem na página
@@ -45,7 +45,7 @@ conteudo/
 A ordem não depende do nome dos arquivos.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
-- **Projetos:** os destaques (`destaque: true`) vêm primeiro. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim`, ainda em andamento, vem antes dos terminados. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+- **Projetos:** os destaques (`destaque: true`) vêm primeiro. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
 
 ## Nome de cliente ou de empresa
 
@@ -59,6 +59,8 @@ cliente: {
 ```
 
 No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente no título nem nos outros textos.
+
+A `forma` diz só o canal, como `'por e-mail'` ou `'por contrato'`. Não escreva quem autorizou nem o contato dessa pessoa: o repositório é público e o histórico não se apaga. A prova da autorização, como o e-mail, fica guardada fora do repositório. A autorização não aparece no site: as páginas recebem só o `nome`.
 
 ## Os campos
 

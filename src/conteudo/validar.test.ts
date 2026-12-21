@@ -413,18 +413,22 @@ describe('identificadores', () => {
     ]);
   });
 
-  it.each([['Back-end'], ['back end'], ['back_end'], ['-back-end'], ['back--end']])(
-    'recusa o id de categoria "%s": só letras minúsculas, números e hífen',
-    (id) => {
-      const categoria = { id, nome: { pt: 'Back-end', en: 'Back-end' } };
-      const site = { ...SITE, habilidades: { categorias: [categoria] } };
-      const habilidade = { ...HABILIDADE, categoria: id };
+  it.each([
+    ['Back-end'],
+    ['back end'],
+    ['back_end'],
+    ['-back-end'],
+    ['back--end'],
+    ['programação'],
+  ])('recusa o id de categoria "%s": só letras minúsculas, números e hífen', (id) => {
+    const categoria = { id, nome: { pt: 'Back-end', en: 'Back-end' } };
+    const site = { ...SITE, habilidades: { categorias: [categoria] } };
+    const habilidade = { ...HABILIDADE, categoria: id };
 
-      expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([
-        'conteudo/site.ts: habilidades.categorias[0].id: use só letras minúsculas, números e hífen, como banco-de-dados',
-      ]);
-    },
-  );
+    expect(erros(arquivos({ 'site.ts': site, 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[0].id: use só letras minúsculas sem acento, números e hífen, como banco-de-dados',
+    ]);
+  });
 
   it('aceita o id de categoria com números e hífen', () => {
     const categoria = { id: 'web-3', nome: { pt: 'Web 3', en: 'Web 3' } };
@@ -476,7 +480,8 @@ describe('habilidades (R-11)', () => {
         'site.ts': DUAS_CATEGORIAS,
         'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
         'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
-        'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 1 },
+        // Ordem maior que a dos dois do back-end: só a ordem das categorias a põe primeiro.
+        'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 5 },
       }),
     );
 
@@ -491,7 +496,8 @@ describe('habilidades (R-11)', () => {
     const resultado = validarConteudo(
       PASTA,
       arquivos({
-        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+        // 10 depois de 2: a ordem é a do número, não a do texto.
         'habilidades/a-sql.ts': { nome: 'SQL', categoria: 'back-end', ordem: 10 },
       }),
     );
@@ -523,6 +529,7 @@ describe('habilidades (R-11)', () => {
 
   it('acusa a mesma ordem duas vezes na mesma categoria', () => {
     const lidos = arquivos({
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
       'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
     });
 
@@ -540,23 +547,63 @@ describe('habilidades (R-11)', () => {
     expect(erros(lidos)).toEqual([]);
   });
 
-  it('acusa o mesmo item duas vezes na mesma categoria', () => {
+  it('acusa o mesmo item duas vezes na mesma categoria, no que vem depois na página', () => {
+    // a-java.ts vem antes pelo nome do arquivo, mas depois na página, pela ordem.
     const lidos = arquivos({
-      'habilidades/java-17.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
     });
 
     expect(erros(lidos)).toEqual([
-      'conteudo/habilidades/java-17.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+      'conteudo/habilidades/a-java.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
     ]);
   });
 
-  it('acusa o item repetido mesmo com outras maiúsculas e espaços', () => {
+  it('acusa o item repetido mesmo com outras maiúsculas e espaços nas pontas', () => {
     const lidos = arquivos({
-      'habilidades/java-17.ts': { nome: ' JAVA ', categoria: 'back-end', ordem: 2 },
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: ' JAVA ', categoria: 'back-end', ordem: 2 },
     });
 
     expect(erros(lidos)).toEqual([
-      'conteudo/habilidades/java-17.ts: nome: "JAVA" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+      'conteudo/habilidades/a-java.ts: nome: "JAVA" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+    ]);
+  });
+
+  it('acusa o item repetido com dois espaços no meio', () => {
+    const lidos = arquivos({
+      'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 2 },
+      'habilidades/spring-2.ts': { nome: 'Spring  Boot', categoria: 'back-end', ordem: 3 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/spring-2.ts: nome: "Spring  Boot" já está na categoria "back-end", em conteudo/habilidades/spring.ts',
+    ]);
+  });
+
+  it('acusa o item repetido com o acento escrito de outro jeito (Unicode NFD)', () => {
+    const cafeComAcentoSeparado = 'Cafe\u0301';
+    const lidos = arquivos({
+      'habilidades/cafe.ts': { nome: 'Café', categoria: 'back-end', ordem: 2 },
+      'habilidades/cafe-2.ts': { nome: cafeComAcentoSeparado, categoria: 'back-end', ordem: 3 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      `conteudo/habilidades/cafe-2.ts: nome: "${cafeComAcentoSeparado}" já está na categoria "back-end", em conteudo/habilidades/cafe.ts`,
+    ]);
+  });
+
+  it('acusa o item repetido também quando o site.ts tem erro, junto com o erro dele', () => {
+    const site = { ...SITE, topo: { ...SITE.topo, nome: '' } };
+    const lidos = arquivos({
+      'site.ts': site,
+      'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+      'habilidades/a-java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/a-java.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+      'conteudo/site.ts: topo.nome: está vazio',
     ]);
   });
 
@@ -571,17 +618,18 @@ describe('habilidades (R-11)', () => {
 });
 
 describe('ordem dos projetos (R-03)', () => {
-  function ordem(projetos: Record<string, Record<string, unknown>>): readonly string[] | false {
+  /** Os ids dos projetos na ordem da página; com o conteúdo inválido, os erros, para a falha dizer o motivo. */
+  function idsNaPagina(projetos: Record<string, Record<string, unknown>>): readonly string[] {
     const lidos = arquivos().filter(({ caminho }) => caminho !== 'projetos/loja.ts');
     for (const [id, campos] of Object.entries(projetos))
       lidos.push({ caminho: `projetos/${id}.ts`, dados: { ...PROJETO, ...campos } });
     const resultado = validarConteudo(PASTA, lidos);
-    return resultado.ok && resultado.valor.projetos.map(({ id }) => id);
+    return resultado.ok ? resultado.valor.projetos.map(({ id }) => id) : resultado.erros;
   }
 
   it('o destaque vem primeiro, mesmo mais antigo', () => {
     expect(
-      ordem({
+      idsNaPagina({
         'a-novo': { inicio: '2025-06' },
         'b-antigo': { inicio: '2023-01', fim: '2023-06', destaque: true },
       }),
@@ -590,7 +638,7 @@ describe('ordem dos projetos (R-03)', () => {
 
   it('o projeto em andamento, sem fim, vem antes do terminado', () => {
     expect(
-      ordem({
+      idsNaPagina({
         'a-terminado': { inicio: '2025-01', fim: '2025-12' },
         'b-em-andamento': { inicio: '2024-01' },
       }),
@@ -599,7 +647,7 @@ describe('ordem dos projetos (R-03)', () => {
 
   it('entre os terminados, o fim mais novo vem primeiro', () => {
     expect(
-      ordem({
+      idsNaPagina({
         a: { inicio: '2025-01', fim: '2025-02' },
         b: { inicio: '2024-01', fim: '2025-08' },
       }),
@@ -608,7 +656,7 @@ describe('ordem dos projetos (R-03)', () => {
 
   it('com o mesmo fim, o início mais novo vem primeiro', () => {
     expect(
-      ordem({
+      idsNaPagina({
         a: { inicio: '2024-01', fim: '2025-08' },
         b: { inicio: '2025-03', fim: '2025-08' },
       }),
@@ -617,7 +665,7 @@ describe('ordem dos projetos (R-03)', () => {
 
   it('com as mesmas datas, o título em português desempata, com os acentos no lugar', () => {
     expect(
-      ordem({
+      idsNaPagina({
         a: { titulo: { pt: 'Banco', en: 'Aaa bank' } },
         b: { titulo: { pt: 'Álbum', en: 'Zzz album' } },
       }),
@@ -626,7 +674,7 @@ describe('ordem dos projetos (R-03)', () => {
 
   it('as regras valem juntas, também entre os destaques', () => {
     expect(
-      ordem({
+      idsNaPagina({
         comum: { inicio: '2025-10' },
         'destaque-terminado': { destaque: true, inicio: '2024-01', fim: '2024-12' },
         'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
@@ -652,6 +700,84 @@ describe('nome de cliente ou empresa (R-03, R-05)', () => {
     expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
       `conteudo/projetos/loja.ts: cliente.autorizacao: ${SEM_AUTORIZACAO}`,
     ]);
+  });
+
+  it('acusa o nome do cliente escrito como texto, sem a autorização', () => {
+    const projeto = { ...PROJETO, cliente: 'Cliente Fictício' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa o nome da empresa escrito como texto, sem a autorização', () => {
+    const experiencia = { ...EXPERIENCIA, empresa: 'Empresa Fictícia' };
+
+    expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
+      'conteudo/experiencias/suporte.ts: empresa: precisa ser um objeto, entre { }',
+    ]);
+  });
+
+  it('acusa o nome do cliente vazio', () => {
+    const projeto = { ...PROJETO, cliente: { nome: '', autorizacao: AUTORIZACAO } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.nome: está vazio',
+    ]);
+  });
+
+  it('acusa a forma só com espaços', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, forma: '   ' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao.forma: está vazio',
+    ]);
+  });
+
+  it('acusa um campo a mais na autorização', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, quem: 'Fulana' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente.autorizacao: campo que não existe: "quem"',
+    ]);
+  });
+
+  it('aceita o 29 de fevereiro de um ano bissexto', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: { ...AUTORIZACAO, data: '2024-02-29' } },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('a autorização não chega às páginas: o projeto validado leva só o nome do cliente', () => {
+    const projeto = { ...PROJETO, cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO } };
+
+    const resultado = validarConteudo(PASTA, arquivos({ 'projetos/loja.ts': projeto }));
+
+    expect(resultado.ok && resultado.valor.projetos[0]?.cliente).toEqual({
+      nome: 'Cliente Fictício',
+    });
+  });
+
+  it('a autorização não chega às páginas: a experiência validada leva só o nome da empresa', () => {
+    const experiencia = {
+      ...EXPERIENCIA,
+      empresa: { nome: 'Empresa Fictícia', autorizacao: AUTORIZACAO },
+    };
+
+    const resultado = validarConteudo(PASTA, arquivos({ 'experiencias/suporte.ts': experiencia }));
+
+    expect(resultado.ok && resultado.valor.experiencias[0]?.empresa).toEqual({
+      nome: 'Empresa Fictícia',
+    });
   });
 
   it('acusa a autorização escrita só como "sim"', () => {

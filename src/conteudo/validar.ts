@@ -46,7 +46,8 @@ const TIPOS: Partial<Record<string, string>> = {
 
 /**
  * As mensagens do Zod em português, para quem edita o conteúdo. As mensagens próprias de
- * esquemas.ts (link, data, e-mail e horas) vêm antes deste mapa.
+ * esquemas.ts (link, mês, dia, e-mail, números, id de categoria e autorização) vêm antes deste
+ * mapa.
  * https://zod.dev/error-customization#per-parse-error-customization
  */
 function emPortugues(problema: z.core.$ZodRawIssue): string | undefined {
@@ -131,48 +132,62 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
 }
 
 /**
- * As habilidades na ordem da página (R-11): a das categorias de site.ts e, dentro de cada
- * uma, a do campo ordem. Acusa a categoria que não existe e, na mesma categoria, a ordem ou o
- * nome repetidos. Entre dois repetidos, o erro fica no que vem depois na página.
+ * A chave que compara dois nomes de habilidade: Java e JAVA, "Spring Boot" e "Spring  Boot",
+ * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
  */
-function ligarHabilidades(
-  pasta: string,
-  site: Site,
-  habilidades: readonly Habilidade[],
-  erros: string[],
-): Habilidade[] {
-  const arquivo = (id: string) => `${pasta}/habilidades/${id}.ts`;
-  const posicao = new Map(site.habilidades.categorias.map(({ id }, i) => [id, i]));
-  for (const { id, categoria } of habilidades)
-    if (!posicao.has(categoria))
-      erros.push(
-        `${arquivo(id)}: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
-      );
+function chaveDoNome(nome: string): string {
+  return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
 
-  const ordenadas = [...habilidades].sort(
-    (a, b) =>
-      (posicao.get(a.categoria) ?? 0) - (posicao.get(b.categoria) ?? 0) || a.ordem - b.ordem,
-  );
+/**
+ * Na mesma categoria, a ordem ou o nome repetidos (R-11). Não depende do site.ts, e por isso
+ * aparece junto com os erros dele. Entre dois repetidos, o erro fica no que vem depois na
+ * página, o de ordem maior.
+ */
+function repetidasNaCategoria(pasta: string, habilidades: readonly Habilidade[]): string[] {
+  const arquivo = (id: string) => `${pasta}/habilidades/${id}.ts`;
+  const erros: string[] = [];
   // Uma chave por categoria: "back-end 1" para a ordem, "back-end java" para o nome.
   const ordens = new Map<string, string>();
   const nomes = new Map<string, string>();
-  for (const { id, categoria, ordem, nome } of ordenadas) {
+  for (const { id, categoria, ordem, nome } of [...habilidades].sort((a, b) => a.ordem - b.ordem)) {
     const mesmaOrdem = ordens.get(`${categoria} ${ordem}`);
     if (mesmaOrdem)
       erros.push(
         `${arquivo(id)}: ordem: ${ordem} já é a ordem de ${arquivo(mesmaOrdem)}, na categoria "${categoria}"`,
       );
     else ordens.set(`${categoria} ${ordem}`, id);
-    // Java e JAVA são o mesmo item.
-    const chaveDoNome = `${categoria} ${nome.toLocaleLowerCase('pt-BR')}`;
-    const mesmoNome = nomes.get(chaveDoNome);
+    const mesmoNome = nomes.get(`${categoria} ${chaveDoNome(nome)}`);
     if (mesmoNome)
       erros.push(
         `${arquivo(id)}: nome: "${nome}" já está na categoria "${categoria}", em ${arquivo(mesmoNome)}`,
       );
-    else nomes.set(chaveDoNome, id);
+    else nomes.set(`${categoria} ${chaveDoNome(nome)}`, id);
   }
-  return ordenadas;
+  return erros;
+}
+
+/**
+ * As habilidades na ordem da página (R-11): a das categorias de site.ts e, dentro de cada
+ * uma, a do campo ordem. Acusa a categoria que não existe.
+ */
+function ordenarHabilidades(
+  pasta: string,
+  site: Site,
+  habilidades: readonly Habilidade[],
+  erros: string[],
+): Habilidade[] {
+  const posicao = new Map(site.habilidades.categorias.map(({ id }, i) => [id, i]));
+  for (const { id, categoria } of habilidades)
+    if (!posicao.has(categoria))
+      erros.push(
+        `${pasta}/habilidades/${id}.ts: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
+      );
+  // A categoria que não existe já deu erro, e o conteúdo não vai às páginas: o 0 só evita NaN.
+  return [...habilidades].sort(
+    (a, b) =>
+      (posicao.get(a.categoria) ?? 0) - (posicao.get(b.categoria) ?? 0) || a.ordem - b.ordem,
+  );
 }
 
 /** O mês de quem não tem fim: depois de qualquer AAAA-MM, como texto. */
@@ -233,10 +248,11 @@ export function validarConteudo(
     certificacoes: validarPasta(esquemaDaCertificacao, porPasta.certificacoes, erros),
   };
 
-  // As ligações entre arquivos só se conferem com o site.ts válido.
+  erros.push(...repetidasNaCategoria(pasta, conteudo.habilidades));
+  // As ligações com o site.ts só se conferem com ele válido.
   if (!site?.ok) return { ok: false, erros: erros.sort() };
   erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
-  const habilidades = ligarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
+  const habilidades = ordenarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };
   const projetos = [...conteudo.projetos].sort(antesNaPagina);
