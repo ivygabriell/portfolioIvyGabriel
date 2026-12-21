@@ -38,27 +38,31 @@ async function bloquearScriptsDoSite(pagina: Page, site: string): Promise<string
 }
 
 test.describe('com JavaScript', () => {
-  // O h1 do início é o nome, que vem do conteúdo das fixtures (R-02).
-  for (const [caminho, titulo] of [
-    ['/pt/', 'Pessoa Fictícia'],
-    ['/en/', 'Pessoa Fictícia'],
+  // O h1 do início é o nome, que vem do conteúdo das fixtures (R-02): o mesmo nos dois
+  // idiomas. O lang e o h2 da primeira seção dizem qual página está na tela.
+  for (const [caminho, titulo, lang, secao] of [
+    ['/pt/', 'Pessoa Fictícia', 'pt-BR', 'Projetos'],
+    ['/en/', 'Pessoa Fictícia', 'en', 'Projects'],
   ] as const) {
     test(`${caminho} não tem violação do axe`, async ({ page }) => {
       await page.goto(`${enderecoDe('previa')}${caminho}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(secao);
       await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
 
       expect((await analisar(page)).violations).toEqual([]);
     });
   }
 
-  for (const [caminho, titulo] of [
-    ['/nao-existe', 'Esta página não existe.'],
-    ['/en/nao-existe', 'This page does not exist.'],
+  for (const [caminho, titulo, lang] of [
+    ['/nao-existe', 'Esta página não existe.', 'pt-BR'],
+    ['/en/nao-existe', 'This page does not exist.', 'en'],
   ] as const) {
     test(`${caminho} (não encontrada) não tem violação do axe`, async ({ page, guarda }) => {
       guarda.paginaNaoEncontrada(await page.goto(`${enderecoDe('previa')}${caminho}`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
 
       expect((await analisar(page)).violations).toEqual([]);
@@ -67,16 +71,21 @@ test.describe('com JavaScript', () => {
 });
 
 test.describe('sem JavaScript', () => {
-  for (const [caminho, titulo] of [
-    ['/', 'Pessoa Fictícia'],
-    ['/pt/', 'Pessoa Fictícia'],
-    ['/en/', 'Pessoa Fictícia'],
+  // O h1 é o nome nas três. O título da aba separa a raiz do início, e o lang separa os
+  // dois idiomas.
+  for (const [caminho, titulo, lang, aba] of [
+    ['/', 'Pessoa Fictícia', 'pt-BR', 'Pessoa Fictícia'],
+    ['/pt/', 'Pessoa Fictícia', 'pt-BR', 'Pessoa Fictícia · Full Stack Developer'],
+    ['/en/', 'Pessoa Fictícia', 'en', 'Pessoa Fictícia · Full Stack Developer'],
   ] as const) {
     test(`${caminho} não tem violação do axe`, async ({ page }) => {
       const bloqueados = await bloquearScriptsDoSite(page, enderecoDe('previa'));
 
       await page.goto(`${enderecoDe('previa')}${caminho}`, { waitUntil: 'load' });
+      await expect(page).toHaveURL(`${enderecoDe('previa')}${caminho}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page).toHaveTitle(aba);
       // A página pediu o script das ilhas e o do idioma (R-02), que chegaram vazios: a ilha,
       // que só o JavaScript monta, não está.
       expect(bloqueados).toEqual([
@@ -91,8 +100,11 @@ test.describe('sem JavaScript', () => {
 });
 
 test.describe('controle positivo', () => {
-  test('sem o bloqueio, o mesmo endereço monta a ilha', async ({ page }) => {
-    await page.goto(`${enderecoDe('previa')}/`, { waitUntil: 'load' });
+  // Em /pt/, que não salta: com JavaScript, a raiz vai ao idioma do navegador antes.
+  test('sem o bloqueio, /pt/ monta a ilha', async ({ page }) => {
+    await page.goto(`${enderecoDe('previa')}/pt/`, { waitUntil: 'load' });
+
+    await expect(page).toHaveURL(`${enderecoDe('previa')}/pt/`);
 
     await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
   });
