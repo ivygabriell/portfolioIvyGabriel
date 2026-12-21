@@ -135,7 +135,7 @@ describe('erro numa parte da página', () => {
     const { gerarPaginas: gerarComErro } = await import('./gerar');
 
     await expect(gerarComErro(PRODUCAO, ARQUIVOS, FIXTURES)).rejects.toThrow(
-      'index.html: quebrou dentro do Suspense',
+      'pt/index.html: quebrou dentro do Suspense',
     );
   });
 });

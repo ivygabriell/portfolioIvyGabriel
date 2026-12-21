@@ -159,6 +159,7 @@ export function ScriptDaMedicao() {
     const r = projeto.npmRun('build', PRODUCAO);
 
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('Build: index.html: quebrou dentro do Suspense');
+    // A raiz não tem o script da medição (R-10): a primeira página que o usa é a pt/.
+    expect(r.saida).toContain('Build: pt/index.html: quebrou dentro do Suspense');
   });
 });
