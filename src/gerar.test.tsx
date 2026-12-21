@@ -283,6 +283,23 @@ describe('trava da produção: só a pasta conteudo/', () => {
     );
   });
 
+  it('um .test no caminho, e não no host, não engana a trava', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'https://portfolio.example.com/a.test' } as const;
+
+    await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção',
+    );
+  });
+
+  // Pelo build, o lerSiteUrl recusa antes; aqui vale para quem chama o gerador.
+  it('um SITE_URL que não é endereço falha fechado', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'portfolio.test' } as const;
+
+    await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow('Invalid URL');
+  });
+
   it('um nome que só termina em "test", sem o ponto, não engana a trava', async () => {
     cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
     const site = { ...PRODUCAO, siteUrl: 'https://portfoliotest' } as const;
