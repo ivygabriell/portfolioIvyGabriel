@@ -1,0 +1,150 @@
+// O contrato entre os arquivos de conteudo/ e as páginas (R-04): o formato de cada arquivo,
+// conferido no build com o Zod. Cada esquema é estrito, e um campo que não existe também
+// falha, para um erro de digitação não sumir calado.
+// https://zod.dev/api
+import { z } from 'zod';
+
+/**
+ * A mensagem de um valor errado. O valor que falta fica com o "obrigatório" de validar.ts:
+ * a função devolve undefined, e o Zod passa a vez para o mapa de erros de lá.
+ * https://zod.dev/error-customization
+ */
+function seVeio(mensagem: string) {
+  return (problema: { input?: unknown }) => (problema.input === undefined ? undefined : mensagem);
+}
+
+/** Texto que não pode ficar vazio. */
+const texto = z.string().trim().min(1);
+
+/** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
+const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
+
+/**
+ * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
+ * endereço sem protocolo.
+ */
+const link = z
+  .string({ error: seVeio('precisa ser um endereço que começa com https://') })
+  .refine((valor) => /^https:\/\/[^\s/]+\S*$/.test(valor) && URL.canParse(valor), {
+    error: 'precisa ser um endereço que começa com https://',
+  });
+
+/** Mês no formato AAAA-MM, que também ordena certo como texto. */
+const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+const mes = z
+  .string({ error: seVeio('precisa estar no formato AAAA-MM, como 2025-03') })
+  .regex(MES, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
+
+/** Marca o item inventado, que o build de produção recusa. */
+const exemplo = z
+  .literal(true, { error: seVeio('use exemplo: true, ou apague a linha') })
+  .optional();
+
+/**
+ * Um período pode não ter fim (ainda em curso), mas nunca termina antes de começar. A data
+ * malformada já tem o erro dela, e não entra na comparação.
+ */
+function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.core.$RefinementCtx) {
+  const { inicio, fim } = periodo;
+  if (inicio && fim && MES.test(inicio) && MES.test(fim) && fim < inicio)
+    ctx.addIssue({ code: 'custom', path: ['fim'], message: `vem antes do início (${inicio})` });
+}
+
+export const esquemaDoSite = z.strictObject({
+  exemplo,
+  topo: z.strictObject({
+    nome: texto,
+    titulo: textoNosDoisIdiomas,
+    nivel: textoNosDoisIdiomas,
+    modalidade: textoNosDoisIdiomas,
+    frase: textoNosDoisIdiomas,
+    foco: textoNosDoisIdiomas,
+  }),
+  sobreMim: z.strictObject({
+    texto: textoNosDoisIdiomas,
+    softSkills: z.array(textoNosDoisIdiomas),
+  }),
+  // Sem e-mail, o site não vai ao ar (R-04).
+  contato: z.strictObject({
+    email: z.email({ error: seVeio('precisa ser um e-mail, como nome@example.com') }),
+    linkedin: link.optional(),
+    github: link.optional(),
+  }),
+  habilidades: z.strictObject({
+    categorias: z.array(z.strictObject({ id: texto, nome: textoNosDoisIdiomas })),
+  }),
+});
+
+export const esquemaDoProjeto = z
+  .strictObject({
+    exemplo,
+    titulo: textoNosDoisIdiomas,
+    problema: textoNosDoisIdiomas,
+    oQueFiz: textoNosDoisIdiomas,
+    decisao: textoNosDoisIdiomas,
+    aprendizado: textoNosDoisIdiomas,
+    tecnologias: z.array(texto).min(1),
+    estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
+    destaque: z.boolean().optional(),
+    inicio: mes,
+    fim: mes.optional(),
+    repositorio: link.optional(),
+    demonstracao: link.optional(),
+    feitoComIa: textoNosDoisIdiomas.optional(),
+  })
+  .superRefine(fimDepoisDoInicio);
+
+export const esquemaDaExperiencia = z
+  .strictObject({
+    exemplo,
+    papel: textoNosDoisIdiomas,
+    area: z.enum(['desenvolvimento', 'suporte']),
+    vinculo: z.enum(['freelance', 'clt']).optional(),
+    inicio: mes.optional(),
+    fim: mes.optional(),
+    descricao: textoNosDoisIdiomas,
+  })
+  .superRefine(fimDepoisDoInicio);
+
+export const esquemaDaHabilidade = z.strictObject({
+  exemplo,
+  nome: texto,
+  /** O id de uma categoria de habilidades.categorias, em site.ts. */
+  categoria: texto,
+});
+
+export const esquemaDaCertificacao = z.strictObject({
+  exemplo,
+  nome: textoNosDoisIdiomas,
+  emissor: texto,
+  horas: z
+    .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
+    .positive({ error: 'precisa ser um número inteiro maior que zero' }),
+  temas: z.array(textoNosDoisIdiomas),
+  concluidaEm: mes,
+  link: link.optional(),
+});
+
+// O que se escreve em cada arquivo. Os arquivos de conteudo/ usam com `satisfies`, para o
+// editor avisar do erro antes do build.
+export type ArquivoDoSite = z.input<typeof esquemaDoSite>;
+export type ArquivoDeProjeto = z.input<typeof esquemaDoProjeto>;
+export type ArquivoDeExperiencia = z.input<typeof esquemaDaExperiencia>;
+export type ArquivoDeHabilidade = z.input<typeof esquemaDaHabilidade>;
+export type ArquivoDeCertificacao = z.input<typeof esquemaDaCertificacao>;
+
+// O que as páginas recebem: o item validado, com o id que vem do nome do arquivo.
+type ComId<T> = Readonly<T & { id: string }>;
+export type Site = Readonly<z.output<typeof esquemaDoSite>>;
+export type Projeto = ComId<z.output<typeof esquemaDoProjeto>>;
+export type Experiencia = ComId<z.output<typeof esquemaDaExperiencia>>;
+export type Habilidade = ComId<z.output<typeof esquemaDaHabilidade>>;
+export type Certificacao = ComId<z.output<typeof esquemaDaCertificacao>>;
+
+export interface Conteudo {
+  readonly site: Site;
+  readonly projetos: readonly Projeto[];
+  readonly experiencias: readonly Experiencia[];
+  readonly habilidades: readonly Habilidade[];
+  readonly certificacoes: readonly Certificacao[];
+}

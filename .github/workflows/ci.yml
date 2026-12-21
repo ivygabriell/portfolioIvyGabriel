@@ -187,11 +187,13 @@ jobs:
       - name: Dados pessoais na prévia do repositório (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
 
-      # O site ainda não tem conteúdo: até a T06, este build é igual ao anterior.
+      # Desde a T06, os builds "com as fixtures" leem o conteúdo falso e limpo de
+      # tests/fixtures/conteudo/, e não o conteúdo de exemplo de conteudo/, que a produção recusa.
       - name: Build da prévia, com as fixtures
         run: npm run build
         env:
           AMBIENTE: previa
+          CONTEUDO: tests/fixtures/conteudo
 
       - name: node_modules igual ao do npm ci (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
@@ -231,6 +233,7 @@ jobs:
           AMBIENTE: producao
           SITE_URL: https://portfolio.test
           CF_ANALYTICS_TOKEN: token-falso
+          CONTEUDO: tests/fixtures/conteudo
 
       - name: node_modules igual ao do npm ci (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir

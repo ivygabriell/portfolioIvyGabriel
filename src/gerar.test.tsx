@@ -4,18 +4,24 @@ import { lerHtml } from '../scripts/ler-html.mjs';
 import { gerarPaginas } from './gerar';
 
 const ARQUIVOS = { ilhas: '/assets/ilhas-abc.js', estilos: '/assets/estilos-abc.css' };
-const PREVIA = { siteUrl: 'https://previa.test', token: null };
-const PRODUCAO = { siteUrl: 'https://portfolio.test', token: 'token-falso' };
+const PREVIA = { ambiente: 'previa', siteUrl: 'https://previa.test', token: null } as const;
+const PRODUCAO = {
+  ambiente: 'producao',
+  siteUrl: 'https://portfolio.test',
+  token: 'token-falso',
+} as const;
+// O conteúdo limpo: o de conteudo/ é de exemplo, e a produção o recusa.
+const FIXTURES = 'tests/fixtures/conteudo';
 
 async function abrir(arquivo: string, site: typeof PREVIA | typeof PRODUCAO): Promise<Document> {
-  const html = (await gerarPaginas(site, ARQUIVOS)).get(arquivo);
+  const html = (await gerarPaginas(site, ARQUIVOS, FIXTURES)).get(arquivo);
   if (html === undefined) throw new Error(`O gerador não fez o ${arquivo}.`);
   return lerHtml(html);
 }
 
 describe('páginas geradas', () => {
   it('gera as cinco páginas de prova', async () => {
-    const paginas = await gerarPaginas(PREVIA, ARQUIVOS);
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES);
     expect([...paginas.keys()]).toEqual([
       'index.html',
       'pt/index.html',
@@ -26,7 +32,7 @@ describe('páginas geradas', () => {
   });
 
   it('gera um documento HTML inteiro', async () => {
-    const html = (await gerarPaginas(PREVIA, ARQUIVOS)).get('pt/index.html');
+    const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get('pt/index.html');
     expect(html).toMatch(/^<!DOCTYPE html><html lang="pt-BR">.*<\/html>$/s);
   });
 
@@ -67,7 +73,7 @@ describe('dados estruturados', () => {
 
 describe('script da medição', () => {
   it('não existe na prévia', async () => {
-    const html = (await gerarPaginas(PREVIA, ARQUIVOS)).get('pt/index.html');
+    const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get('pt/index.html');
     expect(html).not.toContain('cloudflareinsights');
   });
 
@@ -103,8 +109,34 @@ describe('erro numa parte da página', () => {
     }));
     const { gerarPaginas: gerarComErro } = await import('./gerar');
 
-    await expect(gerarComErro(PRODUCAO, ARQUIVOS)).rejects.toThrow(
+    await expect(gerarComErro(PRODUCAO, ARQUIVOS, FIXTURES)).rejects.toThrow(
       'index.html: quebrou dentro do Suspense',
+    );
+  });
+});
+
+describe('conteúdo', () => {
+  it('a prévia aceita o conteúdo de exemplo de conteudo/', async () => {
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, 'conteudo');
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a produção recusa o conteúdo de exemplo, citando o arquivo e o campo', async () => {
+    await expect(gerarPaginas(PRODUCAO, ARQUIVOS, 'conteudo')).rejects.toThrow(
+      'conteudo/site.ts: exemplo: conteúdo de exemplo não vai para a produção',
+    );
+  });
+
+  it('a produção aceita o conteúdo limpo', async () => {
+    const paginas = await gerarPaginas(PRODUCAO, ARQUIVOS, FIXTURES);
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a pasta CONTEUDO fora do repositório falha', async () => {
+    await expect(gerarPaginas(PREVIA, ARQUIVOS, '../fora')).rejects.toThrow(
+      'CONTEUDO precisa ser uma pasta dentro do repositório',
     );
   });
 });
