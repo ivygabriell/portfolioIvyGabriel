@@ -1615,7 +1615,7 @@ describe('ids de certificado com a forma de um CPF', () => {
   const [ID = '', OUTRO_ID = ''] = IDS;
   const LINK = 'https://certificados.test/verify/';
   const HOST_FORA_DA_LISTA =
-    'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs)';
+    'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs, e só entra com a aprovação da pessoa; se o número pode ser um CPF, tire o link)';
   // [caso, arquivo, texto]: passam.
   const ACEITOS: Array<[string, string, string]> = [
     ['o link de cada id sorteado', 'conteudo/links.md', IDS.map((id) => `${LINK}${id}`).join('\n')],
@@ -1648,6 +1648,64 @@ describe('ids de certificado com a forma de um CPF', () => {
     ['o id com rótulo', 'conteudo/rotulo.md', `CPF: ${ID}`],
     ['o rótulo antes do link', 'conteudo/rotulo-link.md', `CPF: ${LINK}${ID}`],
     ['o rótulo depois do link', 'conteudo/link-rotulo.md', `${LINK}${ID} (cpf)`],
+    ['o rótulo dentro de um nome', 'conteudo/rotulo-nome.ts', `const titularCpf = '${LINK}${ID}';`],
+    ['o rótulo com pontos', 'conteudo/rotulo-pontos.md', `C.P.F. ${LINK}${ID}`],
+    [
+      'o rótulo por extenso',
+      'conteudo/rotulo-extenso.md',
+      `Cadastro de Pessoa Física: ${LINK}${ID}`,
+    ],
+    [
+      'o link num parâmetro de outro',
+      'conteudo/dentro-parametro.md',
+      `https://outro.test/r?u=${LINK}${ID}`,
+    ],
+    [
+      'o link no caminho de outro',
+      'conteudo/dentro-caminho.md',
+      `https://outro.test/go/${LINK}${ID}`,
+    ],
+    ['o link na âncora de outro', 'conteudo/dentro-ancora.md', `https://outro.test/#${LINK}${ID}`],
+    ['uma letra antes do link', 'conteudo/letra-antes.md', `x${LINK}${ID}`],
+    ['um espaço antes do verify', 'conteudo/espaco-verify.md', `${LINK} /verify/${ID}`],
+    [
+      'o verify num parâmetro',
+      'conteudo/verify-parametro.md',
+      `https://certificados.test/busca?volta=/verify/${ID}`,
+    ],
+    [
+      'o verify depois da âncora',
+      'conteudo/verify-ancora.md',
+      `https://certificados.test/#/verify/${ID}`,
+    ],
+    [
+      'duas barras antes do verify',
+      'conteudo/barras-duplas.md',
+      `https://certificados.test//verify/${ID}`,
+    ],
+    ['o rótulo com um invisível', 'conteudo/rotulo-invisivel.md', `C\u200bPF: ${LINK}${ID}`],
+    ['o rótulo em largura inteira', 'conteudo/rotulo-largo.md', `\uff23\uff30\uff26: ${LINK}${ID}`],
+    [
+      'um invisível no https',
+      'conteudo/https-invisivel.md',
+      `ht\u200btps://certificados.test/verify/${ID}`,
+    ],
+    ['um invisível antes de outro segmento', 'conteudo/feff.md', `${LINK}${ID}\ufeff/pdf`],
+    [
+      'um CPF solto antes de um host fora da lista',
+      'conteudo/solto-host.md',
+      `${OUTRO_ID} https://outro.test/verify/${ID}`,
+    ],
+    [
+      'um CPF solto depois de um host fora da lista',
+      'conteudo/host-solto.md',
+      `https://outro.test/verify/${ID} ${OUTRO_ID}`,
+    ],
+    [
+      'um link longo demais',
+      'conteudo/longo.md',
+      `https://certificados.test/${'a'.repeat(2100)}/verify/${ID}`,
+    ],
     ['o id formatado no link', 'conteudo/formatado.md', `${LINK}${formatarComoCpf(ID)}`],
     [
       'o id com espaços no link',
@@ -1718,9 +1776,9 @@ describe('ids de certificado com a forma de um CPF', () => {
       'conteudo/host-sufixo.md',
       `https://certificados.test.outro.test/verify/${ID}`,
     ],
-    ['com porta', 'conteudo/host-porta.md', `https://certificados.test:443/verify/${ID}`],
+    ['uma porta', 'conteudo/host-porta.md', `https://certificados.test:443/verify/${ID}`],
     [
-      'com usuário e senha',
+      'usuário e senha',
       'conteudo/host-usuario.md',
       `https://usuario:senha@certificados.test/verify/${ID}`,
     ],
@@ -1730,8 +1788,11 @@ describe('ids de certificado com a forma de um CPF', () => {
     ...Object.fromEntries(ACUSADOS.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
     ...Object.fromEntries(HOSTS_FORA_DA_LISTA.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
     'conteudo/ids-soltos.md': `${IDS.join('\n\n')}\n`,
+    'conteudo/base64.md': `data:text/plain;base64,${Buffer.from(`${LINK}${ID}`).toString('base64')}\n`,
     'dist/pt/index.html': pagina(`<p>Ivy</p><a href="${LINK}${ID}">Certificado</a>`),
     [CURRICULO]: criarPdf({ link: `${LINK}${ID}` }),
+    'dist/en/index.html': pagina(`<p>Ivy</p><p>${LINK}${ID}</p>`),
+    'public/curriculo/texto-certificado.pdf': pdfComLinhas(`${LINK}${ID}`),
   }));
 
   it.each(ACEITOS)('aceita %s', (_caso, arquivo) => {
@@ -1744,6 +1805,14 @@ describe('ids de certificado com a forma de um CPF', () => {
 
   it('aceita o link num PDF', () => {
     expect(resultado().saida).not.toContain(CURRICULO);
+  });
+
+  it('aceita o link no texto de uma página', () => {
+    expect(resultado().saida).not.toContain('dist/en/index.html');
+  });
+
+  it('aceita o link no texto de um PDF', () => {
+    expect(resultado().saida).not.toContain('public/curriculo/texto-certificado.pdf');
   });
 
   it.each(ACUSADOS)('acusa %s (controle)', (_caso, arquivo) => {
@@ -1760,6 +1829,12 @@ describe('ids de certificado com a forma de um CPF', () => {
       expect(saida.split('\n')).toContain(`  ${arquivo}:1: ${HOST_FORA_DA_LISTA}`);
     },
   );
+
+  it('acusa o link de certificado num data: em base64', () => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida.split('\n')).toContain('  conteudo/base64.md:1 (data: em base64): cpf');
+  });
 
   // Controle do sorteio: cada id, fora do link, é um CPF para a verificação. Sem isso, o teste
   // dos links passaria com ids que não têm a forma de um CPF.

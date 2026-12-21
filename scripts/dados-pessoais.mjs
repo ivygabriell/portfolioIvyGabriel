@@ -93,10 +93,6 @@ import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = 'public/curriculo/';
 const CONTEUDO = 'conteudo/';
-// No nome e na mensagem de um commit, um link de certificado não cabe: o id com a forma de
-// um CPF acusa ali (issue #103). Num caminho de arquivo, o link nunca casa: o Git não
-// aceita o // do https://.
-const SEM_CERTIFICADO = { certificado: false };
 // Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
 // Um caminho local que termina em .pdf: começa com "/", sem esquema nem domínio antes.
@@ -173,7 +169,11 @@ function novoResultado() {
 function conferirTextos(resultado, local, caminho, textos, { semDdd = true } = {}) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
-      for (const regra of dadosNaLinha(caminho, linha, { publicado: true, semDdd }))
+      for (const regra of dadosNaLinha(caminho, linha, {
+        publicado: true,
+        semDdd,
+        certificado: true,
+      }))
         resultado.achados.push({ local, regra });
 }
 
@@ -300,7 +300,11 @@ function conferirMarcacao(resultado, caminho, formato) {
   }
   // Cada linha é um bloco: um par de blocos não forma um número.
   for (const linhas of [coladas, separadas])
-    for (const { regra } of dadosNasLinhas(caminho, linhas, { publicado: true, juntar: false }))
+    for (const { regra } of dadosNasLinhas(caminho, linhas, {
+      publicado: true,
+      juntar: false,
+      certificado: true,
+    }))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
   conferirTextos(resultado, caminho, caminho, numericos, { semDdd: false });
@@ -462,7 +466,10 @@ async function conferirPdf(resultado, caminho, bytes) {
       for (const versao of [linhas, linhas.map(juntarLetras), separadas])
         versoes.set(versao.join('\n'), versao);
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, { publicado: true }))
+        for (const { regra } of dadosNasLinhas(caminho, versao, {
+          publicado: true,
+          certificado: true,
+        }))
           resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
@@ -621,6 +628,7 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
     for (const { indice, regra } of dadosNasLinhas(caminho, linhas, {
       publicado,
       decodificar: !soComoVeio,
+      certificado: true,
     }))
       resultado.achados.push({ local: `${caminho}:${indice + 1}`, regra });
     if (!soComoVeio) {
@@ -859,14 +867,14 @@ function conferirCommits(resultado, intervalo) {
       ['autor', autor, emailDoAutor],
       ['committer', committer, emailDoCommitter],
     ]) {
-      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? '', SEM_CERTIFICADO));
+      acusar(`nome do ${quem}`, dadosNaLinha('', nome ?? ''));
       // O e-mail das fixtures (.test) vale também: é o dos repositórios dos testes.
       const doGithub = quem === 'committer' && COMMITTER_DO_GITHUB.test(email ?? '');
       if (!doGithub && !EMAIL_DE_COMMIT.test(email ?? '') && !emailDaLista(email ?? ''))
         acusar(`e-mail do ${quem}`, ['email-fora-da-lista']);
     }
     const linhas = corpo.replace(NOREPLY_NA_MENSAGEM, '').split('\n');
-    for (const { indice, regra } of dadosNasLinhas('', linhas, SEM_CERTIFICADO))
+    for (const { indice, regra } of dadosNasLinhas('', linhas))
       resultado.achados.push({ local: `${commit} (mensagem, linha ${indice + 1})`, regra });
   }
 }
