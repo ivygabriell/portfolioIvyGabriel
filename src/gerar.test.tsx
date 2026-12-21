@@ -1,5 +1,8 @@
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Suspense } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../scripts/ler-html.mjs';
 import { gerarPaginas } from './gerar';
 
@@ -162,6 +165,137 @@ describe('conteúdo', () => {
   it('a pasta CONTEUDO fora do repositório falha', async () => {
     await expect(gerarPaginas(PREVIA, ARQUIVOS, '../fora')).rejects.toThrow(
       'CONTEUDO precisa ser uma pasta dentro do repositório',
+    );
+  });
+});
+
+// A trava da produção (#116): uma CONTEUDO esquecida nas variáveis da hospedagem não publica o
+// conteúdo falso. Vale na produção com um SITE_URL real, isto é, fora do domínio .test, que é
+// reservado (RFC 6761) e só os builds do CI usam. Os endereços daqui são de example.com,
+// também reservado, no papel do endereço real.
+describe('trava da produção: só a pasta conteudo/', () => {
+  const REAL = { ...PRODUCAO, siteUrl: 'https://portfolio.example.com' } as const;
+  let raiz: string;
+
+  beforeEach(() => {
+    // Uma cópia do projeto só com o conteúdo limpo em conteudo/: assim a produção real passa.
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'trava-')));
+    cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
+    vi.spyOn(process, 'cwd').mockReturnValue(raiz);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it('a produção real com a CONTEUDO das fixtures para, dizendo a variável e o que fazer', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+
+    await expect(gerarPaginas(REAL, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção de https://portfolio.example.com: ela só lê a pasta conteudo/. Apague a variável CONTEUDO do build da produção, ou deixe-a vazia.',
+    );
+  });
+
+  it('a produção real com a CONTEUDO das fixtures e a barra no fim também para', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+
+    await expect(gerarPaginas(REAL, ARQUIVOS, `${FIXTURES}/`)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo/" não vale na produção',
+    );
+  });
+
+  it('a produção real com outra pasta qualquer também para', async () => {
+    mkdirSync(join(raiz, 'outra'));
+
+    await expect(gerarPaginas(REAL, ARQUIVOS, 'outra')).rejects.toThrow(
+      'CONTEUDO="outra" não vale na produção',
+    );
+  });
+
+  it('a produção real com ./conteudo para, porque o caminho não é normalizado', async () => {
+    await expect(gerarPaginas(REAL, ARQUIVOS, './conteudo')).rejects.toThrow(
+      'CONTEUDO="./conteudo" não vale na produção',
+    );
+  });
+
+  it('a produção real sem a variável CONTEUDO passa', async () => {
+    vi.stubEnv('CONTEUDO', undefined);
+
+    const paginas = await gerarPaginas(REAL, ARQUIVOS);
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a produção real com a CONTEUDO vazia passa', async () => {
+    const paginas = await gerarPaginas(REAL, ARQUIVOS, '');
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a produção real com CONTEUDO=conteudo passa', async () => {
+    const paginas = await gerarPaginas(REAL, ARQUIVOS, 'conteudo');
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a produção real com CONTEUDO=conteudo/ passa', async () => {
+    const paginas = await gerarPaginas(REAL, ARQUIVOS, 'conteudo/');
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a produção do CI, num endereço .test, lê as fixtures', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+
+    const paginas = await gerarPaginas(PRODUCAO, ARQUIVOS, FIXTURES);
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('o .test em maiúsculas também é o domínio reservado', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'https://Portfolio.TEST' } as const;
+
+    const paginas = await gerarPaginas(site, ARQUIVOS, FIXTURES);
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('a prévia num endereço real continua lendo as fixtures', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PREVIA, siteUrl: 'https://portfolio.example.com' } as const;
+
+    const paginas = await gerarPaginas(site, ARQUIVOS, FIXTURES);
+
+    expect(paginas.size).toBe(5);
+  });
+
+  it('um .test no meio do endereço não engana a trava', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'https://portfolio.test.example.com' } as const;
+
+    await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção de https://portfolio.test.example.com',
+    );
+  });
+
+  it('o ponto no fim, depois do .test, não engana a trava', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'https://example.com.test.' } as const;
+
+    await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção de https://example.com.test.',
+    );
+  });
+
+  it('um nome que só termina em "test", sem o ponto, não engana a trava', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    const site = { ...PRODUCAO, siteUrl: 'https://portfoliotest' } as const;
+
+    await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção de https://portfoliotest',
     );
   });
 });
