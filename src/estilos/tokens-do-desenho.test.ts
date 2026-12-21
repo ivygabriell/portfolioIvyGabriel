@@ -8,13 +8,13 @@ import { tokensDoCodigo } from './tokens-do-desenho';
 const lerJson = (caminho: string): unknown => JSON.parse(readFileSync(caminho, 'utf8'));
 
 describe('tokensDoCodigo', () => {
-  it('mantém a cor primitiva como está', () => {
+  it('escreve a cor primitiva em minúsculas, como o Prettier pede no CSS gerado', () => {
     const desenho = {
       primitivos: { cor: { papel: { 50: { $type: 'color', $value: '#FBF7F0' } } } },
     };
 
     expect(tokensDoCodigo(desenho)).toEqual({
-      cor: { papel: { 50: { $type: 'color', $value: '#FBF7F0' } } },
+      cor: { papel: { 50: { $type: 'color', $value: '#fbf7f0' } } },
     });
   });
 
@@ -79,7 +79,7 @@ describe('tokensDoCodigo', () => {
     };
 
     expect(tokensDoCodigo(desenho)).toEqual({
-      cor: { tinta: { 900: { $type: 'color', $value: '#1B1613' } } },
+      cor: { tinta: { 900: { $type: 'color', $value: '#1b1613' } } },
       texto: { principal: { $type: 'color', $value: 'var(--cor-tinta-900)' } },
     });
   });

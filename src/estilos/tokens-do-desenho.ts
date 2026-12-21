@@ -67,11 +67,12 @@ const CONVERTER: Readonly<
   },
 };
 
-/** A cor como está, ou a referência {cor.tinta.900} como a propriedade do primitivo. */
+/** A cor em minúsculas, ou a referência {cor.tinta.900} como a propriedade do primitivo. */
 function corOuReferencia(nome: string, valor: unknown, nomes: ReadonlySet<string>): string {
   if (typeof valor !== 'string') throw new Error(`${nome}: a cor precisa ser um texto.`);
   const referencia = /^\{([\w.-]+)\}$/.exec(valor)?.[1];
-  if (referencia === undefined) return valor;
+  // O Prettier escreve as cores do CSS em minúsculas; o tokens.css gerado também.
+  if (referencia === undefined) return valor.toLowerCase();
   if (!nomes.has(referencia))
     throw new Error(`${nome}: a referência ${valor} não aponta para nenhum token.`);
   return `var(--${referencia.replaceAll('.', '-')})`;
