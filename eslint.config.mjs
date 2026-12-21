@@ -147,34 +147,204 @@ const sintaxeProibida = [
 ];
 
 // Os testes de tela usam o test da guarda (tests/apoio/tela.ts), que falha com violação da
-// CSP e erro no console; o de @playwright/test não tem a guarda.
+// CSP e erro no console; o de @playwright/test não tem a guarda. A guarda é trava contra
+// engano: estas regras fecham o que um teste escrito com pressa, ou para ficar verde, faria.
 const TESTES_DE_TELA = ['tests/tela/**', 'tests/seguranca/**/*.spec.ts'];
+// Os arquivos que um teste de tela importa: um deles poderia entregar o test sem a guarda.
+const PASTA_DOS_APOIOS = 'tests/apoio/**';
+const APOIOS_DOS_TESTES = [PASTA_DOS_APOIOS, 'tests/seguranca/**/*.{ts,tsx}'];
+const GUARDA = 'tests/apoio/tela.ts';
 const CONTROLES_DA_GUARDA = 'tests/tela/guarda.spec.ts';
 const CONTROLES_DO_SEM_RASTRO = 'tests/seguranca/sem-rastro.spec.ts';
-const MOTIVO_GUARDA =
-  'Use o test de tests/apoio/tela.ts, que tem a guarda da tela (CONSTRAINTS.md).';
+const CONTROLES_DOS_REDIRECIONAMENTOS = 'tests/seguranca/redirecionamentos.spec.ts';
+const MOTIVO_GUARDA = `Use o test de ${GUARDA}, que tem a guarda da tela (CONSTRAINTS.md).`;
+
+// Um nome de propriedade pelo nome, entre aspas ou num template sem expressões.
+const propriedade = (padrao) =>
+  `MemberExpression:matches([property.name=${padrao}], [property.value=${padrao}], [property.quasis.0.value.raw=${padrao}])`;
+
+// Imports.
 const SEM_O_TEST_DO_PLAYWRIGHT = ['@playwright/test', 'playwright/test'].map((name) => ({
   name,
   importNames: ['test', 'default'],
   allowTypeImports: true,
   message: MOTIVO_GUARDA,
 }));
-// Nos testes de tela, a guarda não se troca nem se contorna; cada exceção tem um arquivo.
-const SEM_IMPORT_DINAMICO = { selector: 'ImportExpression', message: MOTIVO_GUARDA };
-const SEM_TROCAR_A_GUARDA = {
-  selector:
-    "CallExpression[callee.property.name='extend'] Property:matches([key.name='guarda'], [key.value='guarda'])",
-  message: 'A guarda da tela não se troca num extend (CONSTRAINTS.md).',
+// O createRequire carrega um módulo sem o import que as regras acima veem.
+const SEM_O_MODULE = ['node:module', 'module'].map((name) => ({ name, message: MOTIVO_GUARDA }));
+// O consumir da guarda é uma função de tests/apoio/consumir.ts, e só os controles dela a
+// importam. O import de tipos não alcança as listas da guarda. Vale por qualquer caminho e
+// extensão, e na reexportação (export from) de um apoio.
+const SEM_IMPORTAR_O_CONSUMIR = {
+  regex: '(^|/)consumir(\\.[cm]?[jt]sx?)?$',
+  allowTypeImports: true,
+  message: `O consumir da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
 };
-const SEM_CONSUMIR = {
-  selector: "CallExpression[callee.property.name='consumir']",
-  message: `O consumir() da guarda é só dos controles dela, em ${CONTROLES_DA_GUARDA}.`,
+// A marca da guarda vem do relator; um teste de tela que a importe pode escrevê-la.
+const SEM_IMPORTAR_O_RELATOR = {
+  regex: '(^|/)relator-da-tela(\\.[cm]?[jt]sx?)?$',
+  allowTypeImports: true,
+  message:
+    'A marca da guarda é só dela: o relator da tela confere que o fim do fixture a anotou (CONSTRAINTS.md).',
+};
+
+// Um teste de tela importa só de tests/apoio/, e um apoio, só da própria pasta: um apoio em
+// outra pasta (tests/fixtures/, tests/metas/, src/) não passa por estas regras. Vale para todo
+// caminho relativo, absoluto ou file://, menos o nome de um arquivo da pasta, com ou sem a
+// extensão. Um ./ no meio continua na pasta; um ../ no meio sai dela. Os testes de tela ficam
+// um nível abaixo de tests/: ../apoio/ e ../../tests/apoio/ são a mesma pasta.
+const ARQUIVO_DA_PASTA = '(\\./)*[\\w-]+(\\.[cm]?[jt]sx?)?$';
+const PASTA_DOS_APOIOS_DE_UM_NIVEL = '(\\.\\./|\\.\\./\\.\\./tests/)apoio/';
+const SO_IMPORTAR_DE_TESTS_APOIO = {
+  regex: `^(?!${PASTA_DOS_APOIOS_DE_UM_NIVEL}${ARQUIVO_DA_PASTA})(\\.|/|file:)`,
+  message: 'Um teste de tela importa só de tests/apoio/, onde o lint da guarda da tela vale.',
+};
+const SO_IMPORTAR_DA_PROPRIA_PASTA = {
+  regex: `^(?!(\\./|${PASTA_DOS_APOIOS_DE_UM_NIVEL})${ARQUIVO_DA_PASTA})(\\.|/|file:)`,
+  message: 'Um apoio importa só de tests/apoio/, onde o lint da guarda da tela vale.',
+};
+
+// Sintaxe dos testes de tela e dos apoios.
+const SEM_IMPORT_DINAMICO = { selector: 'ImportExpression', message: MOTIVO_GUARDA };
+const SEM_CARREGAR_POR_FORA = {
+  selector: `MemberExpression[object.name='module'], ${propriedade('/^(createRequire|getBuiltinModule)$/')}`,
+  message: MOTIVO_GUARDA,
+};
+// O extend e o test.use, menos o expect.extend, que só acrescenta afirmações.
+const TROCA =
+  "CallExpression:matches([callee.property.name='extend'], [callee.property.name='use']):not([callee.object.name='expect'])";
+const SEM_TROCAR_A_GUARDA = {
+  selector: `${TROCA} > ObjectExpression.arguments > Property:matches([key.name=/^(guarda|page|context|browser|contextOptions)$/], [key.value=/^(guarda|page|context|browser|contextOptions)$/])`,
+  message:
+    'A guarda da tela, a página, o contexto e o navegador de que ela depende não se trocam num extend ou num test.use (CONSTRAINTS.md).',
+};
+// O objeto é escrito ali, chave por chave, para a regra acima ver cada uma: numa variável,
+// importado, espalhado ou com a chave calculada, ele poderia trazer a guarda.
+const SO_TROCA_ESCRITA_ALI = {
+  selector: `${TROCA}:not([arguments.0.type='ObjectExpression']), ${TROCA} > ObjectExpression.arguments > :matches(SpreadElement, Property[computed=true])`,
+  message:
+    'Escreva o objeto do extend ou do test.use ali mesmo, chave por chave: assim a guarda da tela não se troca (CONSTRAINTS.md).',
+};
+// O extend e o test.use só se chamam direto, pelo nome: as regras acima leem os argumentos da
+// chamada. Entre colchetes, com call, apply ou bind, numa variável ou desestruturados, eles
+// escapariam.
+const SO_EXTEND_PELO_NOME = {
+  selector: [
+    `${propriedade('/^(extend|use)$/')}[computed=true]:not([object.name='expect'])`,
+    "MemberExpression[property.name=/^(extend|use)$/]:not([object.name='expect']):not(CallExpression > MemberExpression.callee)",
+    'ObjectPattern > Property:matches([key.name=/^(extend|use)$/], [key.value=/^(extend|use)$/])',
+  ].join(', '),
+  message:
+    'Chame o extend e o test.use direto, pelo nome: assim a guarda da tela não se troca (CONSTRAINTS.md).',
+};
+// O que tira da guarda o teste que usa o apoio: vale nos testes de tela e nos apoios deles.
+const SEM_TIRAR_OS_OUVINTES = {
+  selector: propriedade('/^(removeAllListeners|removeListener|off)$/'),
+  message: 'Os ouvintes da guarda da tela ficam no contexto até o fim do teste (CONSTRAINTS.md).',
+};
+const SEM_PARAR_O_EVENTO = {
+  selector: propriedade('/^(stopImmediatePropagation|stopPropagation)$/'),
+  message: 'A violação da CSP chega à guarda da tela; não pare o evento (CONSTRAINTS.md).',
+};
+const SEM_OUTRO_CONTEXTO = {
+  selector: [
+    propriedade('/^(newContext|launch.*)$/'),
+    `${propriedade("'newPage'")}:matches([object.name='browser'], [object.callee.property.name='browser'])`,
+    'ObjectPattern > Property:matches([key.name=/^(newContext|launch.*)$/], [key.value=/^(newContext|launch.*)$/])',
+  ].join(', '),
+  message: `Outro contexto fica fora da guarda da tela; os controles que precisam dele estão em ${CONTROLES_DOS_REDIRECIONAMENTOS}.`,
+};
+// O fixture playwright e o connect abrem outro navegador, e o newCDPSession fala com ele por
+// fora do Playwright: os três ficam fora da guarda.
+const SEM_OUTRO_NAVEGADOR = {
+  selector: [
+    propriedade("'playwright'"),
+    propriedade('/^connect(OverCDP)?$/'),
+    "ObjectPattern > Property:matches([key.name='playwright'], [key.value='playwright'])",
+    propriedade("'newCDPSession'"),
+    "ObjectPattern > Property:matches([key.name='newCDPSession'], [key.value='newCDPSession'])",
+  ].join(', '),
+  message: 'Outro navegador e a sessão do CDP ficam fora da guarda da tela (CONSTRAINTS.md).',
 };
 const SEM_DESLIGAR_A_CSP = {
   selector: "Identifier[name='bypassCSP'], Literal[value='bypassCSP']",
   message: `A CSP só se desliga nos controles de ${CONTROLES_DO_SEM_RASTRO}.`,
 };
-const sintaxeDosTestesDeTela = [SEM_IMPORT_DINAMICO, SEM_TROCAR_A_GUARDA];
+// O console.error e o console.assert da página levam os erros dela à guarda: nem eles nem o
+// window.console se trocam, por atribuição ou por defineProperty.
+const SEM_TROCAR_O_CONSOLE = {
+  selector: [
+    "AssignmentExpression > MemberExpression.left:matches([object.name='console'], [object.property.name='console']):matches([property.name=/^(error|assert)$/], [property.value=/^(error|assert)$/])",
+    "AssignmentExpression > MemberExpression.left:matches([property.name='console'], [property.value='console'])",
+    "AssignmentExpression > Identifier.left[name='console']",
+    "CallExpression[callee.property.name=/^define(Property|Properties)$/]:matches([arguments.0.name='console'], [arguments.0.property.name='console'], [arguments.1.value='console'])",
+  ].join(', '),
+  message: 'O console da página leva os erros à guarda da tela (CONSTRAINTS.md).',
+};
+const sintaxeDosApoios = [
+  SEM_IMPORT_DINAMICO,
+  SEM_CARREGAR_POR_FORA,
+  SEM_TROCAR_A_GUARDA,
+  SO_TROCA_ESCRITA_ALI,
+  SO_EXTEND_PELO_NOME,
+  SEM_TIRAR_OS_OUVINTES,
+  SEM_PARAR_O_EVENTO,
+  SEM_OUTRO_CONTEXTO,
+  SEM_OUTRO_NAVEGADOR,
+  SEM_DESLIGAR_A_CSP,
+  SEM_TROCAR_O_CONSOLE,
+];
+
+// Só dos testes de tela: o que tira um teste da guarda enquanto ele roda.
+const SEM_FORJAR_A_MARCA = {
+  selector:
+    "Identifier[name='annotations'], Literal[value='annotations'], TemplateElement[value.raw='annotations'], Literal[value=/guarda-da-tela/], TemplateElement[value.raw=/guarda-da-tela/]",
+  message:
+    'A marca da guarda é só dela: o relator da tela confere que o fim do fixture a anotou (CONSTRAINTS.md).',
+};
+// O aviso que a página chama para mandar à guarda as violações da CSP.
+const SEM_TOCAR_O_AVISO = {
+  selector:
+    'Identifier[name=/__guardaDaTela/], Literal[value=/__guardaDaTela/], TemplateElement[value.raw=/__guardaDaTela/]',
+  message: 'O aviso da guarda da tela é só dela (CONSTRAINTS.md).',
+};
+// A CSP vem do cabeçalho do site; um route que o tire esconde as violações.
+const SEM_MEXER_NO_CABECALHO_DA_CSP = {
+  selector:
+    'Literal[value=/content-security-policy/i], TemplateElement[value.raw=/content-security-policy/i]',
+  message: 'A CSP da página vem do cabeçalho do site, sem troca no teste (CONSTRAINTS.md).',
+};
+const sintaxeDosTestesDeTela = [
+  ...sintaxeDosApoios,
+  SEM_FORJAR_A_MARCA,
+  SEM_TOCAR_O_AVISO,
+  SEM_MEXER_NO_CABECALHO_DA_CSP,
+];
+
+// As regras de um grupo de arquivos, menos as exceções de um arquivo. Um bloco do ESLint
+// troca a lista inteira de uma regra: as exceções saem da lista, e o resto fica.
+const DOS_APOIOS = { sintaxe: sintaxeDosApoios, padroes: [SEM_IMPORTAR_O_CONSUMIR] };
+const DA_PASTA_DOS_APOIOS = {
+  sintaxe: sintaxeDosApoios,
+  padroes: [SEM_IMPORTAR_O_CONSUMIR, SO_IMPORTAR_DA_PROPRIA_PASTA],
+};
+const DOS_TESTES_DE_TELA = {
+  sintaxe: sintaxeDosTestesDeTela,
+  padroes: [SEM_IMPORTAR_O_CONSUMIR, SEM_IMPORTAR_O_RELATOR, SO_IMPORTAR_DE_TESTS_APOIO],
+};
+function regrasDaGuarda({ sintaxe, padroes }, ...excecoes) {
+  const semAsExcecoes = (regras) => regras.filter((regra) => !excecoes.includes(regra));
+  return {
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      {
+        paths: [...SEM_O_TEST_DO_PLAYWRIGHT, ...SEM_O_MODULE],
+        patterns: semAsExcecoes(padroes),
+      },
+    ],
+    'no-restricted-syntax': ['error', ...sintaxeProibida, ...semAsExcecoes(sintaxe)],
+  };
+}
 
 export default defineConfig(
   // O lint fica restrito ao código do site: processo/ fica de fora (CONSTRAINTS.md, piso).
@@ -265,39 +435,35 @@ export default defineConfig(
       ],
     },
   },
+  { files: APOIOS_DOS_TESTES, rules: regrasDaGuarda(DOS_APOIOS) },
+  { files: [PASTA_DOS_APOIOS], rules: regrasDaGuarda(DA_PASTA_DOS_APOIOS) },
+  { files: TESTES_DE_TELA, rules: regrasDaGuarda(DOS_TESTES_DE_TELA) },
+  // Cada exceção tem um arquivo, e cada arquivo tira só a própria.
   {
-    files: TESTES_DE_TELA,
+    files: [GUARDA],
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: SEM_O_TEST_DO_PLAYWRIGHT }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { paths: SEM_O_MODULE, patterns: [SO_IMPORTAR_DA_PROPRIA_PASTA] },
+      ],
       'no-restricted-syntax': [
         'error',
         ...sintaxeProibida,
-        ...sintaxeDosTestesDeTela,
-        SEM_CONSUMIR,
-        SEM_DESLIGAR_A_CSP,
+        SEM_IMPORT_DINAMICO,
+        SEM_CARREGAR_POR_FORA,
       ],
     },
   },
   {
     files: [CONTROLES_DA_GUARDA],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...sintaxeProibida,
-        ...sintaxeDosTestesDeTela,
-        SEM_DESLIGAR_A_CSP,
-      ],
-    },
+    rules: regrasDaGuarda(DOS_TESTES_DE_TELA, SEM_IMPORTAR_O_CONSUMIR),
   },
   {
     files: [CONTROLES_DO_SEM_RASTRO],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...sintaxeProibida,
-        ...sintaxeDosTestesDeTela,
-        SEM_CONSUMIR,
-      ],
-    },
+    rules: regrasDaGuarda(DOS_TESTES_DE_TELA, SEM_DESLIGAR_A_CSP),
+  },
+  {
+    files: [CONTROLES_DOS_REDIRECIONAMENTOS],
+    rules: regrasDaGuarda(DOS_TESTES_DE_TELA, SEM_OUTRO_CONTEXTO),
   },
 );

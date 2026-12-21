@@ -2,7 +2,13 @@
 // cobra. A execução falha se:
 // - algum projeto rodar zero testes ("Testes de tela");
 // - algum projeto não rodar um dos arquivos obrigatórios (a guarda e as linhas de segurança);
-// - algum teste não rodar, ganhar nova tentativa ou for marcado para falhar (piso).
+// - algum teste não rodar, ganhar nova tentativa ou for marcado para falhar (piso);
+// - algum teste de tela terminar sem exatamente uma marca da guarda, que o fim do fixture de
+//   tests/apoio/tela.ts anota depois das três afirmações. Sem ela, a guarda foi trocada (num
+//   test.use ou num extend) ou o teste não usa o test da guarda. Conta o arquivo do spec, e não
+//   o da declaração: um test() declarado num apoio e chamado do spec é teste de tela;
+// - algum teste trouxer a marca já na declaração (a anotação do test() ou do describe()), que
+//   só pode vir do fim do fixture.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
 // ou --shard, a execução falha de propósito. O CI roda os nove projetos num job só; para
 // dividir em partes, o relator precisa juntar os resultados antes de contar.
@@ -13,6 +19,7 @@ import type {
   FullConfig,
   FullResult,
   Reporter,
+  Suite,
   TestCase,
   TestResult,
 } from '@playwright/test/reporter';
@@ -25,9 +32,24 @@ export const OBRIGATORIOS = [
   'seguranca/redirecionamentos.spec.ts',
 ];
 
+// A marca que a guarda da tela anota no fim de cada teste que ela conferiu.
+export const MARCA_DA_GUARDA = { type: 'guarda-da-tela', description: 'conferida' } as const;
+
+// Os testes de tela, relativos à pasta dos testes: os mesmos em que o ESLint exige o test da
+// guarda (eslint.config.mjs, TESTES_DE_TELA).
+const TESTES_DE_TELA = /^(tela\/.+|seguranca\/(.+\/)?[^/]+\.spec\.ts)$/;
+
 export interface Opcoes {
   // Caminhos relativos à pasta dos testes, como 'tela/guarda.spec.ts'.
   obrigatorios?: string[];
+}
+
+// O arquivo do spec que declarou o teste, pela suíte de arquivo: teste.location aponta para o
+// arquivo onde o test() foi escrito, que pode ser um apoio que o spec importou.
+function arquivoDoSpec(teste: TestCase): string {
+  let suite: Suite | undefined = teste.parent;
+  while (suite && suite.type !== 'file') suite = suite.parent;
+  return suite?.location?.file ?? teste.location.file;
 }
 
 export default class RelatorDaTela implements Reporter {
@@ -45,6 +67,15 @@ export default class RelatorDaTela implements Reporter {
     this.projetos = config.projects.map((projeto) => projeto.name);
   }
 
+  // No começo do teste, as anotações são só as da declaração; no fim, trazem também as do
+  // fixture.
+  onTestBegin(teste: TestCase): void {
+    if (teste.annotations.some(({ type }) => type === MARCA_DA_GUARDA.type))
+      this.problemas.push(
+        `teste com a marca da guarda na declaração: ${teste.titlePath().filter(Boolean).join(' › ')}`,
+      );
+  }
+
   onTestEnd(teste: TestCase, resultado: TestResult): void {
     const projeto = teste.parent.project();
     const nome = projeto?.name ?? '(sem projeto)';
@@ -58,9 +89,15 @@ export default class RelatorDaTela implements Reporter {
       this.problemas.push(`teste que não rodou: ${titulo}`);
       return;
     }
-    const arquivo = relative(projeto?.testDir ?? '', teste.location.file)
+    const arquivo = relative(projeto?.testDir ?? '', arquivoDoSpec(teste))
       .split('\\')
       .join('/');
+    const marcas = resultado.annotations.filter(({ type }) => type === MARCA_DA_GUARDA.type);
+    if (
+      TESTES_DE_TELA.test(arquivo) &&
+      (marcas.length !== 1 || marcas[0]?.description !== MARCA_DA_GUARDA.description)
+    )
+      this.problemas.push(`teste sem exatamente uma marca da guarda (${marcas.length}): ${titulo}`);
     const arquivos = this.rodaram.get(nome) ?? new Set<string>();
     arquivos.add(arquivo);
     this.rodaram.set(nome, arquivos);

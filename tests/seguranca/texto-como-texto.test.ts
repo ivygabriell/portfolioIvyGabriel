@@ -2,8 +2,15 @@
 // aparece sempre literal. Cada caso roda o ESLint com a
 // configuração do projeto. O controle positivo é a regra esperada no achado.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { regrasAcionadas } from '../apoio/lint';
+
+// O primeiro lint do arquivo monta o programa do TypeScript. Com a máquina carregada, ele já
+// passou dos 20 s de um teste (issue #82): roda aqui, com o tempo explícito.
+const TEMPO_DO_PRIMEIRO_LINT = 60_000;
+beforeAll(async () => {
+  await regrasAcionadas('export {};\n', 'src/caso.ts');
+}, TEMPO_DO_PRIMEIRO_LINT);
 
 describe('texto como texto: APIs que interpretam HTML', () => {
   it('recusa atribuir innerHTML', async () => {

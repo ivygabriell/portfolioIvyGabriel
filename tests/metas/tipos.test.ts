@@ -9,6 +9,9 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 const TSC = resolve('node_modules/typescript/bin/tsc');
 const pastas: string[] = [];
+// O tsc leva cerca de 1 s sozinho; com a suíte em paralelo, os 10 s padrão de um gancho já
+// estouraram uma vez (issue #82). O tempo fica explícito e com folga.
+const TEMPO_DO_TSC = 60_000;
 
 // As opções que o strict liga (https://www.typescriptlang.org/tsconfig/#strict).
 const FAMILIA_STRICT = [
@@ -49,7 +52,7 @@ describe('tsconfig do projeto', () => {
 
   beforeAll(() => {
     config = JSON.parse(tsc('.', '--showConfig').saida) as typeof config;
-  });
+  }, TEMPO_DO_TSC);
 
   it('liga o modo estrito', () => {
     expect(config.compilerOptions.strict).toBe(true);
@@ -81,7 +84,7 @@ describe('tsc --noEmit em cada pasta', () => {
     });
     saida = tsc(raiz, '--noEmit').saida;
     remover();
-  });
+  }, TEMPO_DO_TSC);
 
   it.each([
     'src/Caso.tsx',
