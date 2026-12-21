@@ -32,10 +32,24 @@ describe('comASecao (R-02)', () => {
     expect(comASecao('/pt/#contato', '')).toBe('/pt/');
   });
 
-  it.each(['#', '#//evil.com', '#a b', '#<x>', '#Projetos', '#projetos?x=1'])(
-    'recusa a âncora %s, que não é de uma seção, e devolve o início',
+  // R-02: o destino é o início fixo "mais uma seção conhecida".
+  it.each(['#topo', '#projetos', '#habilidades', '#experiencia', '#sobre-mim', '#contato'])(
+    'aceita a âncora %s, de uma seção do site',
     (ancora) => {
-      expect(comASecao('/en/', ancora)).toBe('/en/');
+      expect(comASecao('/en/', ancora)).toBe(`/en/${ancora}`);
     },
   );
+
+  it.each([
+    '#',
+    '#//evil.com',
+    '#a b',
+    '#<x>',
+    '#Projetos',
+    '#projetos?x=1',
+    '#nao-e-secao',
+    '#projetos-1',
+  ])('recusa a âncora %s, que não é de uma seção, e devolve o início', (ancora) => {
+    expect(comASecao('/en/', ancora)).toBe('/en/');
+  });
 });
