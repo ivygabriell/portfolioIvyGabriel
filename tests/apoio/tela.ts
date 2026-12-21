@@ -208,12 +208,12 @@ function cspDesligada(contexto: BrowserContext): boolean {
 const REDIRECIONAMENTOS = [301, 302, 303, 307, 308];
 
 // Uma resposta que de fato redireciona: um dos cinco códigos, com o cabeçalho Location
-// preenchido. Ela não mostra documento nenhum, e o WebKit avisa a resposta dela. No Chromium e
-// no WebKit, os outros 3xx (como o 300 e o 399) não redirecionam, e o Chromium ignora o
-// Location vazio: mostram o corpo. (O Firefox pode seguir o 300; a guarda o acusaria mesmo
-// assim, do lado seguro.)
+// preenchido. Ela não mostra documento nenhum, e o WebKit avisa a resposta dela. No Chromium
+// (nas metas) e no WebKit (conferido à mão, com um servidor local), os outros 3xx, como o 300 e
+// o 399, não redirecionam e mostram o corpo; o Chromium também mostra o corpo com o Location
+// vazio. O Firefox não foi conferido: se ele seguir um desses, a guarda o acusa mesmo assim.
 function redireciona(resposta: Response): boolean {
-  const destino = resposta.headers()['location']?.trim() ?? '';
+  const destino = resposta.headers()['location'] ?? '';
   return REDIRECIONAMENTOS.includes(resposta.status()) && destino !== '';
 }
 

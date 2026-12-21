@@ -155,6 +155,25 @@ test('afirma no console', async ({ page }) => {
     expect(r.saida).toContain('1 passed');
   });
 
+  // Passa a acusar se a guarda contar qualquer tipo de mensagem do console.
+  it('controle: um console.log e um console.warn não são acusados', () => {
+    const r = rodar({
+      teste: `${TELA}
+test('escreve no console', async ({ page }) => {
+  ${documento('http://site.test/', COM_CSP, '<main>limpa</main>')}
+  await page.goto('http://site.test/');
+  await page.evaluate(() => {
+    console.log('um registro');
+    console.warn('um alerta');
+  });
+});
+`,
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('1 passed');
+  });
+
   it('controle: ler o console.error na página não é acusado', () => {
     const r = rodar({
       teste: `${TELA}
@@ -187,21 +206,24 @@ test('trezentos', async ({ page }) => {
     expect(r.saida).toContain('Error: páginas do site sem a CSP');
   });
 
-  // O Chromium não segue o 300 nem o 399, mesmo com o Location: mostra o corpo. Os dois
-  // passavam no 53100a0.
-  it.each([300, 399])('falha com um %i com Location, que o navegador não segue', (status) => {
-    const r = rodar({
-      teste: `${TELA}
+  // O Chromium não segue o 300, o 305, o 306 nem o 399, mesmo com o Location: mostra o corpo.
+  // Todos passavam no 53100a0. O 305 e o 306 seguram uma faixa de 301 a 308 no lugar da lista.
+  it.each([300, 305, 306, 399])(
+    'falha com um %i com Location, que o navegador não segue',
+    (status) => {
+      const r = rodar({
+        teste: `${TELA}
 test('não redireciona', async ({ page }) => {
   ${documento('http://site.test/', `{ location: '/fim' }`, SCRIPT_EM_LINHA, status)}
   await page.goto('http://site.test/');
 });
 `,
-    });
+      });
 
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('Error: páginas do site sem a CSP');
-  });
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain('Error: páginas do site sem a CSP');
+    },
+  );
 
   // O Chromium ignora o Location vazio e mostra o corpo. Passava no e7ac95d.
   it('falha com um 302 com o Location vazio, que o navegador não segue', () => {
