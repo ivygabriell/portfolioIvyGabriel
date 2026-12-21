@@ -57,12 +57,15 @@ import {
   CPF_FORMATADO,
   CPF_FORMATADO_COM_VERIFICADORES_ERRADOS,
   CPF_SO_DIGITOS,
+  comVerificadorErrado,
   DECIMAL_COM_CELULAR,
+  espacarDigitos,
   FAIXAS_NUMERICAS,
   FIXO_SEM_DDD,
   FIXO_SEM_DDD_COM_ESPACO,
   FIXO_SEM_DDD_COM_PONTO,
   formatarComoCpf,
+  formatarComSeparadores,
   idsComFormaDeCpf,
   ONZE_DIGITOS_QUE_NAO_SAO_CPF,
 } from '../fixtures/pessoais';
@@ -2127,4 +2130,173 @@ describe('um arquivo grande demais na árvore', () => {
     expect(r.codigo, r.saida).toBe(2);
     expect(linhaDe(r.saida, 'src/grande.txt')).toContain('grande demais (mais de 50 MB)');
   });
+});
+
+describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (issue #121)', () => {
+  // CPFs gerados (os dois verificadores calculados), com semente própria: nenhum é real.
+  const [ID = '', OUTRO_ID = ''] = idsComFormaDeCpf(2, 121);
+  const espacadoComPontos = (id: string) =>
+    [espacarDigitos(id.slice(0, 3)), espacarDigitos(id.slice(3, 6)), espacarDigitos(id.slice(6, 9))]
+      .join(' . ')
+      .concat(` - ${espacarDigitos(id.slice(9))}`);
+  // [caso, arquivo, conteúdo, o que vem depois do arquivo na saída]: acusam.
+  const ACUSADOS: Array<[string, string, string | Buffer, string]> = [
+    ['um espaço entre cada dígito', 'conteudo/espacado.md', espacarDigitos(ID), ':1: cpf'],
+    [
+      'um espaço entre cada dígito, com pontos e traço',
+      'conteudo/espacado-formatado.md',
+      espacadoComPontos(ID),
+      ':1: cpf',
+    ],
+    [
+      'ponto, espaço e traço',
+      'conteudo/ponto-espaco-traco.md',
+      formatarComSeparadores(ID, ['.', ' ', '-']),
+      ':1: cpf',
+    ],
+    [
+      'espaço, ponto e traço',
+      'conteudo/espaco-ponto-traco.md',
+      formatarComSeparadores(ID, [' ', '.', '-']),
+      ':1: cpf',
+    ],
+    [
+      'ponto, traço e traço',
+      'conteudo/ponto-traco-traco.md',
+      formatarComSeparadores(ID, ['.', '-', '-']),
+      ':1: cpf',
+    ],
+    [
+      'ponto, ponto e espaço',
+      'conteudo/ponto-ponto-espaco.md',
+      formatarComSeparadores(ID, ['.', '.', ' ']),
+      ':1: cpf',
+    ],
+    [
+      'o rótulo e um espaço entre cada dígito',
+      'conteudo/rotulo-espacado.md',
+      `CPF: ${espacarDigitos(ID)}`,
+      ':1: cpf',
+    ],
+    ['o rótulo colado nos onze dígitos', 'conteudo/rotulo-digitos.md', `CPF${ID}`, ':1: cpf'],
+    [
+      'o rótulo em minúsculas colado nos onze dígitos',
+      'conteudo/rotulo-minusculo.ts',
+      `export const cpf${ID} = 1;`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo colado no CPF formatado',
+      'conteudo/rotulo-formatado.md',
+      `CPF${formatarComoCpf(ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo colado no primeiro dígito, com espaço entre os outros',
+      'conteudo/rotulo-primeiro.md',
+      `CPF${ID.slice(0, 1)} ${espacarDigitos(ID.slice(1))}`,
+      ':1: cpf',
+    ],
+    [
+      'um dígito solto antes dos dígitos espaçados',
+      'conteudo/digito-antes.md',
+      `Fase 7 ${espacarDigitos(OUTRO_ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'um espaço entre cada dígito, numa página',
+      'dist/espacado/index.html',
+      pagina(`<p>Documento ${espacarDigitos(ID)}</p>`),
+      ': cpf',
+    ],
+    [
+      'num PDF, o rótulo colado no primeiro dígito, com espaço entre os outros',
+      'public/rotulo-primeiro.pdf',
+      pdfComLinhas(`CPF${ID.slice(0, 1)} ${espacarDigitos(ID.slice(1))}`),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), o rótulo colado no CPF formatado',
+      'public/tc-rotulo.pdf',
+      criarPdf({ paginas: [['Ivy Gabriel', `CPF${formatarComoCpf(ID)}`]], espacamento: 1.5 }),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), separadores misturados',
+      'public/tc-misturado.pdf',
+      criarPdf({
+        paginas: [['Ivy Gabriel', `CPF ${formatarComSeparadores(ID, ['.', ' ', '-'])}`]],
+        espacamento: 1.5,
+      }),
+      ' (página 1): cpf',
+    ],
+  ];
+  // [caso, arquivo, conteúdo]: passam.
+  const LIMPOS: Array<[string, string, string]> = [
+    [
+      'um espaço entre cada dígito, com o verificador errado',
+      'conteudo/espacado-errado.md',
+      espacarDigitos(comVerificadorErrado(ID)),
+    ],
+    [
+      'separadores misturados, com o verificador errado',
+      'conteudo/misturado-errado.md',
+      formatarComSeparadores(comVerificadorErrado(ID), ['.', ' ', '-']),
+    ],
+    [
+      'o rótulo colado nos onze dígitos, com o verificador errado',
+      'conteudo/rotulo-errado.md',
+      `CPF${comVerificadorErrado(ID)}`,
+    ],
+    // Só o rótulo do CPF, e não qualquer letra, abre a borda dos onze dígitos juntos.
+    ['os onze dígitos colados a outras letras', 'conteudo/outras-letras.md', `id${ID}`],
+    [
+      'o id num link de certificado de um host da lista',
+      'conteudo/certificado.md',
+      `https://certificados.test/verify/${ID}`,
+    ],
+  ];
+
+  const acusados = rodarAntes(() =>
+    Object.fromEntries(ACUSADOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+  const limpos = rodarAntes(() =>
+    Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, `${conteudo}\n`])),
+  );
+
+  it('sai com o código de achado, sem mostrar os dígitos', () => {
+    const { codigo, saida } = acusados();
+    expect(codigo, saida).toBe(1);
+    expect(saida).not.toContain(ID);
+  });
+
+  it.each(ACUSADOS.map(([caso, arquivo, , depois]) => [caso, `${arquivo}${depois}`] as const))(
+    'acusa %s',
+    (_caso, esperado) => {
+      expect(acusados().saida).toContain(esperado);
+    },
+  );
+
+  it('os controles saem com zero', () => {
+    expect(limpos().codigo, limpos().saida).toBe(0);
+  });
+
+  it.each(LIMPOS)('passa %s', (_caso, arquivo) => {
+    expect(limpos().saida).not.toContain(arquivo);
+  });
+
+  it('sem retrocesso: uma linha longa de dígitos, espaços e separadores em poucos segundos', () => {
+    // Dez dígitos e uma letra, de novo e de novo: cada começo avança até o décimo dígito e
+    // falha. Com separadores ambíguos, o custo cresceria com a potência dos separadores.
+    const linhas = [
+      '1 2 3 4 5 6 7 8 9 0 x '.repeat(20_000),
+      '1 . 2 - 3 4 5 . 6 7 8 9 0 x '.repeat(20_000),
+      '1   . 2  -  3 4  5 6 7 8 9 0x'.repeat(20_000),
+      '0 '.repeat(200_000),
+    ];
+    const inicio = performance.now();
+    const r = conferir({ 'src/a.txt': `${linhas.join('\n')}\n` });
+    expect(r.codigo, r.saida).toBe(0);
+    expect(performance.now() - inicio).toBeLessThan(5_000);
+  }, 120_000);
 });
