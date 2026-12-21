@@ -17,7 +17,7 @@ import { gerarCabecalhos } from './cabecalhos.mjs';
 const SAIDA = 'dist';
 const SAIDA_DO_GERADOR = 'dist-ssr';
 
-/** Gera o script das ilhas, o CSS e a cópia de public/, e devolve os nomes com hash. */
+/** Gera o script das ilhas, o do idioma, o CSS e a cópia de public/, e devolve os nomes com hash. */
 async function gerarArquivosDoNavegador() {
   const resultado = await build({ build: { outDir: SAIDA } });
   const arquivos = 'output' in resultado ? resultado.output.map((item) => item.fileName) : [];
@@ -30,6 +30,7 @@ async function gerarArquivosDoNavegador() {
   };
   return {
     ilhas: endereco(/^assets\/ilhas-.+\.js$/),
+    idioma: endereco(/^assets\/idioma-.+\.js$/),
     estilos: endereco(/^assets\/estilos-.+\.css$/),
   };
 }

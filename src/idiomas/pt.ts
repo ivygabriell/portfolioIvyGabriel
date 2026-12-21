@@ -1,0 +1,21 @@
+// Textos de interface em português. O texto do conteúdo fica em conteudo/.
+import type { Textos } from './tipos';
+
+export const pt: Textos = {
+  lang: 'pt-BR',
+  secoes: {
+    projetos: 'Projetos',
+    habilidades: 'Habilidades',
+    experiencia: 'Experiência',
+    'sobre-mim': 'Sobre mim',
+    contato: 'Contato',
+  },
+  idioma: { rotulo: 'Idioma' },
+  naoEncontrada: {
+    titulo: 'Página não encontrada',
+    mensagem: 'Esta página não existe.',
+    explicacao: 'O endereço pode ter mudado. O resto do site está no ar.',
+    voltar: 'Voltar ao início',
+    verProjetos: 'Ver os projetos',
+  },
+};
