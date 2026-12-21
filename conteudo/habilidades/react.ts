@@ -5,4 +5,5 @@ export default {
   exemplo: true,
   nome: 'React',
   categoria: 'front-end',
+  ordem: 1,
 } satisfies ArquivoDeHabilidade;

@@ -4,4 +4,5 @@ import type { ArquivoDeHabilidade } from '../../../../src/conteudo/esquemas';
 export default {
   nome: 'React',
   categoria: 'front-end',
+  ordem: 1,
 } satisfies ArquivoDeHabilidade;

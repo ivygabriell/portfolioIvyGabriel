@@ -1,6 +1,6 @@
 // Confere o conteúdo lido dos arquivos (R-04) e devolve o resultado, em vez de lançar erro:
-// ou o conteúdo pronto para as páginas, ou a lista de todos os problemas, cada um com o
-// arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
+// ou o conteúdo pronto para as páginas, já na ordem delas (R-03 e R-11), ou a lista de todos
+// os problemas, cada um com o arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
 import { z } from 'zod';
 import {
   esquemaDaCertificacao,
@@ -8,7 +8,10 @@ import {
   esquemaDaHabilidade,
   esquemaDoProjeto,
   esquemaDoSite,
+  ID,
   type Conteudo,
+  type Habilidade,
+  type Projeto,
   type Site,
 } from './esquemas';
 
@@ -26,7 +29,6 @@ export type Resultado<T> =
 type Pasta = 'projetos' | 'experiencias' | 'habilidades' | 'certificacoes';
 
 const ITEM = /^(projetos|experiencias|habilidades|certificacoes)\/([^/]+)\.ts$/;
-const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FORA_DO_LUGAR =
   'fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item';
 const ID_INVALIDO =
@@ -44,7 +46,8 @@ const TIPOS: Partial<Record<string, string>> = {
 
 /**
  * As mensagens do Zod em português, para quem edita o conteúdo. As mensagens próprias de
- * esquemas.ts (link, data, e-mail e horas) vêm antes deste mapa.
+ * esquemas.ts (link, mês, dia, e-mail, números, id de categoria e autorização) vêm antes deste
+ * mapa.
  * https://zod.dev/error-customization#per-parse-error-customization
  */
 function emPortugues(problema: z.core.$ZodRawIssue): string | undefined {
@@ -128,6 +131,98 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
   });
 }
 
+/** O caminho do arquivo de uma habilidade, como aparece nos erros. */
+function arquivoDaHabilidade(pasta: string, id: string): string {
+  return `${pasta}/habilidades/${id}.ts`;
+}
+
+/**
+ * A chave que compara dois nomes de habilidade: Java e JAVA, "Spring Boot" e "Spring  Boot",
+ * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
+ */
+function chaveDoNome(nome: string): string {
+  return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
+/**
+ * Na mesma categoria, a ordem ou o nome repetidos (R-11). Não depende do site.ts, e por isso
+ * aparece junto com os erros dele. Entre dois repetidos, o erro fica no que vem depois na
+ * página, o de ordem maior.
+ */
+function repetidasNaCategoria(pasta: string, habilidades: readonly Habilidade[]): string[] {
+  const arquivo = (id: string) => arquivoDaHabilidade(pasta, id);
+  const erros: string[] = [];
+  // Uma chave por categoria: "back-end 1" para a ordem, "back-end java" para o nome.
+  const ordens = new Map<string, string>();
+  const nomes = new Map<string, string>();
+  for (const { id, categoria, ordem, nome } of [...habilidades].sort((a, b) => a.ordem - b.ordem)) {
+    const mesmaOrdem = ordens.get(`${categoria} ${ordem}`);
+    if (mesmaOrdem)
+      erros.push(
+        `${arquivo(id)}: ordem: ${ordem} já é a ordem de ${arquivo(mesmaOrdem)}, na categoria "${categoria}"`,
+      );
+    else ordens.set(`${categoria} ${ordem}`, id);
+    const chave = `${categoria} ${chaveDoNome(nome)}`;
+    const mesmoNome = nomes.get(chave);
+    if (mesmoNome)
+      erros.push(
+        `${arquivo(id)}: nome: "${nome}" já está na categoria "${categoria}", em ${arquivo(mesmoNome)}`,
+      );
+    else nomes.set(chave, id);
+  }
+  return erros;
+}
+
+/**
+ * As habilidades na ordem da página (R-11): a das categorias de site.ts e, dentro de cada
+ * uma, a do campo ordem. Acusa a categoria que não existe.
+ */
+function ordenarHabilidades(
+  pasta: string,
+  site: Site,
+  habilidades: readonly Habilidade[],
+  erros: string[],
+): Habilidade[] {
+  const posicao = new Map(site.habilidades.categorias.map(({ id }, i) => [id, i]));
+  for (const { id, categoria } of habilidades)
+    if (!posicao.has(categoria))
+      erros.push(
+        `${arquivoDaHabilidade(pasta, id)}: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
+      );
+  // A categoria que não existe já deu erro, e o conteúdo não vai às páginas: o 0 só evita NaN.
+  return [...habilidades].sort(
+    (a, b) =>
+      (posicao.get(a.categoria) ?? 0) - (posicao.get(b.categoria) ?? 0) || a.ordem - b.ordem,
+  );
+}
+
+/** O mês de quem não tem fim: depois de qualquer AAAA-MM, como texto. */
+const EM_ANDAMENTO = '9999-99';
+/** Do maior para o menor; o AAAA-MM ordena certo como texto. */
+const maisNovoAntes = (a: string, b: string) => (a === b ? 0 : a < b ? 1 : -1);
+// O título com as regras do português (Álbum antes de Banco), igual em qualquer máquina.
+const titulos = new Intl.Collator('pt-BR');
+
+/** O projeto de finanças antes do que não é. */
+const financasAntes = (a: Projeto, b: Projeto) =>
+  Number(b.financas !== undefined) - Number(a.financas !== undefined);
+
+/**
+ * A ordem dos projetos na página (R-03): destaques primeiro e, entre eles, os de finanças;
+ * depois, o mais recente pelo fim (sem fim, em andamento, vem antes); com o mesmo fim, o início
+ * mais novo; e, por último, o título em português, para a ordem ser a mesma nas duas páginas.
+ */
+function antesNaPagina(a: Projeto, b: Projeto): number {
+  return (
+    Number(b.destaque ?? false) - Number(a.destaque ?? false) ||
+    // Aqui os dois são destaques, ou nenhum é; o nicho só conta entre os destaques.
+    (a.destaque ? financasAntes(a, b) : 0) ||
+    maisNovoAntes(a.fim ?? EM_ANDAMENTO, b.fim ?? EM_ANDAMENTO) ||
+    maisNovoAntes(a.inicio, b.inicio) ||
+    titulos.compare(a.titulo.pt, b.titulo.pt)
+  );
+}
+
 export function validarConteudo(
   pasta: string,
   arquivos: readonly ArquivoLido[],
@@ -165,19 +260,15 @@ export function validarConteudo(
     certificacoes: validarPasta(esquemaDaCertificacao, porPasta.certificacoes, erros),
   };
 
-  // As ligações entre arquivos só se conferem com o site.ts válido.
-  if (site?.ok) {
-    erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
-    const categorias = new Set(site.valor.habilidades.categorias.map(({ id }) => id));
-    for (const { id, categoria } of conteudo.habilidades)
-      if (!categorias.has(categoria))
-        erros.push(
-          `${pasta}/habilidades/${id}.ts: categoria: "${categoria}" não existe em ${arquivoDoSite} (habilidades.categorias)`,
-        );
-  }
+  erros.push(...repetidasNaCategoria(pasta, conteudo.habilidades));
+  // As ligações com o site.ts só se conferem com ele válido.
+  if (!site?.ok) return { ok: false, erros: erros.sort() };
+  erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
+  const habilidades = ordenarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
-  if (erros.length > 0 || !site?.ok) return { ok: false, erros: erros.sort() };
-  return { ok: true, valor: { site: site.valor, ...conteudo } };
+  if (erros.length > 0) return { ok: false, erros: erros.sort() };
+  const projetos = [...conteudo.projetos].sort(antesNaPagina);
+  return { ok: true, valor: { site: site.valor, ...conteudo, projetos, habilidades } };
 }
 
 const EXEMPLO =
