@@ -148,4 +148,4 @@ O editor também ajuda: cada arquivo termina com `satisfies` e o tipo dele, e o 
 
 - Os esquemas ficam em `src/conteudo/esquemas.ts`, a validação em `src/conteudo/validar.ts`, e a leitura da pasta em `src/conteudo/ler.ts`.
 - Os arquivos de conteúdo são código: o build os executa ao importar. Não cole neles código de fora; escreva só o objeto do item.
-- O build lê a pasta da variável `CONTEUDO`, que por padrão é `conteudo`. Ela só aceita uma pasta dentro do repositório. Os builds "com as fixtures" do CI usam `CONTEUDO=tests/fixtures/conteudo`, um conteúdo falso e limpo, sem `exemplo: true`.
+- O build lê a pasta da variável `CONTEUDO`, que por padrão é `conteudo`. Ela só aceita uma pasta dentro do repositório. Os builds "com as fixtures" do CI usam `CONTEUDO=tests/fixtures/conteudo`, um conteúdo falso e limpo, sem `exemplo: true`. Na produção com o endereço real, fora do domínio reservado `.test` que só o CI usa, o build só aceita a `CONTEUDO` vazia ou `conteudo`. Com outro valor, ele para e pede para apagar a variável do build da produção ou deixá-la vazia.

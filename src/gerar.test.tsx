@@ -220,6 +220,15 @@ describe('trava da produção: só a pasta conteudo/', () => {
     );
   });
 
+  it('a produção real com a CONTEUDO das fixtures nas variáveis do build também para', async () => {
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    vi.stubEnv('CONTEUDO', FIXTURES);
+
+    await expect(gerarPaginas(REAL, ARQUIVOS)).rejects.toThrow(
+      'CONTEUDO="tests/fixtures/conteudo" não vale na produção',
+    );
+  });
+
   it('a produção real sem a variável CONTEUDO passa', async () => {
     vi.stubEnv('CONTEUDO', undefined);
 
@@ -246,26 +255,9 @@ describe('trava da produção: só a pasta conteudo/', () => {
     expect(paginas.size).toBe(5);
   });
 
-  it('a produção do CI, num endereço .test, lê as fixtures', async () => {
-    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
-
-    const paginas = await gerarPaginas(PRODUCAO, ARQUIVOS, FIXTURES);
-
-    expect(paginas.size).toBe(5);
-  });
-
   it('o .test em maiúsculas também é o domínio reservado', async () => {
     cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
     const site = { ...PRODUCAO, siteUrl: 'https://Portfolio.TEST' } as const;
-
-    const paginas = await gerarPaginas(site, ARQUIVOS, FIXTURES);
-
-    expect(paginas.size).toBe(5);
-  });
-
-  it('a prévia num endereço real continua lendo as fixtures', async () => {
-    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
-    const site = { ...PREVIA, siteUrl: 'https://portfolio.example.com' } as const;
 
     const paginas = await gerarPaginas(site, ARQUIVOS, FIXTURES);
 
@@ -297,5 +289,33 @@ describe('trava da produção: só a pasta conteudo/', () => {
     await expect(gerarPaginas(site, ARQUIVOS, FIXTURES)).rejects.toThrow(
       'CONTEUDO="tests/fixtures/conteudo" não vale na produção de https://portfoliotest',
     );
+  });
+});
+
+// Os controles do que a trava deixa como estava, no repositório de verdade: lá, conteudo/ é o
+// exemplo, e só as fixtures trazem a "Pessoa Fictícia". Assim o teste prova qual pasta foi lida.
+describe('trava da produção: o que continua igual', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('a produção do CI, num endereço .test, lê as fixtures', async () => {
+    const pagina = await abrir('pt/index.html', PRODUCAO);
+
+    expect(pagina.title).toContain('Pessoa Fictícia');
+  });
+
+  it('a produção do CI, com a CONTEUDO nas variáveis do build, lê as fixtures', async () => {
+    vi.stubEnv('CONTEUDO', FIXTURES);
+
+    const html = (await gerarPaginas(PRODUCAO, ARQUIVOS)).get('pt/index.html');
+
+    expect(html).toContain('Pessoa Fictícia');
+  });
+
+  it('a prévia num endereço real continua lendo as fixtures', async () => {
+    const site = { ...PREVIA, siteUrl: 'https://portfolio.example.com' } as const;
+
+    const html = (await gerarPaginas(site, ARQUIVOS, FIXTURES)).get('pt/index.html');
+
+    expect(html).toContain('Pessoa Fictícia');
   });
 });
