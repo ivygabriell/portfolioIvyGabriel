@@ -735,13 +735,13 @@ test('a crase de um valor sai como está, porque nenhuma linha da saída começa
   assert.match(r.saida, /^diverge  fonte\.nome  tokens\.json: "Bricolage Grotesque"  export: "```"$/m);
 });
 
-test('os seletores de variação (U+FE00 a U+FE0F e U+E0100 a U+E01EF) saem escapados', () => {
+test('os seletores de variação (mongóis, U+FE00 a U+FE0F e U+E0100 a U+E01EF) saem escapados', () => {
   const exportado = exportMudado((t) => {
-    t.fonte_nome.$value = 'A\ufe00\ufe0f\u{e0100}\u{e01ef}B';
+    t.fonte_nome.$value = 'A\u180b\u180f\ufe00\ufe0f\u{e0100}\u{e01ef}B';
   });
   const r = conferir(ORIGEM, exportado);
   assert.equal(r.status, 1, r.saida + r.erro);
-  assert.match(r.saida, /export: "A\\ufe00\\ufe0f\\u\{e0100\}\\u\{e01ef\}B"$/m);
+  assert.match(r.saida, /export: "A\\u180b\\u180f\\ufe00\\ufe0f\\u\{e0100\}\\u\{e01ef\}B"$/m);
 });
 
 test('um nome do tokens.json com marca de direção do texto é recusado com saída 2', () => {
@@ -793,7 +793,10 @@ test('uma chave __proto__ no export não contamina os objetos do script', () => 
 test('a pasta pessoal com barra no fim também sai como ~', () => {
   const r = conferir(ORIGEM, EXPORT, { env: { HOME: `${dirname(EXPORT)}/` } });
   assert.equal(r.status, 0, r.saida + r.erro);
-  assert.match(r.saida, /com a lista ~\/tokens-figcraft\.variaveis\.json$/m);
+  assert.match(
+    r.saida,
+    /^Conferência dos tokens: ~\/tokens-origem\.json × ~\/tokens-figcraft\.dtcg\.json, com a lista ~\/tokens-figcraft\.variaveis\.json$/m,
+  );
 });
 
 // --- Entrada recusada (saída 2) ---
@@ -1397,4 +1400,28 @@ test('a lista com um caminho sem .json é recusada com o rótulo lista', () => {
   const r = conferir(ORIGEM, EXPORT, { lista });
   assert.equal(r.status, 2, r.saida + r.erro);
   assert.match(r.erro, /^lista: o caminho precisa terminar em \.json/m);
+});
+
+test('um número em texto negativo grande demais no tokens.json (infinito negativo) sai com 2', () => {
+  const origem = origemMudada((o) => {
+    o.primitivos.espaco['4'].$value = `-1${'0'.repeat(400)}`;
+  });
+  const r = conferir(origem, EXPORT);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^tokens\.json: valor inválido em espaco\.4: número inválido\.$/m);
+});
+
+test('uma medida infinita negativa no export (-1e400) sai com 2', () => {
+  const dados = JSON.parse(readFileSync(EXPORT, 'utf8'));
+  dados.Tokens.Tokens.espaco_4.$value.value = 'MARCA';
+  const exportado = arquivoTemporario('export.json', JSON.stringify(dados).replace('"MARCA"', '-1e400'));
+  const r = conferir(ORIGEM, exportado);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^export: valor inválido em espaco\.4: medida inválida\.$/m);
+});
+
+test('um argumento solto, sem --, mostra o uso e sai com 2', () => {
+  const r = rodar(['--origem', ORIGEM, '--export', EXPORT, '--lista', LISTA, 'sobra']);
+  assert.equal(r.status, 2, r.saida + r.erro);
+  assert.match(r.erro, /^Uso: node processo\/scripts\/conferir-tokens\.mjs/m);
 });

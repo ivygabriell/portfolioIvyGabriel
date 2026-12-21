@@ -43,7 +43,6 @@ import { parseArgs } from 'node:util';
 
 const USO =
   'Uso: node processo/scripts/conferir-tokens.mjs --origem <tokens.json> --export <export.json> --lista <variaveis.json>, cada um uma vez';
-const ARGUMENTOS = ['origem', 'export', 'lista'];
 const LIMITE_DE_BYTES = 1024 * 1024;
 // Quantos níveis de grupo o tokens.json pode ter, e quantos saltos um apelido pode dar.
 const PROFUNDIDADE_MAXIMA = 32;
@@ -59,12 +58,13 @@ class ErroDeEntrada extends Error {}
 
 // Escapa antes de mostrar no terminal os caracteres de controle (C0, DEL, C1), os invisíveis e de
 // direção do texto (a classe Unicode Cf, com as tags de U+E0000), as letras de preenchimento que não
-// aparecem (U+115F, U+1160, U+3164, U+FFA0), o U+034F, os seletores de variação (U+FE00 a U+FE0F
-// e U+E0100 a U+E01EF) e os separadores de linha: os nomes e os valores vêm de arquivos de fora, e a saída vai colada
+// aparecem (U+115F, U+1160, U+3164, U+FFA0), o U+034F, os seletores de variação (a propriedade
+// Unicode Variation_Selector: os mongóis, U+FE00 a U+FE0F e U+E0100 a U+E01EF) e os separadores
+// de linha: os nomes e os valores vêm de arquivos de fora, e a saída vai colada
 // num PR. A crase fica como está: uma cerca de código só fecha numa linha que começa com três
 // crases, e toda linha da saída começa com um texto do script.
 function escapar(texto) {
-  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu, (c) => {
+  return String(texto).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u3164\uffa0\p{Variation_Selector}]/gu, (c) => {
     const ponto = c.codePointAt(0);
     const hex = ponto.toString(16);
     return ponto > 0xffff ? `\\u{${hex}}` : `\\u${hex.padStart(4, '0')}`;
@@ -507,11 +507,13 @@ function principal() {
   } catch {
     valores = {};
   }
-  if (!ARGUMENTOS.every((nome) => valores[nome]?.length === 1)) {
+  // Cada argumento vem numa lista (multiple); cada lista precisa ter um caminho só.
+  const argumentos = [valores.origem, valores.export, valores.lista];
+  if (!argumentos.every((caminhos) => caminhos?.length === 1)) {
     process.stderr.write(`${USO}\n`);
     return 2;
   }
-  const [caminhoDaOrigem, caminhoDoExport, caminhoDaLista] = ARGUMENTOS.map((nome) => valores[nome][0]);
+  const [[caminhoDaOrigem], [caminhoDoExport], [caminhoDaLista]] = argumentos;
   try {
     const origem = lerJson(caminhoDaOrigem, 'tokens.json');
     const exportado = lerJson(caminhoDoExport, 'export');
