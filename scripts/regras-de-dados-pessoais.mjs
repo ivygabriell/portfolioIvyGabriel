@@ -12,7 +12,8 @@
 //     números assim. As outras regras valem lá também.
 // - As regras:
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
-//     dígitos verificadores conferem;
+//     dígitos verificadores conferem, menos os onze dígitos juntos no id de um link de
+//     certificado (/verify/ seguido deles e do fim do caminho; ehIdDeCertificado);
 //   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN, também
 //     colados depois de um ponto ou de uma vírgula que não seguem um dígito;
 //   - fixo-sem-ddd: NNNN-NNNN ou NNNN.NNNN começando com 2 a 5 (com espaço entre as metades
@@ -170,12 +171,36 @@ function cpfValido(digitos) {
   });
 }
 
+// O fim do caminho de um endereço: o fim do texto, um espaço, o começo do parâmetro (?) ou
+// da âncora (#), o que fecha o endereço num texto (aspas, crase, >, ), ]) ou uma pontuação
+// de fim de frase seguida de espaço ou do fim do texto. A barra, o ponto de uma extensão e
+// qualquer outro caractere não são.
+const FIM_DO_CAMINHO = /^(?:$|[\s?#"'`<>)\]]|[.,;:!](?:\s|$))/;
+
+/**
+ * Se o achado é o id de um certificado no caminho do endereço: os onze dígitos juntos,
+ * logo depois de "/verify/" e no fim do caminho. Um id de 11 dígitos tem a forma de um CPF
+ * em cerca de 0,9% dos casos (issue #103). Com pontos, espaços ou traços, com outro caminho
+ * ou com algo depois do id, o mesmo número acusa. A exceção do telefone (CERTIFICADO, em
+ * regras-do-piso.mjs) aceita qualquer quantidade de dígitos e qualquer caractere depois;
+ * esta é mais estreita, porque o CPF tem sempre onze dígitos.
+ * @param {string} texto
+ * @param {RegExpExecArray} achado
+ */
+function ehIdDeCertificado(texto, achado) {
+  return (
+    /^[0-9]{11}$/.test(achado[0]) &&
+    texto.slice(0, achado.index).endsWith('/verify/') &&
+    FIM_DO_CAMINHO.test(texto.slice(achado.index + achado[0].length))
+  );
+}
+
 /** @param {string} texto */
 function temCpf(texto) {
   for (const achado of texto.matchAll(CPF)) {
     const [inteiro, a, , b, c, d] = achado;
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return true;
-    if (cpfValido(`${a}${b}${c}${d}`)) return true;
+    if (cpfValido(`${a}${b}${c}${d}`) && !ehIdDeCertificado(texto, achado)) return true;
   }
   return false;
 }

@@ -28,3 +28,34 @@ export const FAIXAS_NUMERICAS = [
   `${['2000', '2500'].join('-')} tickets`,
   `Portas ${['3000', '3010'].join('-')}`,
 ];
+
+// Ids de certificado de 11 dígitos com a forma de um CPF (os dois verificadores calculados),
+// sorteados com semente fixa para o teste ser reproduzível. Entre ids sorteados ao acaso,
+// cerca de 0,9% têm essa forma (18 de 2.000, issue #103). Nenhum valor fica no arquivo: são
+// gerados na hora do teste.
+export function idsComFormaDeCpf(quantidade: number, semente = 103): string[] {
+  // mulberry32: um gerador pequeno e conhecido, que dá a mesma sequência para a mesma semente.
+  let estado = semente >>> 0;
+  const sortear = (): number => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let t = estado;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const verificador = (digitos: number[]): number => {
+    const soma = digitos.reduce((total, digito, i) => total + digito * (digitos.length + 1 - i), 0);
+    return ((soma * 10) % 11) % 10;
+  };
+  return Array.from({ length: quantidade }, () => {
+    const digitos = Array.from({ length: 9 }, () => Math.floor(sortear() * 10));
+    digitos.push(verificador(digitos));
+    digitos.push(verificador(digitos));
+    return digitos.join('');
+  });
+}
+
+// Os onze dígitos de um id formatados como CPF (NNN.NNN.NNN-NN).
+export function formatarComoCpf(id: string): string {
+  return `${id.slice(0, 3)}.${id.slice(3, 6)}.${id.slice(6, 9)}-${id.slice(9)}`;
+}

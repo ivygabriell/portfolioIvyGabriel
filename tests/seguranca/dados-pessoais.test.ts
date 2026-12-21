@@ -61,6 +61,8 @@ import {
   FIXO_SEM_DDD,
   FIXO_SEM_DDD_COM_ESPACO,
   FIXO_SEM_DDD_COM_PONTO,
+  formatarComoCpf,
+  idsComFormaDeCpf,
   ONZE_DIGITOS_QUE_NAO_SAO_CPF,
 } from '../fixtures/pessoais';
 
@@ -1602,6 +1604,91 @@ describe('o conteúdo real: links de certificado e faixas numéricas', () => {
   it('acusa o fixo sem DDD de verdade (controle)', () => {
     expect(resultado().saida).toContain('conteudo/fixo.md:1: fixo-sem-ddd');
   });
+});
+
+// Issue #103: um id de certificado de 11 dígitos pode ter a forma de um CPF. No caminho do
+// link (/verify/ seguido dos 11 dígitos e do fim do caminho), passa; com qualquer outra forma
+// ou fora dele, o mesmo número continua acusando.
+describe('ids de certificado com a forma de um CPF', () => {
+  const IDS = idsComFormaDeCpf(60);
+  const [ID = '', OUTRO_ID = ''] = IDS;
+  const LINK = 'https://certificados.test/verify/';
+  // [caso, arquivo, texto]: passam.
+  const ACEITOS: Array<[string, string, string]> = [
+    ['o link de cada id sorteado', 'conteudo/links.md', IDS.map((id) => `${LINK}${id}`).join('\n')],
+    ['só o caminho', 'conteudo/caminho.md', `/verify/${ID}`],
+    ['com parâmetro', 'conteudo/parametro.md', `${LINK}${ID}?ref=1`],
+    ['com âncora', 'conteudo/ancora.md', `${LINK}${ID}#topo`],
+    ['num link do Markdown', 'conteudo/markdown.md', `[Certificado](${LINK}${ID})`],
+    ['num texto do código', 'conteudo/certificados.ts', `export const url = '${LINK}${ID}';`],
+    ['no fim de uma frase', 'conteudo/frase.md', `Veja em ${LINK}${ID}.`],
+    ['dois links na linha', 'conteudo/dois.md', `${LINK}${ID} e ${LINK}${OUTRO_ID}`],
+    ['entre aspas duplas', 'conteudo/certificados.json', `{ "url": "${LINK}${ID}" }`],
+    ['entre crases', 'conteudo/crases.ts', `export const url = \`${LINK}${ID}\`;`],
+    ['entre < e >', 'conteudo/autolink.md', `<${LINK}${ID}>`],
+    ['entre colchetes', 'conteudo/colchetes.md', `[${LINK}${ID}]`],
+    ['antes de uma etiqueta HTML', 'conteudo/etiqueta.md', `<b>${LINK}${ID}</b>`],
+  ];
+  // [caso, arquivo, texto]: acusam cpf.
+  const ACUSADOS: Array<[string, string, string]> = [
+    ['o id solto, sem link', 'conteudo/solto.md', ID],
+    ['o id com rótulo', 'conteudo/rotulo.md', `CPF: ${ID}`],
+    ['o id formatado no link', 'conteudo/formatado.md', `${LINK}${formatarComoCpf(ID)}`],
+    [
+      'o id com espaços no link',
+      'conteudo/espacos.md',
+      `${LINK}${[ID.slice(0, 3), ID.slice(3, 6), ID.slice(6, 9), ID.slice(9)].join(' ')}`,
+    ],
+    ['um CPF solto depois do link', 'conteudo/depois.md', `${LINK}${ID} ${OUTRO_ID}`],
+    [
+      'um CPF com rótulo depois do link',
+      'conteudo/rotulo-depois.md',
+      `${LINK}${ID}, CPF ${OUTRO_ID}`,
+    ],
+    ['um CPF antes do link', 'conteudo/antes.md', `${OUTRO_ID} ${LINK}${ID}`],
+    ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf`],
+    ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf`],
+    ['a barra no fim', 'conteudo/barra.md', `${LINK}${ID}/`],
+    ['outro caminho', 'conteudo/outro.md', `https://certificados.test/c/${ID}`],
+    ['o caminho com maiúscula', 'conteudo/maiuscula.md', `https://certificados.test/Verify/${ID}`],
+    ['sem a barra antes do verify', 'conteudo/sem-barra.md', `verify/${ID}`],
+    ['um segmento entre o verify e o id', 'conteudo/entre.md', `${LINK}tel/${ID}`],
+    ['no parâmetro', 'conteudo/no-parametro.md', `https://certificados.test/verify?id=${ID}`],
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(ACEITOS.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
+    ...Object.fromEntries(ACUSADOS.map(([, arquivo, texto]) => [arquivo, `${texto}\n`])),
+    'conteudo/ids-soltos.md': `${IDS.join('\n\n')}\n`,
+    'dist/pt/index.html': pagina(`<p>Ivy</p><a href="${LINK}${ID}">Certificado</a>`),
+    [CURRICULO]: criarPdf({ link: `${LINK}${ID}` }),
+  }));
+
+  it.each(ACEITOS)('aceita %s', (_caso, arquivo) => {
+    expect(resultado().saida).not.toContain(`${arquivo}:`);
+  });
+
+  it('aceita o link no href de uma página', () => {
+    expect(resultado().saida).not.toContain('dist/pt/index.html');
+  });
+
+  it('aceita o link num PDF', () => {
+    expect(resultado().saida).not.toContain(CURRICULO);
+  });
+
+  it.each(ACUSADOS)('acusa %s (controle)', (_caso, arquivo) => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida).toContain(`${arquivo}:1: cpf`);
+  });
+
+  // Controle do sorteio: cada id, fora do link, é um CPF para a verificação. Sem isso, o teste
+  // dos links passaria com ids que não têm a forma de um CPF.
+  it.each(IDS.map((_id, i) => i * 2 + 1))(
+    'acusa o id sorteado da linha %i fora do link',
+    (linha) => {
+      expect(resultado().saida).toContain(`conteudo/ids-soltos.md:${linha}: cpf`);
+    },
+  );
 });
 
 describe('um texto com %PDF- no começo, que não é PDF', () => {
