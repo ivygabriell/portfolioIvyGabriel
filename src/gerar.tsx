@@ -95,9 +95,9 @@ const CONTEUDO_DA_PRODUCAO: ReadonlySet<string | undefined> = new Set([
 ]);
 
 /**
- * Se o endereço é do domínio .test, reservado para testes (RFC 6761): ele nunca resolve, e só
- * os builds do CI o usam. O host vem da URL já interpretada, que o põe em minúsculas; um .test
- * no meio ou seguido de ponto não conta.
+ * Se o endereço é do domínio .test, reservado para testes (RFC 6761): ele não resolve na
+ * internet pública, e só os builds do CI o usam. O host vem da URL já interpretada, que o põe
+ * em minúsculas; um .test no meio não conta, e um seguido de ponto é recusado por cautela.
  */
 function enderecoDeTeste(siteUrl: string): boolean {
   return new URL(siteUrl).hostname.endsWith('.test');

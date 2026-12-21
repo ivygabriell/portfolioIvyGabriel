@@ -255,6 +255,7 @@ describe('trava da produção: só a pasta conteudo/', () => {
     expect(paginas.size).toBe(5);
   });
 
+  // Pelo build, o lerSiteUrl recusa as maiúsculas antes; aqui vale para quem chama o gerador.
   it('o .test em maiúsculas também é o domínio reservado', async () => {
     cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
     const site = { ...PRODUCAO, siteUrl: 'https://Portfolio.TEST' } as const;
@@ -273,7 +274,7 @@ describe('trava da produção: só a pasta conteudo/', () => {
     );
   });
 
-  it('o ponto no fim, depois do .test, não engana a trava', async () => {
+  it('um .test com o ponto no fim é recusado por cautela', async () => {
     cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
     const site = { ...PRODUCAO, siteUrl: 'https://example.com.test.' } as const;
 
