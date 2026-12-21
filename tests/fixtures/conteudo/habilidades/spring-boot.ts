@@ -4,4 +4,5 @@ import type { ArquivoDeHabilidade } from '../../../../src/conteudo/esquemas';
 export default {
   nome: 'Spring Boot',
   categoria: 'back-end',
+  ordem: 2,
 } satisfies ArquivoDeHabilidade;

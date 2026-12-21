@@ -10,6 +10,7 @@ import {
   esquemaDoSite,
   ID,
   type Conteudo,
+  type Habilidade,
   type Site,
 } from './esquemas';
 
@@ -128,6 +129,50 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
   });
 }
 
+/**
+ * As habilidades na ordem da página (R-11): a das categorias de site.ts e, dentro de cada
+ * uma, a do campo ordem. Acusa a categoria que não existe e, na mesma categoria, a ordem ou o
+ * nome repetidos. Entre dois repetidos, o erro fica no que vem depois na página.
+ */
+function ligarHabilidades(
+  pasta: string,
+  site: Site,
+  habilidades: readonly Habilidade[],
+  erros: string[],
+): Habilidade[] {
+  const arquivo = (id: string) => `${pasta}/habilidades/${id}.ts`;
+  const posicao = new Map(site.habilidades.categorias.map(({ id }, i) => [id, i]));
+  for (const { id, categoria } of habilidades)
+    if (!posicao.has(categoria))
+      erros.push(
+        `${arquivo(id)}: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
+      );
+
+  const ordenadas = [...habilidades].sort(
+    (a, b) =>
+      (posicao.get(a.categoria) ?? 0) - (posicao.get(b.categoria) ?? 0) || a.ordem - b.ordem,
+  );
+  // Uma chave por categoria: "back-end 1" para a ordem, "back-end java" para o nome.
+  const ordens = new Map<string, string>();
+  const nomes = new Map<string, string>();
+  for (const { id, categoria, ordem, nome } of ordenadas) {
+    const mesmaOrdem = ordens.get(`${categoria} ${ordem}`);
+    if (mesmaOrdem)
+      erros.push(
+        `${arquivo(id)}: ordem: ${ordem} já é a ordem de ${arquivo(mesmaOrdem)}, na categoria "${categoria}"`,
+      );
+    else ordens.set(`${categoria} ${ordem}`, id);
+    // Java e JAVA são o mesmo item.
+    const mesmoNome = nomes.get(`${categoria} ${nome.toLocaleLowerCase('pt-BR')}`);
+    if (mesmoNome)
+      erros.push(
+        `${arquivo(id)}: nome: "${nome}" já está na categoria "${categoria}", em ${arquivo(mesmoNome)}`,
+      );
+    else nomes.set(`${categoria} ${nome.toLocaleLowerCase('pt-BR')}`, id);
+  }
+  return ordenadas;
+}
+
 export function validarConteudo(
   pasta: string,
   arquivos: readonly ArquivoLido[],
@@ -166,18 +211,12 @@ export function validarConteudo(
   };
 
   // As ligações entre arquivos só se conferem com o site.ts válido.
-  if (site?.ok) {
-    erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
-    const categorias = new Set(site.valor.habilidades.categorias.map(({ id }) => id));
-    for (const { id, categoria } of conteudo.habilidades)
-      if (!categorias.has(categoria))
-        erros.push(
-          `${pasta}/habilidades/${id}.ts: categoria: "${categoria}" não existe em ${arquivoDoSite} (habilidades.categorias)`,
-        );
-  }
+  if (!site?.ok) return { ok: false, erros: erros.sort() };
+  erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
+  const habilidades = ligarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
-  if (erros.length > 0 || !site?.ok) return { ok: false, erros: erros.sort() };
-  return { ok: true, valor: { site: site.valor, ...conteudo } };
+  if (erros.length > 0) return { ok: false, erros: erros.sort() };
+  return { ok: true, valor: { site: site.valor, ...conteudo, habilidades } };
 }
 
 const EXEMPLO =

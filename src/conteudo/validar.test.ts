@@ -49,7 +49,7 @@ const EXPERIENCIA = {
   descricao: { pt: 'O que fiz.', en: 'What I did.' },
 };
 
-const HABILIDADE = { nome: 'Java', categoria: 'back-end' };
+const HABILIDADE = { nome: 'Java', categoria: 'back-end', ordem: 1 };
 
 const CERTIFICACAO = {
   nome: { pt: 'Curso fictício', en: 'Fictional course' },
@@ -455,6 +455,118 @@ describe('identificadores', () => {
     expect(erros(arquivos({ [caminho]: PROJETO }))).toEqual([
       `conteudo/${caminho}: fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item`,
     ]);
+  });
+});
+
+describe('habilidades (R-11)', () => {
+  const DUAS_CATEGORIAS = {
+    ...SITE,
+    habilidades: {
+      categorias: [
+        { id: 'front-end', nome: { pt: 'Front-end', en: 'Front-end' } },
+        { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } },
+      ],
+    },
+  };
+
+  it('saem na ordem das categorias de site.ts e, dentro de cada uma, pela ordem do item', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({
+        'site.ts': DUAS_CATEGORIAS,
+        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+        'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
+        'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 1 },
+      }),
+    );
+
+    expect(resultado.ok && resultado.valor.habilidades.map(({ id }) => id)).toEqual([
+      'react',
+      'spring',
+      'java',
+    ]);
+  });
+
+  it('a ordem não depende do nome do arquivo', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({
+        'habilidades/java.ts': { nome: 'Java', categoria: 'back-end', ordem: 1 },
+        'habilidades/a-sql.ts': { nome: 'SQL', categoria: 'back-end', ordem: 10 },
+      }),
+    );
+
+    expect(resultado.ok && resultado.valor.habilidades.map(({ id }) => id)).toEqual([
+      'java',
+      'a-sql',
+    ]);
+  });
+
+  it('acusa a habilidade sem ordem', () => {
+    const habilidade = { nome: 'Java', categoria: 'back-end' };
+
+    expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+      'conteudo/habilidades/java.ts: ordem: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each([[0], [-1], [1.5], ['1']])(
+    'acusa a ordem %j, que não é inteiro maior que zero',
+    (ordem) => {
+      const habilidade = { ...HABILIDADE, ordem };
+
+      expect(erros(arquivos({ 'habilidades/java.ts': habilidade }))).toEqual([
+        'conteudo/habilidades/java.ts: ordem: precisa ser um número inteiro maior que zero',
+      ]);
+    },
+  );
+
+  it('acusa a mesma ordem duas vezes na mesma categoria', () => {
+    const lidos = arquivos({
+      'habilidades/spring.ts': { nome: 'Spring Boot', categoria: 'back-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/spring.ts: ordem: 1 já é a ordem de conteudo/habilidades/java.ts, na categoria "back-end"',
+    ]);
+  });
+
+  it('aceita a mesma ordem em categorias diferentes', () => {
+    const lidos = arquivos({
+      'site.ts': DUAS_CATEGORIAS,
+      'habilidades/react.ts': { nome: 'React', categoria: 'front-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([]);
+  });
+
+  it('acusa o mesmo item duas vezes na mesma categoria', () => {
+    const lidos = arquivos({
+      'habilidades/java-17.ts': { nome: 'Java', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/java-17.ts: nome: "Java" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+    ]);
+  });
+
+  it('acusa o item repetido mesmo com outras maiúsculas e espaços', () => {
+    const lidos = arquivos({
+      'habilidades/java-17.ts': { nome: ' JAVA ', categoria: 'back-end', ordem: 2 },
+    });
+
+    expect(erros(lidos)).toEqual([
+      'conteudo/habilidades/java-17.ts: nome: "JAVA" já está na categoria "back-end", em conteudo/habilidades/java.ts',
+    ]);
+  });
+
+  it('aceita o mesmo item em categorias diferentes', () => {
+    const lidos = arquivos({
+      'site.ts': DUAS_CATEGORIAS,
+      'habilidades/java-web.ts': { nome: 'Java', categoria: 'front-end', ordem: 1 },
+    });
+
+    expect(erros(lidos)).toEqual([]);
   });
 });
 

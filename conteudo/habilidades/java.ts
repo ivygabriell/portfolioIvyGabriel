@@ -5,4 +5,5 @@ export default {
   exemplo: true,
   nome: 'Java',
   categoria: 'back-end',
+  ordem: 1,
 } satisfies ArquivoDeHabilidade;

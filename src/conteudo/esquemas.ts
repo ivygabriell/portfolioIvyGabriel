@@ -44,6 +44,10 @@ const mes = z
   .string({ error: seVeio('precisa estar no formato AAAA-MM, como 2025-03') })
   .regex(MES, { error: 'precisa estar no formato AAAA-MM, como 2025-03' });
 
+const inteiroMaiorQueZero = z
+  .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
+  .positive({ error: 'precisa ser um número inteiro maior que zero' });
+
 /** Marca o item inventado, que o build de produção recusa. */
 const exemplo = z
   .literal(true, { error: seVeio('use exemplo: true, ou apague a linha') })
@@ -120,15 +124,15 @@ export const esquemaDaHabilidade = z.strictObject({
   nome: texto,
   /** O id de uma categoria de habilidades.categorias, em site.ts. */
   categoria: texto,
+  /** A posição do item dentro da categoria: 1 vem primeiro. */
+  ordem: inteiroMaiorQueZero,
 });
 
 export const esquemaDaCertificacao = z.strictObject({
   exemplo,
   nome: textoNosDoisIdiomas,
   emissor: texto,
-  horas: z
-    .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
-    .positive({ error: 'precisa ser um número inteiro maior que zero' }),
+  horas: inteiroMaiorQueZero,
   temas: z.array(textoNosDoisIdiomas),
   concluidaEm: mes,
   link: link.optional(),
