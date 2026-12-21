@@ -130,6 +130,11 @@ export const esquemaDoProjeto = z
     tecnologias: z.array(texto).min(1),
     estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
     destaque: z.boolean().optional(),
+    /**
+     * Nicho financeiro (R-03): a linha que diz que problema de finanças o projeto resolve. A
+     * presença dela marca o projeto como de finanças, que vem primeiro entre os destaques.
+     */
+    financas: textoNosDoisIdiomas.optional(),
     inicio: mes,
     fim: mes.optional(),
     repositorio: link.optional(),

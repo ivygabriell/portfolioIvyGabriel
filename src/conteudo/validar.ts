@@ -197,14 +197,20 @@ const maisNovoAntes = (a: string, b: string) => (a === b ? 0 : a < b ? 1 : -1);
 // O título com as regras do português (Álbum antes de Banco), igual em qualquer máquina.
 const titulos = new Intl.Collator('pt-BR');
 
+/** O projeto de finanças antes do que não é. */
+const financasAntes = (a: Projeto, b: Projeto) =>
+  Number(b.financas !== undefined) - Number(a.financas !== undefined);
+
 /**
- * A ordem dos projetos na página (R-03): destaques primeiro; depois, o mais recente pelo fim
- * (sem fim, em andamento, vem antes); com o mesmo fim, o início mais novo; e, por último, o
- * título em português, para a ordem ser a mesma nas duas páginas.
+ * A ordem dos projetos na página (R-03): destaques primeiro e, entre eles, os de finanças;
+ * depois, o mais recente pelo fim (sem fim, em andamento, vem antes); com o mesmo fim, o início
+ * mais novo; e, por último, o título em português, para a ordem ser a mesma nas duas páginas.
  */
 function antesNaPagina(a: Projeto, b: Projeto): number {
   return (
     Number(b.destaque ?? false) - Number(a.destaque ?? false) ||
+    // Aqui os dois são destaques, ou nenhum é; o nicho só conta entre os destaques.
+    (a.destaque ? financasAntes(a, b) : 0) ||
     maisNovoAntes(a.fim ?? EM_ANDAMENTO, b.fim ?? EM_ANDAMENTO) ||
     maisNovoAntes(a.inicio, b.inicio) ||
     titulos.compare(a.titulo.pt, b.titulo.pt)

@@ -45,7 +45,7 @@ conteudo/
 A ordem não depende do nome dos arquivos.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
-- **Projetos:** os destaques (`destaque: true`) vêm primeiro. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+- **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
 
 ## Nome de cliente ou de empresa
 
@@ -82,17 +82,18 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 
 **Projeto** (`projetos/`)
 
-| Campo                                                     | Obrigatório | O que é                                                         |
-| --------------------------------------------------------- | ----------- | --------------------------------------------------------------- |
-| `titulo`, `problema`, `oQueFiz`, `decisao`, `aprendizado` | sim         | os textos do projeto                                            |
-| `tecnologias`                                             | sim         | a lista das tecnologias que ele usa de fato, com pelo menos uma |
-| `estado`                                                  | sim         | `'em-construcao'`, `'concluido'` ou `'arquivado'`               |
-| `inicio`                                                  | sim         | o mês em que começou, como `'2025-03'`                          |
-| `fim`                                                     | não         | o mês em que terminou                                           |
-| `destaque`                                                | não         | `true` para aparecer entre os destaques                         |
-| `repositorio`, `demonstracao`                             | não         | links que começam com `https://`                                |
-| `feitoComIa`                                              | não         | a linha que diz o que a IA gerou                                |
-| `cliente`                                                 | não         | o cliente, com a autorização (veja "Nome de cliente")           |
+| Campo                                                     | Obrigatório | O que é                                                                                                         |
+| --------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `titulo`, `problema`, `oQueFiz`, `decisao`, `aprendizado` | sim         | os textos do projeto                                                                                            |
+| `tecnologias`                                             | sim         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                 |
+| `estado`                                                  | sim         | `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                               |
+| `inicio`                                                  | sim         | o mês em que começou, como `'2025-03'`                                                                          |
+| `fim`                                                     | não         | o mês em que terminou                                                                                           |
+| `destaque`                                                | não         | `true` para aparecer entre os destaques                                                                         |
+| `financas`                                                | não         | uma frase, nos dois idiomas, com o problema de finanças que o projeto resolve; marca o projeto como de finanças |
+| `repositorio`, `demonstracao`                             | não         | links que começam com `https://`                                                                                |
+| `feitoComIa`                                              | não         | a linha que diz o que a IA gerou                                                                                |
+| `cliente`                                                 | não         | o cliente, com a autorização (veja "Nome de cliente")                                                           |
 
 **Experiência** (`experiencias/`)
 

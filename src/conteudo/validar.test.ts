@@ -636,6 +636,45 @@ describe('ordem dos projetos (R-03)', () => {
     ).toEqual(['b-antigo', 'a-novo']);
   });
 
+  it('entre os destaques, o projeto de finanças vem primeiro, mesmo mais antigo', () => {
+    expect(
+      idsNaPagina({
+        'a-novo': { destaque: true, inicio: '2025-06' },
+        'b-financas': {
+          destaque: true,
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+      }),
+    ).toEqual(['b-financas', 'a-novo']);
+  });
+
+  it('fora dos destaques, ser de finanças não muda a ordem', () => {
+    expect(
+      idsNaPagina({
+        'a-financas': {
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-novo': { inicio: '2025-06' },
+      }),
+    ).toEqual(['b-novo', 'a-financas']);
+  });
+
+  it('o projeto de finanças sem destaque não passa à frente de um destaque', () => {
+    expect(
+      idsNaPagina({
+        'a-financas': {
+          inicio: '2025-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-destaque': { destaque: true, inicio: '2023-01', fim: '2023-06' },
+      }),
+    ).toEqual(['b-destaque', 'a-financas']);
+  });
+
   it('o projeto em andamento, sem fim, vem antes do terminado', () => {
     expect(
       idsNaPagina({
@@ -680,6 +719,33 @@ describe('ordem dos projetos (R-03)', () => {
         'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
       }),
     ).toEqual(['destaque-em-andamento', 'destaque-terminado', 'comum']);
+  });
+});
+
+describe('projeto de finanças (R-03)', () => {
+  it('aceita a linha de finanças nos dois idiomas', () => {
+    const projeto = {
+      ...PROJETO,
+      financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+
+  it('acusa a linha de finanças sem o inglês', () => {
+    const projeto = { ...PROJETO, financas: { pt: 'Concilia pagamentos.' } };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: financas.en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('acusa a marca de finanças sem a linha', () => {
+    const projeto = { ...PROJETO, financas: true };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: financas: precisa ser um objeto, entre { }',
+    ]);
   });
 });
 
