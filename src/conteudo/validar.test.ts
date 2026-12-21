@@ -570,6 +570,71 @@ describe('habilidades (R-11)', () => {
   });
 });
 
+describe('ordem dos projetos (R-03)', () => {
+  function ordem(projetos: Record<string, Record<string, unknown>>): readonly string[] | false {
+    const lidos = arquivos().filter(({ caminho }) => caminho !== 'projetos/loja.ts');
+    for (const [id, campos] of Object.entries(projetos))
+      lidos.push({ caminho: `projetos/${id}.ts`, dados: { ...PROJETO, ...campos } });
+    const resultado = validarConteudo(PASTA, lidos);
+    return resultado.ok && resultado.valor.projetos.map(({ id }) => id);
+  }
+
+  it('o destaque vem primeiro, mesmo mais antigo', () => {
+    expect(
+      ordem({
+        'a-novo': { inicio: '2025-06' },
+        'b-antigo': { inicio: '2023-01', fim: '2023-06', destaque: true },
+      }),
+    ).toEqual(['b-antigo', 'a-novo']);
+  });
+
+  it('o projeto em andamento, sem fim, vem antes do terminado', () => {
+    expect(
+      ordem({
+        'a-terminado': { inicio: '2025-01', fim: '2025-12' },
+        'b-em-andamento': { inicio: '2024-01' },
+      }),
+    ).toEqual(['b-em-andamento', 'a-terminado']);
+  });
+
+  it('entre os terminados, o fim mais novo vem primeiro', () => {
+    expect(
+      ordem({
+        a: { inicio: '2025-01', fim: '2025-02' },
+        b: { inicio: '2024-01', fim: '2025-08' },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('com o mesmo fim, o início mais novo vem primeiro', () => {
+    expect(
+      ordem({
+        a: { inicio: '2024-01', fim: '2025-08' },
+        b: { inicio: '2025-03', fim: '2025-08' },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('com as mesmas datas, o título em português desempata, com os acentos no lugar', () => {
+    expect(
+      ordem({
+        a: { titulo: { pt: 'Banco', en: 'Aaa bank' } },
+        b: { titulo: { pt: 'Álbum', en: 'Zzz album' } },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('as regras valem juntas, também entre os destaques', () => {
+    expect(
+      ordem({
+        comum: { inicio: '2025-10' },
+        'destaque-terminado': { destaque: true, inicio: '2024-01', fim: '2024-12' },
+        'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
+      }),
+    ).toEqual(['destaque-em-andamento', 'destaque-terminado', 'comum']);
+  });
+});
+
 describe('todos os erros de uma vez', () => {
   it('lista os problemas de cada arquivo, na ordem dos caminhos', () => {
     const lidos = arquivos({

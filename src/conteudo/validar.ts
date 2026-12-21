@@ -11,6 +11,7 @@ import {
   ID,
   type Conteudo,
   type Habilidade,
+  type Projeto,
   type Site,
 } from './esquemas';
 
@@ -173,6 +174,27 @@ function ligarHabilidades(
   return ordenadas;
 }
 
+/** O mês de quem não tem fim: depois de qualquer AAAA-MM, como texto. */
+const EM_ANDAMENTO = '9999-99';
+/** Do maior para o menor; o AAAA-MM ordena certo como texto. */
+const maisNovoAntes = (a: string, b: string) => (a === b ? 0 : a < b ? 1 : -1);
+// O título com as regras do português (Álbum antes de Banco), igual em qualquer máquina.
+const titulos = new Intl.Collator('pt-BR');
+
+/**
+ * A ordem dos projetos na página (R-03): destaques primeiro; depois, o mais recente pelo fim
+ * (sem fim, em andamento, vem antes); com o mesmo fim, o início mais novo; e, por último, o
+ * título em português, para a ordem ser a mesma nas duas páginas.
+ */
+function antesNaPagina(a: Projeto, b: Projeto): number {
+  return (
+    Number(b.destaque ?? false) - Number(a.destaque ?? false) ||
+    maisNovoAntes(a.fim ?? EM_ANDAMENTO, b.fim ?? EM_ANDAMENTO) ||
+    maisNovoAntes(a.inicio, b.inicio) ||
+    titulos.compare(a.titulo.pt, b.titulo.pt)
+  );
+}
+
 export function validarConteudo(
   pasta: string,
   arquivos: readonly ArquivoLido[],
@@ -216,7 +238,8 @@ export function validarConteudo(
   const habilidades = ligarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };
-  return { ok: true, valor: { site: site.valor, ...conteudo, habilidades } };
+  const projetos = [...conteudo.projetos].sort(antesNaPagina);
+  return { ok: true, valor: { site: site.valor, ...conteudo, projetos, habilidades } };
 }
 
 const EXEMPLO =
