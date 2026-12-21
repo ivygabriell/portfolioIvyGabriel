@@ -164,15 +164,17 @@ function novoResultado() {
  * @param {string} local
  * @param {string} caminho
  * @param {string[]} textos
- * @param {{ semDdd?: boolean }} [opcoes]
+ * @param {{ semDdd?: boolean, contexto?: string }} [opcoes] contexto: o texto do bloco de
+ *   um atributo, em que o rótulo de um CPF desliga a exceção do link de certificado.
  */
-function conferirTextos(resultado, local, caminho, textos, { semDdd = true } = {}) {
+function conferirTextos(resultado, local, caminho, textos, { semDdd = true, contexto = '' } = {}) {
   for (const texto of textos)
     for (const linha of texto.split('\n'))
       for (const regra of dadosNaLinha(caminho, linha, {
         publicado: true,
         semDdd,
         certificado: true,
+        contexto,
       }))
         resultado.achados.push({ local, regra });
 }
@@ -214,8 +216,8 @@ function guardarCitados(resultado, caminho, texto) {
 }
 
 /**
- * As linhas do texto como o navegador as mostra e os outros textos: atributos, comentários
- * e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
+ * As linhas do texto como o navegador as mostra, os atributos com o bloco em que estão e os
+ * outros textos: comentários e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
  * como o navegador junta o texto de elementos vizinhos (<span>A</span><span>B</span> é
  * "AB"), e com um espaço em cada fronteira de elemento ("A B"), para um número logo depois
  * de uma palavra não passar.
@@ -228,8 +230,8 @@ function lerDocumento(documento) {
   const outros = [];
   /** @type {string[]} */
   const atributos = [];
-  /** @type {string[]} */
-  const numericos = [];
+  /** @type {Array<{ valores: string[], numerico: boolean, bloco: number }>} */
+  const atributosDosBlocos = [];
   const quebrar = () => {
     for (const linhas of [coladas, separadas]) if (linhas.at(-1) !== '') linhas.push('');
   };
@@ -250,15 +252,24 @@ function lerDocumento(documento) {
         outros.push(/** @type {Comment} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
         const elemento = /** @type {Element} */ (filho);
-        for (const { localName, value } of elemento.attributes) {
-          const destino = ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()) ? numericos : outros;
-          destino.push(value, decodificar(value));
-          atributos.push(value.trim());
-        }
         const fronteira = BLOCOS.has(elemento.localName)
           ? quebrar
           : () => (separadas[separadas.length - 1] += ' ');
         fronteira();
+        // Os atributos vão com o bloco em que o elemento está (o dele, se for um bloco), para
+        // o rótulo de um CPF no texto do bloco valer para eles. O navegador tira o tab e a
+        // quebra de linha de um endereço: o valor também é lido sem eles.
+        for (const { localName, value } of elemento.attributes) {
+          const valores = [value, decodificar(value)];
+          for (const valor of valores.slice())
+            if (/[\t\n\r]/.test(valor)) valores.push(valor.replace(/[\t\n\r]/g, ''));
+          atributosDosBlocos.push({
+            valores,
+            numerico: ATRIBUTOS_NUMERICOS.has(localName.toLowerCase()),
+            bloco: separadas.length - 1,
+          });
+          atributos.push(value.trim());
+        }
         visitar(
           elemento.localName === 'template' && 'content' in elemento
             ? /** @type {HTMLTemplateElement} */ (elemento).content
@@ -271,7 +282,13 @@ function lerDocumento(documento) {
   visitar(documento);
   /** @param {string[]} linhas */
   const limpar = (linhas) => linhas.map((linha) => linha.replace(/\s+/g, ' ').trim());
-  return { coladas: limpar(coladas), separadas: limpar(separadas), outros, numericos, atributos };
+  return {
+    coladas: limpar(coladas),
+    separadas: limpar(separadas),
+    outros,
+    atributos,
+    atributosDosBlocos,
+  };
 }
 
 /**
@@ -290,7 +307,7 @@ function conferirMarcacao(resultado, caminho, formato) {
     resultado.falhas.push(`${caminho}: não deu para ler (${mensagem(erro)})`);
     return;
   }
-  const { coladas, separadas, outros, numericos, atributos } = lerDocumento(documento);
+  const { coladas, separadas, outros, atributos, atributosDosBlocos } = lerDocumento(documento);
   const pagina = `${SITE_DA_PREVIA}/${caminho.slice('dist/'.length)}`;
   for (const atributo of atributos)
     if (ATRIBUTO_COM_PDF.test(atributo)) guardarCitado(resultado, caminho, atributo, pagina);
@@ -307,7 +324,11 @@ function conferirMarcacao(resultado, caminho, formato) {
     }))
       resultado.achados.push({ local: caminho, regra });
   conferirTextos(resultado, caminho, caminho, outros);
-  conferirTextos(resultado, caminho, caminho, numericos, { semDdd: false });
+  for (const { valores, numerico, bloco } of atributosDosBlocos)
+    conferirTextos(resultado, caminho, caminho, valores, {
+      semDdd: !numerico,
+      contexto: separadas[bloco] ?? '',
+    });
 }
 
 /**

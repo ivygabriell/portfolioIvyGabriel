@@ -20,6 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
 import {
   CAMINHOS_COM_NUMERO,
   EMAIL_DO_GIT_DE_TESTE,
@@ -1614,8 +1615,6 @@ describe('ids de certificado com a forma de um CPF', () => {
   const IDS = idsComFormaDeCpf(60);
   const [ID = '', OUTRO_ID = ''] = IDS;
   const LINK = 'https://certificados.test/verify/';
-  const HOST_FORA_DA_LISTA =
-    'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs, e só entra com a aprovação da pessoa; se o número pode ser um CPF, tire o link)';
   // [caso, arquivo, texto]: passam.
   const ACEITOS: Array<[string, string, string]> = [
     ['o link de cada id sorteado', 'conteudo/links.md', IDS.map((id) => `${LINK}${id}`).join('\n')],
@@ -1641,6 +1640,22 @@ describe('ids de certificado com a forma de um CPF', () => {
     ['antes de dois pontos', 'conteudo/dois-pontos.md', `Veja ${LINK}${ID}: de 2024`],
     ['antes de uma exclamação', 'conteudo/exclamacao.md', `Veja ${LINK}${ID}! De 2024`],
     ['antes de um ponto com texto depois', 'conteudo/ponto-texto.md', `Veja ${LINK}${ID}. De 2024`],
+    ['entre parênteses num texto', 'conteudo/parenteses.md', `Veja (${LINK}${ID})`],
+    [
+      'num link do Markdown com um endereço no texto',
+      'conteudo/markdown-endereco.md',
+      `[https://outro.test/p](${LINK}${ID})`,
+    ],
+    [
+      'num link do Markdown com o próprio link no texto',
+      'conteudo/markdown-o-link.md',
+      `[${LINK}${ID}](${LINK}${ID})`,
+    ],
+    [
+      'depois de mais de 2.000 caracteres e de um espaço',
+      'conteudo/prefixo-longo.md',
+      `${'a'.repeat(2100)} ${LINK}${ID}`,
+    ],
   ];
   // [caso, arquivo, texto]: acusam cpf.
   const ACUSADOS: Array<[string, string, string]> = [
@@ -1756,6 +1771,100 @@ describe('ids de certificado com a forma de um CPF', () => {
       'conteudo/invisivel-id.md',
       `${LINK}${ID.slice(0, 5)}\u200b${ID.slice(5)}`,
     ],
+    // O link dentro de outro endereço, cujo host é outro (o navegador tira o tab).
+    [
+      'o link dentro de outro endereço, depois de (',
+      'conteudo/dentro-parenteses.md',
+      `https://outro.test/p(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço, depois de [',
+      'conteudo/dentro-colchete.md',
+      `https://outro.test/p[${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço, depois de >',
+      'conteudo/dentro-maior.md',
+      `https://outro.test/p>${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço, depois de um tab',
+      'conteudo/dentro-tab.md',
+      `https://outro.test/p\t${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de um endereço sem esquema',
+      'conteudo/dentro-www.md',
+      `www.outro.test/p(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço, depois de um tab e de (',
+      'conteudo/dentro-tab-parenteses.md',
+      `https://outro.test/p\t(${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço, depois de ](',
+      'conteudo/dentro-markdown.md',
+      `https://outro.test/p](${LINK}${ID}`,
+    ],
+    [
+      'o link dentro de outro endereço mais longo que a janela',
+      'conteudo/dentro-longo.md',
+      `https://outro.test/${'a'.repeat(2100)}(${LINK}${ID}`,
+    ],
+    ['um tab antes do link', 'conteudo/tab-antes.md', `Veja\t${LINK}${ID}`],
+    // O id inteiro só na variante decodificada; na linha como veio, o link e o id em claro
+    // não formam um id de onze dígitos com o fim do caminho.
+    [
+      'o id inteiro só depois de decodificar o %XX',
+      'conteudo/so-decodificado-xx.md',
+      `${LINK}${ID}0 ${LINK}${ID.slice(0, 10)}%3${ID.slice(10)}`,
+    ],
+    [
+      'o id inteiro só depois de decodificar a entidade',
+      'conteudo/so-decodificado-entidade.md',
+      `${LINK}${ID}x ${LINK}${ID.slice(0, 10)}&#${48 + Number(ID.slice(10))};`,
+    ],
+    [
+      'o id inteiro só depois de decodificar, com o link em claro num parâmetro',
+      'conteudo/so-decodificado-parametro.md',
+      `https://outro.test/?u=${LINK}${ID}0 ${LINK}${ID.slice(0, 10)}%3${ID.slice(10)}`,
+    ],
+    // O que vem antes do link e não abre um endereço num texto.
+    ['um ? antes do link', 'conteudo/antes-interrogacao.md', `https://outro.test/r?${LINK}${ID}`],
+    [
+      'um & antes do link',
+      'conteudo/antes-e-comercial.md',
+      `https://outro.test/r?a=1&${LINK}${ID}`,
+    ],
+    ['um : antes do link', 'conteudo/antes-dois-pontos.md', `Veja:${LINK}${ID}`],
+    ['um @ antes do link', 'conteudo/antes-arroba.md', `usuario@${LINK}${ID}`],
+    ['um ; antes do link', 'conteudo/antes-ponto-e-virgula.md', `a;${LINK}${ID}`],
+    ['uma vírgula antes do link', 'conteudo/antes-virgula.md', `a,${LINK}${ID}`],
+    // O que vem depois do id e não é o fim do caminho.
+    ['um & depois do id', 'conteudo/depois-e-comercial.md', `${LINK}${ID}&x=1`],
+    ['um traço depois do id', 'conteudo/depois-traco.md', `${LINK}${ID}-x`],
+    ['um %20 depois do id', 'conteudo/depois-xx.md', `${LINK}${ID}%20x`],
+    // Um delimitador entre o host e o /verify/.
+    [
+      'aspas entre o host e o verify',
+      'conteudo/aspas-no-caminho.md',
+      `"https://certificados.test/a"/verify/${ID}`,
+    ],
+    [
+      'um ) entre o host e o verify',
+      'conteudo/parenteses-no-caminho.md',
+      `(https://certificados.test/a)/verify/${ID}`,
+    ],
+    // O rótulo em outras formas.
+    ['o rótulo em %XX', 'conteudo/rotulo-xx.md', `%43PF: ${LINK}${ID}`],
+    ['o rótulo em entidade', 'conteudo/rotulo-entidade.md', `&#67;PF: ${LINK}${ID}`],
+    ['o rótulo com espaços', 'conteudo/rotulo-espacos.md', `C P F ${LINK}${ID}`],
+    [
+      'o rótulo por extenso no plural',
+      'conteudo/rotulo-plural.md',
+      `Cadastro de Pessoas Físicas: ${LINK}${ID}`,
+    ],
     [
       'o id em dígitos de largura inteira',
       'conteudo/digitos-largos.md',
@@ -1792,6 +1901,19 @@ describe('ids de certificado com a forma de um CPF', () => {
     'dist/pt/index.html': pagina(`<p>Ivy</p><a href="${LINK}${ID}">Certificado</a>`),
     [CURRICULO]: criarPdf({ link: `${LINK}${ID}` }),
     'dist/en/index.html': pagina(`<p>Ivy</p><p>${LINK}${ID}</p>`),
+    'dist/rotulo-antes/index.html': pagina(
+      `<p>Ivy</p><p>CPF da titular: <a href="${LINK}${ID}">ver</a></p>`,
+    ),
+    'dist/rotulo-depois/index.html': pagina(
+      `<p>Ivy</p><p><a href="${LINK}${ID}">ver</a> (CPF)</p>`,
+    ),
+    'dist/rotulo-no-bloco/index.html': pagina(`<p>Ivy</p><div data-url="${LINK}${ID}">CPF</div>`),
+    'dist/rotulo-invisivel-no-bloco/index.html': pagina(
+      `<p>Ivy</p><p>C&#8203;PF: <a href="${LINK}${ID}">ver</a></p>`,
+    ),
+    'dist/quebra-no-href/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/p\n${LINK}${ID}">ver</a>`,
+    ),
     'public/curriculo/texto-certificado.pdf': pdfComLinhas(`${LINK}${ID}`),
   }));
 
@@ -1811,6 +1933,18 @@ describe('ids de certificado com a forma de um CPF', () => {
     expect(resultado().saida).not.toContain('dist/en/index.html');
   });
 
+  it.each([
+    ['o rótulo antes do link, no mesmo bloco', 'dist/rotulo-antes/index.html'],
+    ['o rótulo depois do link, no mesmo bloco', 'dist/rotulo-depois/index.html'],
+    ['o rótulo no texto do elemento do atributo', 'dist/rotulo-no-bloco/index.html'],
+    ['o rótulo com um invisível no mesmo bloco', 'dist/rotulo-invisivel-no-bloco/index.html'],
+    ['o link depois de uma quebra de linha no href', 'dist/quebra-no-href/index.html'],
+  ])('acusa o link num atributo com %s (controle)', (_caso, arquivo) => {
+    const { codigo, saida } = resultado();
+    expect(codigo, saida).toBe(1);
+    expect(saida.split('\n')).toContain(`  ${arquivo}: cpf`);
+  });
+
   it('aceita o link no texto de um PDF', () => {
     expect(resultado().saida).not.toContain('public/curriculo/texto-certificado.pdf');
   });
@@ -1826,7 +1960,7 @@ describe('ids de certificado com a forma de um CPF', () => {
     (_caso, arquivo) => {
       const { codigo, saida } = resultado();
       expect(codigo, saida).toBe(1);
-      expect(saida.split('\n')).toContain(`  ${arquivo}:1: ${HOST_FORA_DA_LISTA}`);
+      expect(saida.split('\n')).toContain(`  ${arquivo}:1: ${CPF_EM_HOST_FORA_DA_LISTA}`);
     },
   );
 
