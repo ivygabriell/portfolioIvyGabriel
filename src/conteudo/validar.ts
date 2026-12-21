@@ -131,6 +131,11 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
   });
 }
 
+/** O caminho do arquivo de uma habilidade, como aparece nos erros. */
+function arquivoDaHabilidade(pasta: string, id: string): string {
+  return `${pasta}/habilidades/${id}.ts`;
+}
+
 /**
  * A chave que compara dois nomes de habilidade: Java e JAVA, "Spring Boot" e "Spring  Boot",
  * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
@@ -145,7 +150,7 @@ function chaveDoNome(nome: string): string {
  * página, o de ordem maior.
  */
 function repetidasNaCategoria(pasta: string, habilidades: readonly Habilidade[]): string[] {
-  const arquivo = (id: string) => `${pasta}/habilidades/${id}.ts`;
+  const arquivo = (id: string) => arquivoDaHabilidade(pasta, id);
   const erros: string[] = [];
   // Uma chave por categoria: "back-end 1" para a ordem, "back-end java" para o nome.
   const ordens = new Map<string, string>();
@@ -157,12 +162,13 @@ function repetidasNaCategoria(pasta: string, habilidades: readonly Habilidade[])
         `${arquivo(id)}: ordem: ${ordem} já é a ordem de ${arquivo(mesmaOrdem)}, na categoria "${categoria}"`,
       );
     else ordens.set(`${categoria} ${ordem}`, id);
-    const mesmoNome = nomes.get(`${categoria} ${chaveDoNome(nome)}`);
+    const chave = `${categoria} ${chaveDoNome(nome)}`;
+    const mesmoNome = nomes.get(chave);
     if (mesmoNome)
       erros.push(
         `${arquivo(id)}: nome: "${nome}" já está na categoria "${categoria}", em ${arquivo(mesmoNome)}`,
       );
-    else nomes.set(`${categoria} ${chaveDoNome(nome)}`, id);
+    else nomes.set(chave, id);
   }
   return erros;
 }
@@ -181,7 +187,7 @@ function ordenarHabilidades(
   for (const { id, categoria } of habilidades)
     if (!posicao.has(categoria))
       erros.push(
-        `${pasta}/habilidades/${id}.ts: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
+        `${arquivoDaHabilidade(pasta, id)}: categoria: "${categoria}" não existe em ${pasta}/site.ts (habilidades.categorias)`,
       );
   // A categoria que não existe já deu erro, e o conteúdo não vai às páginas: o 0 só evita NaN.
   return [...habilidades].sort(

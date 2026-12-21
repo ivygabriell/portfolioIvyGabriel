@@ -420,7 +420,7 @@ describe('identificadores', () => {
     ['-back-end'],
     ['back--end'],
     ['programação'],
-  ])('recusa o id de categoria "%s": só letras minúsculas, números e hífen', (id) => {
+  ])('recusa o id de categoria "%s": só letras minúsculas sem acento, números e hífen', (id) => {
     const categoria = { id, nome: { pt: 'Back-end', en: 'Back-end' } };
     const site = { ...SITE, habilidades: { categorias: [categoria] } };
     const habilidade = { ...HABILIDADE, categoria: id };
@@ -650,6 +650,24 @@ describe('ordem dos projetos (R-03)', () => {
     ).toEqual(['b-financas', 'a-novo']);
   });
 
+  it('entre dois destaques de finanças, a data desempata', () => {
+    expect(
+      idsNaPagina({
+        'a-antigo': {
+          destaque: true,
+          inicio: '2023-01',
+          fim: '2023-06',
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+        'b-novo': {
+          destaque: true,
+          inicio: '2025-06',
+          financas: { pt: 'Calcula risco.', en: 'Scores risk.' },
+        },
+      }),
+    ).toEqual(['b-novo', 'a-antigo']);
+  });
+
   it('fora dos destaques, ser de finanças não muda a ordem', () => {
     expect(
       idsNaPagina({
@@ -789,6 +807,17 @@ describe('nome de cliente ou empresa (R-03, R-05)', () => {
 
     expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
       'conteudo/projetos/loja.ts: cliente.nome: está vazio',
+    ]);
+  });
+
+  it('acusa um campo a mais no cliente', () => {
+    const projeto = {
+      ...PROJETO,
+      cliente: { nome: 'Cliente Fictício', autorizacao: AUTORIZACAO, apelido: 'CF' },
+    };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: cliente: campo que não existe: "apelido"',
     ]);
   });
 
