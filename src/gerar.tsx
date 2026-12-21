@@ -86,9 +86,39 @@ async function gerarHtml(documento: ReactNode, scripts: string[]): Promise<strin
   return html;
 }
 
+// Os valores da CONTEUDO que levam à pasta conteudo/, que é a única da produção real.
+const CONTEUDO_DA_PRODUCAO: ReadonlySet<string | undefined> = new Set([
+  undefined,
+  '',
+  'conteudo',
+  'conteudo/',
+]);
+
+/**
+ * Se o endereço é do domínio .test, reservado para testes (RFC 6761): ele não resolve na
+ * internet pública, e só os builds do CI o usam. O host vem da URL já interpretada, que o põe
+ * em minúsculas; um .test no meio não conta, e um seguido de ponto é recusado por cautela.
+ */
+function enderecoDeTeste(siteUrl: string): boolean {
+  return new URL(siteUrl).hostname.endsWith('.test');
+}
+
+/**
+ * A trava da produção (#116): uma CONTEUDO esquecida nas variáveis da hospedagem, como a das
+ * fixtures, faria o site publicado sair com o conteúdo falso. Fora do .test, só conteudo/.
+ */
+function conferirPastaDaProducao(site: Site, variavel: string | undefined): void {
+  if (site.ambiente !== 'producao' || enderecoDeTeste(site.siteUrl)) return;
+  if (CONTEUDO_DA_PRODUCAO.has(variavel)) return;
+  throw new Error(
+    `CONTEUDO="${variavel}" não vale na produção de ${site.siteUrl}: ela só lê a pasta conteudo/. Apague a variável CONTEUDO do build da produção, ou deixe-a vazia.`,
+  );
+}
+
 /**
  * O HTML de cada página, pelo caminho do arquivo dentro de dist/. Antes de tudo, o conteúdo:
- * com qualquer problema, o build falha com a lista inteira (R-04).
+ * com qualquer problema, o build falha com a lista inteira (R-04). Na produção real, só a pasta
+ * conteudo/.
  * @param pastaDoConteudo a variável CONTEUDO; sem ela, conteudo/.
  */
 export async function gerarPaginas(
@@ -96,6 +126,7 @@ export async function gerarPaginas(
   arquivos: Arquivos,
   pastaDoConteudo = process.env.CONTEUDO,
 ): Promise<Map<string, string>> {
+  conferirPastaDaProducao(site, pastaDoConteudo);
   const conteudo = await carregarConteudo(process.cwd(), pastaDoConteudo, site.ambiente);
   if (!conteudo.ok) throw new Error(`o conteúdo tem problemas:\n${conteudo.erros.join('\n')}`);
 
