@@ -15,16 +15,21 @@ const DO_PROJETO = [
   'src',
   'public',
   'scripts',
+  // O conteúdo que os builds das cópias leem, como os builds "com as fixtures" do CI.
+  'tests/fixtures/conteudo',
 ];
 
 // As variáveis do build que quem roda os testes tenha no ambiente não entram nos casos.
-const SEM_VARIAVEIS = { AMBIENTE: '', SITE_URL: '', CF_ANALYTICS_TOKEN: '' };
+const SEM_VARIAVEIS = { AMBIENTE: '', SITE_URL: '', CF_ANALYTICS_TOKEN: '', CONTEUDO: '' };
 
-export const PREVIA = { AMBIENTE: 'previa' };
+// As variáveis dos builds "com as fixtures" do .github/workflows/ci.yml.
+const FIXTURES = { CONTEUDO: 'tests/fixtures/conteudo' };
+export const PREVIA = { AMBIENTE: 'previa', ...FIXTURES };
 export const PRODUCAO = {
   AMBIENTE: 'producao',
   SITE_URL: 'https://portfolio.test',
   CF_ANALYTICS_TOKEN: 'token-falso',
+  ...FIXTURES,
 };
 
 export interface Projeto {

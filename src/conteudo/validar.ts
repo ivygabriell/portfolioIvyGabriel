@@ -1,0 +1,195 @@
+// Confere o conteúdo lido dos arquivos (R-04) e devolve o resultado, em vez de lançar erro:
+// ou o conteúdo pronto para as páginas, ou a lista de todos os problemas, cada um com o
+// arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
+import { z } from 'zod';
+import {
+  esquemaDaCertificacao,
+  esquemaDaExperiencia,
+  esquemaDaHabilidade,
+  esquemaDoProjeto,
+  esquemaDoSite,
+  type Conteudo,
+  type Site,
+} from './esquemas';
+
+/** Um arquivo da pasta do conteúdo: o caminho dentro dela e o export default. */
+export interface ArquivoLido {
+  readonly caminho: string;
+  readonly dados: unknown;
+}
+
+/** Padrão "tipo de resultado": o chamador decide o que fazer com os erros. */
+export type Resultado<T> =
+  | { readonly ok: true; readonly valor: T }
+  | { readonly ok: false; readonly erros: readonly string[] };
+
+type Pasta = 'projetos' | 'experiencias' | 'habilidades' | 'certificacoes';
+
+const ITEM = /^(projetos|experiencias|habilidades|certificacoes)\/([^/]+)\.ts$/;
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const FORA_DO_LUGAR =
+  'fora do lugar: o conteúdo fica em site.ts e em projetos/, experiencias/, habilidades/ e certificacoes/, um arquivo .ts por item';
+const ID_INVALIDO =
+  'o nome do arquivo é o id do item: use só letras minúsculas, números e hífen, como loja-virtual.ts';
+
+// Os nomes dos tipos do Zod em português.
+const TIPOS: Partial<Record<string, string>> = {
+  string: 'texto, entre aspas',
+  number: 'um número',
+  int: 'um número inteiro',
+  boolean: 'true ou false',
+  array: 'uma lista, entre [ ]',
+  object: 'um objeto, entre { }',
+};
+
+/**
+ * As mensagens do Zod em português, para quem edita o conteúdo. As mensagens próprias de
+ * esquemas.ts (link, data, e-mail e horas) vêm antes deste mapa.
+ * https://zod.dev/error-customization#per-parse-error-customization
+ */
+function emPortugues(problema: z.core.$ZodRawIssue): string | undefined {
+  if (problema.input === undefined) return 'obrigatório, e está faltando';
+  switch (problema.code) {
+    case 'too_small':
+      return problema.origin === 'array' ? 'precisa de pelo menos um item' : 'está vazio';
+    case 'invalid_type':
+      return `precisa ser ${TIPOS[problema.expected] ?? problema.expected}`;
+    case 'invalid_value':
+      return `precisa ser um destes: ${problema.values.map((valor) => JSON.stringify(valor)).join(', ')}`;
+    case 'unrecognized_keys':
+      return `campo que não existe: ${problema.keys.map((chave) => `"${chave}"`).join(', ')}`;
+    default:
+      return undefined;
+  }
+}
+
+/** O caminho do campo como se escreve: contato.email, temas[1].en. */
+function campo(caminho: readonly PropertyKey[]): string {
+  return caminho
+    .map((parte, i) =>
+      typeof parte === 'number' ? `[${parte}]` : `${i > 0 ? '.' : ''}${String(parte)}`,
+    )
+    .join('');
+}
+
+/** Valida um arquivo com o esquema dele. Os erros já vêm com o arquivo e o campo. */
+function validarArquivo<T>(esquema: z.ZodType<T>, arquivo: string, dados: unknown): Resultado<T> {
+  if (dados === undefined)
+    return { ok: false, erros: [`${arquivo}: o arquivo precisa ter um export default com o item`] };
+  const resultado = esquema.safeParse(dados, { error: emPortugues });
+  if (resultado.success) return { ok: true, valor: resultado.data };
+  return {
+    ok: false,
+    erros: resultado.error.issues.map(({ path, message }) =>
+      path.length > 0 ? `${arquivo}: ${campo(path)}: ${message}` : `${arquivo}: ${message}`,
+    ),
+  };
+}
+
+/**
+ * O arquivo está onde o conteúdo fica: é o site.ts, ou um item com um nome que serve de id.
+ * O ler.ts só executa os arquivos que passam aqui.
+ */
+export function estaNoLugar(caminho: string): boolean {
+  const [, tipo, id = ''] = ITEM.exec(caminho) ?? [];
+  return caminho === 'site.ts' || (tipo !== undefined && ID.test(id));
+}
+
+/** Um arquivo de item, já com o id tirado do nome. */
+interface ItemLido {
+  readonly arquivo: string;
+  readonly id: string;
+  readonly dados: unknown;
+}
+
+/** Os itens válidos de uma pasta, cada um com o id do nome do arquivo. */
+function validarPasta<T>(
+  esquema: z.ZodType<T>,
+  arquivos: readonly ItemLido[],
+  erros: string[],
+): Array<T & { id: string }> {
+  return arquivos.flatMap(({ arquivo, id, dados }) => {
+    const resultado = validarArquivo(esquema, arquivo, dados);
+    if (resultado.ok) return [{ ...resultado.valor, id }];
+    erros.push(...resultado.erros);
+    return [];
+  });
+}
+
+/** As categorias repetidas de site.ts. */
+function categoriasRepetidas(site: Site, arquivo: string): string[] {
+  const vistas = new Set<string>();
+  return site.habilidades.categorias.flatMap(({ id }, i) => {
+    if (!vistas.has(id)) {
+      vistas.add(id);
+      return [];
+    }
+    return [`${arquivo}: habilidades.categorias[${i}].id: "${id}" já é o id de outra categoria`];
+  });
+}
+
+export function validarConteudo(
+  pasta: string,
+  arquivos: readonly ArquivoLido[],
+): Resultado<Conteudo> {
+  const erros: string[] = [];
+  const porPasta: Record<Pasta, ItemLido[]> = {
+    projetos: [],
+    experiencias: [],
+    habilidades: [],
+    certificacoes: [],
+  };
+  const arquivoDoSite = `${pasta}/site.ts`;
+  let dadosDoSite: { dados: unknown } | undefined;
+
+  // Separa os arquivos por pasta, em ordem, e acusa o que está fora do lugar.
+  // A mesma ordem do ler.ts, que não depende do idioma da máquina.
+  const emOrdem = [...arquivos].sort((a, b) => (a.caminho < b.caminho ? -1 : 1));
+  for (const { caminho, dados } of emOrdem) {
+    const arquivo = `${pasta}/${caminho}`;
+    const [, tipo, id = ''] = ITEM.exec(caminho) ?? [];
+    if (caminho === 'site.ts') dadosDoSite = { dados };
+    else if (!tipo) erros.push(`${arquivo}: ${FORA_DO_LUGAR}`);
+    else if (!ID.test(id)) erros.push(`${arquivo}: ${ID_INVALIDO}`);
+    // O ITEM só casa com o nome de uma das pastas.
+    else porPasta[tipo as Pasta].push({ arquivo, id, dados });
+  }
+
+  const site = dadosDoSite && validarArquivo(esquemaDoSite, arquivoDoSite, dadosDoSite.dados);
+  if (!site) erros.push(`${arquivoDoSite}: o arquivo está faltando`);
+  else if (!site.ok) erros.push(...site.erros);
+  const conteudo = {
+    projetos: validarPasta(esquemaDoProjeto, porPasta.projetos, erros),
+    experiencias: validarPasta(esquemaDaExperiencia, porPasta.experiencias, erros),
+    habilidades: validarPasta(esquemaDaHabilidade, porPasta.habilidades, erros),
+    certificacoes: validarPasta(esquemaDaCertificacao, porPasta.certificacoes, erros),
+  };
+
+  // As ligações entre arquivos só se conferem com o site.ts válido.
+  if (site?.ok) {
+    erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
+    const categorias = new Set(site.valor.habilidades.categorias.map(({ id }) => id));
+    for (const { id, categoria } of conteudo.habilidades)
+      if (!categorias.has(categoria))
+        erros.push(
+          `${pasta}/habilidades/${id}.ts: categoria: "${categoria}" não existe em ${arquivoDoSite} (habilidades.categorias)`,
+        );
+  }
+
+  if (erros.length > 0 || !site?.ok) return { ok: false, erros: erros.sort() };
+  return { ok: true, valor: { site: site.valor, ...conteudo } };
+}
+
+const EXEMPLO =
+  'exemplo: conteúdo de exemplo não vai para a produção; troque pelo real e apague a linha "exemplo: true"';
+
+/** Na produção, nenhum arquivo marcado como exemplo (CONSTRAINTS.md, "Ambiente explícito"). */
+export function semExemplos(pasta: string, conteudo: Conteudo): Resultado<Conteudo> {
+  const { site, ...itens } = conteudo;
+  const marcados = Object.entries(itens).flatMap(([tipo, lista]) =>
+    lista.filter((item) => item.exemplo).map(({ id }) => `${pasta}/${tipo}/${id}.ts`),
+  );
+  if (site.exemplo) marcados.push(`${pasta}/site.ts`);
+  if (marcados.length === 0) return { ok: true, valor: conteudo };
+  return { ok: false, erros: marcados.sort().map((arquivo) => `${arquivo}: ${EXEMPLO}`) };
+}
