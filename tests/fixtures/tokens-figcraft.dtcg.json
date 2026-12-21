@@ -1,0 +1,565 @@
+{
+  "Tokens": {
+    "$extensions": {
+      "ai.storyteller.figcraft": {
+        "modes": ["Default"]
+      }
+    },
+    "Tokens": {
+      "acao_desativada_fundo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_200}"
+      },
+      "acao_desativada_texto": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_400}"
+      },
+      "acao_foco": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "acao_foco-no-escuro": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_300}"
+      },
+      "acao_principal_fundo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_500}"
+      },
+      "acao_principal_fundo-ativo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "acao_principal_texto": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "acao_principal_texto-ativo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_50}"
+      },
+      "acao_secundaria_borda": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "acao_secundaria_texto": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "borda_forte": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "borda_linha": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_300}"
+      },
+      "borda_suave": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_400}"
+      },
+      "bot_builder": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_cobalto_500}"
+      },
+      "bot_designer": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_mostarda_400}"
+      },
+      "bot_lead": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_500}"
+      },
+      "bot_revisao": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_verdete_600}"
+      },
+      "cor_cobalto_100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8627451062202454, 0.8901960849761963, 0.9843137264251709],
+          "hex": "#dce3fb"
+        }
+      },
+      "cor_cobalto_500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1764705926179886, 0.30980393290519714, 0.8196078538894653],
+          "hex": "#2d4fd1"
+        }
+      },
+      "cor_erro_700": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.6392157077789307, 0.07058823853731155, 0.22745098173618317],
+          "hex": "#a3123a"
+        }
+      },
+      "cor_mostarda_400": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9411764740943909, 0.7019608020782471, 0.13725490868091583],
+          "hex": "#f0b323"
+        }
+      },
+      "cor_mostarda_700": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.47843137383461, 0.32549020648002625, 0.0],
+          "hex": "#7a5300"
+        }
+      },
+      "cor_ok_700": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.10980392247438431, 0.41960784792900085, 0.2705882489681244],
+          "hex": "#1c6b45"
+        }
+      },
+      "cor_papel_100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.95686274766922, 0.929411768913269, 0.886274516582489],
+          "hex": "#f4ede2"
+        }
+      },
+      "cor_papel_200": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9098039269447327, 0.8705882430076599, 0.8117647171020508],
+          "hex": "#e8decf"
+        }
+      },
+      "cor_papel_300": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8392156958580017, 0.7882353067398071, 0.7137255072593689],
+          "hex": "#d6c9b6"
+        }
+      },
+      "cor_papel_50": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9843137264251709, 0.9686274528503418, 0.9411764740943909],
+          "hex": "#fbf7f0"
+        }
+      },
+      "cor_sinal_100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.886274516582489, 0.8392156958580017],
+          "hex": "#ffe2d6"
+        }
+      },
+      "cor_sinal_300": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.6039215922355652, 0.47058823704719543],
+          "hex": "#ff9a78"
+        }
+      },
+      "cor_sinal_500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9490196108818054, 0.29019609093666077, 0.11372549086809158],
+          "hex": "#f24a1d"
+        }
+      },
+      "cor_sinal_600": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8392156958580017, 0.22745098173618317, 0.062745101749897],
+          "hex": "#d63a10"
+        }
+      },
+      "cor_sinal_700": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.658823549747467, 0.1725490242242813, 0.04313725605607033],
+          "hex": "#a82c0b"
+        }
+      },
+      "cor_tinta_400": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.5411764979362488, 0.4941176474094391, 0.45098039507865906],
+          "hex": "#8a7e73"
+        }
+      },
+      "cor_tinta_500": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3960784375667572, 0.3529411852359772, 0.3176470696926117],
+          "hex": "#655a51"
+        }
+      },
+      "cor_tinta_700": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.23137255012989044, 0.20000000298023224, 0.1764705926179886],
+          "hex": "#3b332d"
+        }
+      },
+      "cor_tinta_900": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.10588235408067703, 0.08627451211214066, 0.07450980693101883],
+          "hex": "#1b1613"
+        }
+      },
+      "cor_verdete_100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8352941274642944, 0.929411768913269, 0.886274516582489],
+          "hex": "#d5ede2"
+        }
+      },
+      "cor_verdete_600": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.11764705926179886, 0.47843137383461, 0.34117648005485535],
+          "hex": "#1e7a57"
+        }
+      },
+      "destaque_fundo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_100}"
+      },
+      "destaque_linha-ligada": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_500}"
+      },
+      "destaque_linha-solta": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_400}"
+      },
+      "destaque_sinal": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_500}"
+      },
+      "destaque_sinal-no-escuro": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_300}"
+      },
+      "enfeite_chave": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_verdete_600}"
+      },
+      "enfeite_ouro": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_mostarda_400}"
+      },
+      "espaco_1": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 4.0
+        }
+      },
+      "espaco_10": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 128.0
+        }
+      },
+      "espaco_2": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 8.0
+        }
+      },
+      "espaco_3": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 12.0
+        }
+      },
+      "espaco_4": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 16.0
+        }
+      },
+      "espaco_5": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 24.0
+        }
+      },
+      "espaco_6": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 32.0
+        }
+      },
+      "espaco_7": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 48.0
+        }
+      },
+      "espaco_8": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 64.0
+        }
+      },
+      "espaco_9": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 96.0
+        }
+      },
+      "estado_atencao": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_mostarda_700}"
+      },
+      "estado_erro": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_erro_700}"
+      },
+      "estado_info": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_cobalto_500}"
+      },
+      "estado_ok": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_ok_700}"
+      },
+      "fonte_nome": {
+        "$extensions": {
+          "ai.storyteller.figcraft": {
+            "type": "string"
+          }
+        },
+        "$value": "Bricolage Grotesque"
+      },
+      "fonte_texto": {
+        "$extensions": {
+          "ai.storyteller.figcraft": {
+            "type": "string"
+          }
+        },
+        "$value": "Atkinson Hyperlegible Next"
+      },
+      "nivel_desenvolvimento": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_500}"
+      },
+      "nivel_suporte": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_cobalto_500}"
+      },
+      "peso_negrito": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 700.0
+        }
+      },
+      "peso_nome": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 800.0
+        }
+      },
+      "peso_regular": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 400.0
+        }
+      },
+      "raio_0": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 0.0
+        }
+      },
+      "raio_1": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 4.0
+        }
+      },
+      "raio_2": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 16.0
+        }
+      },
+      "raio_pilula": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 999.0
+        }
+      },
+      "superficie_escura": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "superficie_pagina": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_50}"
+      },
+      "superficie_peca": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_100}"
+      },
+      "superficie_recuo": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_200}"
+      },
+      "tamanho_1": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 13.0
+        }
+      },
+      "tamanho_2": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 16.0
+        }
+      },
+      "tamanho_3": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 20.0
+        }
+      },
+      "tamanho_4": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 25.0
+        }
+      },
+      "tamanho_5": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 31.0
+        }
+      },
+      "tamanho_6": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 39.0
+        }
+      },
+      "tamanho_7": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 49.0
+        }
+      },
+      "tamanho_nome_celular": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 88.0
+        }
+      },
+      "tamanho_nome_desktop": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 232.0
+        }
+      },
+      "texto_desativado": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_400}"
+      },
+      "texto_destaque": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_sinal_700}"
+      },
+      "texto_inverso": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_papel_50}"
+      },
+      "texto_link": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "texto_principal": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_900}"
+      },
+      "texto_secundario": {
+        "$type": "color",
+        "$value": "{Tokens.Tokens.cor_tinta_500}"
+      },
+      "traco_fino": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 1.5
+        }
+      },
+      "traco_forte": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 3.0
+        }
+      },
+      "traco_medio": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 2.0
+        }
+      },
+      "traco_modulo": {
+        "$type": "dimension",
+        "$value": {
+          "unit": "px",
+          "value": 2.5
+        }
+      }
+    }
+  }
+}

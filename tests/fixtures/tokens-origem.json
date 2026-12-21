@@ -1,0 +1,574 @@
+{
+  "primitivos": {
+    "cor": {
+      "papel": {
+        "50": {
+          "$type": "color",
+          "$value": "#FBF7F0"
+        },
+        "100": {
+          "$type": "color",
+          "$value": "#F4EDE2"
+        },
+        "200": {
+          "$type": "color",
+          "$value": "#E8DECF"
+        },
+        "300": {
+          "$type": "color",
+          "$value": "#D6C9B6"
+        }
+      },
+      "tinta": {
+        "400": {
+          "$type": "color",
+          "$value": "#8A7E73"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#655A51"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#3B332D"
+        },
+        "900": {
+          "$type": "color",
+          "$value": "#1B1613"
+        }
+      },
+      "sinal": {
+        "100": {
+          "$type": "color",
+          "$value": "#FFE2D6"
+        },
+        "300": {
+          "$type": "color",
+          "$value": "#FF9A78"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#F24A1D"
+        },
+        "600": {
+          "$type": "color",
+          "$value": "#D63A10"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#A82C0B"
+        }
+      },
+      "mostarda": {
+        "400": {
+          "$type": "color",
+          "$value": "#F0B323"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#7A5300"
+        }
+      },
+      "cobalto": {
+        "100": {
+          "$type": "color",
+          "$value": "#DCE3FB"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#2D4FD1"
+        }
+      },
+      "verdete": {
+        "100": {
+          "$type": "color",
+          "$value": "#D5EDE2"
+        },
+        "600": {
+          "$type": "color",
+          "$value": "#1E7A57"
+        }
+      },
+      "ok": {
+        "700": {
+          "$type": "color",
+          "$value": "#1C6B45"
+        }
+      },
+      "erro": {
+        "700": {
+          "$type": "color",
+          "$value": "#A3123A"
+        }
+      }
+    },
+    "espaco": {
+      "1": {
+        "$type": "spacing",
+        "$value": "4"
+      },
+      "2": {
+        "$type": "spacing",
+        "$value": "8"
+      },
+      "3": {
+        "$type": "spacing",
+        "$value": "12"
+      },
+      "4": {
+        "$type": "spacing",
+        "$value": "16"
+      },
+      "5": {
+        "$type": "spacing",
+        "$value": "24"
+      },
+      "6": {
+        "$type": "spacing",
+        "$value": "32"
+      },
+      "7": {
+        "$type": "spacing",
+        "$value": "48"
+      },
+      "8": {
+        "$type": "spacing",
+        "$value": "64"
+      },
+      "9": {
+        "$type": "spacing",
+        "$value": "96"
+      },
+      "10": {
+        "$type": "spacing",
+        "$value": "128"
+      }
+    },
+    "fonte": {
+      "nome": {
+        "$type": "fontFamilies",
+        "$value": ["Bricolage Grotesque"]
+      },
+      "texto": {
+        "$type": "fontFamilies",
+        "$value": ["Atkinson Hyperlegible Next"]
+      }
+    },
+    "peso": {
+      "regular": {
+        "$type": "fontWeights",
+        "$value": "400"
+      },
+      "negrito": {
+        "$type": "fontWeights",
+        "$value": "700"
+      },
+      "nome": {
+        "$type": "fontWeights",
+        "$value": "800"
+      }
+    },
+    "tamanho": {
+      "1": {
+        "$type": "fontSizes",
+        "$value": "13"
+      },
+      "2": {
+        "$type": "fontSizes",
+        "$value": "16"
+      },
+      "3": {
+        "$type": "fontSizes",
+        "$value": "20"
+      },
+      "4": {
+        "$type": "fontSizes",
+        "$value": "25"
+      },
+      "5": {
+        "$type": "fontSizes",
+        "$value": "31"
+      },
+      "6": {
+        "$type": "fontSizes",
+        "$value": "39"
+      },
+      "7": {
+        "$type": "fontSizes",
+        "$value": "49"
+      },
+      "nome": {
+        "celular": {
+          "$type": "fontSizes",
+          "$value": "88"
+        },
+        "desktop": {
+          "$type": "fontSizes",
+          "$value": "232"
+        }
+      }
+    },
+    "raio": {
+      "0": {
+        "$type": "borderRadius",
+        "$value": "0"
+      },
+      "1": {
+        "$type": "borderRadius",
+        "$value": "4"
+      },
+      "2": {
+        "$type": "borderRadius",
+        "$value": "16"
+      },
+      "pilula": {
+        "$type": "borderRadius",
+        "$value": "999"
+      }
+    },
+    "traco": {
+      "fino": {
+        "$type": "borderWidth",
+        "$value": "1.5"
+      },
+      "medio": {
+        "$type": "borderWidth",
+        "$value": "2"
+      },
+      "forte": {
+        "$type": "borderWidth",
+        "$value": "3"
+      },
+      "modulo": {
+        "$type": "borderWidth",
+        "$value": "2.5"
+      }
+    }
+  },
+  "semantico/claro": {
+    "texto": {
+      "principal": {
+        "$type": "color",
+        "$value": "{cor.tinta.900}"
+      },
+      "secundario": {
+        "$type": "color",
+        "$value": "{cor.tinta.500}"
+      },
+      "inverso": {
+        "$type": "color",
+        "$value": "{cor.papel.50}"
+      },
+      "link": {
+        "$type": "color",
+        "$value": "{cor.tinta.900}"
+      },
+      "destaque": {
+        "$type": "color",
+        "$value": "{cor.sinal.700}"
+      },
+      "desativado": {
+        "$type": "color",
+        "$value": "{cor.tinta.400}"
+      }
+    },
+    "superficie": {
+      "pagina": {
+        "$type": "color",
+        "$value": "{cor.papel.50}"
+      },
+      "peca": {
+        "$type": "color",
+        "$value": "{cor.papel.100}"
+      },
+      "recuo": {
+        "$type": "color",
+        "$value": "{cor.papel.200}"
+      },
+      "escura": {
+        "$type": "color",
+        "$value": "{cor.tinta.900}"
+      }
+    },
+    "borda": {
+      "forte": {
+        "$type": "color",
+        "$value": "{cor.tinta.900}"
+      },
+      "suave": {
+        "$type": "color",
+        "$value": "{cor.tinta.400}"
+      },
+      "linha": {
+        "$type": "color",
+        "$value": "{cor.papel.300}"
+      }
+    },
+    "acao": {
+      "principal": {
+        "fundo": {
+          "$type": "color",
+          "$value": "{cor.sinal.500}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{cor.tinta.900}"
+        },
+        "fundo-ativo": {
+          "$type": "color",
+          "$value": "{cor.tinta.900}"
+        },
+        "texto-ativo": {
+          "$type": "color",
+          "$value": "{cor.papel.50}"
+        }
+      },
+      "secundaria": {
+        "borda": {
+          "$type": "color",
+          "$value": "{cor.tinta.900}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{cor.tinta.900}"
+        }
+      },
+      "desativada": {
+        "fundo": {
+          "$type": "color",
+          "$value": "{cor.papel.200}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{cor.tinta.400}"
+        }
+      },
+      "foco": {
+        "$type": "color",
+        "$value": "{cor.tinta.900}"
+      },
+      "foco-no-escuro": {
+        "$type": "color",
+        "$value": "{cor.sinal.300}"
+      }
+    },
+    "destaque": {
+      "sinal": {
+        "$type": "color",
+        "$value": "{cor.sinal.500}"
+      },
+      "fundo": {
+        "$type": "color",
+        "$value": "{cor.sinal.100}"
+      },
+      "linha-ligada": {
+        "$type": "color",
+        "$value": "{cor.sinal.500}"
+      },
+      "linha-solta": {
+        "$type": "color",
+        "$value": "{cor.tinta.400}"
+      },
+      "sinal-no-escuro": {
+        "$type": "color",
+        "$value": "{cor.sinal.300}"
+      }
+    },
+    "estado": {
+      "ok": {
+        "$type": "color",
+        "$value": "{cor.ok.700}"
+      },
+      "erro": {
+        "$type": "color",
+        "$value": "{cor.erro.700}"
+      },
+      "atencao": {
+        "$type": "color",
+        "$value": "{cor.mostarda.700}"
+      },
+      "info": {
+        "$type": "color",
+        "$value": "{cor.cobalto.500}"
+      }
+    },
+    "bot": {
+      "lead": {
+        "$type": "color",
+        "$value": "{cor.sinal.500}"
+      },
+      "designer": {
+        "$type": "color",
+        "$value": "{cor.mostarda.400}"
+      },
+      "builder": {
+        "$type": "color",
+        "$value": "{cor.cobalto.500}"
+      },
+      "revisao": {
+        "$type": "color",
+        "$value": "{cor.verdete.600}"
+      }
+    },
+    "nivel": {
+      "desenvolvimento": {
+        "$type": "color",
+        "$value": "{cor.sinal.500}"
+      },
+      "suporte": {
+        "$type": "color",
+        "$value": "{cor.cobalto.500}"
+      }
+    },
+    "enfeite": {
+      "ouro": {
+        "$type": "color",
+        "$value": "{cor.mostarda.400}"
+      },
+      "chave": {
+        "$type": "color",
+        "$value": "{cor.verdete.600}"
+      }
+    }
+  },
+  "movimento": {
+    "curva": {
+      "saida": {
+        "$type": "cubicBezier",
+        "$value": [0.16, 1, 0.3, 1]
+      },
+      "mola": {
+        "$type": "cubicBezier",
+        "$value": [0.34, 1.56, 0.64, 1]
+      },
+      "suave": {
+        "$type": "cubicBezier",
+        "$value": [0, 0, 0.58, 1]
+      }
+    },
+    "duracao": {
+      "nome": {
+        "$type": "duration",
+        "$value": "700ms"
+      },
+      "nome-letra": {
+        "$type": "duration",
+        "$value": "35ms"
+      },
+      "avatar": {
+        "$type": "duration",
+        "$value": "500ms"
+      },
+      "avatar-inclina": {
+        "$type": "duration",
+        "$value": "400ms"
+      },
+      "linha": {
+        "$type": "duration",
+        "$value": "500ms"
+      },
+      "encaixe": {
+        "$type": "duration",
+        "$value": "300ms"
+      },
+      "bot-passada": {
+        "$type": "duration",
+        "$value": "250ms"
+      },
+      "bot-parada": {
+        "$type": "duration",
+        "$value": "200ms"
+      },
+      "trecho": {
+        "$type": "duration",
+        "$value": "600ms"
+      },
+      "parada-risco": {
+        "$type": "duration",
+        "$value": "400ms"
+      },
+      "selo": {
+        "$type": "duration",
+        "$value": "200ms"
+      },
+      "passo-texto": {
+        "$type": "duration",
+        "$value": "1200ms"
+      },
+      "laco-bots": {
+        "$type": "duration",
+        "$value": "6000ms"
+      },
+      "pulo-bot": {
+        "$type": "duration",
+        "$value": "150ms"
+      },
+      "intervalo-modulo": {
+        "$type": "duration",
+        "$value": "120ms"
+      },
+      "balanco-cracha": {
+        "$type": "duration",
+        "$value": "900ms"
+      },
+      "intervalo-acesso": {
+        "$type": "duration",
+        "$value": "150ms"
+      },
+      "intervalo-furo": {
+        "$type": "duration",
+        "$value": "40ms"
+      },
+      "aceno": {
+        "$type": "duration",
+        "$value": "600ms"
+      },
+      "balao-ate-logo": {
+        "$type": "duration",
+        "$value": "2000ms"
+      }
+    },
+    "limiar": {
+      "secao": {
+        "$type": "number",
+        "$value": 0.3
+      },
+      "presenca": {
+        "$type": "number",
+        "$value": 0
+      },
+      "registro": {
+        "$type": "number",
+        "$value": 0.7
+      }
+    },
+    "carga": {
+      "margem-telas": {
+        "$type": "number",
+        "$value": 1
+      }
+    },
+    "velocidade": {
+      "bot-px-por-s": {
+        "$type": "number",
+        "$value": 80
+      }
+    }
+  },
+  "$themes": [
+    {
+      "name": "claro",
+      "group": "modo",
+      "description": "",
+      "selectedTokenSets": {
+        "semantico/claro": "enabled",
+        "primitivos": "enabled"
+      }
+    }
+  ],
+  "$metadata": {
+    "tokenSetOrder": ["primitivos", "semantico/claro"],
+    "activeThemes": ["modo/claro"],
+    "activeSets": ["primitivos", "semantico/claro"]
+  }
+}
