@@ -116,10 +116,29 @@ async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
   await usarCadaIlha(pagina);
 }
 
+// O site como texto literal dentro de uma expressão regular.
+function literal(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// A raiz salta para o idioma do navegador (R-02). O goto pode voltar antes do salto (o WebKit
+// do CI volta), e o percurso rodaria no meio da navegação: espera o destino, que é exatamente
+// /pt/ ou /en/. O primeiro pedido da página é o da raiz: ela foi mesmo vista antes do salto.
+async function afirmarOSaltoDaRaiz(pagina: Page, site: string, pedidos: string[]): Promise<void> {
+  expect(pedidos[0], 'o primeiro pedido, o da raiz').toBe(`${site}/`);
+  await expect(pagina, 'a raiz saltou para o idioma').toHaveURL(
+    new RegExp(`^${literal(site)}/(pt|en)/$`),
+  );
+}
+
 async function abrir(pagina: Page, guarda: Guarda, build: Build, caminho: string): Promise<void> {
-  const resposta = await pagina.goto(`${enderecoDe(build)}${caminho}`);
+  const site = enderecoDe(build);
+  const pedidos: string[] = [];
+  pagina.on('request', (pedido) => pedidos.push(pedido.url()));
+  const resposta = await pagina.goto(`${site}${caminho}`);
   if (NAO_ENCONTRADAS.includes(caminho)) guarda.paginaNaoEncontrada(resposta);
   else expect(resposta?.status()).toBe(200);
+  if (caminho === '/') await afirmarOSaltoDaRaiz(pagina, site, pedidos);
 }
 
 test.describe('na prévia', () => {
@@ -242,6 +261,32 @@ test.describe('controle positivo', () => {
     });
 
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
+  });
+
+  test('acusa a raiz que não salta para o idioma', async ({ page, context, guarda }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    // O script do idioma chega vazio: a raiz fica em /, com os dois links.
+    await page.route(/\/assets\/idioma-[\w-]+\.js$/, (rota) =>
+      rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+    );
+
+    await expect(abrir(page, guarda, 'previa', '/')).rejects.toThrow('a raiz saltou para o idioma');
+  });
+
+  test('o endereço esperado do salto é exato', async ({ page, context, guarda }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`])).resolves.toBeUndefined();
+    await page.goto(`${site}/pt/#contato`);
+    await expect(afirmarOSaltoDaRaiz(page, site, [`${site}/`])).rejects.toThrow(
+      'a raiz saltou para o idioma',
+    );
+    await expect(afirmarOSaltoDaRaiz(page, `${site}/x`, [`${site}/x/`])).rejects.toThrow(
+      'a raiz saltou para o idioma',
+    );
   });
 
   test('acusa uma página sem o link de idioma', async ({ page, context, guarda }) => {
