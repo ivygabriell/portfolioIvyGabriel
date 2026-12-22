@@ -3080,6 +3080,19 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       'conteudo/paragrafo.md',
       `${A}.${B}.\r\n\r\n${C}-${D}\r`,
     ],
+    // O traçado de um ícone: decimais separados por espaço. Dentro de um bloco, o espaço
+    // precisa ser o mesmo entre os três dígitos; aqui, o segundo bloco tem nada e um espaço
+    // (revisão do code-reviewer no PR #140).
+    [
+      'o traçado de um ícone SVG com decimais e espaços',
+      'dist/icone.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0.${A} ${B.slice(0, 2)} ${B.slice(2)}.${C}${D} 0z"/></svg>`,
+    ],
+    [
+      'o traçado de um ícone SVG num arquivo de texto',
+      'src/icone.ts',
+      `export const d = 'M0.${A} ${B.slice(0, 2)} ${B.slice(2)}.${C}${D} 0z';`,
+    ],
   ];
 
   const acusados = rodarAntes(() =>
@@ -3145,6 +3158,16 @@ describe('CPF com cada entidade de espaço e de traço entre os blocos (issue #1
     'ndash',
     'mdash',
     'horbar',
+    // Invisíveis que faltavam (revisão do code-reviewer no PR #140).
+    'lrm',
+    'rlm',
+    'it',
+    'InvisibleTimes',
+    'ic',
+    'InvisibleComma',
+    'af',
+    'ApplyFunction',
+    'NonBreakingSpace',
     'hyphen',
     'dash',
   ];
