@@ -1,6 +1,7 @@
 // As fontes do site (processo/telas/design-system.md, "Letras"): só as duas famílias e os
 // pesos do catálogo, em woff2, cada família com a licença SIL Open Font License junto.
 // Como os arquivos foram gerados está no PR da T09 (#60).
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
@@ -26,14 +27,31 @@ it('Atkinson Hyperlegible Next tem só os pesos 400 e 700, com a licença', () =
   ]);
 });
 
+// Nenhuma verificação lê o que há dentro de uma fonte. O resumo prende cada arquivo ao que foi
+// gerado e conferido na T09: trocar um deles pede refazer a conferência e mudar esta lista.
 it.each([
-  'bricolage-grotesque/700.woff2',
-  'bricolage-grotesque/800.woff2',
-  'atkinson-hyperlegible-next/400.woff2',
-  'atkinson-hyperlegible-next/700.woff2',
-])('%s é um woff2', (arquivo) => {
+  [
+    'bricolage-grotesque/700.woff2',
+    '328994d5bc1ed9faac9031bf3068e6eb1ccf85724808e783d5b112463ba0b7e2',
+  ],
+  [
+    'bricolage-grotesque/800.woff2',
+    '2508c87692ab34bbe21e458876657007916edebf0e699eee1495a9cacaa0f561',
+  ],
+  [
+    'atkinson-hyperlegible-next/400.woff2',
+    '276dde128452881903d25b8d97c8a51b4f3cba216f99cd1fb30d8c189422c140',
+  ],
+  [
+    'atkinson-hyperlegible-next/700.woff2',
+    'bd95e3029f0408f8c4e02c07ef1c46b5eb2bde5e7ed420e0ee146fdd82a966ae',
+  ],
+])('%s é o woff2 conferido', (arquivo, sha256) => {
+  const conteudo = readFileSync(`${PASTA}/${arquivo}`);
+
   // A assinatura do formato: https://www.w3.org/TR/WOFF2/#woff20Header
-  expect(readFileSync(`${PASTA}/${arquivo}`).subarray(0, 4).toString('latin1')).toBe('wOF2');
+  expect(conteudo.subarray(0, 4).toString('latin1')).toBe('wOF2');
+  expect(createHash('sha256').update(conteudo).digest('hex')).toBe(sha256);
 });
 
 it.each(['bricolage-grotesque', 'atkinson-hyperlegible-next'])(
@@ -47,9 +65,10 @@ it.each(['bricolage-grotesque', 'atkinson-hyperlegible-next'])(
   },
 );
 
-it('cada arquivo de fonte tem uma @font-face, com o peso do nome, que não segura o texto', () => {
+it('cada arquivo tem uma @font-face, com a família e o peso dele, que não segura o texto', () => {
   const css = readFileSync('src/estilos/fontes.css', 'utf8');
   const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)].map(([, face = '']) => ({
+    familia: /font-family: '([^']+)'/.exec(face)?.[1],
     endereco: /url\('([^']+)'\) format\('woff2'\)/.exec(face)?.[1],
     peso: /font-weight: (\d+)/.exec(face)?.[1],
     troca: /font-display: (\w+)/.exec(face)?.[1],
@@ -57,10 +76,15 @@ it('cada arquivo de fonte tem uma @font-face, com o peso do nome, que não segur
 
   expect(faces).toEqual(
     [
-      ['/fontes/bricolage-grotesque/700.woff2', '700'],
-      ['/fontes/bricolage-grotesque/800.woff2', '800'],
-      ['/fontes/atkinson-hyperlegible-next/400.woff2', '400'],
-      ['/fontes/atkinson-hyperlegible-next/700.woff2', '700'],
-    ].map(([endereco, peso]) => ({ endereco, peso, troca: 'swap' })),
+      ['Bricolage Grotesque', 'bricolage-grotesque', '700'],
+      ['Bricolage Grotesque', 'bricolage-grotesque', '800'],
+      ['Atkinson Hyperlegible Next', 'atkinson-hyperlegible-next', '400'],
+      ['Atkinson Hyperlegible Next', 'atkinson-hyperlegible-next', '700'],
+    ].map(([familia, pasta, peso]) => ({
+      familia,
+      endereco: `/fontes/${pasta}/${peso}.woff2`,
+      peso,
+      troca: 'swap',
+    })),
   );
 });

@@ -11,6 +11,7 @@ import { Documento } from './paginas/Documento';
 import { Inicio } from './paginas/Inicio';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
 import { Raiz } from './paginas/Raiz';
+import { secoesExistentes } from './secoes/existentes';
 
 interface Site {
   ambiente: 'previa' | 'producao';
@@ -36,6 +37,8 @@ interface Pagina {
   corpo: ReactNode;
 }
 
+const temProjetos = (conteudo: Conteudo) => secoesExistentes(conteudo).includes('projetos');
+
 // Cada arquivo de dist/ e a página dele (Estratégia como mapa). A 404 da raiz vale para
 // qualquer endereço fora de /en/, e a de en/ para os de dentro: a hospedagem serve o 404.html
 // mais próximo do endereço pedido (SPEC.md, "Página não encontrada").
@@ -58,17 +61,29 @@ const PAGINAS: Readonly<Record<string, (conteudo: Conteudo) => Pagina>> = {
     comIlhas: true,
     corpo: <Inicio idioma="en" conteudo={conteudo} />,
   }),
-  '404.html': ({ site, projetos }) => ({
+  '404.html': (conteudo) => ({
     lang: TEXTOS.pt.lang,
-    titulo: `${TEXTOS.pt.naoEncontrada.titulo} · ${site.topo.nome}`,
+    titulo: `${TEXTOS.pt.naoEncontrada.titulo} · ${conteudo.site.topo.nome}`,
     foraDosBuscadores: true,
-    corpo: <NaoEncontrada idioma="pt" nome={site.topo.nome} temProjetos={projetos.length > 0} />,
+    corpo: (
+      <NaoEncontrada
+        idioma="pt"
+        nome={conteudo.site.topo.nome}
+        temProjetos={temProjetos(conteudo)}
+      />
+    ),
   }),
-  'en/404.html': ({ site, projetos }) => ({
+  'en/404.html': (conteudo) => ({
     lang: TEXTOS.en.lang,
-    titulo: `${TEXTOS.en.naoEncontrada.titulo} · ${site.topo.nome}`,
+    titulo: `${TEXTOS.en.naoEncontrada.titulo} · ${conteudo.site.topo.nome}`,
     foraDosBuscadores: true,
-    corpo: <NaoEncontrada idioma="en" nome={site.topo.nome} temProjetos={projetos.length > 0} />,
+    corpo: (
+      <NaoEncontrada
+        idioma="en"
+        nome={conteudo.site.topo.nome}
+        temProjetos={temProjetos(conteudo)}
+      />
+    ),
   }),
 };
 

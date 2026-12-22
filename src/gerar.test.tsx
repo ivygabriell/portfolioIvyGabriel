@@ -193,9 +193,11 @@ describe('site sem projetos (R-01)', () => {
     expect(comLink.map(([arquivo]) => arquivo)).toEqual([]);
   });
 
-  it('controle: com projetos, o início e a não encontrada dos dois idiomas apontam', async () => {
-    vi.restoreAllMocks();
-    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES);
+  it('com um projeto só, o início e a não encontrada dos dois idiomas apontam', async () => {
+    const umProjeto = 'projetos/projeto-ficticio.ts';
+    cpSync(join(FIXTURES, umProjeto), join(raiz, 'conteudo', umProjeto));
+
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, 'conteudo');
 
     const comLink = [...paginas].filter(([, html]) => html.includes('#projetos'));
     expect(comLink.map(([arquivo]) => arquivo)).toEqual([

@@ -59,7 +59,7 @@ describe('CSS de cada componente', () => {
   });
 
   it.each(DOS_COMPONENTES)('%s entra na folha do site', (arquivo) => {
-    expect(readFileSync('src/estilos/site.css', 'utf8')).toContain(
+    expect(semComentarios(readFileSync('src/estilos/site.css', 'utf8'))).toContain(
       `@import '${arquivo.replace('src/', '../')}';`,
     );
   });
@@ -88,7 +88,16 @@ describe('CSS de cada componente', () => {
 });
 
 // O design-system.md: o código usa os tokens semânticos; os primitivos só os alimentam.
-const CORES_DIRETAS = /var\(--cor-[\w-]+\)|#[0-9a-f]{3,8}\b(?=[^{]*[;}])|\brgba?\(|\bhsla?\(/gi;
+// As cores do sistema (Canvas, Highlight) e transparent não são do desenho, e passam.
+const CORES_DIRETAS = new RegExp(
+  [
+    'var\\(\\s*--cor-',
+    '#[0-9a-f]{3,8}\\b(?=[^{]*[;}])',
+    '\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(',
+    '(?<=:[^;{}]*)(?<![\\w-])(?:black|white|gr[ae]y|silver|red|orange|yellow|green|blue|purple|pink|brown)(?![\\w-])',
+  ].join('|'),
+  'gi',
+);
 const coresDiretas = (css: string) => semComentarios(css).match(CORES_DIRETAS) ?? [];
 
 describe('cores', () => {
@@ -100,7 +109,19 @@ describe('cores', () => {
     expect(coresDiretas(readFileSync(arquivo, 'utf8'))).toEqual([]);
   });
 
-  it.each(['var(--cor-tinta-900)', '#1b1613', 'rgb(0 0 0)'])('controle: acusa %s', (cor) => {
+  it.each([
+    'var(--cor-tinta-900)',
+    'var( --cor-tinta-900, currentcolor)',
+    '#1b1613',
+    'rgb(0 0 0)',
+    'oklch(20% 0 0)',
+    'black',
+  ])('controle: acusa %s', (cor) => {
     expect(coresDiretas(`.rodape { color: ${cor}; }`)).toHaveLength(1);
+  });
+
+  it('controle: não acusa token, cor do sistema nem palavra dentro de um nome', () => {
+    const css = '.red-x { color: var(--texto-white); border: 1px solid Canvas; }';
+    expect(coresDiretas(css)).toEqual([]);
   });
 });

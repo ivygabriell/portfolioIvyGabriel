@@ -390,15 +390,18 @@ describe('início de cada idioma (R-02)', () => {
 
   // "Full Stack Developer" é inglês também em /pt/: sem o lang, o leitor de tela o lê com a
   // pronúncia do português (WCAG 3.1.2).
-  it('em /pt/, o título igual nos dois idiomas leva lang="en", no topo e no rodapé', async () => {
-    const pagina = await abrir('pt/index.html');
+  it.each([
+    ['pt/index.html', 'no topo e no rodapé', ['en', 'en']],
+    ['index.html', 'embaixo do nome', ['en']],
+  ])('em %s, o título em inglês leva lang="en" %s', async (arquivo, _onde, esperados) => {
+    const pagina = await abrir(arquivo);
     const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
     const langs = [];
     for (let no = caminhante.nextNode(); no; no = caminhante.nextNode())
       if (no.textContent === 'Full Stack Developer')
         langs.push(no.parentElement?.closest('[lang]')?.getAttribute('lang'));
 
-    expect(langs).toEqual(['en', 'en']);
+    expect(langs).toEqual(esperados);
   });
 
   it.each(['pt/index.html', 'en/index.html'])('%s entra nos buscadores', async (arquivo) => {
@@ -407,6 +410,17 @@ describe('início de cada idioma (R-02)', () => {
 });
 
 describe('rodapé (R-06)', () => {
+  it.each([
+    ['pt/index.html', 'Full Stack Developer · foco em sistemas financeiros'],
+    ['en/index.html', 'Full Stack Developer · focused on financial systems'],
+  ])('%s diz de quem é o site: o nome, o título e o foco', async (arquivo, titulo) => {
+    const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
+      (paragrafo) => paragrafo.textContent,
+    );
+
+    expect(textos.slice(0, 2)).toEqual(['Pessoa Fictícia', titulo]);
+  });
+
   it.each([
     ['pt/index.html', 'E-mail', 'Voltar ao topo'],
     ['en/index.html', 'Email', 'Back to top'],
@@ -466,13 +480,24 @@ describe('scripts de cada página', () => {
 
 describe('página não encontrada (R-30)', () => {
   it.each([
-    ['404.html', 'pt-BR', 'Esta página não existe.'],
-    ['en/404.html', 'en', 'This page does not exist.'],
-  ])('%s fica no idioma %s, com a mensagem curta no h1', async (arquivo, lang, mensagem) => {
+    [
+      '404.html',
+      'pt-BR',
+      'Esta página não existe.',
+      'O endereço pode ter mudado. O resto do site está no ar.',
+    ],
+    [
+      'en/404.html',
+      'en',
+      'This page does not exist.',
+      'The address may have changed. The rest of the site is up.',
+    ],
+  ])('%s fica no idioma %s, com a mensagem curta', async (arquivo, lang, mensagem, explicacao) => {
     const pagina = await abrir(arquivo);
 
     expect(pagina.documentElement.lang).toBe(lang);
     expect(pagina.querySelector('h1')?.textContent).toBe(mensagem);
+    expect(pagina.querySelector('h1 + p')?.textContent).toBe(explicacao);
   });
 
   it.each([
