@@ -59,3 +59,20 @@ export function idsComFormaDeCpf(quantidade: number, semente = 103): string[] {
 export function formatarComoCpf(id: string): string {
   return `${id.slice(0, 3)}.${id.slice(3, 6)}.${id.slice(6, 9)}-${id.slice(9)}`;
 }
+
+// Os dígitos com um espaço entre cada um ("N N N ..."), como um PDF com espaço entre as
+// letras ou um texto digitado assim (issue #121).
+export function espacarDigitos(digitos: string): string {
+  return digitos.split('').join(' ');
+}
+
+// Os onze dígitos de um id nos blocos de um CPF (3, 3, 3 e 2), com um separador próprio
+// entre cada bloco: separadores misturados, como "NNN.NNN NNN-NN" (issue #121).
+export function formatarComSeparadores(id: string, [a, b, c]: [string, string, string]): string {
+  return `${id.slice(0, 3)}${a}${id.slice(3, 6)}${b}${id.slice(6, 9)}${c}${id.slice(9)}`;
+}
+
+// Os mesmos dígitos com o último verificador trocado: não é mais um CPF.
+export function comVerificadorErrado(id: string): string {
+  return `${id.slice(0, 10)}${(Number(id[10]) + 1) % 10}`;
+}

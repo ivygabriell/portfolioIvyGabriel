@@ -57,12 +57,15 @@ import {
   CPF_FORMATADO,
   CPF_FORMATADO_COM_VERIFICADORES_ERRADOS,
   CPF_SO_DIGITOS,
+  comVerificadorErrado,
   DECIMAL_COM_CELULAR,
+  espacarDigitos,
   FAIXAS_NUMERICAS,
   FIXO_SEM_DDD,
   FIXO_SEM_DDD_COM_ESPACO,
   FIXO_SEM_DDD_COM_PONTO,
   formatarComoCpf,
+  formatarComSeparadores,
   idsComFormaDeCpf,
   ONZE_DIGITOS_QUE_NAO_SAO_CPF,
 } from '../fixtures/pessoais';
@@ -2578,4 +2581,214 @@ describe('um arquivo grande demais na árvore', () => {
     expect(r.codigo, r.saida).toBe(2);
     expect(linhaDe(r.saida, 'src/grande.txt')).toContain('grande demais (mais de 50 MB)');
   });
+});
+
+describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (issue #121)', () => {
+  // CPFs gerados (os dois verificadores calculados), com semente própria: nenhum é real.
+  const [ID = '', OUTRO_ID = ''] = idsComFormaDeCpf(2, 121);
+  const espacadoComPontos = (id: string) =>
+    [espacarDigitos(id.slice(0, 3)), espacarDigitos(id.slice(3, 6)), espacarDigitos(id.slice(6, 9))]
+      .join(' . ')
+      .concat(` - ${espacarDigitos(id.slice(9))}`);
+  // [caso, arquivo, conteúdo, o que vem depois do arquivo na saída]: acusam.
+  const ACUSADOS: Array<[string, string, string | Buffer, string]> = [
+    ['um espaço entre cada dígito', 'conteudo/espacado.md', espacarDigitos(ID), ':1: cpf'],
+    [
+      'um espaço entre cada dígito, com pontos e traço',
+      'conteudo/espacado-formatado.md',
+      espacadoComPontos(ID),
+      ':1: cpf',
+    ],
+    [
+      'ponto, espaço e traço',
+      'conteudo/ponto-espaco-traco.md',
+      formatarComSeparadores(ID, ['.', ' ', '-']),
+      ':1: cpf',
+    ],
+    [
+      'espaço, ponto e traço',
+      'conteudo/espaco-ponto-traco.md',
+      formatarComSeparadores(ID, [' ', '.', '-']),
+      ':1: cpf',
+    ],
+    [
+      'ponto, traço e traço',
+      'conteudo/ponto-traco-traco.md',
+      formatarComSeparadores(ID, ['.', '-', '-']),
+      ':1: cpf',
+    ],
+    [
+      'ponto, ponto e espaço',
+      'conteudo/ponto-ponto-espaco.md',
+      formatarComSeparadores(ID, ['.', '.', ' ']),
+      ':1: cpf',
+    ],
+    [
+      'três espaços antes dos dois últimos dígitos',
+      'conteudo/tres-espacos.md',
+      formatarComSeparadores(ID, ['.', '.', '   ']),
+      ':1: cpf',
+    ],
+    [
+      'travessão, ponto e sinal de menos',
+      'conteudo/travessao.md',
+      formatarComSeparadores(ID, ['\u2013', '.', '\u2212']),
+      ':1: cpf',
+    ],
+    ['um tab entre cada dígito', 'conteudo/tab.md', ID.split('').join('\t'), ':1: cpf'],
+    [
+      'um espaço entre cada dígito, num link de certificado de um host da lista',
+      'conteudo/certificado-espacado.md',
+      `https://certificados.test/verify/${espacarDigitos(ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo e um espaço entre cada dígito',
+      'conteudo/rotulo-espacado.md',
+      `CPF: ${espacarDigitos(ID)}`,
+      ':1: cpf',
+    ],
+    ['o rótulo colado nos onze dígitos', 'conteudo/rotulo-digitos.md', `CPF${ID}`, ':1: cpf'],
+    [
+      'o rótulo em minúsculas colado nos onze dígitos',
+      'conteudo/rotulo-minusculo.ts',
+      `export const cpf${ID} = 1;`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo colado no CPF formatado',
+      'conteudo/rotulo-formatado.md',
+      `CPF${formatarComoCpf(ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo colado no primeiro dígito, com espaço entre os outros',
+      'conteudo/rotulo-primeiro.md',
+      `CPF${ID.slice(0, 1)} ${espacarDigitos(ID.slice(1))}`,
+      ':1: cpf',
+    ],
+    [
+      'um dígito solto antes dos dígitos espaçados',
+      'conteudo/digito-antes.md',
+      `Fase 7 ${espacarDigitos(OUTRO_ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'um espaço entre cada dígito, numa página',
+      'dist/espacado/index.html',
+      pagina(`<p>Documento ${espacarDigitos(ID)}</p>`),
+      ': cpf',
+    ],
+    [
+      'num PDF, o rótulo colado no primeiro dígito, com espaço entre os outros',
+      'public/rotulo-primeiro.pdf',
+      pdfComLinhas(`CPF${ID.slice(0, 1)} ${espacarDigitos(ID.slice(1))}`),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), o rótulo colado no CPF formatado',
+      'public/tc-rotulo.pdf',
+      criarPdf({ paginas: [['Ivy Gabriel', `CPF${formatarComoCpf(ID)}`]], espacamento: 1.5 }),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), separadores misturados',
+      'public/tc-misturado.pdf',
+      criarPdf({
+        paginas: [['Ivy Gabriel', `CPF ${formatarComSeparadores(ID, ['.', ' ', '-'])}`]],
+        espacamento: 1.5,
+      }),
+      ' (página 1): cpf',
+    ],
+  ];
+  // [caso, arquivo, conteúdo]: passam.
+  const LIMPOS: Array<[string, string, string]> = [
+    [
+      'um espaço entre cada dígito, com o verificador errado',
+      'conteudo/espacado-errado.md',
+      espacarDigitos(comVerificadorErrado(ID)),
+    ],
+    [
+      'separadores misturados, com o verificador errado',
+      'conteudo/misturado-errado.md',
+      formatarComSeparadores(comVerificadorErrado(ID), ['.', ' ', '-']),
+    ],
+    [
+      'o rótulo colado nos onze dígitos, com o verificador errado',
+      'conteudo/rotulo-errado.md',
+      `CPF${comVerificadorErrado(ID)}`,
+    ],
+    [
+      'ponto, ponto e espaço, com o verificador errado',
+      'conteudo/ponto-ponto-espaco-errado.md',
+      formatarComSeparadores(comVerificadorErrado(ID), ['.', '.', ' ']),
+    ],
+    // As bordas: um número mais longo (um horário em milissegundos, um hash) não é um CPF.
+    ['um dígito colado antes dos onze', 'conteudo/doze-antes.md', `7${ID}`],
+    ['um dígito colado depois dos onze', 'conteudo/doze-depois.md', `${ID}7`],
+    ['uma letra colada depois dos onze', 'conteudo/letra-depois.md', `${ID}x`],
+    // Só o rótulo do CPF, e não qualquer letra, abre a borda dos onze dígitos juntos.
+    ['os onze dígitos colados a outras letras', 'conteudo/outras-letras.md', `id${ID}`],
+    [
+      'o id num link de certificado de um host da lista',
+      'conteudo/certificado.md',
+      `https://certificados.test/verify/${ID}`,
+    ],
+  ];
+
+  const acusados = rodarAntes(() =>
+    Object.fromEntries(ACUSADOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+  const limpos = rodarAntes(() =>
+    Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, `${conteudo}\n`])),
+  );
+
+  it('sai com o código de achado, sem mostrar os dígitos', () => {
+    const { codigo, saida } = acusados();
+    expect(codigo, saida).toBe(1);
+    expect(saida).not.toContain(ID);
+  });
+
+  it.each(ACUSADOS.map(([caso, arquivo, , depois]) => [caso, `${arquivo}${depois}`] as const))(
+    'acusa %s',
+    (_caso, esperado) => {
+      expect(acusados().saida).toContain(esperado);
+    },
+  );
+
+  it('os controles saem com zero', () => {
+    expect(limpos().codigo, limpos().saida).toBe(0);
+  });
+
+  it.each(LIMPOS)('passa %s', (_caso, arquivo) => {
+    expect(limpos().saida).not.toContain(arquivo);
+  });
+
+  it('sem retrocesso: linhas longas de dígitos, espaços e separadores dentro do prazo', () => {
+    // Um trecho longo de separadores é o que separa o custo linear do que cresce: com um
+    // separador ambíguo (\s*[.-]?\s*), as linhas de espaços passam do prazo, depois do
+    // primeiro bloco e antes dos dois últimos dígitos. O CPF no fim da
+    // última linha é o controle positivo: as linhas longas foram lidas até o fim.
+    const linhas = [
+      `1 2 3${' '.repeat(300_000)}x`,
+      `1 2 3 4 5 6 7 8 9${' '.repeat(300_000)}x`,
+      `123${' .'.repeat(50_000)}x`,
+      `1 2 3${' -'.repeat(50_000)}x`,
+      '1 . 2 - 3 4 5 . 6 7 8 9 0 x '.repeat(20_000),
+      '0 '.repeat(200_000),
+      `${'1 2 3 4 5 6 7 8 9 0 x '.repeat(20_000)}${espacarDigitos(ID)}`,
+    ];
+    const raiz = repositorio({ 'src/a.txt': `${linhas.join('\n')}\n` });
+    // O prazo encerra o processo: uma regex travada falha aqui, em vez de prender a suíte.
+    const r = spawnSync(process.execPath, [SCRIPT], {
+      cwd: raiz,
+      encoding: 'utf8',
+      timeout: 20_000,
+    });
+    expect(r.signal, 'o script passou do prazo').toBeNull();
+    expect(r.status, r.stderr).toBe(1);
+    const achados = `${r.stdout}${r.stderr}`.split('\n').filter((l) => l.includes('src/a.txt'));
+    expect(achados).toHaveLength(1);
+    expect(achados[0]).toContain('src/a.txt:7: cpf');
+  }, 120_000);
 });
