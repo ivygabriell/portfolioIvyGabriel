@@ -276,6 +276,14 @@ test.describe('sem JavaScript e com a letra em 200%', () => {
 
     expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
   });
+
+  // A partir de 1024 px, os links ficam no cabeçalho com ou sem a ilha, e ele é fixo.
+  test('a partir de 1024 px, o cabeçalho fica no alto', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await rolarComAsLetrasProntas(page, 300);
+
+    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
+  });
 });
 
 test.describe('enquanto a ilha não monta', () => {
