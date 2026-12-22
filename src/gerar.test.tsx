@@ -170,6 +170,43 @@ describe('conteúdo', () => {
   });
 });
 
+describe('site sem projetos (R-01)', () => {
+  let raiz: string;
+
+  beforeEach(() => {
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'sem-projetos-')));
+    cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
+    rmSync(join(raiz, 'conteudo/projetos'), { recursive: true });
+    mkdirSync(join(raiz, 'conteudo/projetos'));
+    vi.spyOn(process, 'cwd').mockReturnValue(raiz);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it('nenhuma página aponta para a seção que não existe', async () => {
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, 'conteudo');
+
+    const comLink = [...paginas].filter(([, html]) => html.includes('#projetos'));
+    expect(comLink.map(([arquivo]) => arquivo)).toEqual([]);
+  });
+
+  it('controle: com projetos, o início e a não encontrada dos dois idiomas apontam', async () => {
+    vi.restoreAllMocks();
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES);
+
+    const comLink = [...paginas].filter(([, html]) => html.includes('#projetos'));
+    expect(comLink.map(([arquivo]) => arquivo)).toEqual([
+      'pt/index.html',
+      'en/index.html',
+      '404.html',
+      'en/404.html',
+    ]);
+  });
+});
+
 // A trava da produção (#116): uma CONTEUDO esquecida nas variáveis da hospedagem não publica o
 // conteúdo falso. Vale na produção com um SITE_URL real, isto é, fora do domínio .test, que é
 // reservado (RFC 6761) e só os builds do CI usam. Os endereços daqui são de example.com,

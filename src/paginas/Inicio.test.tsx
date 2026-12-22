@@ -61,6 +61,20 @@ describe('seção vazia (R-01 e R-36)', () => {
     expect(textosDe(pagina, 'header nav[aria-label="Seções"] a')).toEqual(restantes);
   });
 
+  it('com um item só em cada pasta, todas as seções continuam', async () => {
+    const { projetos, habilidades, experiencias, ...resto } = await conteudoFicticio();
+    const conteudo = {
+      ...resto,
+      projetos: projetos.slice(0, 1),
+      habilidades: habilidades.slice(0, 1),
+      experiencias: experiencias.slice(0, 1),
+    };
+
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
+
+    expect(textosDe(pagina, 'h2')).toHaveLength(5);
+  });
+
   it.each([
     [true, ['Voltar ao início', 'Ver os projetos']],
     [false, ['Voltar ao início']],
