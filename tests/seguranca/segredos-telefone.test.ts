@@ -50,7 +50,8 @@ describe('segredos: o que viola', () => {
     const linha = `${CAMINHOS_COM_NUMERO[0]} e ${TELEFONE_SO_DIGITOS}`;
     const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${linha}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('telefone-br');
+    // "telefone-br em ", e não só "telefone-br", para não passar com telefone-br-certificado.
+    expect(r.saida).toContain('telefone-br em ');
   });
 
   // A vírgula é separador (CSV, listas); um decimal com vírgula e os mesmos dígitos
