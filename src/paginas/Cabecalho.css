@@ -12,6 +12,17 @@
   background: var(--superficie-pagina);
 }
 
+/* Sem a ilha do menu, até 1023 px, os links das seções ficam no cabeçalho. Com a letra do
+   navegador, cabem na altura do botão que a ilha traz, e montar a ilha não mexe a página. Com a
+   letra maior que 16 px, ocupam mais linhas, e um cabeçalho fixo cobriria a tela: ali ele rola
+   com a página. O top muito negativo é um "nunca gruda": 16px - 1rem vale 0 com a letra do
+   navegador e fica negativo com ela maior. */
+@media (width < 1024px) {
+  .cabecalho:has([data-ilha='menu'] > :not([data-estado])) {
+    top: min(0px, (16px - 1rem) * 999);
+  }
+}
+
 .cabecalho-nome {
   display: inline-flex;
   min-height: 24px;

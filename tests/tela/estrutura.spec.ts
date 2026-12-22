@@ -54,6 +54,18 @@ async function aumentarALetra(pagina: Page, raiz: string): Promise<void> {
   }, raiz);
 }
 
+// As letras do tamanho novo carregam depois, e a página se acomoda: só então rola. Devolve
+// onde a página parou, que não pode ser o alto dela.
+async function rolarComAsLetrasProntas(pagina: Page, y: number): Promise<number> {
+  await expect.poll(() => pagina.evaluate(() => document.fonts.status)).toBe('loaded');
+  const rolada = await pagina.evaluate((alvo) => {
+    window.scrollTo({ top: alvo, behavior: 'instant' });
+    return window.scrollY;
+  }, y);
+  expect(rolada, 'a página rolou').toBeGreaterThan(100);
+  return rolada;
+}
+
 async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
   await expect(pagina.locator('nav[data-estado="fechado"]'), 'a ilha do menu montou').toHaveCount(
@@ -61,14 +73,20 @@ async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
   );
 }
 
-// O elemento, com o anel de foco, está na tela e abaixo do cabeçalho fixo (WCAG 2.4.11).
-async function afirmarForaDoCabecalho(pagina: Page, elemento: Locator): Promise<void> {
+// O elemento, com o anel de foco, está na tela e abaixo do cabeçalho (WCAG 2.4.11). O cabeçalho
+// é fixo; só sem a ilha e com a letra grande ele rola com a página, e vale o pé dele na tela.
+async function afirmarForaDoCabecalho(
+  pagina: Page,
+  elemento: Locator,
+  cabecalho: 'fixo' | 'rola com a página' = 'fixo',
+): Promise<void> {
   await expect(async () => {
-    const cabecalho = await pagina.getByRole('banner').boundingBox();
+    const dele = await pagina.getByRole('banner').boundingBox();
     const caixa = await elemento.boundingBox();
     const altura = pagina.viewportSize()?.height ?? 0;
-    expect(cabecalho?.y, 'o cabeçalho continua no alto da tela').toBe(0);
-    expect(caixa?.y ?? 0).toBeGreaterThanOrEqual((cabecalho?.height ?? altura) + ANEL);
+    if (cabecalho === 'fixo') expect(dele?.y, 'o cabeçalho continua no alto da tela').toBe(0);
+    const pe = Math.max(0, (dele?.y ?? 0) + (dele?.height ?? altura));
+    expect(caixa?.y ?? 0).toBeGreaterThanOrEqual(pe + ANEL);
     expect(caixa?.y ?? altura).toBeLessThan(altura);
   }).toPass({ timeout: 5000 });
 }
@@ -174,7 +192,7 @@ for (const comJavaScript of [true, false]) {
 
       for (const elemento of focaveis.reverse()) {
         await elemento.focus();
-        await afirmarForaDoCabecalho(page, elemento);
+        await afirmarForaDoCabecalho(page, elemento, comJavaScript ? 'fixo' : 'rola com a página');
       }
     });
   });
@@ -191,55 +209,57 @@ test('controle: acusa um título que para embaixo do cabeçalho', async ({ page 
   await expect(afirmarOndeParou(page, titulo)).rejects.toThrow('o título parou em');
 });
 
-// Sem a ilha, a lista tem a altura do botão; com a letra grande, guarda links embaixo, e uma
-// linha na borda de baixo avisa enquanto houver mais (Menu.css). Sem captura de tela: no
-// WebKit, o Playwright põe um <style> na página para capturar, e a CSP o barra. Confere as
-// camadas: duas que rolam com os links e cobrem as linhas no fim, e as duas linhas, paradas.
-test('sem JavaScript e com a letra em 200%, uma linha avisa que há mais links', async ({
-  page,
-}) => {
-  await semJavaScript(page);
-  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-  await page.goto(`${site()}/pt/`);
-  await aumentarALetra(page, '32px');
-  const lista = menu(page).getByRole('list');
-
-  const { sobra, camadas, fundos } = await lista.evaluate((alvo) => {
-    const estilo = getComputedStyle(alvo);
-    return {
-      sobra: alvo.scrollHeight - alvo.clientHeight,
-      camadas: estilo.backgroundAttachment,
-      fundos: estilo.backgroundImage.match(/linear-gradient/g)?.length ?? 0,
-    };
+// Sem a ilha, os links das seções ocupam as linhas de que precisam: nenhum fica escondido, e
+// nenhuma lista rola por dentro. Com a letra maior que 16 px, tantas linhas, paradas no alto,
+// cobririam a tela: ali o cabeçalho rola com a página (Cabecalho.css).
+test.describe('sem JavaScript e com a letra em 200%', () => {
+  test.beforeEach(async ({ page }) => {
+    await semJavaScript(page);
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    await page.goto(`${site()}/pt/`);
+    await aumentarALetra(page, '32px');
   });
 
-  expect(sobra, 'há links embaixo').toBeGreaterThan(0);
-  expect(camadas).toBe('local, local, scroll, scroll');
-  expect(fundos).toBe(4);
-});
+  test('os links das seções aparecem todos, sem lista que role', async ({ page }) => {
+    const lista = menu(page).getByRole('list');
+    const cabecalho = await page.getByRole('banner').boundingBox();
+    const fim = (cabecalho?.y ?? 0) + (cabecalho?.height ?? 0);
 
-// O alto contraste descarta fundos em degradê: ali o sinal usa as cores do sistema, e os links
-// seguem com as cores do alto contraste.
-test('no alto contraste, a linha que avisa que há mais links continua', async ({ page }) => {
-  await page.emulateMedia({ forcedColors: 'active' });
-  await semJavaScript(page);
-  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-  await page.goto(`${site()}/pt/`);
-  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
-  await aumentarALetra(page, '32px');
-  const lista = menu(page).getByRole('list');
+    expect(
+      await lista.evaluate((ul) => [
+        getComputedStyle(ul).overflowY,
+        ul.scrollHeight - ul.clientHeight,
+      ]),
+    ).toEqual(['visible', 0]);
+    const links = await lista.getByRole('link').all();
+    expect(links).toHaveLength(SECOES.length);
+    for (const link of links) {
+      const caixa = await link.boundingBox();
+      const nome = await link.textContent();
+      expect(caixa?.x ?? -1, `${nome}: não sai pela esquerda`).toBeGreaterThanOrEqual(0);
+      expect(
+        (caixa?.x ?? 0) + (caixa?.width ?? Infinity),
+        `${nome}: não sai pela direita`,
+      ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+      expect(
+        (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
+        `${nome}: dentro do cabeçalho`,
+      ).toBeLessThanOrEqual(fim);
+    }
+  });
 
-  const { sobra, fundos, ajusteDosLinks, temOAjuste } = await lista.evaluate((alvo) => ({
-    sobra: alvo.scrollHeight - alvo.clientHeight,
-    fundos: getComputedStyle(alvo).backgroundImage.match(/linear-gradient/g)?.length ?? 0,
-    ajusteDosLinks: getComputedStyle(alvo.querySelector('a') as Element).forcedColorAdjust,
-    // O WebKit emula a consulta, mas não tem o forced-color-adjust: não descarta degradês.
-    temOAjuste: CSS.supports('forced-color-adjust', 'none'),
-  }));
+  test('o cabeçalho rola com a página', async ({ page }) => {
+    const rolada = await rolarComAsLetrasProntas(page, 300);
 
-  expect(sobra, 'há links embaixo').toBeGreaterThan(0);
-  expect(fundos).toBe(4);
-  expect(ajusteDosLinks).toBe(temOAjuste ? 'auto' : undefined);
+    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
+  });
+
+  test('controle: com a letra do navegador, o cabeçalho fica no alto', async ({ page }) => {
+    await aumentarALetra(page, '16px');
+    await rolarComAsLetrasProntas(page, 300);
+
+    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
+  });
 });
 
 test.describe('enquanto a ilha não monta', () => {
@@ -263,29 +283,32 @@ test.describe('enquanto a ilha não monta', () => {
     };
   }
 
-  for (const [nome, casos] of [
-    [
-      'com a letra do navegador',
-      { celular: [360, '20px'], tablet: [768, '32px'], desktop: [320, '16px'] },
-    ],
-    [
-      'com a letra em 200%',
-      { celular: [360, '32px'], tablet: [390, '32px'], desktop: [320, '32px'] },
-    ],
-  ] as const)
-    test(`${nome}, montar não mexe a página`, async ({ page }) => {
-      const [largura, letra] = doProjeto(casos);
-      await page.setViewportSize({ width: largura, height: 640 });
-      const soltar = await abrirDevagar(page);
-      await aumentarALetra(page, letra);
-      const h1 = page.getByRole('heading', { level: 1 });
-      const antes = (await h1.boundingBox())?.y ?? 0;
-      expect(antes).toBeGreaterThan(64);
+  // Com a letra do navegador, os links sem a ilha cabem na altura do botão que vem depois.
+  test('com a letra do navegador, montar não mexe a página', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    const soltar = await abrirDevagar(page);
+    const h1 = page.getByRole('heading', { level: 1 });
+    const antes = (await h1.boundingBox())?.y ?? 0;
+    expect(antes).toBeGreaterThan(64);
 
-      await soltar();
+    await soltar();
 
-      expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
-    });
+    expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
+  });
+
+  // Com a letra maior, os links passam da altura do botão, e montar mexe a página (limite
+  // registrado no PR #133). O cabeçalho, que rolava com a página, volta a ser fixo.
+  test('com a letra em 200%, montada a ilha, o cabeçalho volta a ser fixo', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    const soltar = await abrirDevagar(page);
+    await aumentarALetra(page, '32px');
+    const rolada = await rolarComAsLetrasProntas(page, 300);
+    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
+
+    await soltar();
+
+    await expect.poll(async () => (await page.getByRole('banner').boundingBox())?.y).toBe(0);
+  });
 
   test('o foco que estava num link do menu vai para o botão', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
@@ -516,12 +539,13 @@ test.describe('focar o cabeçalho não mexe na página', () => {
     }
   });
 
-  test('sem JavaScript e com a letra em 200%, o mesmo', async ({ page }) => {
+  // Com a letra maior, sem a ilha, o cabeçalho não é fixo: esse caso está em "o link focado
+  // aparece inteiro".
+  test('sem JavaScript, o mesmo', async ({ page }) => {
     await semJavaScript(page);
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     await page.goto(`${site()}/pt/`);
-    await aumentarALetra(page, '32px');
-    // As letras do tamanho novo carregam depois, e a página se acomoda: só então rola.
+    // As letras carregam depois, e a página se acomoda: só então rola.
     await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
     await rolarAte(page, 400);
     await page.keyboard.press('Shift');
@@ -565,24 +589,26 @@ test.describe('focar o cabeçalho não mexe na página', () => {
     });
 });
 
-// Nas listas que rolam por dentro (sem a ilha e com a letra grande; o menu aberto numa tela
-// baixa), o link que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando.
-test.describe('o link focado aparece inteiro na lista', () => {
-  async function afirmarCadaUmInteiro(pagina: Page): Promise<void> {
+// O link do menu que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando:
+// na tela, quando a página rolou e o cabeçalho não é fixo (sem a ilha e com a letra grande), e
+// na lista do menu aberto, que rola por dentro numa tela baixa.
+test.describe('o link focado aparece inteiro', () => {
+  async function afirmarCadaUmInteiro(pagina: Page, onde: 'na tela' | 'na lista'): Promise<void> {
     const lista = menu(pagina).getByRole('list');
     const links = await lista.getByRole('link').all();
     expect(links).toHaveLength(SECOES.length);
-    // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
-    expect(await lista.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
     await pagina.keyboard.press('Shift');
     for (const link of [...links, ...links.reverse()]) {
       await link.focus();
       await expect(async () => {
-        const caixa = await lista.boundingBox();
+        const caixa =
+          onde === 'na lista'
+            ? await lista.boundingBox()
+            : { y: 0, height: pagina.viewportSize()?.height ?? 0 };
         const dele = await link.boundingBox();
         const nome = await link.textContent();
         // As medidas vão na mensagem: dizem qual borda falhou e por quanto.
-        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, lista de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, rolada ${await lista.evaluate((ul) => ul.scrollTop)}`;
+        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, ${onde.slice(3)} de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, lista rolada ${await lista.evaluate((ul) => ul.scrollTop)}`;
         expect(dele?.y ?? 0, `${nome}: o alto à vista (${medidas})`).toBeGreaterThanOrEqual(
           (caixa?.y ?? 0) + ANEL - 0.5,
         );
@@ -594,7 +620,7 @@ test.describe('o link focado aparece inteiro na lista', () => {
     }
   }
 
-  test('sem JavaScript, com a letra grande', async ({ page }) => {
+  test('sem JavaScript, com a letra grande e a página rolada', async ({ page }) => {
     const [largura, letra] = doProjeto({
       celular: [360, '24px'],
       tablet: [768, '32px'],
@@ -604,16 +630,27 @@ test.describe('o link focado aparece inteiro na lista', () => {
     await page.setViewportSize({ width: largura, height: 640 });
     await page.goto(`${site()}/pt/`);
     await aumentarALetra(page, letra);
+    // Do fim da página, o cabeçalho, que ali não é fixo, está todo fora da tela.
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    );
+    expect((await page.getByRole('banner').boundingBox())?.y).toBeLessThan(-640);
 
-    await afirmarCadaUmInteiro(page);
+    await afirmarCadaUmInteiro(page, 'na tela');
   });
 
   test('com o menu aberto numa tela baixa', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
+    // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
+    expect(
+      await menu(page)
+        .getByRole('list')
+        .evaluate((ul) => ul.scrollHeight > ul.clientHeight),
+    ).toBe(true);
 
-    await afirmarCadaUmInteiro(page);
+    await afirmarCadaUmInteiro(page, 'na lista');
   });
 });
 
