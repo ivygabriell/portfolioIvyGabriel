@@ -62,14 +62,16 @@ describe('o custo do CPF com espaços repetidos (issues #132 e #120)', () => {
     expect(tempo).toBeLessThan(10 * tempoDoNeutro + 200);
   });
 
-  // As entidades de espaço viram espaços na linha decodificada. O trecho neutro aqui é de
-  // &commat;, do mesmo tamanho e decodificado nos dois mapas, que vira @, fora de toda classe
-  // da regra: a comparação isola a regex do custo da decodificação (code-reviewer, PR #140).
-  // Ele guarda o custo da decodificação e das variantes; a forma quadrática da regex nos
-  // separadores fica com os testes de espaços, de tabs e do par de linhas (test-engineer).
+  // As entidades de espaço viram espaços nas variantes decodificadas, a de ENTIDADES_DO_CPF
+  // também. O trecho neutro aqui é de &commat;, do mesmo tamanho, decodificado nos dois mapas
+  // e trocado por @, fora de toda classe da regra: os dois lados pagam a mesma decodificação,
+  // que é uma troca linear por variante, e a comparação mede o que os espaços decodificados
+  // custam a mais (code-reviewer, PR #140). A forma quadrática da regex nos separadores fica
+  // com os testes de espaços, de tabs e do par de linhas, que a derrubam sozinhos; um quarto
+  // do trecho basta e deixa o teste em cerca de um segundo (revisão adversária, PR #140).
   it('confere trechos longos de entidades de espaço no tempo de um trecho neutro', () => {
-    const neutro = linhaCom('&commat;'.repeat(TRECHO));
-    const entidades = linhaCom('&thinsp;'.repeat(TRECHO));
+    const neutro = linhaCom('&commat;'.repeat(TRECHO / 4));
+    const entidades = linhaCom('&thinsp;'.repeat(TRECHO / 4));
     const tempoDoNeutro = medir(() => expect(dadosNaLinha(ARQUIVO, neutro)).toEqual([]));
     const tempo = medir(() => expect(dadosNaLinha(ARQUIVO, entidades)).toEqual([]));
     expect(tempo).toBeLessThan(10 * tempoDoNeutro + 200);
@@ -80,6 +82,22 @@ describe('o custo do CPF com espaços repetidos (issues #132 e #120)', () => {
     const linhas = (branco: string) =>
       Array.from({ length: 40 }, () =>
         COMECOS.flatMap((comeco) => [`${comeco}${branco}`, `${branco}x`]),
+      ).flat();
+    const tempoDoNeutro = medir(() =>
+      expect(dadosNasLinhas(ARQUIVO, linhas('_'.repeat(TRECHO)))).toEqual([]),
+    );
+    const tempo = medir(() =>
+      expect(dadosNasLinhas(ARQUIVO, linhas(' '.repeat(TRECHO)))).toEqual([]),
+    );
+    expect(tempo).toBeLessThan(10 * tempoDoNeutro + 200);
+  });
+
+  // O par lido colado, com um dígito dos dois lados da quebra: o espaço do fim e o recuo
+  // longos entre um começo e o dígito da quebra (revisão adversária, PR #140).
+  it('confere o par colado com espaço no fim e recuo longos no tempo de um trecho neutro', () => {
+    const linhas = (branco: string) =>
+      Array.from({ length: 40 }, () =>
+        COMECOS.flatMap((comeco) => [`${comeco}${branco}0`, `0${branco}x`]),
       ).flat();
     const tempoDoNeutro = medir(() =>
       expect(dadosNasLinhas(ARQUIVO, linhas('_'.repeat(TRECHO)))).toEqual([]),

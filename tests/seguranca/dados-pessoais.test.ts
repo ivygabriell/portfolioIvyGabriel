@@ -2087,6 +2087,18 @@ describe('ids de certificado com a forma de um CPF', () => {
       `https://certificados.test/pt/c/verify/${ID}`,
     ],
     ['com parâmetro', 'conteudo/parametro.md', `${LINK}${ID}?ref=1`],
+    // A carga horária na linha de baixo: o par lido colado, com um dígito dos dois lados da
+    // quebra, mantém a exceção (code-reviewer, PR #140).
+    [
+      'com a carga horária na linha de baixo',
+      'conteudo/carga.md',
+      `Certificado ${LINK}${ID}\n40 horas\n`,
+    ],
+    [
+      'com a carga horária na linha de baixo, com CRLF e recuo',
+      'conteudo/carga-crlf.md',
+      `Certificado ${LINK}${ID}\r\n  12 horas\r\n`,
+    ],
     ['com âncora', 'conteudo/ancora.md', `${LINK}${ID}#topo`],
     ['num link do Markdown', 'conteudo/markdown.md', `[Certificado](${LINK}${ID})`],
     ['num texto do código', 'conteudo/certificados.ts', `export const url = '${LINK}${ID}';`],
@@ -3041,6 +3053,14 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `Documento ${A}.${B.slice(0, 2)}\n${LARGO(B[2])}.${C}-${D}\n`,
       ':1: cpf',
     ],
+    // O id de um link de certificado quebrado no meio de um bloco: o link como veio é o do
+    // par lido com um espaço, e a exceção não vale (security-auditor, PR #140).
+    [
+      'o id de um link de certificado quebrado no meio de um bloco',
+      'conteudo/link-quebrado.md',
+      `https://certificados.test/verify/${ID.slice(0, 5)}\n${ID.slice(5)}\n`,
+      ':1: cpf',
+    ],
     [
       'com dois espaços entre cada dígito, quebrado no meio de um bloco',
       'conteudo/dois-espacos-meio.md',
@@ -3201,6 +3221,19 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
     ],
     // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    // Um espaço diferente nos dois pares de um bloco (o traçado de um ícone SVG, os anos de
+    // um PDF com espaço entre as letras), com o verificador certo: no terceiro bloco, e um
+    // espaço num par e dois no outro.
+    [
+      'o espaço só num par do terceiro bloco',
+      'conteudo/terceiro-bloco-diferente.md',
+      `${A} ${B} ${C.slice(0, 1)} ${C.slice(1)} ${D}`,
+    ],
+    [
+      'um espaço num par do bloco e dois no outro',
+      'conteudo/um-e-dois-espacos.md',
+      `${A.slice(0, 1)} ${A.slice(1, 2)}  ${A.slice(2)} ${B} ${C} ${D}`,
+    ],
     // A quebra no meio de um bloco, com o verificador errado.
     [
       'quebrado no meio de um bloco, com o verificador errado',
