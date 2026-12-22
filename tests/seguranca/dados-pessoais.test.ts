@@ -146,6 +146,20 @@ function linhaDe(saida: string, arquivo: string): string {
   return saida.split('\n').find((linha) => linha.includes(`${arquivo}:`)) ?? '';
 }
 
+// O PDF com um trecho trocado, sem corrigir as posições: o pdfjs-dist refaz a tabela.
+function trocarNoPdf(
+  pdf: Buffer,
+  trecho: string | RegExp,
+  novo: string | ((achado: string) => string),
+): Buffer {
+  const texto = pdf.toString('latin1');
+  const trocado = texto.replace(trecho, (achado) =>
+    typeof novo === 'string' ? novo : novo(achado),
+  );
+  if (trocado === texto) throw new Error(`o PDF não tem ${String(trecho)}`);
+  return Buffer.from(trocado, 'latin1');
+}
+
 function pdfComLinhas(...linhas: string[]): Buffer {
   return criarPdf({ paginas: [['Ivy Gabriel', ...linhas]] });
 }
@@ -399,6 +413,448 @@ describe('PDF: o que viola', () => {
 
   it('acha a localização numa imagem que só existe no dist/', () => {
     expect(resultado().saida).toContain('dist/midia/so-no-dist.jpg: localização');
+  });
+});
+
+// Issue #126: o pdfjs-dist não entrega estas partes, ou só as entrega até alguns níveis.
+describe('PDF: as partes que o leitor não mostra', () => {
+  const ID = idsComFormaDeCpf(1)[0] ?? '';
+  const LINK_DE_CERTIFICADO = `https://certificados.test/verify/${ID}`;
+  const LIMPO = 'https://exemplo.test/projeto';
+  const QUATRO_NIVEIS = ['Um', 'Dois', 'Três', 'Quatro'];
+  const FLUXO = '/Length 2 >>\nstream\noi\nendstream\nendobj\n';
+  // Uma entrada a mais no catálogo, e os objetos que ela cita, antes da tabela.
+  const noCatalogo = (entrada: string, objetos = '% nada') =>
+    trocarNoPdf(
+      trocarNoPdf(criarPdf(), '/Type /Catalog', `/Type /Catalog ${entrada}`),
+      'xref\n0',
+      `${objetos}\nxref\n0`,
+    );
+  // Um /PA com a cadeia escrita como está, para os escapes e o hexadecimal do PDF.
+  const comCadeia = (cadeia: string) =>
+    trocarNoPdf(criarPdf({ linkAnterior: LIMPO }), /\/URI <[0-9a-f]+>/, `/URI ${cadeia}`);
+  const hexa = (texto: string) => Buffer.from(texto, 'latin1').toString('hex');
+  // Termina em 0, para o último dígito hexadecimal poder faltar.
+  const TELEFONE_COM_ZERO = TELEFONE_FORMATADO.replace(/.$/, '0');
+  const noNivel5 = (titulo: string, codificacao?: 'utf-8') =>
+    criarPdf({
+      indiceEmNiveis: [...QUATRO_NIVEIS, titulo],
+      ...(codificacao ? { codificacao } : {}),
+    });
+  const LINK = 'link-de-telefone';
+  // [caso, PDF, a regra]
+  const ACUSADOS: Array<[string, Buffer, string]> = [
+    ['a URI com letras em octal', comCadeia(String.raw`(\164\145l:190)`), LINK],
+    ['a URI com octal de dois dígitos', comCadeia(String.raw`(tel\72+190)`), LINK],
+    ['a URI com octal acima de 255', comCadeia(String.raw`(\564\545l:190)`), LINK],
+    ['a URI com um tab escrito como escape', comCadeia(String.raw`(te\tl:190)`), LINK],
+    [
+      'a URI em UTF-16BE com a linha continuada, que desalinharia os bytes',
+      comCadeia('(\xfe\xff\0t\0e\\\n\0l\0:\x001\x009\x000)'),
+      LINK,
+    ],
+    [
+      'a URI em UTF-16BE com a linha continuada em CR LF',
+      comCadeia('(\xfe\xff\0t\0e\\\r\n\0l\0:\x001\x009\x000)'),
+      LINK,
+    ],
+    [
+      'o hexadecimal sem o último dígito, que vale zero',
+      comCadeia(`<${hexa(TELEFONE_COM_ZERO).slice(0, -1)}>`),
+      'telefone-br',
+    ],
+    [
+      'o hexadecimal com espaços e quebras de linha',
+      comCadeia(`<${hexa('tel:190').replace(/(.{3})/g, '$1 \n')}>`),
+      LINK,
+    ],
+    [
+      'o telefone em UTF-8 no 5º nível',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\u2013'), 'utf-8'),
+      'telefone-br',
+    ],
+    [
+      'o travessão do PDFDocEncoding (0x84)',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\x84')),
+      'telefone-br',
+    ],
+    [
+      'o sinal de menos do PDFDocEncoding (0x8a)',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\x8a')),
+      'telefone-br',
+    ],
+    [
+      'o telefone dentro da marca de idioma',
+      noNivel5(`a\x1b${TELEFONE_FORMATADO}\x1bb`),
+      'telefone-br',
+    ],
+    [
+      'o link de telefone numa ação adicional (/AA)',
+      noCatalogo('/AA << /WC << /S /URI /URI (tel:190) >> >>'),
+      LINK,
+    ],
+    [
+      'o telefone no 5º nível do índice',
+      criarPdf({ indiceEmNiveis: [...QUATRO_NIVEIS, TELEFONE_FORMATADO] }),
+      'telefone-br',
+    ],
+    [
+      'o telefone no fim de um índice de 20 mil níveis',
+      criarPdf({ indiceEmNiveis: [...Array<string>(20_000).fill('Item'), TELEFONE_FORMATADO] }),
+      'telefone-br',
+    ],
+    [
+      'o link de telefone no /Next de uma ação',
+      criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: 'tel:190' }] } }),
+      'link-de-telefone',
+    ],
+    [
+      'o link de telefone no fim de uma cadeia /Next de 20 mil ações, que volta ao começo',
+      criarPdf({
+        acoesDoLink: {
+          acoes: [...Array<{ uri: string }>(20_000).fill({ uri: LIMPO }), { uri: 'tel:190' }],
+          circular: true,
+        },
+      }),
+      'link-de-telefone',
+    ],
+    [
+      'o e-mail no /PA',
+      criarPdf({ linkAnterior: `mailto:${EMAIL_FORA_DA_LISTA}` }),
+      'email-fora-da-lista',
+    ],
+    [
+      'o link de telefone na ação de abertura',
+      criarPdf({ abertura: { uri: 'tel:190' } }),
+      'link-de-telefone',
+    ],
+    [
+      'a URI em UTF-16BE',
+      criarPdf({ link: 'tel:190', codificacao: 'utf-16be' }),
+      'link-de-telefone',
+    ],
+    [
+      'a URI em UTF-16LE',
+      criarPdf({ link: 'tel:190', codificacao: 'utf-16le' }),
+      'link-de-telefone',
+    ],
+    [
+      'a URI em UTF-16BE sem a marca (BOM)',
+      trocarNoPdf(criarPdf({ link: 'tel:190', codificacao: 'utf-16be' }), '/URI <feff', '/URI <'),
+      'link-de-telefone',
+    ],
+    [
+      'a URI em UTF-16BE com os %XX',
+      criarPdf({
+        link: `mailto:${encodeURIComponent(EMAIL_FORA_DA_LISTA)}`,
+        codificacao: 'utf-16be',
+      }),
+      'email-fora-da-lista',
+    ],
+    [
+      'a URI em UTF-16BE com um tab no meio, que o navegador tira',
+      criarPdf({ link: 'te\tl:190', codificacao: 'utf-16be' }),
+      'link-de-telefone',
+    ],
+    [
+      'o /Next dentro de um fluxo de objetos',
+      criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: 'tel:190' }] }, comprimido: {} }),
+      'link-de-telefone',
+    ],
+    [
+      'o /Next dentro de um fluxo de objetos sem o /Type',
+      trocarNoPdf(
+        criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: 'tel:190' }] }, comprimido: {} }),
+        '/Type /ObjStm ',
+        '',
+      ),
+      'link-de-telefone',
+    ],
+    [
+      'o traço tipográfico no 5º nível do índice (0x85, o – do PDFDocEncoding)',
+      criarPdf({
+        indiceEmNiveis: [...QUATRO_NIVEIS, TELEFONE_FORMATADO.replace('-', '\x85')],
+      }),
+      'telefone-br',
+    ],
+    [
+      'o telefone com a marca de idioma (ESC) no meio, no 5º nível do índice',
+      criarPdf({
+        indiceEmNiveis: [...QUATRO_NIVEIS, TELEFONE_FORMATADO.replace('-', '-\x1bpt\x1b')],
+      }),
+      'telefone-br',
+    ],
+    [
+      'o telefone depois de um escape numa cadeia entre parênteses',
+      trocarNoPdf(
+        criarPdf({ linkAnterior: LIMPO }),
+        /\/URI <[0-9a-f]+>/,
+        `/URI (a\\)\\\\ (b) ${TELEFONE_FORMATADO.replace('9', '\\071')})`,
+      ),
+      'telefone-br',
+    ],
+    [
+      'o link de certificado dentro de outro endereço no /Next',
+      criarPdf({
+        acoesDoLink: {
+          acoes: [{ uri: LIMPO }, { uri: `https://outro.test/p'${LINK_DE_CERTIFICADO}` }],
+        },
+      }),
+      'cpf',
+    ],
+    [
+      'o CPF solto no /PA',
+      criarPdf({ linkAnterior: `https://exemplo.test/${CPF_FORMATADO}` }),
+      'cpf',
+    ],
+  ];
+  const MOTIVO_JS = 'JavaScript, que a verificação não lê';
+  // [caso, PDF, o motivo]
+  const NAO_LIDOS: Array<[string, Buffer, string]> = [
+    ['um script na abertura', criarPdf({ abertura: { javascript: 'app.beep(0)' } }), MOTIVO_JS],
+    [
+      'um script num fluxo, no /Next de um link',
+      criarPdf({
+        acoesDoLink: { acoes: [{ uri: LIMPO }, { javascript: 'app.beep(0)', fluxo: true }] },
+      }),
+      MOTIVO_JS,
+    ],
+    [
+      'um script com os nomes em #XX',
+      criarPdf({ abertura: { javascript: 'app.beep(0)', fluxo: true, nomesEscapados: true } }),
+      MOTIVO_JS,
+    ],
+    [
+      'um script dentro de um fluxo de objetos',
+      criarPdf({ abertura: { javascript: 'app.beep(0)', fluxo: true }, comprimido: {} }),
+      MOTIVO_JS,
+    ],
+    [
+      'um arquivo associado ao documento (/AF), fora de /Names',
+      noCatalogo(
+        '/AF [<< /Type /Filespec /F (a.odt) /EF << /F 90 0 R >> >>]',
+        `90 0 obj\n<< ${FLUXO}`,
+      ),
+      'arquivo anexado',
+    ],
+    [
+      'o documento de origem no fim do arquivo (/AdditionalStreams)',
+      trocarNoPdf(
+        trocarNoPdf(criarPdf(), 'trailer\n<<', 'trailer\n<< /AdditionalStreams [/a 90 0 R]'),
+        'xref\n0',
+        `90 0 obj\n<< ${FLUXO}xref\n0`,
+      ),
+      'arquivo anexado',
+    ],
+    [
+      'um arquivo solto no PDF, que nenhum objeto cita',
+      noCatalogo('', `90 0 obj\n<< /Type /EmbeddedFile ${FLUXO}`),
+      'arquivo anexado',
+    ],
+    [
+      'um formulário XFA',
+      noCatalogo('/AcroForm << /Fields [] /XFA 90 0 R >>', `90 0 obj\n<< ${FLUXO}`),
+      'formulário XFA, que a verificação não lê',
+    ],
+    [
+      'dois fluxos de objetos que só passam do limite juntos',
+      trocarNoPdf(
+        criarPdf({ comprimido: { sobra: 30 * 1024 * 1024 } }),
+        /[0-9]+ 0 obj\n<< \/Type \/ObjStm[^]*?endobj\n/,
+        (fluxo) => fluxo + fluxo,
+      ),
+      'fluxo de objetos grande demais',
+    ],
+    [
+      'um fluxo de objetos com parâmetros do filtro',
+      trocarNoPdf(
+        criarPdf({ comprimido: {} }),
+        '/Filter /FlateDecode',
+        '/Filter /FlateDecode /DecodeParms << /Predictor 1 >>',
+      ),
+      'fluxo de objetos com um filtro que a verificação não lê',
+    ],
+    [
+      'um fluxo de objetos com outro filtro',
+      criarPdf({ comprimido: { filtro: 'em hexadecimal' } }),
+      'fluxo de objetos com um filtro que a verificação não lê',
+    ],
+    [
+      'um fluxo de objetos que cresce demais',
+      criarPdf({ comprimido: { sobra: 51 * 1024 * 1024 } }),
+      'fluxo de objetos grande demais',
+    ],
+    [
+      'um fluxo de objetos com o filtro repetido, que abriria só até a metade',
+      criarPdf({ comprimido: { filtro: 'repetido' } }),
+      'fluxo de objetos que não dá para ler',
+    ],
+    [
+      'um fluxo de objetos com o filtro em outro objeto',
+      criarPdf({ comprimido: { filtro: 'em outro objeto' } }),
+      'fluxo de objetos que não dá para ler',
+    ],
+    [
+      'um script sem o tipo JavaScript (/Rendition)',
+      noCatalogo('/OpenAction << /S /Rendition /JS (app.beep\\(0\\)) >>'),
+      MOTIVO_JS,
+    ],
+    [
+      'um script numa ação adicional (/AA)',
+      noCatalogo('/AA << /WC << /S /JavaScript /JS (app.beep\\(0\\)) >> >>'),
+      MOTIVO_JS,
+    ],
+    [
+      'um fluxo que não fecha',
+      trocarNoPdf(criarPdf(), 'xref\n0', '90 0 obj\n<< /Length 2 >>\nstream\noi\nxref\n0'),
+      'PDF com um fluxo que não fecha',
+    ],
+    [
+      'um hexadecimal que não fecha',
+      trocarNoPdf(criarPdf(), 'startxref', '<41 startxref'),
+      'PDF com um texto que não fecha',
+    ],
+    [
+      'um dicionário que não fecha',
+      trocarNoPdf(criarPdf(), 'trailer', '<< /A 1\ntrailer'),
+      'PDF com um dicionário que não fecha',
+    ],
+    [
+      'um dicionário que fecha a mais e abre de novo, com um fluxo de objetos no meio',
+      noCatalogo(
+        '',
+        '>>\n90 0 obj\n<< /Type /ObjStm /N 1 /First 5 /Length 9 >>\nstream\n91 0 (a)\nendstream\nendobj\n<<',
+      ),
+      'PDF com um dicionário que não fecha',
+    ],
+    [
+      'um dicionário que fecha a mais, no corpo do arquivo',
+      trocarNoPdf(criarPdf(), 'trailer', '>>\ntrailer'),
+      'PDF com um dicionário que não fecha',
+    ],
+    [
+      'um texto que não fecha, no corpo do arquivo',
+      trocarNoPdf(criarPdf(), 'trailer', '(aberto\ntrailer'),
+      'PDF com um texto que não fecha',
+    ],
+  ];
+  // [caso, PDF]
+  const LIMPOS: Array<[string, Buffer]> = [
+    ['um índice de cinco níveis', criarPdf({ indiceEmNiveis: [...QUATRO_NIVEIS, 'Cinco'] })],
+    [
+      'uma cadeia /Next circular',
+      criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: LIMPO }], circular: true } }),
+    ],
+    ['um /PA e uma ação de abertura', criarPdf({ linkAnterior: LIMPO, abertura: { uri: LIMPO } })],
+    ['uma URI em UTF-16', criarPdf({ link: LIMPO, codificacao: 'utf-16be' })],
+    ['os objetos num fluxo de objetos', criarPdf({ link: LIMPO, comprimido: {} })],
+    [
+      'um endereço com /JavaScript/, /JS e parênteses',
+      criarPdf({ link: 'https://exemplo.test/JavaScript/JS/(a)' }),
+    ],
+    [
+      'o link de certificado no /Next',
+      criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: LINK_DE_CERTIFICADO }] } }),
+    ],
+    [
+      'um fluxo de objetos com CR LF depois de "stream"',
+      trocarNoPdf(criarPdf({ comprimido: {} }), /\/ObjStm[^]*?stream\n/, (inicio) =>
+        inicio.replace(/\n$/, '\r\n'),
+      ),
+    ],
+    [
+      'um comentário com parêntese e sinais de dicionário',
+      trocarNoPdf(criarPdf(), 'xref\n0', '% ( >> <<\nxref\n0'),
+    ],
+    [
+      'bytes com parêntese e sinal de dicionário antes do %PDF-',
+      Buffer.concat([Buffer.from('( <<\n'), criarPdf()]),
+    ],
+    [
+      'o link de certificado no meio do assunto das informações',
+      criarPdf({ informacoes: { Subject: `Certificado: ${LINK_DE_CERTIFICADO}` } }),
+    ],
+    [
+      'o link de certificado no meio de um título do índice',
+      criarPdf({ indice: `Certificado: ${LINK_DE_CERTIFICADO}` }),
+    ],
+  ];
+  const acusado = (i: number) => `public/curriculo/acusado-${i}.pdf`;
+  const naoLido = (i: number) => `public/curriculo/nao-lido-${i}.pdf`;
+  const limpo = (i: number) => `public/curriculo/limpo-${i}.pdf`;
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(ACUSADOS.map(([, pdf], i) => [acusado(i), pdf])),
+    ...Object.fromEntries(NAO_LIDOS.map(([, pdf], i) => [naoLido(i), pdf])),
+    ...Object.fromEntries(LIMPOS.map(([, pdf], i) => [limpo(i), pdf])),
+  }));
+
+  it('não mostra nenhum valor', () => {
+    expect(resultado().saida).toContain('achado(s)');
+    const valores = [TELEFONE_FORMATADO, EMAIL_FORA_DA_LISTA, CPF_FORMATADO, ID, 'tel:190'];
+    expect(valores.filter((valor) => resultado().saida.includes(valor))).toEqual([]);
+  });
+
+  it.each(ACUSADOS.map(([caso, , regra], i) => [caso, regra, i] as const))(
+    'acusa %s',
+    (_caso, regra, i) => {
+      expect(resultado().saida.split('\n')).toContain(`  ${acusado(i)} (objetos): ${regra}`);
+    },
+  );
+
+  it.each(NAO_LIDOS.map(([caso, , motivo], i) => [caso, motivo, i] as const))(
+    'falha com %s',
+    (_caso, motivo, i) => {
+      expect(linhaDe(resultado().saida, naoLido(i))).toContain(`${naoLido(i)}: ${motivo}`);
+    },
+  );
+
+  it.each(LIMPOS.map(([caso], i) => [caso, i] as const))('aceita %s (controle)', (_caso, i) => {
+    expect(resultado().codigo, 'o script leu os PDFs').not.toBeNull();
+    expect(resultado().saida).not.toContain(limpo(i));
+  });
+
+  it('sai com zero quando os PDFs estão limpos, e diz quantos leu (controle)', () => {
+    const r = conferir(Object.fromEntries(LIMPOS.map(([, pdf], i) => [limpo(i), pdf])));
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain(`${LIMPOS.length} PDF(s)`);
+  });
+});
+
+describe('XML do dist/: CDATA e instruções de processamento', () => {
+  const svg = (corpo: string) => `<svg xmlns="http://www.w3.org/2000/svg">${corpo}</svg>`;
+  const metades = TELEFONE_FORMATADO.split('-');
+  // [caso, XML]
+  const ACUSADOS: Array<[string, string]> = [
+    ['o telefone num CDATA', svg(`<text><![CDATA[${TELEFONE_FORMATADO}]]></text>`)],
+    [
+      'o telefone com uma metade no texto e outra num CDATA',
+      svg(`<text>${metades[0]}-<![CDATA[${metades[1]}]]></text>`),
+    ],
+    [
+      'o telefone num CDATA de um estilo',
+      svg(`<style><![CDATA[/* ${TELEFONE_FORMATADO} */]]></style>`),
+    ],
+    [
+      'o telefone numa instrução',
+      `<?nota fone="${TELEFONE_FORMATADO}"?>${svg('<title>a</title>')}`,
+    ],
+    [
+      'o telefone numa instrução dentro de um elemento',
+      svg(`<g><?nota ${TELEFONE_FORMATADO}?></g>`),
+    ],
+  ];
+  const resultado = rodarAntes(() => ({
+    ...Object.fromEntries(ACUSADOS.map(([, xml], i) => [`dist/midia/xml-${i}.svg`, xml])),
+    'dist/midia/limpo.svg': `<?xml version="1.0"?><?xml-stylesheet href="/a.css"?>${svg('<text><![CDATA[Ivy <3]]></text>')}`,
+  }));
+
+  it.each(ACUSADOS.map(([caso], i) => [caso, i] as const))('acusa %s', (_caso, i) => {
+    expect(resultado().saida.split('\n')).toContain(`  dist/midia/xml-${i}.svg: telefone-br`);
+  });
+
+  it('aceita um CDATA e uma instrução sem dado (controle)', () => {
+    expect(resultado().codigo, resultado().saida).toBe(1);
+    expect(resultado().saida).not.toContain('dist/midia/limpo.svg');
   });
 });
 
