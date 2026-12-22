@@ -12,10 +12,11 @@
 //     números assim. As outras regras valem lá também.
 // - As regras:
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre, mesmo colado a letras (issue #120); com
-//     espaços (quantos forem, entre os dígitos e os blocos, também só em alguns blocos),
-//     pontos e hífens misturados ou só dígitos, quando os dígitos verificadores conferem
-//     (issues #121 e #132). Colado a uma letra, o número com um ponto, hífen ou barra entre
-//     os blocos (a barra, só antes dos dois últimos dígitos) acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
+//     espaços (quantos forem entre os blocos e entre os dígitos, iguais dentro de cada
+//     bloco, também só em alguns blocos), pontos e hífens misturados ou só dígitos, quando
+//     os dígitos verificadores conferem (issues #121 e #132). Colado a uma letra, o número
+//     com um ponto, hífen ou barra entre os blocos (a barra, só antes dos dois últimos
+//     dígitos) acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
 //     colado, CPF nº, CPF/MF, C.P.F; ROTULO_DE_CPF), porque um id ou um hash traz onze
 //     dígitos colados a letras (issue #120). Menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
@@ -64,14 +65,14 @@
 //     linhas ou com um prefixo em cada linha (citação "> ", comentário "// " ou " * ",
 //     tabela "| "), que as issues não pedem;
 //   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
-//     dígitos seguidos que conferem: três anos num PDF com espaço entre as letras (cerca de
-//     2,8% dos trios, com um espaço ou mais entre os anos; antes, só com um), uma linha de
-//     tabela com números separados por espaços repetidos ou tabs (0,4%, antes 0,04%) e o
-//     resto de um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
+//     dígitos seguidos que conferem, como antes: três anos num PDF com espaço entre as
+//     letras (cerca de 2,8% dos trios, com um espaço entre os anos), uma linha de tabela
+//     com números separados por espaços repetidos ou tabs (0,06%, antes 0,04%) e o resto de
+//     um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
 //     hexadecimais); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
 //     dígitos colados a letras nela, e numa linha longa de base64 ou de código minificado o
-//     rótulo pode aparecer por acaso (c, p e f seguidos, também "c pf" entre palavras). A verificação barra o arquivo, e
-//     nada vaza.
+//     rótulo pode aparecer por acaso (c, p e f seguidos, também "c pf" entre palavras). A
+//     verificação barra o arquivo, e nada vaza.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
