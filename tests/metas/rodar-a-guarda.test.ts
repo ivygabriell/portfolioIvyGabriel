@@ -76,15 +76,16 @@ it(
     });
     // Se uma asserção falhar antes da conferência, o que o Playwright abriu não fica na máquina.
     onTestFinished(() => {
-      if (!existsSync(pids)) return;
-      const anotados = JSON.parse(readFileSync(pids, 'utf8')) as {
-        trabalhador: number;
-        abertos: number[];
-      };
-      for (const pid of [anotados.trabalhador, ...anotados.abertos])
-        if (estaVivo(pid)) process.kill(pid, 'SIGKILL');
+      if (existsSync(pids)) {
+        const anotados = JSON.parse(readFileSync(pids, 'utf8')) as {
+          trabalhador: number;
+          abertos: number[];
+        };
+        for (const pid of [anotados.trabalhador, ...anotados.abertos])
+          if (estaVivo(pid)) process.kill(pid, 'SIGKILL');
+      }
+      rmSync(dirname(pids), { recursive: true, force: true });
     });
-    onTestFinished(() => rmSync(dirname(pids), { recursive: true, force: true }));
     const inicio = Date.now();
 
     expect(() =>
