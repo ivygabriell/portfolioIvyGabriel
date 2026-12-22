@@ -118,6 +118,9 @@ export interface Vigia {
   prazo: number | null;
   /** O arquivo que o vigia escreve quando o prazo vence, com os pids que sobraram. */
   marca: string;
+  /** O arquivo onde o vigia anota o pid do comando, para quem o abriu encerrar a árvore se o
+   * próprio vigia falhar. */
+  anotacao: string;
 }
 
 // O código de saída do vigia quando o prazo vence, o mesmo do timeout do coreutils.
@@ -129,10 +132,11 @@ export const PRAZO_VENCIDO = 124;
  * árvore também quando o comando sai (o que ele deixou para trás), quando o vigia recebe
  * SIGINT, SIGTERM ou SIGHUP e quando quem abriu o vigia sai (o Vitest interrompido).
  */
-export function vigiar({ comando, argumentos, prazo, marca }: Vigia): void {
+export function vigiar({ comando, argumentos, prazo, marca, anotacao }: Vigia): void {
   const filho = spawn(comando, argumentos, { stdio: 'inherit', detached: true });
   const { pid } = filho;
   if (pid === undefined) throw new Error(`vigia: o comando não abriu (${comando}).`);
+  writeFileSync(anotacao, String(pid));
   const pai = process.ppid;
   const sair = (codigo: number) => {
     encerrarArvore(pid);

@@ -37,6 +37,7 @@ ${fica ? 'setInterval(() => {}, 1000);' : 'process.exit(0);'}`;
     argumentos: ['-e', codigo],
     prazo: null,
     marca: join(pasta, 'marca.json'),
+    anotacao: join(pasta, 'comando.pid'),
   };
 }
 

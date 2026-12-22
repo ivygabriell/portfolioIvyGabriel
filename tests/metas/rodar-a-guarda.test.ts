@@ -4,11 +4,12 @@
 // e o caso falha dizendo qual caso travou e por quanto tempo. Sem o prazo, o spawnSync
 // esperava o filho para sempre, e o Vitest ficava parado.
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { afterEach, expect, it, onTestFinished } from 'vitest';
 import { estaVivo } from '../apoio/processos';
-import { apagarPastas, novaPasta, PLAYWRIGHT, rodar } from './rodar-a-guarda';
+import { apagarPastas, PLAYWRIGHT, rodar } from './rodar-a-guarda';
 
 afterEach(() => {
   apagarPastas();
@@ -62,7 +63,8 @@ const TEMPO_DO_CASO = 15_000;
 it(
   'encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso',
   () => {
-    const pids = join(novaPasta('meta-pids-'), 'pids.json');
+    // Fora das pastas do apagarPastas(), que o afterEach apaga antes do onTestFinished.
+    const pids = join(mkdtempSync(join(tmpdir(), 'meta-pids-')), 'pids.json');
     // Dois processos fora da árvore do Playwright, que o prazo não pode encerrar: um no grupo do
     // Vitest e um num grupo próprio.
     const nunca = ['-e', 'setInterval(() => {}, 1000)'];
@@ -72,6 +74,17 @@ it(
       noGrupoDoVitest.kill('SIGKILL');
       deFora.kill('SIGKILL');
     });
+    // Se uma asserção falhar antes da conferência, o que o Playwright abriu não fica na máquina.
+    onTestFinished(() => {
+      if (!existsSync(pids)) return;
+      const anotados = JSON.parse(readFileSync(pids, 'utf8')) as {
+        trabalhador: number;
+        abertos: number[];
+      };
+      for (const pid of [anotados.trabalhador, ...anotados.abertos])
+        if (estaVivo(pid)) process.kill(pid, 'SIGKILL');
+    });
+    onTestFinished(() => rmSync(dirname(pids), { recursive: true, force: true }));
     const inicio = Date.now();
 
     expect(() =>

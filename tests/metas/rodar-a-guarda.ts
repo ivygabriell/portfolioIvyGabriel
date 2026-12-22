@@ -17,7 +17,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TestRunner } from 'vitest';
-import type { Vigia } from '../apoio/processos';
+import { encerrarArvore, type Vigia } from '../apoio/processos';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
 // O que fica do tempo do caso depois do prazo do Playwright filho: o vigia encerrar o que ele
@@ -93,11 +93,13 @@ export default {
   );
   const { caso, inicio, prazo } = prazoDoCaso();
   const marca = join(pasta, 'prazo-vencido.json');
+  const anotacao = join(pasta, 'playwright.pid');
   const vigia: Vigia = {
     comando: process.execPath,
     argumentos: [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
     prazo,
     marca,
+    anotacao,
   };
   // A saída em arquivos: com pipes, o spawnSync esperaria um processo que sobrou segurando a
   // saída.
@@ -130,10 +132,17 @@ export default {
       `rodar-a-guarda: o caso "${caso}" travou: rodou ${segundos(Date.now() - inicio)} s, e o Playwright filho passou do prazo de ${segundos(prazo)} s e foi encerrado, com o que ele abriu.${sobra}\n${texto}`,
     );
   }
-  if (r.error)
+  if (r.error !== undefined || r.signal !== null) {
+    // O vigia não terminou o trabalho (a rede do spawnSync o encerrou, ou ele não abriu): a
+    // árvore do Playwright fica com quem abriu o vigia.
+    const vivos = existsSync(anotacao)
+      ? encerrarArvore(Number(readFileSync(anotacao, 'utf8')))
+      : [];
+    const sobra = vivos.length > 0 ? ` Ainda vivos: ${vivos.join(', ')}.` : '';
     throw new Error(
-      `rodar-a-guarda: o vigia do caso "${caso}" falhou (${r.error.message}).\n${texto}`,
+      `rodar-a-guarda: o vigia do caso "${caso}" falhou (${r.error?.message ?? r.signal}).${sobra}\n${texto}`,
     );
+  }
   return { codigo: r.status, saida: texto };
 }
 
