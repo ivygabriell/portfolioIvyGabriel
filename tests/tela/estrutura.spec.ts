@@ -26,7 +26,10 @@ const FOCAVEIS = `main :is(${QUEM_RECEBE_O_FOCO}), footer :is(${QUEM_RECEBE_O_FO
 // projeto tem (320, por exemplo) fica num projeto só de cada motor.
 type Tamanho = 'celular' | 'tablet' | 'desktop';
 function doProjeto<T>(casos: Record<Tamanho, T>): T {
-  return casos[test.info().project.name.split('-')[1] as Tamanho];
+  const tamanho = test.info().project.name.split('-')[1];
+  if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
+    throw new Error(`projeto sem caso: ${test.info().project.name}`);
+  return casos[tamanho];
 }
 // Abaixo de 1024 px, onde há o botão do menu e a lista do cabeçalho rola sem a ilha.
 const ESTREITA = { celular: 360, tablet: 768, desktop: 320 } as const;
@@ -527,6 +530,7 @@ test.describe('focar o cabeçalho não mexe na página', () => {
       .locator('a, button')
       .filter({ visible: true })
       .all();
+    expect(itens.length).toBeGreaterThan(1);
 
     for (const item of [...itens, ...itens.reverse()]) {
       await item.focus();
@@ -567,6 +571,9 @@ test.describe('o link focado aparece inteiro na lista', () => {
   async function afirmarCadaUmInteiro(pagina: Page): Promise<void> {
     const lista = menu(pagina).getByRole('list');
     const links = await lista.getByRole('link').all();
+    expect(links).toHaveLength(SECOES.length);
+    // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
+    expect(await lista.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
     await pagina.keyboard.press('Shift');
     for (const link of [...links, ...links.reverse()]) {
       await link.focus();
@@ -574,12 +581,15 @@ test.describe('o link focado aparece inteiro na lista', () => {
         const caixa = await lista.boundingBox();
         const dele = await link.boundingBox();
         const nome = await link.textContent();
-        expect(dele?.y ?? 0, `${nome}: o alto à vista`).toBeGreaterThanOrEqual(
+        // As medidas vão na mensagem: dizem qual borda falhou e por quanto.
+        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, lista de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, rolada ${await lista.evaluate((ul) => ul.scrollTop)}`;
+        expect(dele?.y ?? 0, `${nome}: o alto à vista (${medidas})`).toBeGreaterThanOrEqual(
           (caixa?.y ?? 0) + ANEL - 0.5,
         );
-        expect((dele?.y ?? 0) + (dele?.height ?? 0), `${nome}: o pé à vista`).toBeLessThanOrEqual(
-          (caixa?.y ?? 0) + (caixa?.height ?? 0) - ANEL + 0.5,
-        );
+        expect(
+          (dele?.y ?? 0) + (dele?.height ?? 0),
+          `${nome}: o pé à vista (${medidas})`,
+        ).toBeLessThanOrEqual((caixa?.y ?? 0) + (caixa?.height ?? 0) - ANEL + 0.5);
       }).toPass({ timeout: 2000 });
     }
   }
