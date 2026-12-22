@@ -53,6 +53,11 @@ const MOTORES_DA_META = process.env.CI
   ? ['chromium-celular', 'firefox-celular', 'webkit-celular']
   : ['chromium-celular', 'webkit-celular'];
 
+// O tempo dos casos que abrem todos os motores (issue #123). Em 19 execuções do CI, o primeiro
+// deles levou de 4 a 10 s, e uma vez 29,7 s, com o Lighthouse medindo ao mesmo tempo na mesma
+// máquina: os 20 s do projeto não cabem nessa carga. São duas vezes o pior tempo medido.
+const TEMPO_DOS_MOTORES = 60_000;
+
 describe('a guarda da tela', () => {
   it('controle: passa numa página limpa', () => {
     const r = rodar({ teste: pagina('<main>limpa</main>') });
@@ -70,37 +75,45 @@ describe('a guarda da tela', () => {
     expect(r.saida).toContain('1 failed');
   });
 
-  it('faz o teste falhar com uma violação da CSP na última ação, sem espera', () => {
-    const r = rodar({
-      teste: paginaEDepois(`await page.evaluate(() => {
+  it(
+    'faz o teste falhar com uma violação da CSP na última ação, sem espera',
+    () => {
+      const r = rodar({
+        teste: paginaEDepois(`await page.evaluate(() => {
     const script = document.createElement('script');
     script.textContent = 'document.title = 2';
     document.body.append(script);
   });`),
-      projetos: MOTORES_DA_META,
-    });
+        projetos: MOTORES_DA_META,
+      });
 
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('Error: violações da CSP');
-    expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
-  });
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain('Error: violações da CSP');
+      expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
+    },
+    TEMPO_DOS_MOTORES,
+  );
 
-  it('faz o teste falhar com uma violação da CSP num setTimeout(0) da última ação', () => {
-    const r = rodar({
-      teste: paginaEDepois(`await page.evaluate(() => {
+  it(
+    'faz o teste falhar com uma violação da CSP num setTimeout(0) da última ação',
+    () => {
+      const r = rodar({
+        teste: paginaEDepois(`await page.evaluate(() => {
     setTimeout(() => {
       const script = document.createElement('script');
       script.textContent = 'document.title = 3';
       document.body.append(script);
     }, 0);
   });`),
-      projetos: MOTORES_DA_META,
-    });
+        projetos: MOTORES_DA_META,
+      });
 
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('Error: violações da CSP');
-    expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
-  });
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain('Error: violações da CSP');
+      expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
+    },
+    TEMPO_DOS_MOTORES,
+  );
 
   it('faz o teste falhar com um erro no console', () => {
     const r = rodar({
