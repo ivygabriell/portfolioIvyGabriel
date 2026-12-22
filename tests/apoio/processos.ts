@@ -73,6 +73,20 @@ function sinalizar(alvo: number): void {
   }
 }
 
+// ESRCH: o grupo está vazio. EPERM: ainda existe, só com o que não recebe sinal (no macOS,
+// zumbis), e a árvore é listada.
+function grupoTemProcessos(grupo: number): boolean {
+  try {
+    process.kill(-grupo, 0);
+    return true;
+  } catch (erro) {
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code === 'ESRCH') return false;
+    if (code === 'EPERM') return true;
+    throw erro;
+  }
+}
+
 function esperar(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -87,6 +101,9 @@ export function encerrarArvore(grupo: number, limiteMs = 2_000): number[] {
   // O grupo 0 é o de quem chama, e o 1 é o do sistema.
   if (!Number.isInteger(grupo) || grupo <= 1)
     throw new Error(`encerrarArvore: grupo inválido (${grupo}).`);
+  // Sem ninguém no grupo, nada da árvore ficou ligado a ele: não há o que listar (o caminho
+  // normal, depois que o comando saiu, poupa o ps).
+  if (!grupoTemProcessos(grupo)) return [];
   let processos: [number, number, number][] = [];
   try {
     processos = listarProcessos();
