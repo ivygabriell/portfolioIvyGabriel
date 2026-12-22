@@ -9,13 +9,43 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import playwright from '../../playwright.config';
-import { blocoRun, ci, envDe, job, jobsDe, passosDe } from './ler-o-ci';
+import { blocoRun, ci, envDe, job, jobsDe, nomesDosPassos, passosDe } from './ler-o-ci';
 
 const CHECK_OBRIGATORIO = 'Testes, tipos e build';
 const passosDoFinal = passosDe(job('resultado'));
 const scriptDoFinal = blocoRun(passosDoFinal[0] ?? '');
+
+// Troca o texto de um job por outro, sem os padrões especiais do replace ($&, $`).
+const trocarNoJob = (id: string, de: string, para: string) => {
+  const texto = job(id);
+  expect(texto).toContain(de);
+  return ci.replace(texto, () => texto.replace(de, () => para));
+};
+
+describe('a leitura do CI pelos testes', () => {
+  it('vê um passo que vem depois de um comentário fora do recuo', () => {
+    const texto = job('tela');
+    const escondido =
+      '# comentário na coluna 0\n  # comentário com 2 espaços\n\n      - name: Passo escondido\n        run: npm run build\n';
+    const trocado = ci.replace(texto, () => `${texto}${escondido}`);
+    expect(nomesDosPassos(job('tela', trocado)).at(-1)).toBe('Passo escondido');
+  });
+
+  it.each([
+    ['um job com comentário na linha do id', '  extra: # só o lint\n    runs-on: ubuntu-latest\n'],
+    ['um job escrito numa linha só', '  extra: { runs-on: ubuntu-latest }\n'],
+    ['uma chave do workflow depois dos jobs', 'env:\n  X: "1"\n'],
+    ['uma linha com 3 espaços', '   steps: []\n'],
+  ])('controle: falha com %s, em vez de não ver o que vem depois', (_caso, trecho) => {
+    expect(() => jobsDe(`${ci}${trecho}`)).toThrow(/fora do padrão de leitura/);
+  });
+
+  it('controle: falha com um job repetido', () => {
+    expect(() => jobsDe(`${ci}  tela:\n    runs-on: ubuntu-latest\n`)).toThrow(/job repetido/);
+  });
+});
 
 describe('jobs do CI', () => {
   it('são as verificações, a tela e o job final', () => {
@@ -44,11 +74,11 @@ describe('jobs do CI', () => {
 });
 
 describe('o job final', () => {
-  it('depende diretamente de todos os outros jobs', () => {
+  it('depende diretamente de todos os outros jobs, e o script espera exatamente esses', () => {
     const outros = Object.keys(jobsDe(ci)).filter((id) => id !== 'resultado');
-    expect(job('resultado')).toMatch(/^ {4}needs: \[verificar, tela\]$/m);
-    expect(outros).toEqual(['verificar', 'tela']);
-    expect(scriptDoFinal).toContain(`const ESPERADOS = ['tela', 'verificar'];`);
+    expect(job('resultado')).toContain(`\n    needs: [${outros.join(', ')}]\n`);
+    const esperados = outros.toSorted().map((id) => `'${id}'`);
+    expect(scriptDoFinal).toContain(`const ESPERADOS = [${esperados.join(', ')}];`);
   });
 
   it('roda sempre, mesmo com um job falho, cancelado ou pulado', () => {
@@ -64,9 +94,13 @@ describe('o job final', () => {
 });
 
 // O script do job final, rodado com os resultados que o GitHub passaria em toJSON(needs).
-const pasta = mkdtempSync(join(tmpdir(), 'job-final-'));
-const arquivo = join(pasta, 'resultado');
-writeFileSync(arquivo, scriptDoFinal);
+let pasta = '';
+let arquivo = '';
+beforeAll(() => {
+  pasta = mkdtempSync(join(tmpdir(), 'job-final-'));
+  arquivo = join(pasta, 'resultado');
+  writeFileSync(arquivo, scriptDoFinal);
+});
 afterAll(() => rmSync(pasta, { recursive: true, force: true }));
 
 function rodarOFinal(resultados: string) {
@@ -116,6 +150,13 @@ describe('a lógica do job final', () => {
       }),
     );
     expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('recebidos: outro, tela, verificar');
+  });
+
+  it('falha com um job sem resultado', () => {
+    const r = rodarOFinal(JSON.stringify({ verificar: { result: 'success' }, tela: {} }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('tela: undefined');
   });
 
   it('falha com um resultado que não é texto', () => {
@@ -186,15 +227,61 @@ describe('motores dos jobs de tela', () => {
     expect(projetosForaDosJobs(motoresDoCi, [...projetos, novo])).toEqual(['safari-celular']);
   });
 
-  it('um job por motor, sem parar os outros quando um falha', () => {
-    expect(job('tela')).toMatch(/^ {6}fail-fast: false$/m);
+  // Um exclude, um include ou um max-parallel mudaria os jobs sem mudar a lista de motores.
+  it('um job por motor, sem parar os outros quando um falha, e nada mais na matriz', () => {
+    const [, estrategia] = /^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job('tela')) ?? [];
+    expect(estrategia).toBe(
+      '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n',
+    );
+  });
+
+  it.each([
+    ['um exclude', '          exclude:\n            - motor: webkit\n'],
+    ['um include', '          include:\n            - motor: chromium\n'],
+    ['um max-parallel', '      max-parallel: 1\n'],
+  ])('controle: acusa %s na matriz', (_caso, trecho) => {
+    const linha = '        motor: [chromium, firefox, webkit]\n';
+    const trocado = trocarNoJob('tela', linha, `${linha}${trecho}`);
+    const [, estrategia] = /^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job('tela', trocado)) ?? [];
+    expect(estrategia).not.toBe(
+      '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n',
+    );
+  });
+
+  // O motor do job vem só da matriz: nenhum passo o redefine pelo $GITHUB_ENV.
+  it('o TELA_MOTOR vem só da matriz, no env do job de tela', () => {
+    expect(ci.match(/TELA_MOTOR:/g)).toEqual(['TELA_MOTOR:']);
     expect(job('tela')).toMatch(/^ {6}TELA_MOTOR: \$\{\{ matrix\.motor \}\}$/m);
+    expect(job('tela')).not.toMatch(/GITHUB_ENV|GITHUB_PATH/);
   });
 
   it('cada job instala só o navegador do seu motor e roda só os projetos dele', () => {
     const blocos = passosDe(job('tela')).map(blocoRun);
-    expect(blocos).toContain('npx playwright install --with-deps --only-shell "$TELA_MOTOR"\n');
+    expect(blocos).toContain(
+      'npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"\n',
+    );
     expect(blocos).toContain('npm run check:tela -- --project="$TELA_MOTOR-*"\n');
+  });
+
+  // A lista inteira: entre a conferência das somas e os testes não entra nada, nem um build.
+  it('os passos de cada job de tela, na ordem', () => {
+    expect(nomesDosPassos(job('tela'))).toEqual([
+      'actions/checkout',
+      'actions/setup-node',
+      'Copiar os verificadores',
+      'Baixar a prévia das fixtures aprovada',
+      'Baixar a produção aprovada',
+      'Instalar as dependências',
+      'Gravar a soma do node_modules (pela cópia)',
+      'Instalar o navegador deste motor',
+      'node_modules igual ao do npm ci (pela cópia)',
+      'Conferir a soma da prévia das fixtures baixada (pela cópia)',
+      'node_modules igual ao do npm ci (pela cópia)',
+      'Conferir a soma da produção baixada (pela cópia)',
+      'Testes de tela, neste motor',
+      'Nenhum arquivo do repositório mudou',
+    ]);
+    expect(job('tela')).not.toContain('npm run build');
   });
 });
 
@@ -224,10 +311,13 @@ describe('o que vale em cada job que roda código do PR', () => {
   });
 
   it.each(comCheckout)(
-    '%s: "Nenhum arquivo do repositório mudou" depois do último comando',
+    '%s: "Nenhum arquivo do repositório mudou" depois do último comando que não é pela cópia',
     (id) => {
       const passos = passosDe(job(id));
-      const comandos = passos.flatMap((passo, i) => (/^ {8}run: /m.test(passo) ? [i] : []));
+      // Depois dele, só rodam os verificadores copiados antes do código do PR.
+      const comandos = passos.flatMap((passo, i) =>
+        /^ {8}run: /m.test(passo) && !/^name: .*\(pela cópia\)$/m.test(passo) ? [i] : [],
+      );
       const ultimo = passos[comandos.at(-1) ?? -1] ?? '';
       expect(ultimo).toMatch(/^name: Nenhum arquivo do repositório mudou\n/);
       expect(ultimo).toContain('git diff --exit-code HEAD');
@@ -269,10 +359,33 @@ describe('os dist/ que passam das verificações à tela', () => {
     }
   });
 
-  it('são enviados só depois de todas as verificações do job', () => {
-    const ultimos = passosDaVerificacao.slice(-3);
-    expect(ultimos[0]).toMatch(/^name: Nenhum arquivo do repositório mudou\n/);
-    expect(ultimos.slice(1)).toEqual(envios);
+  // Depois de "Nenhum arquivo do repositório mudou", só a conferência das somas e o envio: a
+  // soma confere, logo antes, que o código do PR não mexeu nos dist/ guardados.
+  it('são enviados só depois de todas as verificações, com a soma conferida logo antes', () => {
+    expect(nomesDosPassos(job('verificar')).slice(-7)).toEqual([
+      'Nenhum arquivo do repositório mudou',
+      'node_modules igual ao do npm ci (pela cópia)',
+      'Conferir a prévia das fixtures guardada, antes do envio (pela cópia)',
+      'node_modules igual ao do npm ci (pela cópia)',
+      'Conferir a produção guardada, antes do envio (pela cópia)',
+      'Enviar a prévia das fixtures aos testes de tela',
+      'Enviar a produção aos testes de tela',
+    ]);
+    const conferencias = passosDaVerificacao.slice(-5, -2).filter((_, i) => i !== 1);
+    expect(conferencias.map((passo) => /^ {8}run: (.+)$/m.exec(passo)?.[1])).toEqual([
+      'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir',
+      'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir',
+    ]);
+    expect(conferencias.map(envDe)).toEqual([
+      {
+        PASTA_DO_DIST: '${{ runner.temp }}/dist-previa',
+        SOMA_DO_DIST: '${{ steps.soma-previa.outputs.soma }}',
+      },
+      {
+        PASTA_DO_DIST: '${{ runner.temp }}/dist-producao',
+        SOMA_DO_DIST: '${{ steps.soma-producao.outputs.soma }}',
+      },
+    ]);
   });
 
   it('a soma de cada um é gravada logo depois de guardá-lo, e vai na saída do job', () => {

@@ -53,7 +53,7 @@ jobs:
 
       # Uma cópia dos verificadores e do lighthouserc.mjs, feita antes de rodar qualquer
       # código do PR: os passos "pela cópia" rodam por ela, depois do Vitest e do build,
-      # que executam o código do PR. A separação completa em jobs está na issue #43.
+      # que executam o código do PR. A separação completa em jobs está na issue #108.
       - name: Copiar os verificadores
         shell: bash
         run: |
@@ -236,6 +236,15 @@ jobs:
         env:
           PASTA_DO_DIST: ${{ runner.temp }}/dist-previa
 
+      # Esta prévia vai para um artefato, que o repositório público deixa baixar.
+      - name: node_modules igual ao do npm ci (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
+        env:
+          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
+
+      - name: Dados pessoais na prévia das fixtures (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
+
       # CONSTRAINTS.md, "Carregamento", "Estabilidade", "Resposta" e "JavaScript na abertura".
       - name: node_modules igual ao do npm ci (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
@@ -339,10 +348,35 @@ jobs:
           fi
 
       # Os dois builds com as fixtures, e nada mais, só depois de todas as verificações do
-      # job: o repositório é público. Os ids vão na saída do job, para cada job de tela
-      # baixar exatamente estes, mesmo quando só ele roda de novo; o nome leva a tentativa,
-      # porque um artefato não se sobrescreve. O artefato perde as permissões e incluiria o
-      # destino de um link, que a soma recusa antes do envio.
+      # job: o repositório é público. O código do PR rodou depois das somas; elas são
+      # conferidas de novo logo antes do envio, e a conferência também recusa um link, cujo
+      # destino o artefato levaria.
+      - name: node_modules igual ao do npm ci (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
+        env:
+          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
+
+      - name: Conferir a prévia das fixtures guardada, antes do envio (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
+        env:
+          PASTA_DO_DIST: ${{ runner.temp }}/dist-previa
+          SOMA_DO_DIST: ${{ steps.soma-previa.outputs.soma }}
+
+      - name: node_modules igual ao do npm ci (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
+        env:
+          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
+
+      - name: Conferir a produção guardada, antes do envio (pela cópia)
+        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
+        env:
+          PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
+          SOMA_DO_DIST: ${{ steps.soma-producao.outputs.soma }}
+
+      # Os ids vão na saída do job, para cada job de tela baixar exatamente estes, mesmo
+      # quando só ele roda de novo; o nome leva a tentativa, porque um artefato não se
+      # sobrescreve. Com retenção de 1 dia, refazer só um job de tela depois disso falha no
+      # download: refaça o workflow inteiro. O artefato perde as permissões.
       # https://github.com/actions/upload-artifact/tree/v7.0.2#uploading-hidden-files
       - name: Enviar a prévia das fixtures aos testes de tela
         id: artefato-previa
@@ -421,6 +455,13 @@ jobs:
         run: |
           node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"
 
+      # Só o navegador deste motor; do Chromium, só o modo sem janela. Vem antes das
+      # conferências das somas, que ficam logo antes dos testes; sem --no-install, o npx
+      # buscaria o Playwright no registro se ele faltasse no node_modules.
+      - name: Instalar o navegador deste motor
+        run: |
+          npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"
+
       - name: node_modules igual ao do npm ci (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
         env:
@@ -442,11 +483,6 @@ jobs:
         env:
           PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
           SOMA_DO_DIST: ${{ needs.verificar.outputs.soma-producao }}
-
-      # Só o navegador deste motor; do Chromium, só o modo sem janela.
-      - name: Instalar o navegador deste motor
-        run: |
-          npx playwright install --with-deps --only-shell "$TELA_MOTOR"
 
       - name: Testes de tela, neste motor
         run: |

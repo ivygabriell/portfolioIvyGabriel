@@ -3,7 +3,7 @@
 // fim da tarefa faz o mesmo com a prévia.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ci, job } from './ler-o-ci';
+import { blocoRun, ci, envDe, job, passosDe } from './ler-o-ci';
 
 const PREVIA = { AMBIENTE: 'previa' };
 const PRODUCAO = {
@@ -43,7 +43,7 @@ function desligados(texto: string): string[] {
 const EXCECAO = '\n    if: always()\n';
 function semAExcecao(texto: string): string {
   const final = job('resultado', texto);
-  return texto.replace(final, final.replace(EXCECAO, '\n'));
+  return texto.replace(final, () => final.replace(EXCECAO, '\n'));
 }
 
 const COMANDO_EXATO =
@@ -84,7 +84,7 @@ describe('passos do CI', () => {
     ['outro if no job final', 'resultado', '    if: ${{ always() }}'],
   ])('controle: acusa %s', (_caso, id, linha) => {
     const texto = job(id);
-    const trocado = ci.replace(texto, `${linha}\n${texto}`);
+    const trocado = ci.replace(texto, () => `${linha}\n${texto}`);
     expect(desligados(semAExcecao(trocado))).toEqual([linha.trim()]);
   });
 
@@ -107,11 +107,7 @@ describe('passos do CI', () => {
 });
 
 const CONFERIR_NODE_MODULES = 'run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir\n';
-const todosOsPassos = verificar.split(/\n {6}- /);
-
-// O env de um passo, pelas linhas do bloco env dele.
-const envDe = (passo: string) =>
-  Object.fromEntries([...passo.matchAll(/^ {10}([A-Z_]+): (.+)$/gm)].map((m) => [m[1], m[2]]));
+const todosOsPassos = passosDe(verificar);
 
 // Os passos na ordem do arquivo, sem as conferências do node_modules (testadas à parte), e a
 // posição do primeiro que traz o trecho.
@@ -128,6 +124,176 @@ const LIGHTHOUSE_PELA_COPIA = [
   '',
 ].join('\n');
 const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"';
+
+// Nenhuma verificação sai do CI sem um teste acusar (issue #141): a lista inteira dos passos
+// das verificações, na ordem, com o comando de cada um (a primeira linha, num bloco).
+describe('passos das verificações', () => {
+  it('são estes, na ordem', () => {
+    const passos = passosDe(verificar).map((passo) => [
+      /^name: (.+)$/m.exec(passo)?.[1] ?? /^uses: ([\w/-]+)@/m.exec(passo)?.[1],
+      /^ {8}run: \|$/m.test(passo)
+        ? blocoRun(passo).split('\n')[0]
+        : (/^ {8}run: (.+)$/m.exec(passo)?.[1] ?? /uses: (\S+)/.exec(passo)?.[1]),
+    ]);
+    expect(passos).toEqual([
+      ['actions/checkout', 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'],
+      ['actions/setup-node', 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'],
+      ['Copiar os verificadores', 'cp -R scripts "$RUNNER_TEMP/verificadores"'],
+      ['Testes da política e dos hooks', 'set -o pipefail'],
+      ['Instalar o gitleaks (versão e soma SHA-256 fixas)', 'node scripts/instalar-gitleaks.mjs'],
+      [
+        'Definir a base do diff',
+        'if [ "$REF" = "refs/heads/main" ]; then base="$ANTES"; else base="origin/main"; fi',
+      ],
+      ['Segredos no histórico', 'node scripts/segredos.mjs historico'],
+      [
+        'Instalar o osv-scanner (versão e soma SHA-256 fixas)',
+        'node scripts/instalar-osv-scanner.mjs',
+      ],
+      ['Dependências sem vulnerabilidade alta', 'node scripts/vulnerabilidades.mjs'],
+      ['Instalar as dependências', 'npm ci --ignore-scripts'],
+      [
+        'Gravar a soma do node_modules (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Dados pessoais no histórico (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs" historico',
+      ],
+      ['Buscas do piso', 'npm run check:buscas'],
+      ['Segredos na árvore', 'node scripts/segredos.mjs dir'],
+      ['Lint', 'npm run check:lint'],
+      ['Formato', 'npm run check:formato'],
+      ['Tipos', 'npm run check:tipos'],
+      ['Instalar os navegadores das provas do Playwright', 'npm run navegadores'],
+      ['Testes unitários com cobertura', 'npm run check:testes'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      ['Nenhum teste pulado (pela cópia)', 'node "$RUNNER_TEMP/verificadores/testes-pulados.mjs"'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      ['Cobertura do diff (pela cópia)', 'node "$RUNNER_TEMP/verificadores/cobertura-do-diff.mjs"'],
+      ['Build da prévia, com o conteúdo do repositório', 'npm run build'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Conferir a prévia do repositório (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/conferir-build.mjs"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Dados pessoais na prévia do repositório (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"',
+      ],
+      ['Build da prévia, com as fixtures', 'npm run build'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Conferir a prévia das fixtures (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/conferir-build.mjs"',
+      ],
+      [
+        'Guardar a prévia das fixtures para os testes de tela',
+        'cp -R dist "$RUNNER_TEMP/dist-previa"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Somar a prévia das fixtures guardada (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" >> "$GITHUB_OUTPUT"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Dados pessoais na prévia das fixtures (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Lighthouse da prévia das fixtures (pela cópia)',
+        'node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+      ],
+      ['Build da produção, com as fixtures', 'npm run build'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      ['Conferir a produção (pela cópia)', 'node "$RUNNER_TEMP/verificadores/conferir-build.mjs"'],
+      ['Guardar a produção para os testes de tela', 'cp -R dist "$RUNNER_TEMP/dist-producao"'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Somar a produção guardada (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" >> "$GITHUB_OUTPUT"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Dados pessoais na produção (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Lighthouse da produção (pela cópia)',
+        'node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+      ],
+      ['Nenhum arquivo do repositório mudou', 'substitutos=$(git for-each-ref refs/replace)'],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Conferir a prévia das fixtures guardada, antes do envio (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir',
+      ],
+      [
+        'node_modules igual ao do npm ci (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir',
+      ],
+      [
+        'Conferir a produção guardada, antes do envio (pela cópia)',
+        'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir',
+      ],
+      [
+        'Enviar a prévia das fixtures aos testes de tela',
+        'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+      ],
+      [
+        'Enviar a produção aos testes de tela',
+        'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+      ],
+    ]);
+  });
+});
 
 describe('builds do CI', () => {
   it('gera a prévia do repositório, a prévia com as fixtures e a produção', () => {
@@ -174,18 +340,21 @@ describe('builds do CI', () => {
     expect(conferencias).toHaveLength(3);
     expect(indice('cp -R dist "$RUNNER_TEMP/dist-previa"')).toBe(previa + 1);
     expect(indice('id: soma-previa')).toBe(previa + 2);
+    expect(indice('name: Dados pessoais na prévia das fixtures (pela cópia)')).toBe(previa + 3);
     expect(indice('cp -R dist "$RUNNER_TEMP/dist-producao"')).toBe(producao + 1);
     expect(indice('id: soma-producao')).toBe(producao + 2);
     expect(verificar).not.toContain('check:tela');
   });
 
-  it('confere os dados pessoais na prévia do repositório e na produção, depois de guardá-la', () => {
-    const [repositorio = -2, , producao = -2] = indices(CONFERIR_BUILD);
-    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 3]);
+  // A prévia das fixtures vai para um artefato público: os dados pessoais passam por ela.
+  it('confere os dados pessoais nas três prévias, depois de guardar e somar as das fixtures', () => {
+    const [repositorio = -2, previa = -2, producao = -2] = indices(CONFERIR_BUILD);
+    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, previa + 3, producao + 3]);
   });
 
   it('na produção, os dados pessoais sabem o endereço do site, para os PDFs citados por ele', () => {
     expect(variaveisDosPassos('node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"')).toEqual([
+      {},
       {},
       { SITE_URL: PRODUCAO.SITE_URL },
     ]);
@@ -199,7 +368,7 @@ describe('builds do CI', () => {
 
   it('mede com o Lighthouse a prévia das fixtures e a produção, depois de guardá-las', () => {
     expect(indices(LIGHTHOUSE_PELA_COPIA)).toEqual([
-      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 2,
+      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 3,
       indice('cp -R dist "$RUNNER_TEMP/dist-producao"') + 3,
     ]);
     expect(indices(LIGHTHOUSE_PELA_COPIA).map((i) => envDe(passos[i] ?? ''))).toEqual([
@@ -244,9 +413,9 @@ describe('builds do CI', () => {
         ? [i]
         : [],
     );
-    // Os três conferir-build, os três dados pessoais, os testes pulados, a cobertura, os
-    // dois Lighthouse e as duas somas dos dist/ guardados.
-    expect(pelaCopia).toHaveLength(12);
+    // Os três conferir-build, os quatro dados pessoais, os testes pulados, a cobertura, os
+    // dois Lighthouse, as duas somas dos dist/ guardados e as duas conferências delas.
+    expect(pelaCopia).toHaveLength(15);
     for (const i of pelaCopia) {
       const anterior = todosOsPassos[i - 1] ?? '';
       expect(anterior, todosOsPassos[i]).toContain(CONFERIR_NODE_MODULES);
@@ -267,7 +436,7 @@ describe('builds do CI', () => {
 // A mesma regra nos jobs de tela, que só conferem pela cópia as somas dos dist/ baixados.
 describe('tela do CI', () => {
   it('confere o node_modules logo antes de cada passo pela cópia', () => {
-    const passosDaTela = job('tela').split(/\n {6}- /);
+    const passosDaTela = passosDe(job('tela'));
     const pelaCopia = passosDaTela.flatMap((passo, i) =>
       /\$RUNNER_TEMP\/verificadores\/(?!node-modules)[\w-]+\.mjs/.test(passo) &&
       !passo.includes('cp -R scripts')

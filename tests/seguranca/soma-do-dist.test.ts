@@ -100,6 +100,17 @@ describe('soma do dist: o que falha', () => {
       'um arquivo movido de pasta',
       (pasta: string) => renameSync(join(pasta, 'pt/index.html'), join(pasta, 'pt.html')),
     ],
+    [
+      'uma pasta renomeada, com os mesmos arquivos',
+      (pasta: string) => renameSync(join(pasta, 'pt'), join(pasta, 'pu')),
+    ],
+    [
+      'um arquivo novo numa pasta escondida',
+      (pasta: string) => {
+        mkdirSync(join(pasta, '.well-known'));
+        writeFileSync(join(pasta, '.well-known/x.txt'), 'x');
+      },
+    ],
   ])('%s', (_caso, mudar) => {
     const pasta = dist();
     const soma = somaDe(pasta);
@@ -118,6 +129,37 @@ describe('soma do dist: o que falha', () => {
     const r = rodar(pasta);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('assets/link');
+    expect(r.saida).not.toContain('soma=');
+  });
+
+  it('a soma emendada: o arquivo seguinte colado no conteúdo do anterior', () => {
+    const pasta = dist();
+    writeFileSync(join(pasta, 'assets/a.js'), 'A');
+    writeFileSync(join(pasta, 'assets/b.js'), 'B');
+    const soma = somaDe(pasta);
+    rmSync(join(pasta, 'assets/b.js'));
+    // Sem o tamanho, o fluxo "F assets/a.js\0A" + "F assets/b.js\0B" seria o mesmo.
+    writeFileSync(join(pasta, 'assets/a.js'), 'AF assets/b.js\0B');
+    const r = rodar(pasta, ['conferir'], soma);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
+  it('uma soma no formato certo que difere só no último caractere', () => {
+    const pasta = dist();
+    const soma = somaDe(pasta);
+    const outra = `${soma.slice(0, -1)}${soma.endsWith('0') ? '1' : '0'}`;
+    const r = rodar(pasta, ['conferir'], outra);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('o dist/ mudou depois da conferência');
+  });
+
+  it('a própria pasta como link para um dist/ de verdade', () => {
+    const pasta = dist();
+    const link = join(pasta, '..', 'link-do-dist');
+    symlinkSync(pasta, link);
+    const r = rodar(link);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('link');
     expect(r.saida).not.toContain('soma=');
   });
 

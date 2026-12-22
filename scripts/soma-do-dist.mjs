@@ -10,16 +10,19 @@
 //
 // A soma cobre o caminho relativo, o tamanho e o conteúdo de cada arquivo, escondidos
 // inclusive. Ficam de fora as permissões, que o artefato do GitHub não guarda, e as pastas,
-// que só existem pelos arquivos. Um link falha: o artefato levaria o arquivo para onde ele
-// aponta, e o dist/ não tem links.
+// que só existem pelos arquivos. Um link falha, inclusive a própria pasta: o artefato
+// levaria o arquivo para onde ele aponta, e o dist/ não tem links.
 // https://github.com/actions/upload-artifact/tree/v7.0.2#permission-loss
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { mensagem } from './apoio.mjs';
 
+class Divergencia extends Error {}
+
 /** @param {string} raiz */
 function somar(raiz) {
+  if (!lstatSync(raiz).isDirectory()) throw new Error(`${raiz} não é uma pasta (link?).`);
   const soma = createHash('sha256');
   let arquivos = 0;
   /** @param {string} pasta */
@@ -53,10 +56,11 @@ try {
     if (!/^[0-9a-f]{64}$/.test(esperada))
       throw new Error('falta a soma gravada pela conferência do build (SOMA_DO_DIST).');
     if (soma !== esperada)
-      throw new Error(`o dist/ mudou depois da conferência; os testes de tela não o servem.`);
+      throw new Divergencia('o dist/ mudou depois da conferência; não é o build aprovado.');
     console.log(`${pasta}: igual ao que a conferência aprovou.`);
   } else console.log(`soma=${soma}`);
 } catch (erro) {
-  console.error(`soma do dist/: não deu para conferir, ${mensagem(erro)}`);
+  if (erro instanceof Divergencia) console.error(`soma do dist/: ${erro.message}`);
+  else console.error(`soma do dist/: não deu para conferir, ${mensagem(erro)}`);
   process.exitCode = 2;
 }

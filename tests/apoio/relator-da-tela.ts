@@ -11,8 +11,9 @@
 //   só pode vir do fim do fixture.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
 // ou --shard, a execução falha de propósito. A exceção é o CI, que roda um job por motor
-// (issue #141): com TELA_MOTOR, o relator exige todos os projetos desse motor, e recusa um
-// projeto de outro motor e um motor que a configuração não tem.
+// (issue #141): no GitHub Actions, com TELA_MOTOR, o relator exige todos os projetos desse
+// motor, e recusa um projeto de outro motor e um motor que a configuração não tem. Fora dele,
+// a TELA_MOTOR não vale, e o check:tela local exige os nove.
 // A preparação global tests/apoio/relator-presente.ts recusa a execução sem este relator.
 // https://playwright.dev/docs/api/class-reporter#reporter-on-end
 import { relative } from 'node:path';
@@ -67,7 +68,7 @@ export default class RelatorDaTela implements Reporter {
   }
 
   onBegin(config: FullConfig): void {
-    const motor = process.env.TELA_MOTOR ?? '';
+    const motor = process.env.GITHUB_ACTIONS === 'true' ? (process.env.TELA_MOTOR ?? '') : '';
     this.motor = motor;
     // Os nomes são "<motor>-<tamanho>" (tests/metas/configuracao-dos-testes.test.ts); o
     // ESLint não deixa os apoios da tela lerem o use do projeto.

@@ -1,9 +1,9 @@
 // Prova de que o relator da tela, num job do CI que roda um motor só (TELA_MOTOR, issue #141),
 // exige todos os projetos desse motor, com os arquivos obrigatórios, e recusa um projeto de
-// outro motor e um motor que a configuração não tem. Sem TELA_MOTOR, como no check:tela
-// local, exige os nove projetos.
+// outro motor e um motor que a configuração não tem. Sem TELA_MOTOR, e fora do GitHub Actions
+// mesmo com ela, como no check:tela local, exige os nove projetos.
 import type { FullConfig, FullResult, TestCase, TestResult } from '@playwright/test/reporter';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RelatorDaTela, { MARCA_DA_GUARDA, OBRIGATORIOS } from '../apoio/relator-da-tela';
 
 const PASTA = '/projeto/tests';
@@ -80,7 +80,19 @@ describe('relator da tela: sem TELA_MOTOR, os nove projetos', () => {
   });
 });
 
-describe('relator da tela: com TELA_MOTOR, os projetos desse motor', () => {
+describe('relator da tela: TELA_MOTOR fora do GitHub Actions', () => {
+  it('não vale: exige os nove, e falha com os três de um motor', async () => {
+    vi.stubEnv('GITHUB_ACTIONS', '');
+    vi.stubEnv('TELA_MOTOR', 'firefox');
+    const r = await rodar(DO_FIREFOX);
+    expect(r.status).toBe('failed');
+    expect(r.erros).toContain('projeto sem nenhum teste rodado: chromium-celular');
+  });
+});
+
+describe('relator da tela: com TELA_MOTOR no CI, os projetos desse motor', () => {
+  beforeEach(() => vi.stubEnv('GITHUB_ACTIONS', 'true'));
+
   it('passa com os três projetos do motor', async () => {
     vi.stubEnv('TELA_MOTOR', 'firefox');
     expect(await rodar(DO_FIREFOX)).toEqual({ status: 'passed', erros: '' });
@@ -98,6 +110,13 @@ describe('relator da tela: com TELA_MOTOR, os projetos desse motor', () => {
     const r = await rodar([...DO_FIREFOX, 'webkit-celular']);
     expect(r.status).toBe('failed');
     expect(r.erros).toContain('projeto fora deste job (TELA_MOTOR=firefox): webkit-celular');
+  });
+
+  it('falha com só o começo do nome de um motor', async () => {
+    vi.stubEnv('TELA_MOTOR', 'firefo');
+    const r = await rodar(DO_FIREFOX);
+    expect(r.status).toBe('failed');
+    expect(r.erros).toContain('TELA_MOTOR=firefo não é um motor da configuração');
   });
 
   it('falha com um motor que a configuração não tem, mesmo sem nenhum teste', async () => {
