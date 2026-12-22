@@ -1,7 +1,8 @@
-// O que as duas metas da guarda da tela (guarda-da-tela.test.ts e
-// guarda-da-tela-ciclo-2.test.ts) usam para rodar o Playwright de verdade sobre um teste
-// escrito numa pasta temporária. São dois arquivos para o Vitest rodá-los em paralelo: juntos,
-// num arquivo só, os casos passavam o tempo do check:tarefa (CONSTRAINTS.md).
+// O que as metas da guarda da tela (guarda-da-tela.test.ts e os ciclos 2 e 3) usam para rodar
+// o Playwright de verdade sobre um teste escrito numa pasta temporária. São arquivos separados
+// para o Vitest rodá-los em paralelo: juntos, num arquivo só, os casos passavam o tempo do
+// check:tarefa (CONSTRAINTS.md). O Playwright filho tem prazo, menor que o tempo do caso: se
+// travar, é encerrado com o que abriu, e o caso falha dizendo qual travou (issue #135).
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import {
   closeSync,
