@@ -88,6 +88,8 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
     };
   }, [aberto]);
 
+  // O data-estado só existe com a ilha montada: o Menu.css e o Cabecalho.css contam com isso
+  // para saber se os links ainda estão no cabeçalho.
   const estado = aberto ? 'aberto' : 'fechado';
   return (
     <nav ref={menu} className="menu" aria-label={rotulo} data-estado={montada ? estado : undefined}>

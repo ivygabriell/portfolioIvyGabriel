@@ -41,7 +41,7 @@ html {
   scroll-padding-top: var(--espaco-8);
 }
 
-/* O cabeçalho fixo está sempre à vista. Com o foco nele, a folga sai do html: senão, o
+/* Fixo, o cabeçalho está sempre à vista. Com o foco nele, a folga sai do html: senão, o
    navegador subiria a página para mostrar o próprio cabeçalho, e a lista do menu aberto, que
    rola por dentro numa tela baixa, deixaria o link focado pela metade. A folga passa para quem
    recebe o foco: o WebKit calcula o salto de um link do menu com o foco ainda no link. */
