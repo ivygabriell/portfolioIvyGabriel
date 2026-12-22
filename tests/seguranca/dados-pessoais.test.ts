@@ -2917,6 +2917,19 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `${A}.${espacarDigitos(B)}.${C}-${D}`,
       ':1: cpf',
     ],
+    // Tab e espaço misturados num bloco (revisão adversária do PR #140).
+    [
+      'um tab e um espaço no mesmo bloco',
+      'conteudo/tab-e-espaco.md',
+      `${A.slice(0, 1)}\t${A.slice(1, 2)} ${A.slice(2)} ${B} ${C} ${D}`,
+      ':1: cpf',
+    ],
+    [
+      'ThickSpace e thinsp no mesmo bloco',
+      'conteudo/thickspace-thinsp.md',
+      `${A.slice(0, 1)}&ThickSpace;${A.slice(1, 2)}&thinsp;${A.slice(2)}.${B}.${C}-${D}`,
+      ':1: cpf',
+    ],
     [
       'dois tabs entre os blocos',
       'conteudo/dois-tabs.md',
@@ -2946,6 +2959,25 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       'quebrado em duas linhas com CRLF antes dos dois últimos dígitos',
       'conteudo/crlf-fim.md',
       `Documento ${A}${B}${C}\r\n${D}\r\n`,
+      ':1: cpf',
+    ],
+    // A quebra no meio de um bloco: o par é lido também colado (revisão adversária do PR #140).
+    [
+      'o formatado quebrado no meio do segundo bloco',
+      'conteudo/meio-do-bloco.md',
+      `CPF ${A}.${B.slice(0, 1)}\n${B.slice(1)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado quebrado no meio do primeiro bloco, com CRLF e recuo',
+      'conteudo/meio-do-bloco-crlf.md',
+      `Documento ${A.slice(0, 2)}\r\n    ${A.slice(2)}.${B}.${C}-${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'só de dígitos, quebrado no meio do terceiro bloco, com espaço no fim',
+      'conteudo/meio-do-bloco-digitos.md',
+      `Documento ${A}${B}${C.slice(0, 1)} \n${C.slice(1)}${D}\n`,
       ':1: cpf',
     ],
     [
@@ -3087,6 +3119,11 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
     ],
     // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    [
+      'quebrado no meio de um bloco, com o verificador errado',
+      'conteudo/meio-do-bloco-errado.md',
+      `Documento ${ERRADO.slice(0, 4)}\n${ERRADO.slice(4)}`,
+    ],
     [
       'espaços repetidos em volta do ponto e do traço, com o verificador errado',
       'conteudo/espacos-em-volta-errado.md',
