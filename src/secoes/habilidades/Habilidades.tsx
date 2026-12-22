@@ -18,8 +18,8 @@ function lugarEm({ duas, tres }: LugarDoModulo) {
   ];
   const palavras = (lista: (string | false | undefined)[]) => lista.filter(Boolean).join(' ');
   return {
-    'data-duas': palavras([`largura-${duas.largura}`, ...comuns(duas)]),
-    'data-tres': palavras([
+    duas: palavras([`largura-${duas.largura}`, ...comuns(duas)]),
+    tres: palavras([
       `largura-${tres.largura}`,
       tres.altura > 1 && `altura-${tres.altura}`,
       tres.colunaDaRede && 'coluna-2',
@@ -51,12 +51,14 @@ export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
       <div className="habilidades-bancada">
         {modulos.map(({ categoria, itens }, indice) => {
           const lugar = lugares[indice];
+          const palavras = lugar && lugarEm(lugar);
           return (
             <section
               key={categoria.id}
               className="habilidades-modulo"
               data-rede={categoria.rede ? '' : undefined}
-              {...(lugar && lugarEm(lugar))}
+              data-duas={palavras?.duas}
+              data-tres={palavras?.tres}
             >
               <div className="habilidades-cabeca">
                 <span className="habilidades-icone" aria-hidden="true">

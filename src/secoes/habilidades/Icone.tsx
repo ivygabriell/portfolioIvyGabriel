@@ -74,10 +74,11 @@ const DESENHOS: Readonly<Record<NomeDoIcone | 'neutro', React.JSX.Element>> = {
 };
 
 /** O ícone da categoria, ou o neutro quando o conteúdo não diz qual. */
-export function Icone({ nome = 'neutro' }: { nome?: NomeDoIcone | undefined }) {
+export function Icone({ nome }: { nome?: NomeDoIcone | undefined }) {
+  const desenho = nome ?? 'neutro';
   return (
-    <svg className="habilidades-icone-desenho" viewBox="0 0 32 32" data-icone={nome}>
-      {DESENHOS[nome]}
+    <svg className="habilidades-icone-desenho" viewBox="0 0 32 32" data-icone={desenho}>
+      {DESENHOS[desenho]}
     </svg>
   );
 }

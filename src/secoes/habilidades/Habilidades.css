@@ -17,7 +17,7 @@
 .habilidades-abertura {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--espaco-5);
   color: var(--texto-secundario);
