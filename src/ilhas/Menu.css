@@ -101,6 +101,8 @@
     background: var(--superficie-pagina);
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* Numa tela baixa, a lista rola: o link focado para com lugar para o anel de 3 + 3 px. */
+    scroll-padding-block: 8px;
   }
 
   .menu[data-estado='aberto'] .menu-link {

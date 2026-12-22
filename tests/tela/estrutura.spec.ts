@@ -511,7 +511,7 @@ test.describe('focar o cabeçalho não mexe na página', () => {
 });
 
 // Nas listas que rolam por dentro (sem a ilha e com a letra grande; o menu aberto numa tela
-// baixa), o link que recebe o foco aparece inteiro, indo e voltando.
+// baixa), o link que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando.
 test.describe('o link focado aparece inteiro na lista', () => {
   async function afirmarCadaUmInteiro(pagina: Page): Promise<void> {
     const lista = menu(pagina).getByRole('list');
@@ -524,10 +524,10 @@ test.describe('o link focado aparece inteiro na lista', () => {
         const dele = await link.boundingBox();
         const nome = await link.textContent();
         expect(dele?.y ?? 0, `${nome}: o alto à vista`).toBeGreaterThanOrEqual(
-          (caixa?.y ?? 0) - 0.5,
+          (caixa?.y ?? 0) + ANEL - 0.5,
         );
         expect((dele?.y ?? 0) + (dele?.height ?? 0), `${nome}: o pé à vista`).toBeLessThanOrEqual(
-          (caixa?.y ?? 0) + (caixa?.height ?? 0) + 0.5,
+          (caixa?.y ?? 0) + (caixa?.height ?? 0) - ANEL + 0.5,
         );
       }).toPass({ timeout: 2000 });
     }
