@@ -1,6 +1,6 @@
 // As fontes do site (processo/telas/design-system.md, "Letras"): só as duas famílias e os
 // pesos do catálogo, em woff2, cada família com a licença SIL Open Font License junto.
-// Como os arquivos foram gerados está no PR da T09 (#60).
+// Como os arquivos foram gerados (origem, commit do google/fonts e comandos) está no PR #133.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
