@@ -89,12 +89,34 @@ describe('CSS de cada componente', () => {
 
 // O design-system.md: o código usa os tokens semânticos; os primitivos só os alimentam.
 // As cores do sistema (Canvas, Highlight) e transparent não são do desenho, e passam.
+// Os 148 nomes de cor do CSS: https://www.w3.org/TR/css-color-4/#named-colors
+const NOMES_DE_COR = `
+  aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+  blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk
+  crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki
+  darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen
+  darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue
+  dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite
+  gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki
+  lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan
+  lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen
+  lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen
+  magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen
+  mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream
+  mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid
+  palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum
+  powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown
+  seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen
+  steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+`
+  .trim()
+  .split(/\s+/);
 const CORES_DIRETAS = new RegExp(
   [
     'var\\(\\s*--cor-',
     '#[0-9a-f]{3,8}\\b(?=[^{]*[;}])',
     '\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(',
-    '(?<=:[^;{}]*)(?<![\\w-])(?:black|white|gr[ae]y|silver|red|orange|yellow|green|blue|purple|pink|brown)(?![\\w-])',
+    `(?<=:[^;{}]*)(?<![\\w-])(?:${NOMES_DE_COR.join('|')})(?![\\w(-])`,
   ].join('|'),
   'gi',
 );
@@ -116,12 +138,19 @@ describe('cores', () => {
     'rgb(0 0 0)',
     'oklch(20% 0 0)',
     'black',
+    'navy',
+    'rebeccapurple',
   ])('controle: acusa %s', (cor) => {
     expect(coresDiretas(`.rodape { color: ${cor}; }`)).toHaveLength(1);
   });
 
-  it('controle: não acusa token, cor do sistema nem palavra dentro de um nome', () => {
-    const css = '.red-x { color: var(--texto-white); border: 1px solid Canvas; }';
+  it('controle: a lista tem os 148 nomes, sem repetir', () => {
+    expect(new Set(NOMES_DE_COR).size).toBe(148);
+  });
+
+  it('controle: não acusa token, cor do sistema, função nem palavra dentro de um nome', () => {
+    const css =
+      '.red-x { color: var(--texto-white); border: 1px solid Canvas; rotate: calc(tan(1deg)); }';
     expect(coresDiretas(css)).toEqual([]);
   });
 });

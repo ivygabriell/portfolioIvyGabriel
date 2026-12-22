@@ -31,21 +31,41 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
   const menu = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
 
-  // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira).
-  // Se o foco estava num link dela, vai para o botão, em vez de se perder.
+  // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira); o
+  // botão some quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
+  // botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
   useEffect(() => {
-    if (!montada) return;
+    const lugar = menu.current;
+    if (!montada || !lugar) return;
     const tela = matchMedia(TELA_LARGA);
+    const levarAoQueFicou = () =>
+      (tela.matches ? lugar.querySelector('a') : botao.current)?.focus();
     const guardarOFoco = () => {
-      if (!tela.matches && menu.current?.contains(document.activeElement)) botao.current?.focus();
+      const ativo = document.activeElement;
+      const sumiu = ativo === botao.current ? tela.matches : !tela.matches && lugar.contains(ativo);
+      if (sumiu) levarAoQueFicou();
     };
     const aoMudarALargura = () => {
       setAberto(false);
       guardarOFoco();
     };
+    // O Chromium tira o foco de quem some antes de avisar a mudança de largura: quando o aviso
+    // chega, o foco já está no corpo da página. Quem some fica sem caixa; quem só perdeu o foco
+    // (a janela saiu da frente, por exemplo) continua com ela, e nada muda.
+    const aoPerderOFoco = (evento: FocusEvent) => {
+      const alvo = evento.target as Element;
+      if (evento.relatedTarget !== null || alvo.getClientRects().length > 0) return;
+      setTimeout(() => {
+        if (document.activeElement === document.body) levarAoQueFicou();
+      });
+    };
     guardarOFoco();
     tela.addEventListener('change', aoMudarALargura);
-    return () => tela.removeEventListener('change', aoMudarALargura);
+    lugar.addEventListener('focusout', aoPerderOFoco);
+    return () => {
+      tela.removeEventListener('change', aoMudarALargura);
+      lugar.removeEventListener('focusout', aoPerderOFoco);
+    };
   }, [montada]);
 
   // Só com o menu aberto. Esc fecha e devolve o foco ao botão. A lista cobre a página: quando

@@ -33,11 +33,16 @@ html {
   }
 }
 
-/* A âncora e o foco param abaixo do cabeçalho fixo, com lugar para o anel (WCAG 2.4.11). Em
-   rem, acompanha a letra do navegador. Fica nos elementos, e não num scroll-padding do html,
-   porque ali o WebKit conta o rem sempre como 16 px. */
-:is(main, footer) :is(h1, h2, a) {
-  scroll-margin-top: 6rem;
+/* A âncora e o foco param abaixo do cabeçalho fixo, com lugar para o anel (WCAG 2.4.11): os
+   64 px do cabeçalho no html, que valem para tudo, e 2rem em quem recebe o foco, que crescem
+   com a letra do navegador. O rem fica nos elementos porque, no html, o WebKit o conta sempre
+   como 16 px. Juntos, dão os 96 px do desenho. */
+html {
+  scroll-padding-top: 64px;
+}
+
+:is(main, footer) :is(h1, h2, a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-top: 2rem;
 }
 
 /* O menu aberto cobre a tela: a página de trás não rola. */

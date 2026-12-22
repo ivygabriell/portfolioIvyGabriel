@@ -219,6 +219,65 @@ describe('ilha do menu', () => {
     expect(document.activeElement).toBe(menu);
   });
 
+  it('quando a tela alarga com o foco no botão, que some, o foco vai para o primeiro link', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    menu.focus();
+
+    mudarALargura(true);
+
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Projetos' }));
+  });
+
+  // O Chromium tira o foco do link escondido antes de avisar que a tela mudou: quando o aviso
+  // chega, o foco já está no corpo da página. O jsdom não desenha nada, e todo elemento fica
+  // sem caixa, como um escondido.
+  it('o link que some e perde o foco sem destino devolve o foco ao botão', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    const link = screen.getByRole('link', { name: 'Contato' });
+    act(() => link.focus());
+
+    act(() => link.blur());
+    expect(document.activeElement).toBe(document.body);
+    await act(() => new Promise((pronto) => setTimeout(pronto, 0)));
+
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it('o link à vista que perde o foco sem destino não mexe em nada', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await botao('Menu');
+    const link = screen.getByRole('link', { name: 'Contato' });
+    vi.spyOn(link, 'getClientRects').mockReturnValue([
+      new DOMRect(0, 0, 10, 10),
+    ] as unknown as DOMRectList);
+    act(() => link.focus());
+
+    act(() => link.blur());
+    await act(() => new Promise((pronto) => setTimeout(pronto, 0)));
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('o foco que já foi para outro lugar não volta ao menu', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await botao('Menu');
+    const link = screen.getByRole('link', { name: 'Contato' });
+    const depois = screen.getByRole('link', { name: 'EN' });
+    act(() => link.focus());
+
+    act(() => link.blur());
+    act(() => depois.focus());
+    await act(() => new Promise((pronto) => setTimeout(pronto, 0)));
+
+    expect(document.activeElement).toBe(depois);
+  });
+
   it('sem o foco na lista, montar a ilha não o tira de onde está', async () => {
     abrirAPagina();
     const depois = screen.getByRole('link', { name: 'EN' });
