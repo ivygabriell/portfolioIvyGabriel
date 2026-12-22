@@ -1,4 +1,4 @@
-/* A peça Tela desligada da 404: o selo ✕ 404 e o cabo solto. */
+/* A peça Tela: o corpo, o formulário em miniatura, o rótulo e as portas. */
 .peca-tela {
   overflow: visible;
   fill: none;
@@ -22,20 +22,6 @@
   fill: var(--destaque-sinal);
 }
 
-.peca-tela-cabo {
-  stroke: var(--destaque-linha-solta);
-  stroke-dasharray: 12 14;
-  stroke-width: 3;
-}
-
-.peca-tela-erro {
-  fill: var(--estado-erro);
-}
-
-.peca-tela-x {
-  stroke: var(--texto-inverso);
-}
-
 .peca-tela-texto {
   fill: var(--texto-principal);
   font-size: 13px;
@@ -44,18 +30,16 @@
   text-anchor: middle;
 }
 
-.peca-tela-texto-do-selo {
-  fill: var(--texto-inverso);
-}
-
-/* Na forma pequena, o selo vai para o canto direito, e o rótulo, que não caberia, sai. */
+/* Na forma pequena, o rótulo, que não caberia, sai. */
 @media (width < 768px) {
-  .peca-tela-rotulo {
+  .peca-tela-pequena-ate-767 .peca-tela-rotulo {
     display: none;
   }
+}
 
-  .peca-tela-selo {
-    transform: translate(154px, -4px);
+@media (width < 1024px) {
+  .peca-tela-pequena-ate-1023 .peca-tela-rotulo {
+    display: none;
   }
 }
 

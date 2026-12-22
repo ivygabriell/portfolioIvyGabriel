@@ -18,8 +18,8 @@
   line-height: 1.05;
 }
 
-/* A peça Tela desligada (PecaTela.css): no celular, ao lado do número; a partir de 768 px, à
-   direita do número e do texto. */
+/* A peça Tela desligada (src/pecas/PecaTela.css): no celular, ao lado do número; a partir de
+   768 px, à direita do número e do texto. */
 .nao-encontrada-peca {
   width: min(118px, 32vw);
   margin-top: var(--espaco-2);
@@ -79,5 +79,35 @@
 
   .nao-encontrada-voltar {
     width: 240px;
+  }
+}
+
+/* O que a peça Tela da 404 tem a mais: o cabo solto e o selo ✕ 404. */
+.nao-encontrada-cabo {
+  stroke: var(--destaque-linha-solta);
+  stroke-dasharray: 12 14;
+  stroke-width: 3;
+}
+
+.nao-encontrada-erro {
+  fill: var(--estado-erro);
+}
+
+.nao-encontrada-x {
+  stroke: var(--texto-inverso);
+}
+
+.nao-encontrada-selo-numero {
+  fill: var(--texto-inverso);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+/* Na forma pequena, o selo vai para o canto direito. */
+@media (width < 768px) {
+  .nao-encontrada-selo {
+    transform: translate(154px, -4px);
   }
 }
