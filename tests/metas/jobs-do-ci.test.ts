@@ -71,6 +71,25 @@ describe('jobs do CI', () => {
   it('a tela depende das verificações, que entregam os dist/ aprovados', () => {
     expect(job('tela')).toMatch(/^ {4}needs: verificar$/m);
   });
+
+  // A instalação dos navegadores já ficou 14 minutos parada no apt e gastou o tempo do job
+  // inteiro (run 51092224256). Com o tempo limite do passo, ela falha cedo, com o motivo no
+  // nome do passo; nos runs verdes, levou de 14 s a 2:41.
+  // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
+  it.each([
+    ['verificar', 'Instalar os navegadores das provas do Playwright'],
+    ['tela', 'Instalar o navegador deste motor'],
+  ])('%s: só a instalação dos navegadores tem tempo limite próprio, de 5 minutos', (id, nome) => {
+    const comLimite = passosDe(job(id)).flatMap((passo, i) => {
+      const [, minutos] = /^ {8}timeout-minutes: (.+)$/m.exec(passo) ?? [];
+      return minutos === undefined ? [] : [[nomesDosPassos(job(id))[i], minutos]];
+    });
+    expect(comLimite).toEqual([[nome, '5']]);
+  });
+
+  it('nenhum outro tempo limite no arquivo: os três dos jobs e os dois dos passos', () => {
+    expect(ci.match(/timeout-minutes["']?\s*:/g)).toHaveLength(5);
+  });
 });
 
 describe('o job final', () => {
