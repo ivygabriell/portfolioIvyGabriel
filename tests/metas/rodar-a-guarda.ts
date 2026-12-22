@@ -2,11 +2,24 @@
 // guarda-da-tela-ciclo-2.test.ts) usam para rodar o Playwright de verdade sobre um teste
 // escrito numa pasta temporária. São dois arquivos para o Vitest rodá-los em paralelo: juntos,
 // num arquivo só, os casos passavam o tempo do check:tarefa (CONSTRAINTS.md).
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
+import {
+  closeSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { TestRunner } from 'vitest';
+import { encerrarArvore } from '../apoio/processos';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
+// O que fica do tempo do caso depois do prazo do Playwright filho: encerrar o que ele abriu
+// (até 2 s), apagar a pasta e conferir a saída.
+const MARGEM = 3_000;
 const pastas: string[] = [];
 
 /** Uma pasta temporária em test-results/, que o apagarPastas() apaga. */
@@ -75,21 +88,62 @@ export default {
 };
 `,
   );
+  const { caso, prazo } = prazoDoCaso();
+  // A saída em arquivos: com pipes, o spawnSync esperaria um processo que sobrou segurando a
+  // saída, mesmo depois do prazo.
+  const saida = openSync(join(pasta, 'saida.txt'), 'w');
+  const erros = openSync(join(pasta, 'erros.txt'), 'w');
+  // O detached do spawnSync não está nos tipos nem na documentação, mas o Node o lê (o
+  // normalizeSpawnArguments e o SyncProcessRunner::ParseOptions, em src/spawn_sync.cc); o
+  // rodar-a-guarda.test.ts falha se ele deixar de valer.
+  const opcoes: SpawnSyncOptions & { detached: boolean } = {
+    env: {
+      ...process.env,
+      CI: '1',
+      FORCE_COLOR: '0',
+      TELA_ENDERECO_PREVIA: 'http://site.test',
+      ...variaveis,
+    },
+    stdio: ['ignore', saida, erros],
+    // Um grupo próprio, para o encerrarArvore achar o trabalhador e o que ele abriu.
+    detached: true,
+    timeout: prazo,
+    killSignal: 'SIGKILL',
+  };
   const r = spawnSync(
     process.execPath,
     [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
-    {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        CI: '1',
-        FORCE_COLOR: '0',
-        TELA_ENDERECO_PREVIA: 'http://site.test',
-        ...variaveis,
-      },
-    },
+    opcoes,
   );
-  return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+  closeSync(saida);
+  closeSync(erros);
+  const texto = `${readFileSync(join(pasta, 'saida.txt'), 'utf8')}${readFileSync(join(pasta, 'erros.txt'), 'utf8')}`;
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') {
+    const vivos = encerrarArvore(r.pid);
+    const sobra = vivos.length > 0 ? ` Ainda vivos: ${vivos.join(', ')}.` : '';
+    throw new Error(
+      `rodar-a-guarda: o caso "${caso}" travou: o Playwright filho passou de ${segundos(prazo)} s e foi encerrado, com o que ele abriu.${sobra}\n${texto}`,
+    );
+  }
+  if (r.error) throw r.error;
+  return { codigo: r.status, saida: texto };
+}
+
+// O prazo do Playwright filho é o que resta do tempo do caso, menos a MARGEM (issue #135): o
+// Vitest só confere o tempo do caso quando o spawnSync volta.
+function prazoDoCaso(): { caso: string; prazo: number } {
+  const teste = TestRunner.getCurrentTest();
+  const inicio = teste?.result?.startTime;
+  if (teste === undefined || inicio === undefined)
+    throw new Error('rodar-a-guarda: o rodar() só roda dentro de um caso do Vitest.');
+  const prazo = inicio + teste.timeout - Date.now() - MARGEM;
+  if (prazo < 1_000)
+    throw new Error(`rodar-a-guarda: o caso "${teste.fullName}" não tem tempo para o Playwright.`);
+  return { caso: teste.fullName, prazo };
+}
+
+function segundos(ms: number): string {
+  return (ms / 1000).toFixed(1).replace('.', ',');
 }
 
 export const TELA = `import { test } from '${resolve('tests/apoio/tela.ts')}';`;

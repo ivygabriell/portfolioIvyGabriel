@@ -12,7 +12,7 @@ afterEach(() => {
   apagarPastas();
 });
 
-// O teste do Playwright que trava: abre o navegador, abre um processo que nunca sai, anota os
+// O teste do Playwright que trava: abre o navegador e dois processos que nunca saem, anota os
 // pids do trabalhador e de tudo o que ele abriu e espera para sempre (o --timeout=0 tira o
 // tempo do Playwright).
 const TRAVA = `${PLAYWRIGHT}
@@ -22,6 +22,9 @@ import { writeFileSync } from 'node:fs';
 test('trava', async ({ page }) => {
   await page.setContent('<main>trava</main>');
   spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+  // Um servidor num grupo próprio, como o wrangler de tests/apoio/hospedagem.ts: não sai
+  // quando o trabalhador sai.
+  spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
   const processos = execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' })
     .trim()
     .split('\\n')
@@ -74,8 +77,8 @@ it(
       trabalhador: number;
       abertos: number[];
     };
-    // O navegador, os processos dele e o processo do teste.
-    expect(abertos.length).toBeGreaterThan(1);
+    // O navegador, os processos dele e os dois processos do teste.
+    expect(abertos.length).toBeGreaterThan(2);
     expect([trabalhador, ...abertos].filter(sobrou)).toEqual([]);
   },
   TEMPO_DO_CASO,
