@@ -181,6 +181,30 @@ test('sem JavaScript e com a letra em 200%, uma linha avisa que há mais links',
   expect(fundos).toBe(4);
 });
 
+// O alto contraste descarta fundos em degradê: ali o sinal usa as cores do sistema, e os links
+// seguem com as cores do alto contraste.
+test('no alto contraste, a linha que avisa que há mais links continua', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await semJavaScript(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`${site()}/pt/`);
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  await aumentarALetra(page, '32px');
+  const lista = menu(page).getByRole('list');
+
+  const { sobra, fundos, ajusteDosLinks, temOAjuste } = await lista.evaluate((alvo) => ({
+    sobra: alvo.scrollHeight - alvo.clientHeight,
+    fundos: getComputedStyle(alvo).backgroundImage.match(/linear-gradient/g)?.length ?? 0,
+    ajusteDosLinks: getComputedStyle(alvo.querySelector('a') as Element).forcedColorAdjust,
+    // O WebKit emula a consulta, mas não tem o forced-color-adjust: não descarta degradês.
+    temOAjuste: CSS.supports('forced-color-adjust', 'none'),
+  }));
+
+  expect(sobra, 'há links embaixo').toBeGreaterThan(0);
+  expect(fundos).toBe(4);
+  expect(ajusteDosLinks).toBe(temOAjuste ? 'auto' : undefined);
+});
+
 test.describe('enquanto a ilha não monta', () => {
   // Segura o script das ilhas até o teste mandar soltar, como numa rede lenta.
   async function abrirDevagar(pagina: Page): Promise<() => Promise<void>> {
@@ -438,6 +462,27 @@ test.describe('focar o cabeçalho não mexe na página', () => {
       }
     });
 
+  test('sem JavaScript e com a letra em 200%, o mesmo', async ({ page }) => {
+    await semJavaScript(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(`${site()}/pt/`);
+    await aumentarALetra(page, '32px');
+    // As letras do tamanho novo carregam depois, e a página se acomoda: só então rola.
+    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
+    await rolarAte(page, 400);
+    await page.keyboard.press('Shift');
+    const itens = await page
+      .getByRole('banner')
+      .locator('a, button')
+      .filter({ visible: true })
+      .all();
+
+    for (const item of [...itens, ...itens.reverse()]) {
+      await item.focus();
+      expect(await posicao(page), 'a página ficou onde estava').toBe(400);
+    }
+  });
+
   // O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
   // vista antes de clicar, e mediria a rolagem dele, e não a do site.
   for (const abrir of ['Enter', 'mouse'] as const)
@@ -463,6 +508,52 @@ test.describe('focar o cabeçalho não mexe na página', () => {
       await expect(botaoDoMenu(page)).toBeFocused();
       expect(await posicao(page), 'a página ficou onde estava').toBe(500);
     });
+});
+
+// Nas listas que rolam por dentro (sem a ilha e com a letra grande; o menu aberto numa tela
+// baixa), o link que recebe o foco aparece inteiro, indo e voltando.
+test.describe('o link focado aparece inteiro na lista', () => {
+  async function afirmarCadaUmInteiro(pagina: Page): Promise<void> {
+    const lista = menu(pagina).getByRole('list');
+    const links = await lista.getByRole('link').all();
+    await pagina.keyboard.press('Shift');
+    for (const link of [...links, ...links.reverse()]) {
+      await link.focus();
+      await expect(async () => {
+        const caixa = await lista.boundingBox();
+        const dele = await link.boundingBox();
+        const nome = await link.textContent();
+        expect(dele?.y ?? 0, `${nome}: o alto à vista`).toBeGreaterThanOrEqual(
+          (caixa?.y ?? 0) - 0.5,
+        );
+        expect((dele?.y ?? 0) + (dele?.height ?? 0), `${nome}: o pé à vista`).toBeLessThanOrEqual(
+          (caixa?.y ?? 0) + (caixa?.height ?? 0) + 0.5,
+        );
+      }).toPass({ timeout: 2000 });
+    }
+  }
+
+  for (const [largura, letra] of [
+    [320, '20px'],
+    [360, '24px'],
+    [768, '32px'],
+  ] as const)
+    test(`sem JavaScript, em ${largura} px com a letra em ${letra}`, async ({ page }) => {
+      await semJavaScript(page);
+      await page.setViewportSize({ width: largura, height: 640 });
+      await page.goto(`${site()}/pt/`);
+      await aumentarALetra(page, letra);
+
+      await afirmarCadaUmInteiro(page);
+    });
+
+  test('com o menu aberto numa tela baixa', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 300 });
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+
+    await afirmarCadaUmInteiro(page);
+  });
 });
 
 // As próximas seções trazem botões, rádios, caixas de marcar e "Detalhes" (design-system.md): a

@@ -41,6 +41,13 @@ html {
   scroll-padding-top: var(--espaco-8);
 }
 
+/* O cabeçalho fixo está sempre à vista. Com o foco nele, a folga sai: senão, o navegador
+   subiria a página para mostrar o próprio cabeçalho, e as listas do menu, que rolam por
+   dentro, deixariam o link focado pela metade. */
+html:has(.cabecalho :focus) {
+  scroll-padding-top: 0;
+}
+
 :is(main, footer) :is(h1, h2, a, button, input, select, textarea, summary, [tabindex]) {
   scroll-margin-top: 2rem;
 }

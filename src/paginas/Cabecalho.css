@@ -12,12 +12,6 @@
   background: var(--superficie-pagina);
 }
 
-/* O cabeçalho fixo está sempre à vista: a margem negativa desconta a folga do html (base.css),
-   e focar algo aqui não sobe a página para mostrar o próprio cabeçalho. */
-.cabecalho :is(a, button) {
-  scroll-margin-top: calc(-1 * var(--espaco-8));
-}
-
 .cabecalho-nome {
   display: inline-flex;
   min-height: 24px;
