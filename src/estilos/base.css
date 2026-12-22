@@ -21,16 +21,29 @@
 }
 
 html {
-  /* A âncora para abaixo do cabeçalho fixo, com lugar para o anel de foco (WCAG 2.4.11). Em
-     rem, acompanha o cabeçalho quando a letra do navegador aumenta. */
-  scroll-padding-top: 6rem;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
+/* Suave só com mouse ou toque, e depois da carga (ilhas.tsx). Com o teclado é direta: no WebKit,
+   um foco que chega no meio de uma rolagem suave pode ficar fora da tela. */
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  html[data-carregada]:not(:has(:focus-visible)) {
     scroll-behavior: smooth;
+  }
+}
+
+/* A âncora e o foco param abaixo do cabeçalho fixo, com lugar para o anel (WCAG 2.4.11). Em
+   rem, acompanha a letra do navegador. Fica nos elementos, e não num scroll-padding do html,
+   porque ali o WebKit conta o rem sempre como 16 px. */
+:is(main, footer) :is(h1, h2, a) {
+  scroll-margin-top: 6rem;
+}
+
+/* O menu aberto cobre a tela: a página de trás não rola. */
+@media (width < 1024px) {
+  html:has([data-ilha='menu'] [data-estado='aberto']) {
+    overflow: hidden;
   }
 }
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,17 +32,43 @@ function abrirAPagina(): void {
 const botao = (nome: string) => screen.findByRole('button', { name: nome });
 const estado = () => screen.getByRole('navigation').dataset.estado;
 
+// O jsdom não tem matchMedia. Este começa no celular e muda de largura quando o teste pede.
+function simularALargura() {
+  const tela = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal('matchMedia', (consulta: string) => {
+    expect(consulta).toBe('(width >= 1024px)');
+    return tela;
+  });
+  return (larga: boolean) => {
+    tela.matches = larga;
+    act(() => tela.dispatchEvent(new Event('change')));
+  };
+}
+let mudarALargura: (larga: boolean) => void;
+
 beforeEach(() => {
   vi.resetModules();
+  mudarALargura = simularALargura();
 });
 
 afterEach(() => {
   document.body.replaceChildren();
+  vi.unstubAllGlobals();
 });
 
 it('não faz nada numa página sem ilha', async () => {
   await import('./ilhas');
   expect(document.body.childNodes).toHaveLength(0);
+});
+
+it('a página só é marcada como carregada depois da carga', async () => {
+  await import('./ilhas');
+  expect(document.documentElement.dataset.carregada).toBeUndefined();
+
+  window.dispatchEvent(new Event('load'));
+
+  expect(document.documentElement.dataset.carregada).toBe('');
+  delete document.documentElement.dataset.carregada;
 });
 
 describe('ilha do menu', () => {
@@ -106,6 +132,12 @@ describe('ilha do menu', () => {
     await userEvent.click(menu);
     await userEvent.keyboard('a');
     expect(estado()).toBe('aberto');
+
+    // Fechado de novo, o menu para de ouvir o teclado.
+    await userEvent.click(await botao('Fechar'));
+    depois.focus();
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(depois);
   });
 
   it('escolher uma seção fecha a lista', async () => {
@@ -142,5 +174,59 @@ describe('ilha do menu', () => {
     fireEvent.blur(screen.getByRole('link', { name: 'Projetos' }), { relatedTarget: null });
 
     expect(estado()).toBe('aberto');
+  });
+
+  // Com Shift+Tab, o foco sai pelo começo do documento e volta pelo fim dele.
+  it('fecha quando o foco volta à página fora do menu, depois de sumir', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    await userEvent.click(menu);
+    act(() => menu.blur());
+    expect(estado()).toBe('aberto');
+
+    act(() => screen.getByRole('link', { name: 'EN' }).focus());
+
+    expect(estado()).toBe('fechado');
+  });
+
+  it('fecha quando a tela muda de largura, para não reabrir por cima da página', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+
+    mudarALargura(true);
+
+    expect(estado()).toBe('fechado');
+  });
+
+  it('quando a lista some com o foco num link, o foco vai para o botão', async () => {
+    abrirAPagina();
+    const link = screen.getByRole('link', { name: 'Contato' });
+    link.focus();
+
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    expect(document.activeElement).toBe(menu);
+
+    // De 1024 px para cima a lista não some, e o foco fica onde está.
+    mudarALargura(true);
+    act(() => link.focus());
+    mudarALargura(true);
+    expect(document.activeElement).toBe(link);
+
+    mudarALargura(false);
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it('sem o foco na lista, montar a ilha não o tira de onde está', async () => {
+    abrirAPagina();
+    const depois = screen.getByRole('link', { name: 'EN' });
+    depois.focus();
+
+    await import('./ilhas');
+    await botao('Menu');
+
+    expect(document.activeElement).toBe(depois);
   });
 });

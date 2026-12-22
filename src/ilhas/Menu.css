@@ -47,6 +47,16 @@
 }
 
 @media (width < 1024px) {
+  /* Antes da ilha, ou sem ela: a altura é a do botão que vem depois. Assim montar a ilha não
+     mexe a página, e o cabeçalho não cresce com a letra; o que não couber rola aqui dentro.
+     O padding dá lugar ao anel de foco, que a rolagem cortaria. */
+  .menu:not([data-estado]) .menu-lista {
+    max-height: max(48px, 1.5em + 4px);
+    padding: 6px;
+    margin: -6px;
+    overflow-y: auto;
+  }
+
   .menu[data-estado='fechado'] .menu-lista {
     display: none;
   }
@@ -76,7 +86,9 @@
     border-bottom: var(--traco-fino) solid var(--borda-linha);
     font-family: var(--fonte-nome);
     font-size: var(--tamanho-5);
+    hyphens: auto;
     line-height: 1.1;
+    overflow-wrap: anywhere;
   }
 
   .menu[data-estado='aberto'] .menu-link::after {

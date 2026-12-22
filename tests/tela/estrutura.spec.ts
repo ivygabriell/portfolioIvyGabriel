@@ -30,6 +30,12 @@ async function semJavaScript(pagina: Page): Promise<void> {
 const menu = (pagina: Page) => pagina.getByRole('navigation', { name: 'Seções' });
 const botaoDoMenu = (pagina: Page) => menu(pagina).getByRole('button');
 
+async function aumentarALetra(pagina: Page, raiz: string): Promise<void> {
+  await pagina.evaluate((tamanho) => {
+    document.documentElement.style.fontSize = tamanho;
+  }, raiz);
+}
+
 async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
   await expect(pagina.locator('nav[data-estado="fechado"]'), 'a ilha do menu montou').toHaveCount(
@@ -47,6 +53,33 @@ async function afirmarForaDoCabecalho(pagina: Page, elemento: Locator): Promise<
     expect(caixa?.y ?? 0).toBeGreaterThanOrEqual((cabecalho?.height ?? altura) + ANEL);
     expect(caixa?.y ?? altura).toBeLessThan(altura);
   }).toPass({ timeout: 5000 });
+}
+
+// A rolagem é suave, e o título passa por posições boas no caminho: espera a página parar para
+// só então medir. Ela para com o título a 96 px do alto, ou no fim, quando não há mais página.
+async function afirmarOndeParou(pagina: Page, titulo: Locator): Promise<void> {
+  const altoDoTitulo = async () => (await titulo.boundingBox())?.y ?? NaN;
+  let antes = NaN;
+  let iguais = 0;
+  await expect
+    .poll(
+      async () => {
+        const agora = await altoDoTitulo();
+        iguais = agora === antes ? iguais + 1 : 0;
+        antes = agora;
+        return iguais;
+      },
+      { message: 'a página parou de rolar', intervals: [100] },
+    )
+    .toBeGreaterThanOrEqual(3);
+
+  const rodape = await pagina.getByRole('contentinfo').boundingBox();
+  const fimDaPagina = (rodape?.y ?? 0) + (rodape?.height ?? 0);
+  const chegouAoFim = fimDaPagina - (pagina.viewportSize()?.height ?? 0) <= 1;
+  const alto = await altoDoTitulo();
+  expect(chegouAoFim ? alto >= 95 : Math.abs(alto - 96) <= 1, `o título parou em ${alto} px`).toBe(
+    true,
+  );
 }
 
 for (const comJavaScript of [true, false]) {
@@ -68,6 +101,7 @@ for (const comJavaScript of [true, false]) {
         await expect(page).toHaveURL(`${site()}/pt/#${ancora}`);
         const titulo = page.getByRole('heading', { level: 2, name: nome });
         await expect(titulo).toBeFocused();
+        await afirmarOndeParou(page, titulo);
         await afirmarForaDoCabecalho(page, titulo);
         if (comBotao) await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'false');
       }
@@ -87,11 +121,89 @@ for (const comJavaScript of [true, false]) {
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(80);
     });
 
-    test('o cabeçalho tem 64 px, com e sem a ilha, e a página não se mexe', async ({ page }) => {
+    test('o cabeçalho tem 64 px', async ({ page }) => {
       expect((await page.getByRole('banner').boundingBox())?.height).toBeCloseTo(64, 0);
+    });
+
+    // A letra dobrada é a de quem a aumentou no navegador (WCAG 1.4.4).
+    test('com a letra em 200%, o cabeçalho não cobre quem recebe o foco', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await aumentarALetra(page, '32px');
+      const focaveis = await page
+        .locator('main :is(a, [tabindex]), footer :is(a, [tabindex])')
+        .filter({ visible: true })
+        .all();
+      expect(focaveis.length).toBeGreaterThan(10);
+
+      for (const elemento of focaveis.reverse()) {
+        await elemento.focus();
+        await afirmarForaDoCabecalho(page, elemento);
+      }
     });
   });
 }
+
+test('controle: acusa um título que para embaixo do cabeçalho', async ({ page }) => {
+  await abrirComAIlha(page);
+  const titulo = page.getByRole('heading', { level: 2, name: 'Projetos' });
+  await titulo.evaluate((alvo) => {
+    alvo.style.scrollMarginTop = '0';
+    alvo.scrollIntoView();
+  });
+
+  await expect(afirmarOndeParou(page, titulo)).rejects.toThrow('o título parou em');
+});
+
+test.describe('enquanto a ilha não monta', () => {
+  // Segura o script das ilhas até o teste mandar soltar, como numa rede lenta.
+  async function abrirDevagar(pagina: Page): Promise<() => Promise<void>> {
+    let soltar = () => {};
+    const espera = new Promise<void>((pronto) => {
+      soltar = pronto;
+    });
+    await pagina.route(`${site()}/assets/ilhas-*`, async (rota) => {
+      await espera;
+      await rota.fallback();
+    });
+    await pagina.goto(`${site()}/pt/`, { waitUntil: 'commit' });
+    await expect(pagina.getByRole('contentinfo')).toBeVisible();
+    return async () => {
+      soltar();
+      await expect(pagina.locator('nav[data-estado="fechado"]')).toHaveCount(1);
+    };
+  }
+
+  for (const [largura, letra] of [
+    [320, '16px'],
+    [360, '20px'],
+    [360, '32px'],
+    [768, '32px'],
+  ] as const)
+    test(`em ${largura} px, com a letra em ${letra}, montar não mexe a página`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: largura, height: 640 });
+      const soltar = await abrirDevagar(page);
+      await aumentarALetra(page, letra);
+      const h1 = page.getByRole('heading', { level: 1 });
+      const antes = (await h1.boundingBox())?.y ?? 0;
+      expect(antes).toBeGreaterThan(64);
+
+      await soltar();
+
+      expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
+    });
+
+  test('o foco que estava num link do menu vai para o botão', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const soltar = await abrirDevagar(page);
+    await menu(page).getByRole('link', { name: 'Experiência' }).focus();
+
+    await soltar();
+
+    await expect(botaoDoMenu(page)).toBeFocused();
+  });
+});
 
 test.describe('menu aberto, até 1023 px', () => {
   for (const viewport of [
@@ -127,6 +239,66 @@ test.describe('menu aberto, até 1023 px', () => {
       await expect(botaoDoMenu(page)).toHaveText('Menu');
     });
   }
+
+  test('com a letra em 200%, nenhum item passa da lista', async ({ page }) => {
+    await abrirComAIlha(page);
+    await aumentarALetra(page, '32px');
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      await botaoDoMenu(page).click();
+      const lista = menu(page).getByRole('list');
+      await expect(lista).toBeVisible();
+      expect(await lista.evaluate((ul) => ul.scrollWidth - ul.clientWidth), `${width} px`).toBe(0);
+      await botaoDoMenu(page).click();
+    }
+  });
+
+  // O foco que sai pelo começo do documento, com Shift+Tab, volta pelo fim dele.
+  test('fecha quando o foco volta à página por outro lugar', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+    await botaoDoMenu(page).evaluate((botao) => {
+      botao.blur();
+    });
+    await expect(menu(page).getByRole('list')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Voltar ao topo' }).focus();
+
+    await expect(menu(page).getByRole('list')).toBeHidden();
+  });
+
+  test('girar o tablet e voltar não reabre o menu por cima da página', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+    await expect(menu(page).getByRole('list')).toBeVisible();
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(menu(page)).toHaveAttribute('data-estado', 'fechado');
+    await page.setViewportSize({ width: 820, height: 1180 });
+
+    await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu(page).getByRole('list')).toBeHidden();
+  });
+
+  test('com o menu aberto, a página de trás não rola', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await abrirComAIlha(page);
+    const rolar = async () => {
+      await page.mouse.move(180, 500);
+      await page.mouse.wheel(0, 400);
+    };
+    await botaoDoMenu(page).click();
+    await rolar();
+    // Dá tempo para uma rolagem que não devia acontecer.
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await botaoDoMenu(page).click();
+    await rolar();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
 
   test('numa tela baixa, a lista rola até o último link', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 300 });
@@ -226,8 +398,11 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
 
     await page.setViewportSize({ width: 360, height: 640 });
     await botaoDoMenu(page).click();
+    const aberto = await alvosPequenos(page);
 
-    expect((await alvosPequenos(page)).pequenos).toEqual([]);
+    expect(aberto.pequenos).toEqual([]);
+    // O botão, os cinco links do menu, o outro idioma e os seis do rodapé.
+    expect(aberto.medidos).toBe(13);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {
@@ -347,8 +522,72 @@ test('as letras são as do site, nos pesos do catálogo', async ({ page }) => {
   ]);
 });
 
+test.describe('idioma no cabeçalho', () => {
+  const idiomas = (pagina: Page) => pagina.getByRole('banner').locator('[hreflang]');
+
+  test('no celular, só o outro; a partir de 768 px, os dois, com a sigla à vista', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 767, height: 640 });
+    await abrirComAIlha(page);
+    await expect(idiomas(page).filter({ visible: true })).toHaveText(['EN English']);
+
+    await page.setViewportSize({ width: 768, height: 640 });
+    await expect(idiomas(page).filter({ visible: true })).toHaveText([
+      'PT Português',
+      'EN English',
+    ]);
+    // O nome completo é só para quem ouve.
+    for (const nome of ['Português', 'English'])
+      expect(await idiomas(page).getByText(nome).boundingBox()).toMatchObject({
+        width: 1,
+        height: 1,
+      });
+  });
+
+  test('no alto contraste, o idioma atual continua diferente do outro', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 640 });
+    await abrirComAIlha(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+
+    for (const lugar of ['banner', 'contentinfo'] as const) {
+      const [atual, outro] = await page
+        .getByRole(lugar)
+        .locator('[hreflang]')
+        .evaluateAll((links) =>
+          links.map((link) => {
+            const { borderBottomColor, backgroundColor } = getComputedStyle(link);
+            return `${borderBottomColor} ${backgroundColor}`;
+          }),
+        );
+      expect(atual, lugar).not.toBe(outro);
+    }
+  });
+});
+
+// Animada, a chegada mostraria a página inteira passando, e a rolagem podia parar no meio.
+test('quem chega por um link com âncora já encontra a página na seção', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 300 });
+  await page.addInitScript(() => {
+    const posicoes: number[] = [];
+    Object.assign(window, { posicoes });
+    addEventListener('scroll', () => posicoes.push(window.scrollY));
+  });
+  await abrirComAIlha(page, '/pt/#contato');
+  const contato = page.getByRole('heading', { level: 2, name: 'Contato' });
+  await afirmarOndeParou(page, contato);
+
+  const { posicoes, fim } = await page.evaluate(() => ({
+    posicoes: (window as unknown as { posicoes: number[] }).posicoes,
+    fim: window.scrollY,
+  }));
+  expect(fim).toBeGreaterThan(500);
+  // Uma folga para as letras do site, que chegam depois e mudam um pouco a altura do texto.
+  expect(posicoes.filter((posicao) => posicao < fim - 100)).toEqual([]);
+});
+
 test('a rolagem só é suave para quem não pediu menos movimento', async ({ page }) => {
-  await page.goto(`${site()}/pt/`);
+  await abrirComAIlha(page);
   const rolagem = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
 
@@ -356,5 +595,19 @@ test('a rolagem só é suave para quem não pediu menos movimento', async ({ pag
   expect(await rolagem()).toBe('smooth');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await rolagem()).toBe('auto');
+});
+
+// No WebKit, um foco que chega no meio de uma rolagem suave às vezes não rola a página.
+test('com o teclado, a rolagem é direta', async ({ page }) => {
+  await abrirComAIlha(page);
+  const rolagem = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await rolagem()).toBe('smooth');
+
+  await page.keyboard.press('Shift');
+  await page.getByRole('link', { name: 'Voltar ao topo' }).focus();
+
   expect(await rolagem()).toBe('auto');
 });

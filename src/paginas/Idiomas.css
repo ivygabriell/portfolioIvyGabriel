@@ -45,3 +45,17 @@
     display: none;
   }
 }
+
+/* No alto contraste, o navegador troca as cores, e o atual ficaria igual ao outro. */
+@media (forced-colors: active) {
+  .idiomas-link[aria-current] {
+    border-color: Canvas;
+  }
+
+  .idiomas-caixas .idiomas-link[aria-current] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

@@ -32,10 +32,11 @@
   border-bottom-width: 4px;
 }
 
-/* As setas são desenho: o texto vazio depois da barra as tira do leitor de tela. */
+/* As setas são desenho: o texto vazio depois da barra as tira do leitor de tela. O \fe0e pede
+   a forma de texto, porque esta tem também uma de emoji. */
 .link-externo::after {
-  content: ' ↗';
-  content: ' ↗' / '';
+  content: ' ↗\fe0e';
+  content: ' ↗\fe0e' / '';
 }
 
 .botao {

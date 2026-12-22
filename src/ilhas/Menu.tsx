@@ -1,7 +1,7 @@
 // A ilha do menu (R-01). O HTML gerado já traz os links, que funcionam sem JavaScript; com a
 // ilha montada, até 1023 px, eles ficam atrás de um botão. Padrão Disclosure do APG:
 // https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
-import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 export interface PropriedadesDoMenu {
   /** O nome da navegação, para o leitor de tela. */
@@ -12,12 +12,15 @@ export interface PropriedadesDoMenu {
 }
 
 const LISTA = 'menu-lista';
+// A mesma largura do Menu.css: daqui para cima, os links ficam à vista e não há botão.
+const TELA_LARGA = '(width >= 1024px)';
 
 // Não há nada para acompanhar: o valor muda uma vez só, do HTML gerado para o navegador.
 const semAssinatura = () => () => {};
 
 export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
   // No build e na hidratação vale o terceiro argumento (false); logo depois, o segundo.
+  // Um useEffect que chamasse setMontada(true) faria o mesmo, mas o lint do React o recusa.
   // https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering
   const montada = useSyncExternalStore(
     semAssinatura,
@@ -25,9 +28,28 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
     () => false,
   );
   const [aberto, setAberto] = useState(false);
+  const menu = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
 
-  // Só com o menu aberto: Esc fecha e devolve o foco ao botão.
+  // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira).
+  // Se o foco estava num link dela, vai para o botão, em vez de se perder.
+  useEffect(() => {
+    if (!montada) return;
+    const tela = matchMedia(TELA_LARGA);
+    const guardarOFoco = () => {
+      if (!tela.matches && menu.current?.contains(document.activeElement)) botao.current?.focus();
+    };
+    const aoMudarALargura = () => {
+      setAberto(false);
+      guardarOFoco();
+    };
+    guardarOFoco();
+    tela.addEventListener('change', aoMudarALargura);
+    return () => tela.removeEventListener('change', aoMudarALargura);
+  }, [montada]);
+
+  // Só com o menu aberto. Esc fecha e devolve o foco ao botão. A lista cobre a página: quando
+  // o foco vai para fora do menu, ela fecha, para não esconder quem o recebeu (WCAG 2.4.11).
   useEffect(() => {
     if (!aberto) return;
     const aoTeclar = (evento: KeyboardEvent) => {
@@ -35,25 +57,20 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
       setAberto(false);
       botao.current?.focus();
     };
+    const aoReceberOFoco = (evento: FocusEvent) => {
+      if (!menu.current?.contains(evento.target as Node)) setAberto(false);
+    };
     document.addEventListener('keydown', aoTeclar);
-    return () => document.removeEventListener('keydown', aoTeclar);
+    document.addEventListener('focusin', aoReceberOFoco);
+    return () => {
+      document.removeEventListener('keydown', aoTeclar);
+      document.removeEventListener('focusin', aoReceberOFoco);
+    };
   }, [aberto]);
-
-  // Aberta, a lista cobre a página: quando o foco vai para fora do menu, ela fecha, para não
-  // esconder quem o recebeu (WCAG 2.4.11). Num toque sem destino, o relatedTarget é nulo.
-  const aoSairOFoco = (evento: FocusEvent<HTMLElement>) => {
-    const destino = evento.relatedTarget;
-    if (destino && !evento.currentTarget.contains(destino)) setAberto(false);
-  };
 
   const estado = aberto ? 'aberto' : 'fechado';
   return (
-    <nav
-      className="menu"
-      aria-label={rotulo}
-      data-estado={montada ? estado : undefined}
-      onBlur={aoSairOFoco}
-    >
+    <nav ref={menu} className="menu" aria-label={rotulo} data-estado={montada ? estado : undefined}>
       {montada && (
         <button
           ref={botao}
