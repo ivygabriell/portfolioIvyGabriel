@@ -7,7 +7,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { REGRAS_DE_CONTATO } from '../../scripts/regras-do-piso.mjs';
+import {
+  FONTE_DO_CERTIFICADO,
+  FONTE_DO_NUMERO_DE_CERTIFICADO,
+  REGRAS_DE_CONTATO,
+} from '../../scripts/regras-do-piso.mjs';
 import { EMAIL_DO_GIT_DE_TESTE } from '../fixtures/contato';
 
 const CONFIG = readFileSync(resolve('.gitleaks.toml'), 'utf8');
@@ -18,6 +22,35 @@ const pastas: string[] = [];
 function regexDoGitleaks(id: string): string | undefined {
   const bloco = CONFIG.split('[[rules]]').find((trecho) => trecho.includes(`id = "${id}"`));
   return bloco?.match(/^regex = '''(.*)'''$/m)?.[1];
+}
+
+// A expressão da lista permitida `descricao`, como está no .gitleaks.toml.
+function listaDoGitleaks(descricao: string): string | undefined {
+  const bloco = CONFIG.split('[[rules.allowlists]]').find((trecho) =>
+    trecho.includes(`description = "${descricao}"`),
+  );
+  return bloco?.match(/^regexes = \['''(.*)'''\]$/m)?.[1];
+}
+
+// As linhas de chave da lista permitida `descricao`, sem os comentários, até o próximo bloco.
+function linhasDaLista(descricao: string): string[] {
+  const bloco =
+    CONFIG.split('[[rules.allowlists]]').find((trecho) =>
+      trecho.includes(`description = "${descricao}"`),
+    ) ?? '';
+  return (bloco.split('\n[[')[0] ?? '')
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter((linha) => linha !== '' && !linha.startsWith('#'));
+}
+
+// As descrições das listas permitidas da regra `id`, como estão no .gitleaks.toml.
+function listasDaRegra(id: string): string[] {
+  const bloco = CONFIG.split('[[rules]]').find((trecho) => trecho.includes(`id = "${id}"`)) ?? '';
+  return bloco
+    .split('[[rules.allowlists]]')
+    .slice(1)
+    .map((trecho) => trecho.match(/^description = "(.*)"$/m)?.[1] ?? '');
 }
 
 // Os caminhos do [[allowlists]] global, como expressões.
@@ -52,6 +85,46 @@ describe('sincronia do .gitleaks.toml com as buscas do piso', () => {
       expect(regexDoGitleaks(id)).toBe(fonte);
     },
   );
+
+  // Issue #122: o link de certificado em que o telefone passa é o mesmo nos dois, com a mesma
+  // lista de hosts (scripts/link-de-certificado.mjs).
+  it('a lista permitida do link de certificado é a mesma nos dois', () => {
+    expect(listaDoGitleaks('Link de certificado de um host da lista')).toBe(FONTE_DO_CERTIFICADO);
+  });
+
+  it('a lista permitida do número de certificado é a mesma nos dois', () => {
+    expect(listaDoGitleaks('Número de certificado')).toBe(FONTE_DO_NUMERO_DE_CERTIFICADO);
+  });
+
+  // Revisão do PR #138: uma chave a mais na lista (stopwords, paths, condition) ou outro
+  // regexTarget afrouxaria o gitleaks sem mudar as buscas do piso.
+  it('a lista permitida do link de certificado não tem outras chaves no .gitleaks.toml', () => {
+    expect(linhasDaLista('Link de certificado de um host da lista')).toEqual([
+      'description = "Link de certificado de um host da lista"',
+      'regexTarget = "match"',
+      `regexes = ['''${FONTE_DO_CERTIFICADO}''']`,
+    ]);
+  });
+
+  it('a lista permitida do número de certificado não tem outras chaves no .gitleaks.toml', () => {
+    expect(linhasDaLista('Número de certificado')).toEqual([
+      'description = "Número de certificado"',
+      'regexTarget = "match"',
+      `regexes = ['''${FONTE_DO_NUMERO_DE_CERTIFICADO}''']`,
+    ]);
+  });
+
+  // Uma lista permitida a mais numa regra de telefone afrouxaria o gitleaks sem mudar as
+  // buscas do piso.
+  it('as regras de telefone não têm outras listas permitidas no .gitleaks.toml', () => {
+    expect(listasDaRegra('telefone-br')).toEqual([
+      'Período de mês e anos',
+      'Número de certificado',
+    ]);
+    expect(listasDaRegra('telefone-br-certificado')).toEqual([
+      'Link de certificado de um host da lista',
+    ]);
+  });
 
   it('o .gitleaks.toml não tem regra de contato que as buscas não conheçam', () => {
     const ids = [...CONFIG.matchAll(/^id = "(.+)"$/gm)].map((achado) => achado[1]);
