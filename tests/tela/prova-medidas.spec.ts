@@ -181,3 +181,59 @@ test('M6: o cabeçalho que só é fixo com a letra normal', async ({ page }) => 
   }
   console.log(`M6\n  ${linhas.join('\n  ')}`);
 });
+
+// A proposta para o teste: quem se alcança com Tab recebe o foco por focus(); o título
+// (tabindex=-1), pela âncora, que é como o site o foca. Mede todos, de baixo para cima.
+for (const comJavaScript of [true, false])
+  for (const [largura, altura, letra] of [
+    [360, 568, '32px'],
+    [768, 568, '32px'],
+    [320, 568, '32px'],
+    [360, 300, '16px'],
+    [768, 300, '16px'],
+    [1280, 300, '16px'],
+  ] as const)
+    test(`M7: ${comJavaScript ? 'com' : 'sem'} JavaScript, ${largura}x${altura}, letra ${letra}`, async ({
+      page,
+    }) => {
+      if (!comJavaScript)
+        await page.route(`${site()}/**`, (rota) =>
+          rota.request().resourceType() === 'script'
+            ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
+            : rota.fallback(),
+        );
+      await page.setViewportSize({ width: largura, height: altura });
+      await page.goto(`${site()}/pt/`);
+      if (comJavaScript) await expect(page.locator('nav[data-estado="fechado"]')).toHaveCount(1);
+      await page.evaluate((tamanho) => {
+        document.documentElement.style.fontSize = tamanho;
+      }, letra);
+      await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
+      const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
+      const linhas: string[] = [];
+      let sob = 0;
+      for (const elemento of focaveis.reverse()) {
+        const ancora = await elemento.evaluate((e) =>
+          (e as HTMLElement).tabIndex < 0 && e.id ? e.id : null,
+        );
+        const antes = (await elemento.boundingBox())?.y;
+        if (ancora) {
+          await page.evaluate((id) => {
+            location.hash = `#${id}`;
+          }, ancora);
+          await expect(elemento).toBeFocused();
+        } else await elemento.focus();
+        await page.waitForTimeout(150);
+        const cabecalho = await page.getByRole('banner').boundingBox();
+        const pe = Math.max(0, (cabecalho?.y ?? 0) + (cabecalho?.height ?? 0));
+        const caixa = await elemento.boundingBox();
+        const ruim = (caixa?.y ?? 0) < pe + 6;
+        if (ruim) sob += 1;
+        linhas.push(
+          `${ruim ? 'SOB' : 'ok '} ${ancora ? `âncora #${ancora}` : `focus() "${((await elemento.textContent()) ?? '').slice(0, 16)}"`} altura ${caixa?.height.toFixed(1)} | antes ${antes?.toFixed(1)} | depois ${caixa?.y.toFixed(1)} | pé do cabeçalho ${pe.toFixed(1)}`,
+        );
+      }
+      console.log(
+        `M7 ${comJavaScript ? 'com' : 'sem'} JS ${largura}x${altura} ${letra}: ${sob} sob o cabeçalho, de ${focaveis.length}\n  ${linhas.join('\n  ')}`,
+      );
+    });

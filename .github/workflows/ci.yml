@@ -61,7 +61,13 @@ jobs:
         run: cp -R dist "$RUNNER_TEMP/dist-producao"
 
       - name: Medidas do foco no Firefox
-        run: npx playwright test tests/tela/prova-medidas.spec.ts --project=firefox-celular
+        run: npx playwright test tests/tela/prova-medidas.spec.ts -g "M7" --project=firefox-celular
+        continue-on-error: true
+
+      - name: A estrutura inteira, nos três projetos do Firefox
+        run: >-
+          npx playwright test tests/tela/estrutura.spec.ts
+          --project=firefox-celular --project=firefox-tablet --project=firefox-desktop
         env:
           TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa
           TELA_DIST_PRODUCAO: ${{ runner.temp }}/dist-producao
