@@ -126,7 +126,8 @@ const LIGHTHOUSE_PELA_COPIA = [
 const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"';
 
 // Nenhuma verificação sai do CI sem um teste acusar (issue #141): a lista inteira dos passos
-// das verificações, na ordem, com o comando de cada um (a primeira linha, num bloco).
+// das verificações, na ordem, com o comando de cada um (a primeira linha, num bloco; os blocos
+// inteiros estão em jobs-do-ci.test.ts).
 describe('passos das verificações', () => {
   it('são estes, na ordem', () => {
     const lista = passosDe(verificar).map((passo) => [

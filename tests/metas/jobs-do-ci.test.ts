@@ -81,8 +81,9 @@ describe('jobs do CI', () => {
   // A instalação dos navegadores já ficou 14 minutos parada no apt e gastou o tempo do job
   // inteiro (run 51092224256). Com o tempo limite do passo, ela falha cedo, com o motivo no
   // nome do passo. Nos runs verdes, levou de 30 s a 2:41 nas verificações e de 14 s a 6:58 num
-  // job de tela (run 51089207281): 5 minutos nas verificações, onde mais que isso não caberia
-  // nos 15 do job, e 8 na tela, onde cabe.
+  // job de tela (run 51089207281). São 5 minutos nas verificações, onde o resto do job leva de
+  // 4:30 a 6 minutos e um limite maior deixaria o job perto dos 15, e 8 na tela, onde cabe. O
+  // limite já cortou uma instalação lenta, que ainda andava (run 51116821930): falha fechada.
   // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
   it.each([
     ['verificar', 'Instalar os navegadores das provas do Playwright', '5'],
@@ -551,6 +552,31 @@ describe('os blocos de comandos', () => {
   it('nenhum passo ganha um bloco env que não tinha', () => {
     const comEnv = (id: string) => job(id).match(/^ {8}["']?env["']?[ \t]*:/gm)?.length;
     expect([comEnv('verificar'), comEnv('tela'), comEnv('resultado')]).toEqual([29, 5, 1]);
+  });
+
+  // Com REF fixo na main, a base viraria o commit anterior ao push, e os históricos de
+  // segredos e de dados pessoais e a cobertura do diff olhariam só o último push.
+  it('a base do diff sai da ref e do commit anterior do push, e de nada mais', () => {
+    const passo = passosDe(job('verificar')).find((p) => p.startsWith('name: Definir a base do '));
+    expect(envDe(passo ?? '')).toEqual({
+      REF: '${{ github.ref }}',
+      ANTES: '${{ github.event.before }}',
+    });
+  });
+
+  // A chave explícita do YAML ("? chave", com o valor na linha seguinte) passaria por toda
+  // busca que procura "chave:".
+  const CHAVE_EXPLICITA = /^\s*(?:- )?\?\s/m;
+
+  it('nenhuma chave é escrita na forma explícita do YAML', () => {
+    expect(ci).not.toMatch(CHAVE_EXPLICITA);
+  });
+
+  it.each([
+    ['num job', '    ? permissions\n    : write-all\n'],
+    ['num passo', '      - ? name\n        : Lint\n'],
+  ])('controle: acusa a chave explícita %s', (_caso, trecho) => {
+    expect(`${ci}${trecho}`).toMatch(CHAVE_EXPLICITA);
   });
 });
 

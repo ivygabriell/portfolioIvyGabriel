@@ -152,8 +152,8 @@ jobs:
       # usa sem tela. Vem antes dos testes unitários. O tempo limite é do passo: a instalação
       # já ficou 14 minutos parada no apt e gastou o tempo do job inteiro (run 51092224256);
       # assim ela falha cedo, e quem refaz o job é a pessoa ou a Lead, sem nova tentativa
-      # automática. Nos runs verdes levou até 2:41, e mais que 5 minutos não caberia nos 15
-      # do job.
+      # automática. Nos runs verdes levou até 2:41. O resto do job leva de 4:30 a 6 minutos:
+      # com um limite maior, uma instalação lenta deixaria o job perto dos 15.
       # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
       - name: Instalar os navegadores das provas do Playwright
         timeout-minutes: 5
