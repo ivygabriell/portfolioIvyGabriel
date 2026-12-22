@@ -855,8 +855,9 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
 // menos de uma linha dele abaixo da folga (64 px do html e 2rem do alvo; nsFocusManager e
 // PresShell::ComputeNeedToScroll, com WhenToScroll::IfNotVisible). Ali, do alvo que recebe o
 // foco sobram à vista, abaixo do cabeçalho, mais que os 2rem da folga (WCAG 2.4.11 pede que ele
-// não fique todo coberto). A linha vem da letra do html: trocá-la muda onde o Firefox rola. O passo de 2 px passa por cada altura possível da linha. O Chromium
-// e o WebKit mostram o alvo com o anel abaixo do cabeçalho.
+// não fique todo coberto). A linha vem da letra do html: trocá-la muda onde o Firefox rola. O
+// passo de 2 px passa por cada altura possível da linha. O Chromium e o WebKit mostram o alvo
+// com o anel abaixo do cabeçalho.
 test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async ({
   page,
   browserName,
