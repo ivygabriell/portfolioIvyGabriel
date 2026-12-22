@@ -66,6 +66,22 @@
       linear-gradient(var(--borda-forte), var(--borda-forte)) bottom / 100% 3px no-repeat scroll;
   }
 
+  /* O alto contraste descarta os degradês, e a linha sumiria. Ali, a lista guarda o fundo com
+     as cores do sistema, e os links seguem com as cores do alto contraste. O axe não mede o
+     contraste sobre degradê (fica em "incomplete"): o dos links é medido sem eles, em 1280 px. */
+  @media (forced-colors: active) {
+    .menu:not([data-estado]) .menu-lista {
+      --superficie-pagina: Canvas;
+      --borda-forte: CanvasText;
+
+      forced-color-adjust: none;
+    }
+
+    .menu:not([data-estado]) .menu-lista > * {
+      forced-color-adjust: auto;
+    }
+  }
+
   .menu[data-estado='fechado'] .menu-lista {
     display: none;
   }
