@@ -2878,6 +2878,9 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
   const ERRADO = comVerificadorErrado(ID);
   const blocos = (id: string) => [id.slice(0, 3), id.slice(3, 6), id.slice(6, 9), id.slice(9)];
   const [A = '', B = '', C = '', D = ''] = blocos(ID);
+  // Um dígito como referência numérica (&#48; a &#57;) e na largura inteira (U+FF10 a U+FF19).
+  const CODIFICADO = (digito = '') => `&#${48 + Number(digito)};`;
+  const LARGO = (digito = '') => String.fromCharCode(0xff10 + Number(digito));
   // [caso, arquivo, conteúdo, o que vem depois do arquivo na saída]: acusam.
   const ACUSADOS: Array<[string, string, string | Buffer, string]> = [
     // Espaços repetidos e o espaço só em alguns blocos.
@@ -2998,6 +3001,56 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       'com um espaço entre cada dígito, quebrado no meio de um bloco com recuo',
       'conteudo/espacado-recuo.md',
       `${espacarDigitos(ID.slice(0, 1))}\n    ${espacarDigitos(ID.slice(1))}\n`,
+      ':1: cpf',
+    ],
+    // A quebra no meio de um bloco com uma entidade, um invisível ou um dígito largo na
+    // junção, e com dois espaços entre cada dígito (terceiro ciclo da revisão adversária).
+    [
+      'quebrado no meio de um bloco, com o último dígito da primeira linha codificado',
+      'conteudo/meio-codificado-fim.md',
+      `CPF ${A}.${B.slice(0, 1)}${CODIFICADO(B[1])}\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com o primeiro dígito da segunda linha codificado',
+      'conteudo/meio-codificado-comeco.md',
+      `Documento ${A}.${B.slice(0, 1)}\n${CODIFICADO(B[1])}${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com nbsp no fim da primeira linha',
+      'conteudo/meio-nbsp.md',
+      `Documento ${A}.${B.slice(0, 2)}&nbsp;\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com Tab no recuo da segunda linha',
+      'conteudo/meio-tab.md',
+      `Documento ${A}.${B.slice(0, 2)}\n&Tab;${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com o hífen invisível no fim da primeira linha',
+      'conteudo/meio-shy.md',
+      `Documento ${A}.${B.slice(0, 2)}\u00ad\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com um dígito de largura inteira na quebra',
+      'conteudo/meio-largo.md',
+      `Documento ${A}.${B.slice(0, 2)}\n${LARGO(B[2])}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com dois espaços entre cada dígito, quebrado no meio de um bloco',
+      'conteudo/dois-espacos-meio.md',
+      `${ID.slice(0, 4).split('').join('  ')}\n${ID.slice(4).split('').join('  ')}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com dois espaços entre cada dígito, quebrado no meio de um bloco com recuo de dois',
+      'conteudo/dois-espacos-meio-recuo.md',
+      `${ID.slice(0, 4).split('').join('  ')}\n  ${ID.slice(4).split('').join('  ')}\n`,
       ':1: cpf',
     ],
     [
@@ -3148,10 +3201,16 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
     ],
     // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    // A quebra no meio de um bloco, com o verificador errado.
     [
       'quebrado no meio de um bloco, com o verificador errado',
       'conteudo/meio-do-bloco-errado.md',
       `Documento ${ERRADO.slice(0, 4)}\n${ERRADO.slice(4)}`,
+    ],
+    [
+      'quebrado no meio de um bloco com dois espaços entre cada dígito, com o verificador errado',
+      'conteudo/dois-espacos-meio-errado.md',
+      `${ERRADO.slice(0, 4).split('').join('  ')}\n${ERRADO.slice(4).split('').join('  ')}\n`,
     ],
     [
       'espaços repetidos em volta do ponto e do traço, com o verificador errado',
