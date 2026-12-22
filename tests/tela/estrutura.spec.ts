@@ -110,6 +110,27 @@ for (const comJavaScript of [true, false]) {
       }
     });
 
+    // Pelo teclado, a rolagem começa com o foco ainda no cabeçalho, onde a folga do html vale 0.
+    test('pelo teclado (Enter), o mesmo, com o título abaixo do cabeçalho', async ({ page }) => {
+      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1024;
+      await page.keyboard.press('Shift');
+
+      for (const [ancora, nome] of SECOES) {
+        if (comBotao) {
+          await botaoDoMenu(page).focus();
+          await page.keyboard.press('Enter');
+        }
+        await menu(page).getByRole('link', { name: nome }).focus();
+        await page.keyboard.press('Enter');
+
+        await expect(page).toHaveURL(`${site()}/pt/#${ancora}`);
+        const titulo = page.getByRole('heading', { level: 2, name: nome });
+        await expect(titulo).toBeFocused();
+        await afirmarOndeParou(page, titulo);
+        await afirmarForaDoCabecalho(page, titulo);
+      }
+    });
+
     test('"Voltar ao topo" leva a rolagem e o foco ao h1', async ({ page }) => {
       const voltar = page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' });
       await voltar.scrollIntoViewIfNeeded();
