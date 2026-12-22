@@ -10,8 +10,9 @@
 // - algum teste trouxer a marca já na declaração (a anotação do test() ou do describe()), que
 //   só pode vir do fim do fixture.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
-// ou --shard, a execução falha de propósito. O CI roda os nove projetos num job só; para
-// dividir em partes, o relator precisa juntar os resultados antes de contar.
+// ou --shard, a execução falha de propósito. A exceção é o CI, que roda um job por motor
+// (issue #141): com TELA_MOTOR, o relator exige todos os projetos desse motor, e recusa um
+// projeto de outro motor e um motor que a configuração não tem.
 // A preparação global tests/apoio/relator-presente.ts recusa a execução sem este relator.
 // https://playwright.dev/docs/api/class-reporter#reporter-on-end
 import { relative } from 'node:path';
@@ -54,7 +55,9 @@ function arquivoDoSpec(teste: TestCase): string {
 
 export default class RelatorDaTela implements Reporter {
   private readonly obrigatorios: string[];
+  // Os projetos deste job: todos, ou os do motor de TELA_MOTOR.
   private projetos: string[] = [];
+  private motor = '';
   // Projeto → arquivos com pelo menos um teste que rodou.
   private readonly rodaram = new Map<string, Set<string>>();
   private readonly problemas: string[] = [];
@@ -64,7 +67,16 @@ export default class RelatorDaTela implements Reporter {
   }
 
   onBegin(config: FullConfig): void {
-    this.projetos = config.projects.map((projeto) => projeto.name);
+    const motor = process.env.TELA_MOTOR ?? '';
+    this.motor = motor;
+    // Os nomes são "<motor>-<tamanho>" (tests/metas/configuracao-dos-testes.test.ts); o
+    // ESLint não deixa os apoios da tela lerem o use do projeto.
+    const doJob = config.projects.filter(
+      ({ name }) => motor === '' || name.startsWith(`${motor}-`),
+    );
+    if (doJob.length === 0)
+      this.problemas.push(`TELA_MOTOR=${motor} não é um motor da configuração`);
+    this.projetos = doJob.map((projeto) => projeto.name);
   }
 
   // No começo do teste, as anotações são só as da declaração; no fim, trazem também as do
@@ -98,6 +110,8 @@ export default class RelatorDaTela implements Reporter {
       (marcas.length !== 1 || marcas[0]?.description !== MARCA_DA_GUARDA.description)
     )
       this.problemas.push(`teste sem exatamente uma marca da guarda (${marcas.length}): ${titulo}`);
+    if (!this.projetos.includes(nome))
+      this.problemas.push(`projeto fora deste job (TELA_MOTOR=${this.motor}): ${nome}`);
     const arquivos = this.rodaram.get(nome) ?? new Set<string>();
     arquivos.add(arquivo);
     this.rodaram.set(nome, arquivos);
