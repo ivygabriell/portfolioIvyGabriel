@@ -20,7 +20,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
+import {
+  CPF_EM_HOST_FORA_DA_LISTA,
+  dadosNaLinha,
+} from '../../scripts/regras-de-dados-pessoais.mjs';
 import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
@@ -3105,5 +3108,54 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
 
   it.each(LIMPOS)('passa %s', (_caso, arquivo) => {
     expect(limpos().saida).not.toContain(arquivo);
+  });
+});
+
+// Issue #132: cada entidade HTML de espaço, invisível ou de traço entre os blocos é lida como
+// o caractere dela, num arquivo de texto. Roda dadosNaLinha, a função da verificação.
+describe('CPF com cada entidade de espaço e de traço entre os blocos (issue #132)', () => {
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  const ERRADO = comVerificadorErrado(ID);
+  const ENTIDADES = [
+    'Tab',
+    'NewLine',
+    'nbsp',
+    'ensp',
+    'emsp',
+    'emsp13',
+    'emsp14',
+    'numsp',
+    'puncsp',
+    'thinsp',
+    'ThinSpace',
+    'hairsp',
+    'VeryThinSpace',
+    'MediumSpace',
+    'ThickSpace',
+    'ZeroWidthSpace',
+    'NegativeVeryThinSpace',
+    'NegativeThinSpace',
+    'NegativeMediumSpace',
+    'NegativeThickSpace',
+    'NoBreak',
+    'zwnj',
+    'zwj',
+    'shy',
+    'minus',
+    'ndash',
+    'mdash',
+    'horbar',
+    'hyphen',
+    'dash',
+  ];
+  const comEntidade = (id: string, nome: string) =>
+    formatarComSeparadores(id, [`&${nome};`, `&${nome};`, `&${nome};`]);
+
+  it.each(ENTIDADES)('acusa o CPF com &%s; entre os blocos', (nome) => {
+    expect(dadosNaLinha('conteudo/a.md', comEntidade(ID, nome))).toEqual(['cpf']);
+  });
+
+  it.each(ENTIDADES)('passa com &%s; entre os blocos, com o verificador errado', (nome) => {
+    expect(dadosNaLinha('conteudo/a.md', comEntidade(ERRADO, nome))).toEqual([]);
   });
 });
