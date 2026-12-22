@@ -1,0 +1,67 @@
+/* A peça Tela desligada da 404: o selo ✕ 404 e o cabo solto. */
+.peca-tela {
+  overflow: visible;
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.peca-tela-corpo {
+  fill: var(--superficie-peca);
+}
+
+.peca-tela-janela {
+  fill: var(--superficie-pagina);
+}
+
+.peca-tela-campo {
+  stroke: var(--borda-suave);
+}
+
+.peca-tela-sinal {
+  fill: var(--destaque-sinal);
+}
+
+.peca-tela-cabo {
+  stroke: var(--destaque-linha-solta);
+  stroke-dasharray: 12 14;
+  stroke-width: 3;
+}
+
+.peca-tela-erro {
+  fill: var(--estado-erro);
+}
+
+.peca-tela-x {
+  stroke: var(--texto-inverso);
+}
+
+.peca-tela-texto {
+  fill: var(--texto-principal);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+.peca-tela-texto-do-selo {
+  fill: var(--texto-inverso);
+}
+
+/* Na forma pequena, o selo vai para o canto direito, e o rótulo, que não caberia, sai. */
+@media (width < 768px) {
+  .peca-tela-rotulo {
+    display: none;
+  }
+
+  .peca-tela-selo {
+    transform: translate(154px, -4px);
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .peca-tela {
+    stroke: CanvasText;
+  }
+}

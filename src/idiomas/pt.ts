@@ -16,6 +16,7 @@ export const pt: Textos = {
     focoEm: 'foco em',
     email: 'E-mail',
     voltarAoTopo: 'Voltar ao topo',
+    ateLogo: 'Até logo!',
   },
   naoEncontrada: {
     titulo: 'Página não encontrada',

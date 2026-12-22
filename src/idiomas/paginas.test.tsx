@@ -15,6 +15,9 @@ const ARQUIVOS = {
 const PREVIA = { ambiente: 'previa', siteUrl: 'https://previa.test', token: null } as const;
 const FIXTURES = 'tests/fixtures/conteudo';
 
+// Tudo o que recebe o foco, como em tests/tela/estrutura.spec.ts.
+const QUEM_RECEBE_O_FOCO = 'a, button, input, select, textarea, summary, [tabindex]';
+
 async function abrir(arquivo: string): Promise<Document> {
   const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get(arquivo);
   if (html === undefined) throw new Error(`O gerador não fez o ${arquivo}.`);
@@ -438,6 +441,59 @@ describe('rodapé (R-06)', () => {
   });
 });
 
+// A estação do rodapé (design-system.md, 5A) parada, como sai do build e fica sem JavaScript.
+describe('estação do rodapé (5A)', () => {
+  it('todos os desenhos do rodapé ficam num bloco só, fora do leitor de tela', async () => {
+    const blocos = [...(await abrir('pt/index.html')).querySelectorAll('footer svg')].map(
+      (desenho) => desenho.closest('[aria-hidden="true"]'),
+    );
+
+    // O para-choque, os quatro bots e a vagoneta.
+    expect(blocos).toHaveLength(6);
+    expect(new Set(blocos).size).toBe(1);
+    expect(blocos[0]).not.toBeNull();
+  });
+
+  it('nada na estação recebe o foco', async () => {
+    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
+  });
+
+  // O clique viria de uma ilha do React: no HTML gerado, o onClick não aparece.
+  it('a estação não fica numa ilha, e por isso nada nela se clica', async () => {
+    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao).not.toBeNull();
+    expect(estacao?.closest('[data-ilha]')).toBeNull();
+    expect(estacao?.querySelectorAll('[data-ilha]')).toHaveLength(0);
+  });
+
+  it.each([
+    ['pt/index.html', 'Até logo!'],
+    ['en/index.html', 'See you!'],
+  ])('%s diz a despedida dos bots em texto, no idioma da página', async (arquivo, despedida) => {
+    const estacao = (await abrir(arquivo)).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao?.textContent).toBe(despedida);
+  });
+
+  it('os quatro bots esperam na ordem do desenho, com o Lead por último', async () => {
+    const bots = [...(await abrir('pt/index.html')).querySelectorAll('footer [data-bot]')].map(
+      (bot) => bot.getAttribute('data-bot'),
+    );
+
+    expect(bots).toEqual(['revisao', 'builder', 'designer', 'lead']);
+  });
+
+  it('o trilho do início é enfeite e fica vazio', async () => {
+    const trilho = (await abrir('pt/index.html')).querySelector('main [data-trilho]');
+
+    expect(trilho?.getAttribute('aria-hidden')).toBe('true');
+    expect(trilho?.childNodes).toHaveLength(0);
+  });
+});
+
 describe('raiz (R-02)', () => {
   it('sem JavaScript, mostra os links dos dois idiomas, cada um no próprio idioma', async () => {
     const pagina = await abrir('index.html');
@@ -532,4 +588,26 @@ describe('página não encontrada (R-30)', () => {
 
     expect(robots?.getAttribute('content')).toBe('noindex');
   });
+
+  // A peça Tela desligada, com o selo ✕ 404 e o cabo solto (design-system.md, "Estados").
+  it.each(['404.html', 'en/404.html'])(
+    '%s tem a peça Tela desligada, fora do leitor de tela',
+    async (arquivo) => {
+      const desenhos = [...(await abrir(arquivo)).querySelectorAll('main svg')];
+
+      expect(desenhos).toHaveLength(1);
+      expect(desenhos[0]?.closest('[aria-hidden="true"]')).not.toBeNull();
+    },
+  );
+
+  it.each(['404.html', 'en/404.html'])(
+    'na peça de %s, nada recebe o foco, e a página não tem ilha',
+    async (arquivo) => {
+      const pagina = await abrir(arquivo);
+      const peca = pagina.querySelector('main svg')?.closest('[aria-hidden]');
+
+      expect(peca?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
+      expect(pagina.querySelectorAll('[data-ilha]')).toHaveLength(0);
+    },
+  );
 });

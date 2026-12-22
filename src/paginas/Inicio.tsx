@@ -19,6 +19,8 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
         <LugarDoMenu idioma={idioma} secoes={secoes} />
       </Cabecalho>
       <main className="inicio">
+        {/* O trilho da direita, que desce até a estação do rodapé (Estacao.tsx). */}
+        <div className="inicio-trilho" aria-hidden="true" data-trilho />
         <div className="inicio-topo">
           <h1 id="topo" tabIndex={-1}>
             {topo.nome}
