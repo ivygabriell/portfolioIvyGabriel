@@ -87,6 +87,23 @@ describe('seção vazia (R-01 e R-36)', () => {
   });
 });
 
+describe('conteúdo de cada seção', () => {
+  it('a seção de habilidades traz os módulos depois do h2', async () => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector('section[aria-labelledby="habilidades"]');
+
+    expect(secao?.firstElementChild?.tagName).toBe('H2');
+    expect(secao?.querySelectorAll('h3').length).toBeGreaterThan(0);
+  });
+
+  it('a seção que ainda não tem componente fica só com o título', async () => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector('section[aria-labelledby="contato"]');
+
+    expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
+  });
+});
+
 describe('contato do rodapé', () => {
   it.each([
     ['linkedin', ['E-mail', 'GitHub']],

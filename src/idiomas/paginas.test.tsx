@@ -143,7 +143,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
-// nomes dos dois serviços do contato e o "404".
+// nomes dos dois serviços do contato, o "404", a contagem de itens das habilidades no idioma e
+// os nomes curtos de tecnologia nas peças do sistema, que não se traduzem.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -165,6 +166,9 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     'LinkedIn',
     'GitHub',
     '404',
+    ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
+    'CI',
+    'Docker',
   ]);
 }
 
@@ -287,7 +291,7 @@ describe('início de cada idioma (R-02)', () => {
 
   it('cada seção leva o nome do próprio h2, para o leitor de tela', async () => {
     const pagina = await abrir('en/index.html');
-    const nomes = [...pagina.querySelectorAll('section')].map((secao) => {
+    const nomes = [...pagina.querySelectorAll('main > section')].map((secao) => {
       const titulo = pagina.getElementById(secao.getAttribute('aria-labelledby') ?? '');
       return [titulo?.id, titulo?.tagName, titulo?.textContent];
     });

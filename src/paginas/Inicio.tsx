@@ -2,12 +2,23 @@
 // âncora nos dois idiomas (R-02), e o rodapé. O conteúdo das seções entra nas tarefas delas.
 import type { Conteudo } from '../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
-import type { Idioma } from '../idiomas/tipos';
+import type { Idioma, Secao } from '../idiomas/tipos';
 import { secoesExistentes } from '../secoes/existentes';
+import { Habilidades } from '../secoes/habilidades/Habilidades';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
 import { LugarDoMenu } from './LugarDoMenu';
 import { Rodape } from './Rodape';
+
+type ConteudoDaSecao = (props: { idioma: Idioma; conteudo: Conteudo }) => React.JSX.Element;
+
+/**
+ * O conteúdo de cada seção, que entra depois do h2 (Estratégia como mapa): uma seção nova entra
+ * com uma linha. A seção sem componente fica só com o título.
+ */
+const CONTEUDO_DA_SECAO: Readonly<Partial<Record<Secao, ConteudoDaSecao>>> = {
+  habilidades: Habilidades,
+};
 
 export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
   const textos = TEXTOS[idioma];
@@ -34,14 +45,18 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
           <p>{topo.frase[idioma]}</p>
           <p>{topo.foco[idioma]}</p>
         </div>
-        {secoes.map((secao) => (
-          <section key={secao} className="inicio-secao" aria-labelledby={secao}>
-            {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
-            <h2 id={secao} tabIndex={-1}>
-              {textos.secoes[secao]}
-            </h2>
-          </section>
-        ))}
+        {secoes.map((secao) => {
+          const ConteudoDaSecao = CONTEUDO_DA_SECAO[secao];
+          return (
+            <section key={secao} className="inicio-secao" aria-labelledby={secao}>
+              {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
+              <h2 id={secao} tabIndex={-1}>
+                {textos.secoes[secao]}
+              </h2>
+              {ConteudoDaSecao && <ConteudoDaSecao idioma={idioma} conteudo={conteudo} />}
+            </section>
+          );
+        })}
       </main>
       <Rodape idioma={idioma} topo={topo} contato={contato} />
     </>
