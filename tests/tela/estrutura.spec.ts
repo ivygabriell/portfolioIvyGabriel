@@ -605,26 +605,28 @@ test.describe('focar o cabeçalho não mexe na página', () => {
     });
 });
 
-// O link do menu que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando:
+// O link do cabeçalho que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando:
 // na tela, quando a página rolou e o cabeçalho não é fixo (sem a ilha e com a letra grande), e
 // na lista do menu aberto, que rola por dentro numa tela baixa.
 test.describe('o link focado aparece inteiro', () => {
-  async function afirmarCadaUmInteiro(pagina: Page, onde: 'na tela' | 'na lista'): Promise<void> {
+  async function afirmarCadaUmInteiro(
+    pagina: Page,
+    links: Locator[],
+    onde: 'tela' | 'lista',
+  ): Promise<void> {
     const lista = menu(pagina).getByRole('list');
-    const links = await lista.getByRole('link').all();
-    expect(links).toHaveLength(SECOES.length);
     await pagina.keyboard.press('Shift');
-    for (const link of [...links, ...links.reverse()]) {
+    for (const link of links) {
       await link.focus();
       await expect(async () => {
         const caixa =
-          onde === 'na lista'
+          onde === 'lista'
             ? await lista.boundingBox()
             : { y: 0, height: pagina.viewportSize()?.height ?? 0 };
         const dele = await link.boundingBox();
         const nome = await link.textContent();
         // As medidas vão na mensagem: dizem qual borda falhou e por quanto.
-        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, ${onde.slice(3)} de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, lista rolada ${await lista.evaluate((ul) => ul.scrollTop)}`;
+        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, ${onde} de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, lista rolada ${await lista.evaluate((ul) => ul.scrollTop)}`;
         expect(dele?.y ?? 0, `${nome}: o alto à vista (${medidas})`).toBeGreaterThanOrEqual(
           (caixa?.y ?? 0) + ANEL - 0.5,
         );
@@ -636,6 +638,7 @@ test.describe('o link focado aparece inteiro', () => {
     }
   }
 
+  // De trás para a frente primeiro: é como o Shift+Tab chega ao cabeçalho, vindo da página.
   test('sem JavaScript, com a letra grande e a página rolada', async ({ page }) => {
     const [largura, letra] = doProjeto({
       celular: [360, '24px'],
@@ -651,22 +654,23 @@ test.describe('o link focado aparece inteiro', () => {
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     );
     expect((await page.getByRole('banner').boundingBox())?.y).toBeLessThan(-640);
+    const links = await page.getByRole('banner').getByRole('link').filter({ visible: true }).all();
+    expect(links.length).toBeGreaterThan(SECOES.length);
 
-    await afirmarCadaUmInteiro(page, 'na tela');
+    await afirmarCadaUmInteiro(page, [...links].reverse().concat(links), 'tela');
   });
 
   test('com o menu aberto numa tela baixa', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
+    const lista = menu(page).getByRole('list');
     // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
-    expect(
-      await menu(page)
-        .getByRole('list')
-        .evaluate((ul) => ul.scrollHeight > ul.clientHeight),
-    ).toBe(true);
+    expect(await lista.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
+    const links = await lista.getByRole('link').all();
+    expect(links).toHaveLength(SECOES.length);
 
-    await afirmarCadaUmInteiro(page, 'na lista');
+    await afirmarCadaUmInteiro(page, links.concat([...links].reverse()), 'lista');
   });
 });
 
