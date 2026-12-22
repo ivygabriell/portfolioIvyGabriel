@@ -1,0 +1,47 @@
+/* PT e EN. No cabeçalho, o atual fica em cinza e o outro, sublinhado; no rodapé, são caixas. */
+.idiomas {
+  display: flex;
+  gap: var(--espaco-3);
+}
+
+.idiomas-link {
+  display: inline-block;
+  min-width: 24px;
+  border-bottom: var(--traco-forte) solid var(--destaque-sinal);
+  font-weight: var(--peso-negrito);
+  text-align: center;
+  text-decoration: none;
+}
+
+.idiomas-link[aria-current] {
+  border-color: transparent;
+  color: var(--texto-secundario);
+}
+
+.idiomas-caixas {
+  gap: var(--espaco-2);
+}
+
+.idiomas-caixas .idiomas-link {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: var(--traco-medio) solid var(--superficie-pagina);
+  border-radius: var(--raio-1);
+  color: var(--texto-inverso);
+}
+
+.idiomas-caixas .idiomas-link[aria-current] {
+  background: var(--superficie-pagina);
+  color: var(--texto-principal);
+}
+
+/* No celular, o cabeçalho só tem lugar para o outro idioma; o rodapé mostra os dois. */
+@media (width < 768px) {
+  .idiomas-no-cabecalho .idiomas-atual {
+    display: none;
+  }
+}

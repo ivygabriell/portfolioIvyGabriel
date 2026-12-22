@@ -1,26 +1,29 @@
-// A raiz (R-02): os links dos dois idiomas, que funcionam sem JavaScript. Com JavaScript, o
+// A raiz (R-02): os botões dos dois idiomas, que funcionam sem JavaScript. Com JavaScript, o
 // src/idiomas/navegador.ts leva ao idioma do navegador. Fica em português, o de reserva.
-import { INICIO, NOME_DO_IDIOMA, TEXTOS } from '../idiomas/textos';
-import type { Idioma } from '../idiomas/tipos';
-import { LugarDaIlhaDeProva } from './LugarDaIlhaDeProva';
+import type { Site } from '../conteudo/esquemas';
+import { INICIO, langDoTexto, NOME_DO_IDIOMA, TEXTOS } from '../idiomas/textos';
+import { IDIOMAS } from './Idiomas';
 
-const IDIOMAS: readonly Idioma[] = ['pt', 'en'];
-
-export function Raiz({ nome }: { nome: string }) {
+export function Raiz({ topo }: { topo: Site['topo'] }) {
   return (
-    <main>
-      <h1>{nome}</h1>
-      {/* Um <p> por link: o espaço entre os alvos (WCAG 2.5.8) até o estilo da T09. */}
-      <nav data-escolher-idioma="">
+    <main className="raiz">
+      <h1>{topo.nome}</h1>
+      <p className="raiz-titulo" lang={langDoTexto(topo.titulo)}>
+        {topo.titulo.pt}
+      </p>
+      <nav className="raiz-idiomas" data-escolher-idioma="">
         {IDIOMAS.map((idioma) => (
-          <p key={idioma}>
-            <a href={INICIO[idioma]} hrefLang={TEXTOS[idioma].lang} lang={TEXTOS[idioma].lang}>
-              {NOME_DO_IDIOMA[idioma]}
-            </a>
-          </p>
+          <a
+            key={idioma}
+            className={idioma === 'pt' ? 'botao botao-principal raiz-botao' : 'botao raiz-botao'}
+            href={INICIO[idioma]}
+            hrefLang={TEXTOS[idioma].lang}
+            lang={TEXTOS[idioma].lang}
+          >
+            {NOME_DO_IDIOMA[idioma]}
+          </a>
         ))}
       </nav>
-      <LugarDaIlhaDeProva />
     </main>
   );
 }

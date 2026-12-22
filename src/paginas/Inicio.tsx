@@ -1,42 +1,48 @@
-// O início de um idioma, sem o visual final: o cabeçalho com o idioma, o topo com o
-// conteúdo e o lugar de cada seção, com a mesma âncora nos dois idiomas (R-02). As seções
-// ganham o conteúdo nas tarefas delas.
-import type { Site } from '../conteudo/esquemas';
-import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
-import { SECOES, type Idioma } from '../idiomas/tipos';
-import { LugarDaIlhaDeProva } from './LugarDaIlhaDeProva';
-import { LinkDoIdioma } from './LinkDoIdioma';
+// O início de um idioma: o cabeçalho com o menu, o topo, o lugar de cada seção, com a mesma
+// âncora nos dois idiomas (R-02), e o rodapé. O conteúdo das seções entra nas tarefas delas.
+import type { Conteudo } from '../conteudo/esquemas';
+import { langDoTexto, TEXTOS } from '../idiomas/textos';
+import type { Idioma } from '../idiomas/tipos';
+import { secoesExistentes } from '../secoes/existentes';
+import { Cabecalho } from './Cabecalho';
+import { IDIOMAS } from './Idiomas';
+import { LugarDoMenu } from './LugarDoMenu';
+import { Rodape } from './Rodape';
 
-export function Inicio({ idioma, topo }: { idioma: Idioma; topo: Site['topo'] }) {
+export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
   const textos = TEXTOS[idioma];
+  const { topo, contato } = conteudo.site;
+  const secoes = secoesExistentes(conteudo);
   return (
     <>
-      <header>
-        <p>
-          <a href={INICIO[idioma]}>{topo.nome}</a>
-        </p>
-        <LinkDoIdioma para={OUTRO[idioma]} rotulo={textos.idioma.rotulo} />
-      </header>
-      <main>
-        <h1 id="topo" tabIndex={-1}>
-          {topo.nome}
-        </h1>
-        <p>{topo.titulo[idioma]}</p>
-        <p>
-          {topo.nivel[idioma]} · {topo.modalidade[idioma]}
-        </p>
-        <p>{topo.frase[idioma]}</p>
-        <p>{topo.foco[idioma]}</p>
-        <LugarDaIlhaDeProva />
-        {SECOES.map((secao) => (
-          <section key={secao} id={secao} aria-labelledby={`${secao}-titulo`}>
-            <h2 id={`${secao}-titulo`}>{textos.secoes[secao]}</h2>
+      <Cabecalho idioma={idioma} idiomas={IDIOMAS}>
+        <LugarDoMenu idioma={idioma} secoes={secoes} />
+      </Cabecalho>
+      <main className="inicio">
+        <div className="inicio-trilho" aria-hidden="true" />
+        <div className="inicio-topo">
+          <h1 id="topo" tabIndex={-1}>
+            {topo.nome}
+          </h1>
+          <p className="inicio-titulo" lang={langDoTexto(topo.titulo)}>
+            {topo.titulo[idioma]}
+          </p>
+          <p>
+            {topo.nivel[idioma]} · {topo.modalidade[idioma]}
+          </p>
+          <p>{topo.frase[idioma]}</p>
+          <p>{topo.foco[idioma]}</p>
+        </div>
+        {secoes.map((secao) => (
+          <section key={secao} className="inicio-secao" aria-labelledby={secao}>
+            {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
+            <h2 id={secao} tabIndex={-1}>
+              {textos.secoes[secao]}
+            </h2>
           </section>
         ))}
       </main>
-      <footer>
-        <LinkDoIdioma para={OUTRO[idioma]} rotulo={textos.idioma.rotulo} />
-      </footer>
+      <Rodape idioma={idioma} topo={topo} contato={contato} />
     </>
   );
 }

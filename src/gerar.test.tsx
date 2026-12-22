@@ -64,9 +64,10 @@ describe('páginas geradas', () => {
     );
   });
 
-  it('deixa o lugar da ilha vazio, porque ela só aparece depois de carregar', async () => {
-    const pagina = await abrir('pt/index.html', PREVIA);
-    expect(pagina.querySelector('[data-ilha="prova"]')?.childNodes).toHaveLength(0);
+  it('o lugar do menu já traz os links, e o botão só vem com a ilha', async () => {
+    const lugar = (await abrir('pt/index.html', PREVIA)).querySelector('[data-ilha="menu"]');
+    expect(lugar?.querySelectorAll('a')).toHaveLength(5);
+    expect(lugar?.querySelector('button')).toBeNull();
   });
 });
 

@@ -1,28 +1,105 @@
 import { text } from 'node:stream/consumers';
+import type { ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
+import type { Conteudo } from '../conteudo/esquemas';
+import { carregarConteudo } from '../conteudo/ler';
 import { Inicio } from './Inicio';
+import { NaoEncontrada } from './NaoEncontrada';
+
+async function conteudoFicticio(): Promise<Conteudo> {
+  const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  return conteudo.valor;
+}
+
+async function abrir(pagina: ReactNode): Promise<Document> {
+  const { prelude } = await prerenderToNodeStream(pagina);
+  return lerHtml(`<body>${await text(prelude)}</body>`);
+}
+
+const textosDe = (pagina: Document, seletor: string) =>
+  [...pagina.querySelectorAll(seletor)].map((elemento) => elemento.textContent);
 
 const NOS_DOIS = (texto: string) => ({ pt: texto, en: texto });
 
 it('mostra como texto um conteúdo que parece HTML', async () => {
   const hostil = '<img src=x onerror=alert(1)>';
-  const { prelude } = await prerenderToNodeStream(
-    <Inicio
-      idioma="pt"
-      topo={{
-        nome: hostil,
-        titulo: NOS_DOIS(hostil),
-        nivel: NOS_DOIS('júnior'),
-        modalidade: NOS_DOIS('remoto'),
-        frase: NOS_DOIS(hostil),
-        foco: NOS_DOIS('foco'),
-      }}
-    />,
+  const conteudo = await conteudoFicticio();
+  const topo = {
+    nome: hostil,
+    titulo: NOS_DOIS(hostil),
+    nivel: NOS_DOIS('júnior'),
+    modalidade: NOS_DOIS('remoto'),
+    frase: NOS_DOIS(hostil),
+    foco: NOS_DOIS(hostil),
+  };
+
+  const pagina = await abrir(
+    <Inicio idioma="pt" conteudo={{ ...conteudo, site: { ...conteudo.site, topo } }} />,
   );
-  const pagina = lerHtml(`<body>${await text(prelude)}</body>`);
 
   expect(pagina.querySelector('h1')?.textContent).toBe(hostil);
   expect(pagina.querySelector('img')).toBeNull();
+});
+
+describe('seção vazia (R-01 e R-36)', () => {
+  it.each([
+    ['projetos', 'Projetos'],
+    ['habilidades', 'Habilidades'],
+    ['experiencias', 'Experiência'],
+  ])('sem %s, a seção e o item do menu somem, e só eles', async (campo, nome) => {
+    const conteudo = { ...(await conteudoFicticio()), [campo]: [] };
+    const restantes = ['Projetos', 'Habilidades', 'Experiência', 'Sobre mim', 'Contato'].filter(
+      (secao) => secao !== nome,
+    );
+
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
+
+    expect(textosDe(pagina, 'h2')).toEqual(restantes);
+    expect(textosDe(pagina, 'header nav[aria-label="Seções"] a')).toEqual(restantes);
+  });
+
+  it.each([
+    [true, ['Voltar ao início', 'Ver os projetos']],
+    [false, ['Voltar ao início']],
+  ])('na 404, com projetos = %s, os links são %j', async (temProjetos, links) => {
+    const pagina = await abrir(
+      <NaoEncontrada idioma="pt" nome="Pessoa Fictícia" temProjetos={temProjetos} />,
+    );
+
+    expect(textosDe(pagina, 'main a')).toEqual(links);
+  });
+});
+
+describe('contato do rodapé', () => {
+  it.each([
+    ['linkedin', ['E-mail', 'GitHub']],
+    ['github', ['E-mail', 'LinkedIn']],
+  ])('sem o %s, só aquele link some', async (campo, links) => {
+    const conteudo = await conteudoFicticio();
+    const contato = { ...conteudo.site.contato, [campo]: undefined };
+
+    const pagina = await abrir(
+      <Inicio idioma="pt" conteudo={{ ...conteudo, site: { ...conteudo.site, contato } }} />,
+    );
+
+    expect(textosDe(pagina, 'footer .rodape-contato a')).toEqual(links);
+  });
+});
+
+describe('título profissional', () => {
+  it('diferente nos dois idiomas, fica no idioma da página', async () => {
+    const conteudo = await conteudoFicticio();
+    const topo = { ...conteudo.site.topo, titulo: { pt: 'Pessoa dev', en: 'Developer' } };
+
+    const pagina = await abrir(
+      <Inicio idioma="pt" conteudo={{ ...conteudo, site: { ...conteudo.site, topo } }} />,
+    );
+
+    const titulo = pagina.querySelector('.inicio-titulo');
+    expect(titulo?.textContent).toBe('Pessoa dev');
+    expect(titulo?.hasAttribute('lang')).toBe(false);
+  });
 });

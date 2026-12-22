@@ -1,0 +1,46 @@
+/* Os bots da prancheta 04: contorno de tinta, cor chapada, visor e acessório. */
+.bot {
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 3;
+}
+
+.bot-lead {
+  fill: var(--bot-lead);
+}
+
+.bot-designer {
+  fill: var(--bot-designer);
+}
+
+.bot-builder {
+  fill: var(--bot-builder);
+}
+
+.bot-revisao {
+  fill: var(--bot-revisao);
+}
+
+.bot-cheio {
+  fill: var(--borda-forte);
+}
+
+.bot-plugue {
+  stroke-width: 6;
+}
+
+.bot-tinta {
+  fill: var(--borda-forte);
+  stroke: none;
+}
+
+.bot-olho {
+  fill: var(--superficie-pagina);
+  stroke: none;
+}
+
+.bot-perna {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 6;
+}

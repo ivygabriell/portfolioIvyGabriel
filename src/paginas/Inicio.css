@@ -1,0 +1,40 @@
+.inicio {
+  position: relative;
+  padding: 0 var(--margem) var(--espaco-9);
+}
+
+.inicio-topo {
+  padding-block: var(--espaco-8);
+}
+
+.inicio-titulo {
+  margin-top: var(--espaco-4);
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-negrito);
+  line-height: 1.1;
+}
+
+/* O lugar da seção: o que entra nela vem nas tarefas de cada uma. */
+.inicio-secao {
+  padding-block: var(--espaco-8);
+}
+
+/* O trilho desce pela direita e continua no rodapé (Estacao.css). */
+.inicio-trilho {
+  position: absolute;
+  top: var(--espaco-8);
+  right: calc(var(--margem) - var(--ate-o-trilho));
+  bottom: 0;
+  border-right: var(--traco-forte) solid var(--destaque-linha-ligada);
+}
+
+@media (width >= 1024px) {
+  .inicio-topo {
+    font-size: var(--tamanho-3);
+  }
+
+  .inicio-titulo {
+    font-size: var(--tamanho-5);
+  }
+}

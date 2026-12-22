@@ -31,6 +31,8 @@ interface Pagina {
   foraDosBuscadores?: boolean;
   /** A raiz só salta para o idioma: a visita conta na página de destino (R-10). */
   semMedicao?: boolean;
+  /** Só a página com uma ilha pede o script delas, que traz o React. */
+  comIlhas?: boolean;
   corpo: ReactNode;
 }
 
@@ -42,29 +44,31 @@ const PAGINAS: Readonly<Record<string, (conteudo: Conteudo) => Pagina>> = {
     lang: 'pt-BR',
     titulo: site.topo.nome,
     semMedicao: true,
-    corpo: <Raiz nome={site.topo.nome} />,
+    corpo: <Raiz topo={site.topo} />,
   }),
-  'pt/index.html': ({ site }) => ({
+  'pt/index.html': (conteudo) => ({
     lang: TEXTOS.pt.lang,
-    titulo: `${site.topo.nome} · ${site.topo.titulo.pt}`,
-    corpo: <Inicio idioma="pt" topo={site.topo} />,
+    titulo: `${conteudo.site.topo.nome} · ${conteudo.site.topo.titulo.pt}`,
+    comIlhas: true,
+    corpo: <Inicio idioma="pt" conteudo={conteudo} />,
   }),
-  'en/index.html': ({ site }) => ({
+  'en/index.html': (conteudo) => ({
     lang: TEXTOS.en.lang,
-    titulo: `${site.topo.nome} · ${site.topo.titulo.en}`,
-    corpo: <Inicio idioma="en" topo={site.topo} />,
+    titulo: `${conteudo.site.topo.nome} · ${conteudo.site.topo.titulo.en}`,
+    comIlhas: true,
+    corpo: <Inicio idioma="en" conteudo={conteudo} />,
   }),
-  '404.html': ({ site }) => ({
+  '404.html': ({ site, projetos }) => ({
     lang: TEXTOS.pt.lang,
     titulo: `${TEXTOS.pt.naoEncontrada.titulo} · ${site.topo.nome}`,
     foraDosBuscadores: true,
-    corpo: <NaoEncontrada idioma="pt" nome={site.topo.nome} />,
+    corpo: <NaoEncontrada idioma="pt" nome={site.topo.nome} temProjetos={projetos.length > 0} />,
   }),
-  'en/404.html': ({ site }) => ({
+  'en/404.html': ({ site, projetos }) => ({
     lang: TEXTOS.en.lang,
     titulo: `${TEXTOS.en.naoEncontrada.titulo} · ${site.topo.nome}`,
     foraDosBuscadores: true,
-    corpo: <NaoEncontrada idioma="en" nome={site.topo.nome} />,
+    corpo: <NaoEncontrada idioma="en" nome={site.topo.nome} temProjetos={projetos.length > 0} />,
   }),
 };
 
@@ -146,8 +150,9 @@ export async function gerarPaginas(
         {pagina.corpo}
       </Documento>
     );
+    const scripts = pagina.comIlhas ? [arquivos.ilhas, arquivos.idioma] : [arquivos.idioma];
     try {
-      paginas.set(arquivo, await gerarHtml(documento, [arquivos.ilhas, arquivos.idioma]));
+      paginas.set(arquivo, await gerarHtml(documento, scripts));
     } catch (erro) {
       const motivo = erro instanceof Error ? erro.message : String(erro);
       throw new Error(`${arquivo}: ${motivo}`, { cause: erro });

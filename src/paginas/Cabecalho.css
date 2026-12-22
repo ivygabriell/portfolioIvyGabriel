@@ -1,0 +1,24 @@
+.cabecalho {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--espaco-8);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-4);
+  padding: var(--espaco-2) var(--margem);
+  background: var(--superficie-pagina);
+}
+
+.cabecalho-nome {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.2;
+  text-decoration: none;
+}

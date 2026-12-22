@@ -1,15 +1,36 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lerHtml } from '../../scripts/ler-html.mjs';
+import { LugarDoMenu } from '../paginas/LugarDoMenu';
 
-// Como no HTML gerado: o lugar da ilha vem vazio (src/gerar.test.tsx confere).
-function lugarDaIlha(): HTMLElement {
-  const lugar = document.createElement('div');
-  lugar.dataset.ilha = 'prova';
-  document.body.append(lugar);
-  return lugar;
+// O HTML do build é lido em outro documento (lerHtml): cada elemento é refeito neste, sem
+// nada do React, como o navegador faz com o arquivo.
+function copiar(original: Node): Node {
+  if (original.nodeType === 3 /* Node.TEXT_NODE */)
+    return document.createTextNode(original.textContent ?? '');
+  const elemento = original as Element;
+  const copia = document.createElement(elemento.localName);
+  for (const { name, value } of elemento.attributes) copia.setAttribute(name, value);
+  copia.append(...[...elemento.childNodes].map(copiar));
+  return copia;
 }
+
+// A página como o build a gera: o cabeçalho com o lugar do menu e, depois dele, um link.
+function abrirAPagina(): void {
+  const html = renderToString(<LugarDoMenu idioma="pt" secoes={['projetos', 'contato']} />);
+  const cabecalho = document.createElement('header');
+  const depois = document.createElement('a');
+  depois.href = '/en/';
+  depois.textContent = 'EN';
+  cabecalho.append(...[...lerHtml(html).body.childNodes].map(copiar), depois);
+  document.body.append(cabecalho);
+}
+
+const botao = (nome: string) => screen.findByRole('button', { name: nome });
+const estado = () => screen.getByRole('navigation').dataset.estado;
 
 beforeEach(() => {
   vi.resetModules();
@@ -19,25 +40,107 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it('mostra a ilha no lugar dela só depois de carregar', async () => {
-  const lugar = lugarDaIlha();
-  expect(lugar.childNodes).toHaveLength(0);
-
-  await import('./ilhas');
-
-  expect(lugar.contains(await screen.findByRole('button', { name: 'Ilha de prova' }))).toBe(true);
-});
-
-it('responde ao clique', async () => {
-  lugarDaIlha();
-  await import('./ilhas');
-
-  await userEvent.click(await screen.findByRole('button', { name: 'Ilha de prova' }));
-
-  expect(screen.getByRole('status').textContent).toBe('Cliques: 1');
-});
-
 it('não faz nada numa página sem ilha', async () => {
   await import('./ilhas');
   expect(document.body.childNodes).toHaveLength(0);
+});
+
+describe('ilha do menu', () => {
+  it('os links já estão na página, e o botão aparece quando a ilha monta', async () => {
+    const erros = vi.spyOn(console, 'error');
+    abrirAPagina();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(estado()).toBeUndefined();
+
+    await import('./ilhas');
+
+    expect((await botao('Menu')).getAttribute('aria-expanded')).toBe('false');
+    expect(estado()).toBe('fechado');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Projetos',
+      'Contato',
+      'EN',
+    ]);
+    // Um HTML diferente do da ilha faria o React avisar e montar tudo de novo.
+    expect(erros).not.toHaveBeenCalled();
+    erros.mockRestore();
+  });
+
+  it('o botão abre e fecha a lista que ele controla', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    expect(document.getElementById(menu.getAttribute('aria-controls') ?? '')?.tagName).toBe('UL');
+
+    await userEvent.click(menu);
+    expect((await botao('Fechar')).getAttribute('aria-expanded')).toBe('true');
+    expect(estado()).toBe('aberto');
+
+    await userEvent.click(await botao('Fechar'));
+    expect((await botao('Menu')).getAttribute('aria-expanded')).toBe('false');
+    expect(estado()).toBe('fechado');
+  });
+
+  it('Esc fecha e devolve o foco ao botão, de onde quer que o foco esteja', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+    screen.getByRole('link', { name: 'Contato' }).focus();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(estado()).toBe('fechado');
+    expect(document.activeElement).toBe(await botao('Menu'));
+  });
+
+  it('com o menu fechado, Esc não mexe no foco; aberto, outra tecla não fecha', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    const menu = await botao('Menu');
+    const depois = screen.getByRole('link', { name: 'EN' });
+    depois.focus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(depois);
+
+    await userEvent.click(menu);
+    await userEvent.keyboard('a');
+    expect(estado()).toBe('aberto');
+  });
+
+  it('escolher uma seção fecha a lista', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+
+    await userEvent.click(screen.getByRole('link', { name: 'Projetos' }));
+
+    expect(estado()).toBe('fechado');
+  });
+
+  // Aberta, a lista cobre a página: o foco que seguisse em frente ficaria escondido (2.4.11).
+  it('fecha quando o foco sai do menu, e não quando anda dentro dele', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe('Contato');
+    expect(estado()).toBe('aberto');
+
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe('EN');
+    expect(estado()).toBe('fechado');
+  });
+
+  it('não fecha quando o foco some sem destino, como num toque fora de um link', async () => {
+    abrirAPagina();
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+
+    fireEvent.blur(screen.getByRole('link', { name: 'Projetos' }), { relatedTarget: null });
+
+    expect(estado()).toBe('aberto');
+  });
 });
