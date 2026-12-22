@@ -19,8 +19,9 @@
 // O que se lê, com as regras de scripts/regras-de-dados-pessoais.mjs:
 // - as páginas e os SVG do dist/: o texto, por bloco como o navegador mostra (colado e com
 //   um espaço entre elementos), os atributos (também com os %XX decodificados), os
-//   comentários e os scripts de dados. Os atributos numéricos de um desenho SVG (viewBox, d,
-//   points, x, y, width, height, transform) ficam sem as regras do número sem DDD;
+//   comentários, o CDATA e as instruções de processamento de um XML e os scripts de dados.
+//   Os atributos numéricos de um desenho SVG (viewBox, d, points, x, y, width, height,
+//   transform) ficam sem as regras do número sem DDD;
 // - todo arquivo de texto do repositório e do resto do dist/ (código, estilos, Markdown,
 //   .txt, _headers, .well-known), por linha; conteudo/ é o que o site publica, e os outros
 //   seguem as regras de alcance de regras-de-dados-pessoais.mjs. Texto em UTF-16, ZIP (DOCX,
@@ -33,12 +34,14 @@
 // - todo PDF do repositório e do dist/ (pela extensão ou por um %PDF- no primeiro
 //   quilobyte): o texto de cada página (como veio, com as letras espaçadas juntadas e com um
 //   espaço entre os itens que o pdfjs-dist entrega, como no HTML), os links e comentários, o
-//   índice e os metadados. Sem a extensão .pdf, o que o pdfjs-dist não abre é lido como
-//   texto (um texto que fala do formato). Um PDF cifrado, cortado, salvo por cima
-//   (revisão incremental, que guarda a versão antiga; o linearizado também cai aqui), com
-//   uma página sem texto (só imagem) ou com arquivo anexado não passa. O currículo
-//   (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy no texto: é a prova
-//   de que o texto extraído é o que se lê na página;
+//   índice e os metadados. Também todo texto dos objetos do arquivo, soltos ou num fluxo de
+//   objetos: o índice em qualquer nível, as ações encadeadas (/Next), o /PA, o /OpenAction, o
+//   /AA e as URIs em UTF-16. Um PDF com JavaScript ou formulário XFA não passa. Sem a extensão
+//   .pdf, o que o pdfjs-dist não abre é lido como texto (um texto que fala do formato). Um PDF
+//   cifrado, cortado, salvo por cima (revisão incremental, que guarda a versão antiga; o
+//   linearizado também cai aqui), com uma página sem texto (só imagem) ou com arquivo anexado
+//   não passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
+//   no texto: é a prova de que o texto extraído é o que se lê na página;
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
@@ -54,17 +57,22 @@
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
-// Limites conhecidos (aceitos pela Lead no PR #88): endereço e texto dentro de imagem; as
-// fontes (com a extensão de fonte), que não são lidas; fotos comprimidas de novo
-// (FlateDecode) dentro de um PDF; o índice do PDF a partir do 5º nível; as ações do PDF
-// (OpenAction e JavaScript), que não mostram texto; o HTML cru do dist/ (vale o DOM, que é o
-// que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do CI
-// os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
-// imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes
-// do primeiro commit da branch (falha fechada: commite antes do check:tarefa); o texto num
-// objeto do PDF que nenhuma página usa, que não é lido (por exemplo, num PDF salvo inteiro
-// sem limpar os objetos antigos; a regra que compensa: o PDF do currículo é exportado de
-// novo do zero, e não salvo por cima); e o que regras-de-dados-pessoais.mjs lista.
+// Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
+// endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;
+// fotos comprimidas de novo (FlateDecode) dentro de um PDF; o texto num fluxo do PDF fora do
+// conteúdo da página (a aparência de um carimbo, os metadados XMP que não são os do documento),
+// um objeto escondido nos bytes de um fluxo que não é de objetos e o que está fora dos objetos
+// (um comentário, bytes antes do %PDF-); um dado escrito como nome no PDF (/URI /mailto:...); o
+// /ActualText da página, quando difere do texto desenhado; uma cadeia do PDF sem a marca (BOM)
+// em UTF-8, ou em UTF-16 com um traço ou espaço tipográfico; a declaração DOCTYPE de um XML e o
+// nome de uma instrução dele; o HTML cru do dist/ (vale o DOM, que é o que o navegador mostra);
+// caminhos gerados e ignorados pelo .gitignore (o histórico do CI os pega se forem commitados);
+// o nome da branch e o título do PR; forma codificada ou imagem embutida que entrou e saiu em
+// tests/ num commit; o modo historico sai com 2 antes do primeiro commit da branch (falha
+// fechada: commite antes do check:tarefa); o texto de uma página antiga, num fluxo do PDF que
+// nenhuma página usa, que não é lido (por exemplo, num PDF salvo inteiro sem limpar os objetos
+// antigos; a regra que compensa: o PDF do currículo é exportado de novo do zero, e não salvo
+// por cima); e o que regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.
@@ -73,6 +81,7 @@ import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { git, mensagem, opcao } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
 import { lerHtml, lerXml } from './ler-html.mjs';
@@ -96,6 +105,8 @@ const CURRICULO = 'public/curriculo/';
 const CONTEUDO = 'conteudo/';
 // Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
+// Os fluxos de objetos de um PDF, descomprimidos, somados: acima disso, o PDF falha.
+const MAXIMO_DE_OBJETOS = 50 * 1024 * 1024;
 // Um caminho local que termina em .pdf: começa com "/", sem esquema nem domínio antes.
 const PDF_CITADO = /(?<![0-9A-Za-z_:/.-])\/[0-9A-Za-z_\-./%]*\.pdf(?![0-9A-Za-z])/gi;
 // Um endereço absoluto que termina em .pdf; vale quando é do próprio site.
@@ -226,10 +237,10 @@ function guardarCitados(resultado, caminho, texto) {
 
 /**
  * As linhas do texto como o navegador as mostra, os atributos com o bloco em que estão e os
- * outros textos: comentários e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
- * como o navegador junta o texto de elementos vizinhos (<span>A</span><span>B</span> é
- * "AB"), e com um espaço em cada fronteira de elemento ("A B"), para um número logo depois
- * de uma palavra não passar.
+ * outros textos: comentários, instruções de processamento e o conteúdo dos scripts. O
+ * <template> entra também. As linhas vêm duas vezes: coladas, como o navegador junta o texto de
+ * elementos vizinhos (<span>A</span><span>B</span> é "AB"), e com um espaço em cada fronteira
+ * de elemento ("A B"), para um número logo depois de uma palavra não passar.
  * @param {Document} documento
  */
 function lerDocumento(documento) {
@@ -252,13 +263,17 @@ function lerDocumento(documento) {
   /** @param {Node} no */
   const visitar = (no) => {
     for (const filho of no.childNodes) {
-      if (filho.nodeType === filho.TEXT_NODE) {
+      // Num XML, o CDATA é texto, e o navegador o mostra junto do texto vizinho.
+      if (filho.nodeType === filho.TEXT_NODE || filho.nodeType === filho.CDATA_SECTION_NODE) {
         const pai = filho.parentNode?.nodeName.toLowerCase();
         const texto = /** @type {Text} */ (filho).data;
         if (pai === 'script' || pai === 'style') outros.push(texto);
         else juntar(texto);
-      } else if (filho.nodeType === filho.COMMENT_NODE) {
-        outros.push(/** @type {Comment} */ (filho).data);
+      } else if (
+        filho.nodeType === filho.COMMENT_NODE ||
+        filho.nodeType === filho.PROCESSING_INSTRUCTION_NODE
+      ) {
+        outros.push(/** @type {Comment | ProcessingInstruction} */ (filho).data);
       } else if (filho.nodeType === filho.ELEMENT_NODE) {
         const elemento = /** @type {Element} */ (filho);
         const fronteira = BLOCOS.has(elemento.localName)
@@ -455,6 +470,202 @@ function textosDe(valor, nivel = 0) {
   return itens.flatMap((item) => textosDe(item, nivel + 1));
 }
 
+// Uma peça da sintaxe de um PDF (ISO 32000-1, 7.2 e 7.3): um comentário, o começo ou o fim
+// de um dicionário, uma cadeia em hexadecimal, um nome, o começo de uma cadeia entre
+// parênteses ou uma palavra. O que sobra (espaços, colchetes) não importa aqui.
+const PECA_DO_PDF =
+  /%[^\r\n]*|<<|>>|<[^>]*>?|\/[^\0\t\n\f\r ()<>[\]{}/%]*|\(|[^\0\t\n\f\r ()<>[\]{}/%]+/g;
+const ESCAPES_DO_PDF = new Map([
+  ['n', '\n'],
+  ['r', '\r'],
+  ['t', '\t'],
+  ['b', '\b'],
+  ['f', '\f'],
+]);
+// Os textos soltos (o título de um item do índice e os campos comuns das informações), em que
+// o link de certificado pode vir no meio de uma frase. Qualquer outro, como o /Creator ou um
+// texto alternativo, é lido como um endereço, e um link assim acusa.
+const CHAVES_DE_TEXTO = new Set(['Title', 'Author', 'Subject', 'Keywords']);
+// Um arquivo dentro do PDF, esteja onde estiver: o getAttachments só vê os do catálogo.
+const NOMES_DE_ANEXO = ['EF', 'EmbeddedFile', 'AdditionalStreams'];
+
+/**
+ * As cadeias de texto e os nomes de um trecho de PDF, em uma passada e sem seguir
+ * referências: um índice fundo ou uma cadeia /Next que volta ao começo custam o tamanho do
+ * arquivo. Os bytes dos fluxos ficam de fora, e cada fluxo de objetos é devolvido à parte.
+ * Uma estrutura que não fecha falha, porque esconderia o que vem depois.
+ * @param {string} trecho Os bytes em latin1.
+ */
+function lerObjetosDoPdf(trecho) {
+  /** @type {Array<{ chave: string, bytes: string }>} */
+  const cadeias = [];
+  const nomes = new Set();
+  /** @type {Array<{ nomes: Set<string>, inicio: number, fim: number }>} */
+  const fluxosDeObjetos = [];
+  // Os nomes do último dicionário de fora: o de um fluxo vem logo antes da palavra "stream".
+  let doDicionario = new Set();
+  let nivel = 0;
+  let chave = '';
+  const pecas = new RegExp(PECA_DO_PDF);
+  for (let achado = pecas.exec(trecho); achado; achado = pecas.exec(trecho)) {
+    const peca = achado[0];
+    let nome = '';
+    if (peca === '<<') {
+      if (nivel === 0) doDicionario = new Set();
+      nivel += 1;
+    } else if (peca === '>>') {
+      nivel -= 1;
+    } else if (peca === '(') {
+      const fim = fimDaCadeia(trecho, pecas.lastIndex);
+      cadeias.push({ chave, bytes: semEscapes(trecho.slice(pecas.lastIndex, fim)) });
+      pecas.lastIndex = fim + 1;
+    } else if (peca.startsWith('<')) {
+      if (!peca.endsWith('>')) throw new Falha('PDF com um texto que não fecha');
+      const hexa = peca.replace(/[^0-9A-Fa-f]/g, '');
+      const bytes = Buffer.from(hexa.length % 2 ? `${hexa}0` : hexa, 'hex').toString('latin1');
+      cadeias.push({ chave, bytes });
+    } else if (peca.startsWith('/')) {
+      nome = peca
+        .slice(1)
+        .replace(/#([0-9A-Fa-f]{2})/g, (_, hexa) => String.fromCharCode(Number.parseInt(hexa, 16)));
+      nomes.add(nome);
+      if (nivel > 0) doDicionario.add(nome);
+    } else if (peca === 'stream' && nivel === 0) {
+      const inicio = pecas.lastIndex;
+      const fim = trecho.indexOf('endstream', inicio);
+      if (fim < 0) throw new Falha('PDF com um fluxo que não fecha');
+      // Sem o /Type, o /N e o /First também dizem que é um fluxo de objetos.
+      if (doDicionario.has('ObjStm') || (doDicionario.has('N') && doDicionario.has('First')))
+        fluxosDeObjetos.push({ nomes: doDicionario, inicio, fim });
+      pecas.lastIndex = fim + 'endstream'.length;
+    }
+    // Um ">>" a mais já esconderia o "stream" seguinte, que só vale fora de um dicionário.
+    if (nivel < 0) break;
+    chave = nome;
+  }
+  if (nivel !== 0) throw new Falha('PDF com um dicionário que não fecha');
+  return { cadeias, nomes, fluxosDeObjetos };
+}
+
+/**
+ * Onde fecha uma cadeia entre parênteses, que pode ter outros parênteses dentro, em pares.
+ * @param {string} trecho
+ * @param {number} inicio
+ */
+function fimDaCadeia(trecho, inicio) {
+  const marcas = /\\[\s\S]|[()]/g;
+  marcas.lastIndex = inicio;
+  let abertos = 1;
+  for (let marca = marcas.exec(trecho); marca; marca = marcas.exec(trecho)) {
+    if (marca[0] === '(') abertos += 1;
+    else if (marca[0] === ')') abertos -= 1;
+    if (abertos === 0) return marca.index;
+  }
+  throw new Falha('PDF com um texto que não fecha');
+}
+
+/** @param {string} cadeia */
+function semEscapes(cadeia) {
+  return cadeia.replace(/\\(?:([0-7]{1,3})|(\r\n|[\r\n])|([\s\S]))/g, (_, octal, quebra, letra) => {
+    if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 255);
+    return quebra ? '' : (ESCAPES_DO_PDF.get(letra) ?? letra);
+  });
+}
+
+// Os traços e o sinal de menos do PDFDocEncoding (ISO 32000-1, D.2), que podem separar as
+// metades de um telefone. O resto das letras e dos números é igual ao latin1.
+const TRACOS_DO_PDF = new Map([
+  ['\x84', '\u2014'],
+  ['\x85', '\u2013'],
+  ['\x8a', '\u2212'],
+]);
+
+/**
+ * Uma cadeia de texto de um PDF: em UTF-16 ou UTF-8, com a marca (BOM), ou no
+ * PDFDocEncoding. Vem de duas formas: sem as marcas de idioma (entre dois ESC), como os
+ * leitores a mostram, e inteira, mas sem os bytes zero de um UTF-16 sem a marca.
+ * @param {string} bytes Os bytes em latin1.
+ */
+function textosDaCadeia(bytes) {
+  const marca = [
+    ['\xfe\xff', 'utf-16be'],
+    ['\xff\xfe', 'utf-16le'],
+    ['\xef\xbb\xbf', 'utf-8'],
+  ].find(([bom = '']) => bytes.startsWith(bom));
+  const texto = marca
+    ? new TextDecoder(marca[1]).decode(Buffer.from(bytes, 'latin1'))
+    : bytes.replace(/[\x84\x85\x8a]/g, (byte) => TRACOS_DO_PDF.get(byte) ?? byte);
+  const semIdioma = texto.split('\x1b').filter((_, i) => i % 2 === 0);
+  return [semIdioma.join(''), texto.replaceAll('\0', '')];
+}
+
+/**
+ * O conteúdo de um fluxo de objetos, sem compressão ou com o FlateDecode simples, que é como
+ * os programas o gravam. Ele começa pelos números e pelas posições dos objetos: se não
+ * começa, a leitura não o abriu até o fim (um filtro repetido ou escrito em outro objeto).
+ * @param {Buffer} bytes
+ * @param {Set<string>} nomes Os nomes do dicionário do fluxo.
+ * @param {number} maximo
+ */
+function abrirFluxoDeObjetos(bytes, nomes, maximo) {
+  const filtros = [...nomes].filter((nome) => /Decode$/.test(nome));
+  if (nomes.has('DecodeParms') || filtros.some((filtro) => filtro !== 'FlateDecode'))
+    throw new Falha('fluxo de objetos com um filtro que a verificação não lê; exporte de novo');
+  // Depois de "stream" vem uma quebra de linha: CR LF ou LF.
+  const dados = bytes.subarray(bytes[0] === 0x0d ? 2 : 1);
+  let objetos = dados;
+  try {
+    if (filtros.length > 0) objetos = inflateSync(dados, { maxOutputLength: maximo });
+  } catch (erro) {
+    if (/** @type {{ code?: string }} */ (erro).code === 'ERR_BUFFER_TOO_LARGE')
+      throw new Falha('fluxo de objetos grande demais; a verificação não lê');
+    throw new Falha(`fluxo de objetos que não dá para ler (${mensagem(erro)})`);
+  }
+  if (!/^\s*[0-9]+\s+[0-9]+\s/.test(objetos.toString('latin1', 0, 200)))
+    throw new Falha('fluxo de objetos que não dá para ler; exporte de novo');
+  return objetos;
+}
+
+/**
+ * Todo texto dos objetos de um PDF, na página ou não: o índice em qualquer nível, cada ação
+ * (também no /Next, no /PA, no /AA e no /OpenAction) e as URIs em UTF-16, que o pdfjs-dist
+ * não entrega. Um script falha: o texto que ele mostra só existe quando roda. Um formulário
+ * XFA também falha, e um arquivo dentro do PDF é acusado.
+ * @param {Resultado} resultado
+ * @param {string} caminho
+ * @param {Buffer} bytes
+ */
+function conferirObjetosDoPdf(resultado, caminho, bytes) {
+  const corpo = bytes.subarray(bytes.indexOf('%PDF-'));
+  const doArquivo = lerObjetosDoPdf(corpo.toString('latin1'));
+  const partes = [doArquivo];
+  let restante = MAXIMO_DE_OBJETOS;
+  for (const { nomes, inicio, fim } of doArquivo.fluxosDeObjetos) {
+    const objetos = abrirFluxoDeObjetos(corpo.subarray(inicio, fim), nomes, restante);
+    // Pelo menos 1, o menor limite que o inflateSync aceita.
+    restante = Math.max(1, restante - objetos.length);
+    partes.push(lerObjetosDoPdf(objetos.toString('latin1')));
+  }
+  const local = `${caminho} (objetos)`;
+  const textos = new Set();
+  const enderecos = new Set();
+  for (const { cadeias } of partes)
+    for (const { chave, bytes: cadeia } of cadeias)
+      for (const texto of textosDaCadeia(cadeia))
+        (CHAVES_DE_TEXTO.has(chave) ? textos : enderecos).add(texto);
+  const lidos = (/** @type {Set<string>} */ valores) =>
+    comoEndereco([...valores].flatMap((valor) => [valor, decodificar(valor)]));
+  conferirTextos(resultado, local, caminho, lidos(textos));
+  conferirTextos(resultado, local, caminho, lidos(enderecos), { endereco: true });
+  /** @param {string[]} procurados */
+  const tem = (...procurados) =>
+    partes.some(({ nomes }) => procurados.some((nome) => nomes.has(nome)));
+  if (tem(...NOMES_DE_ANEXO)) resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
+  if (tem('JS', 'JavaScript'))
+    throw new Falha('JavaScript, que a verificação não lê; exporte sem scripts');
+  if (tem('XFA')) throw new Falha('formulário XFA, que a verificação não lê; exporte sem ele');
+}
+
 /** @param {string} texto */
 function semAcentosNemEspacos(texto) {
   return texto
@@ -546,6 +757,9 @@ async function conferirPdf(resultado, caminho, bytes) {
     const xmp = metadata?.getRaw() ?? '';
     const local = `${caminho} (metadados)`;
     conferirTextos(resultado, local, caminho, [...textosDe(info), xmp]);
+    // Antes do getOutline, que estoura a pilha e falha num índice de milhares de níveis: o
+    // dado é acusado mesmo assim.
+    conferirObjetosDoPdf(resultado, caminho, bytes);
     const indice = await documento.getOutline();
     conferirTextos(resultado, local, caminho, textosDe(indice));
     // O link de um item do índice é um endereço: o link de certificado precisa ser ele todo.

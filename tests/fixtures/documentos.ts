@@ -22,6 +22,19 @@ function operadoresDaLinha(linha: string | ItemDaLinha[]): string {
   return `${itens.join(' ')} ${-x} -20 Td`;
 }
 
+/** Uma ação do PDF: um link, ou um script, com o código no lugar ou num fluxo à parte. */
+export type Acao =
+  | { uri: string }
+  | {
+      javascript: string;
+      fluxo?: boolean;
+      /** Com letras dos nomes em #XX (/J#53), que o leitor aceita como /JS. */
+      nomesEscapados?: boolean;
+    };
+
+/** Comprimido e em hexadecimal; comprimido duas vezes; ou com o nome do filtro à parte. */
+type FiltroDosObjetos = 'em hexadecimal' | 'repetido' | 'em outro objeto';
+
 interface OpcoesDoPdf {
   /**
    * O texto de cada página, por linha. Uma página sem linhas é uma página só de desenho. Uma
@@ -51,6 +64,25 @@ interface OpcoesDoPdf {
   imagem?: Buffer;
   /** O espaço extra entre as letras (operador Tc), em unidades de texto. */
   espacamento?: number;
+  /**
+   * Um link da primeira página com ações encadeadas: a primeira no /A, e cada outra no /Next
+   * da anterior. Com circular, o /Next da última volta para a primeira.
+   */
+  acoesDoLink?: { acoes: Acao[]; circular?: boolean };
+  /** O endereço antigo de um link da primeira página (/PA), que o leitor não segue. */
+  linkAnterior?: string;
+  /** A ação de quando o documento abre (/OpenAction). */
+  abertura?: Acao;
+  /** Os títulos do índice, cada item dentro do anterior: o item i fica no nível i + 1. */
+  indiceEmNiveis?: string[];
+  /** Como os textos fora da página são gravados, com a marca (BOM) da codificação. */
+  codificacao?: 'utf-16be' | 'utf-16le' | 'utf-8';
+  /**
+   * Os objetos que não são fluxos vão num fluxo de objetos, e a tabela num fluxo (PDF 1.5),
+   * como muitos programas exportam. O filtro muda como o fluxo de objetos é gravado, em
+   * formas que os leitores aceitam. A sobra são os espaços a mais no fim dele, em bytes.
+   */
+  comprimido?: { filtro?: FiltroDosObjetos; sobra?: number };
 }
 
 // O preenchimento da senha vazia no algoritmo padrão (ISO 32000-1, 7.6.3.3).
@@ -89,6 +121,103 @@ function cadeia(texto: string | Buffer): string {
   return `<${Buffer.from(texto as string, 'latin1').toString('hex')}>`;
 }
 
+/** O texto como o PDF o guarda: em latin1, ou com a marca da codificação pedida. */
+function codificar(texto: string, codificacao: OpcoesDoPdf['codificacao']): Buffer {
+  if (codificacao === undefined) return Buffer.from(texto, 'latin1');
+  if (codificacao === 'utf-8') return Buffer.from(`\ufeff${texto}`, 'utf8');
+  const bytes = Buffer.from(`\ufeff${texto}`, 'utf16le');
+  return codificacao === 'utf-16le' ? bytes : bytes.swap16();
+}
+
+/**
+ * O PDF com os objetos comuns num fluxo de objetos e a tabela num fluxo (ISO 32000-1, 7.5.7
+ * e 7.5.8). Os fluxos ficam no corpo do arquivo.
+ */
+function montarComprimido(
+  objetos: Array<Buffer | null>,
+  fluxos: Set<number>,
+  {
+    raiz,
+    info,
+    filtro,
+    sobra = 0,
+  }: { raiz: number; info: number; filtro?: FiltroDosObjetos; sobra?: number },
+): Buffer {
+  const dentro = objetos.map((_, i) => i + 1).filter((numero) => !fluxos.has(numero));
+  const corpos = dentro.map((numero) => `${objetos[numero - 1]?.toString('latin1') ?? 'null'}\n`);
+  let inicio = 0;
+  const cabecalho = `${dentro
+    .map((numero, i) => {
+      const par = `${numero} ${inicio}`;
+      inicio += corpos[i]?.length ?? 0;
+      return par;
+    })
+    .join(' ')}\n`;
+  const deflacionado = deflateSync(
+    Buffer.concat([Buffer.from(cabecalho + corpos.join(''), 'latin1'), Buffer.alloc(sobra, ' ')]),
+  );
+  const deObjetos = objetos.length + 1;
+  const tabela = objetos.length + 2;
+  const doFiltro = objetos.length + 3;
+  let dados = deflacionado;
+  let nomeDoFiltro = '/FlateDecode';
+  if (filtro === 'em hexadecimal') {
+    dados = Buffer.from(`${deflacionado.toString('hex')}>`);
+    nomeDoFiltro = '[/ASCIIHexDecode /FlateDecode]';
+  } else if (filtro === 'repetido') {
+    dados = deflateSync(deflacionado);
+    nomeDoFiltro = '[/FlateDecode /FlateDecode]';
+  } else if (filtro === 'em outro objeto') nomeDoFiltro = `${doFiltro} 0 R`;
+  const partes = [Buffer.from('%PDF-1.7\n')];
+  let tamanho = partes[0]?.length ?? 0;
+  const posicoes = new Map<number, number>();
+  const escrever = (numero: number, conteudo: Buffer) => {
+    posicoes.set(numero, tamanho);
+    const bytes = Buffer.concat([
+      Buffer.from(`${numero} 0 obj\n`),
+      conteudo,
+      Buffer.from('\nendobj\n'),
+    ]);
+    partes.push(bytes);
+    tamanho += bytes.length;
+  };
+  for (const numero of fluxos) escrever(numero, objetos[numero - 1] ?? Buffer.from('null'));
+  escrever(
+    deObjetos,
+    Buffer.concat([
+      Buffer.from(
+        `<< /Type /ObjStm /N ${dentro.length} /First ${cabecalho.length} /Filter ${nomeDoFiltro} /Length ${dados.length} >>\nstream\n`,
+      ),
+      dados,
+      Buffer.from('\nendstream'),
+    ]),
+  );
+  escrever(doFiltro, Buffer.from('/FlateDecode'));
+  // Uma entrada por objeto: o tipo (1 byte), a posição ou o fluxo (4) e o índice nele (2).
+  posicoes.set(tabela, tamanho);
+  const entradas = Array.from({ length: doFiltro + 1 }, (_, numero) => {
+    const entrada = Buffer.alloc(7);
+    const posicao = posicoes.get(numero);
+    entrada[0] = numero === 0 ? 0 : posicao === undefined ? 2 : 1;
+    entrada.writeUInt32BE(posicao ?? (numero === 0 ? 0 : deObjetos), 1);
+    entrada.writeUInt16BE(posicao === undefined && numero ? dentro.indexOf(numero) : 0, 5);
+    return entrada;
+  });
+  const daTabela = tamanho;
+  escrever(
+    tabela,
+    Buffer.concat([
+      Buffer.from(
+        `<< /Type /XRef /Size ${doFiltro + 1} /W [1 4 2] /Root ${raiz} 0 R /Info ${info} 0 R /ID [${cadeia(ID)} ${cadeia(ID)}] /Length ${entradas.length * 7} >>\nstream\n`,
+      ),
+      ...entradas,
+      Buffer.from('\nendstream'),
+    ]),
+  );
+  partes.push(Buffer.from(`startxref\n${daTabela}\n%%EOF\n`));
+  return Buffer.concat(partes);
+}
+
 export function criarPdf({
   paginas = [['Ivy Gabriel', 'Full Stack Developer']],
   link,
@@ -102,8 +231,15 @@ export function criarPdf({
   cifra,
   imagem,
   espacamento,
+  acoesDoLink,
+  linkAnterior,
+  abertura,
+  indiceEmNiveis,
+  codificacao,
+  comprimido,
 }: OpcoesDoPdf = {}): Buffer {
   const objetos: Array<Buffer | null> = [];
+  const fluxos = new Set<number>();
   // Os números começam em 1, e cada objeto é gravado depois que os que ele cita têm número.
   const reservar = () => objetos.push(null);
   const gravar = (numero: number, conteudo: string) => {
@@ -122,6 +258,7 @@ export function criarPdf({
       : dados;
   const fluxo = (dicionario: string, dados: Buffer) => {
     const numero = reservar();
+    fluxos.add(numero);
     const bytes = cifrar(numero, dados);
     objetos[numero - 1] = Buffer.concat([
       Buffer.from(`<< ${dicionario} /Length ${bytes.length} >>\nstream\n`),
@@ -129,6 +266,27 @@ export function criarPdf({
       Buffer.from('\nendstream'),
     ]);
     return numero;
+  };
+  const textoNoObjeto = (numero: number, texto: string) =>
+    cadeia(cifrar(numero, codificar(texto, codificacao)));
+  // Cada ação é um objeto, para o /Next poder voltar para uma anterior.
+  const gravarAcoes = (acoes: Acao[], circular = false) => {
+    const numeros = acoes.map(() => reservar());
+    acoes.forEach((acao, i) => {
+      const numero = numeros[i] ?? 0;
+      const proxima = numeros[i + 1] ?? (circular ? numeros[0] : undefined);
+      const next = proxima === undefined ? '' : ` /Next ${proxima} 0 R`;
+      if ('uri' in acao) {
+        gravar(numero, `<< /S /URI /URI ${textoNoObjeto(numero, acao.uri)}${next} >>`);
+        return;
+      }
+      const [tipo, chave] = acao.nomesEscapados ? ['J#61vaScript', 'J#53'] : ['JavaScript', 'JS'];
+      const codigo = acao.fluxo
+        ? `${fluxo('', Buffer.from(acao.javascript))} 0 R`
+        : textoNoObjeto(numero, acao.javascript);
+      gravar(numero, `<< /S /${tipo} /${chave} ${codigo}${next} >>`);
+    });
+    return numeros[0] ?? 0;
   };
 
   const catalogo = reservar();
@@ -140,7 +298,7 @@ export function criarPdf({
   const anotacoes: number[] = [];
   if (link !== undefined) {
     const numero = reservar();
-    const uri = cadeia(cifrar(numero, Buffer.from(link, 'latin1')));
+    const uri = textoNoObjeto(numero, link);
     anotacoes.push(
       gravar(
         numero,
@@ -150,9 +308,25 @@ export function criarPdf({
   }
   if (comentario !== undefined) {
     const numero = reservar();
-    const texto = cadeia(cifrar(numero, Buffer.from(comentario, 'latin1')));
+    const texto = textoNoObjeto(numero, comentario);
     anotacoes.push(
       gravar(numero, `<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ${texto} >>`),
+    );
+  }
+  if (acoesDoLink !== undefined) {
+    const primeira = gravarAcoes(acoesDoLink.acoes, acoesDoLink.circular);
+    anotacoes.push(
+      gravar(reservar(), `<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /A ${primeira} 0 R >>`),
+    );
+  }
+  if (linkAnterior !== undefined) {
+    const numero = reservar();
+    const uri = textoNoObjeto(numero, linkAnterior);
+    anotacoes.push(
+      gravar(
+        numero,
+        `<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /PA << /S /URI /URI ${uri} >> >>`,
+      ),
     );
   }
   if (anexoNaPagina !== undefined) {
@@ -198,16 +372,33 @@ export function criarPdf({
   if (indice !== undefined) {
     const raiz = reservar();
     const item = reservar();
-    const titulo = cadeia(cifrar(item, Buffer.from(indice, 'latin1')));
+    const titulo = textoNoObjeto(item, indice);
     const acao =
-      indiceLink === undefined
-        ? ''
-        : ` /A << /S /URI /URI ${cadeia(cifrar(item, Buffer.from(indiceLink, 'latin1')))} >>`;
+      indiceLink === undefined ? '' : ` /A << /S /URI /URI ${textoNoObjeto(item, indiceLink)} >>`;
     gravar(item, `<< /Title ${titulo} /Parent ${raiz} 0 R /Dest [${folhas[0]} 0 R /Fit]${acao} >>`);
     gravar(raiz, `<< /Type /Outlines /First ${item} 0 R /Last ${item} 0 R /Count 1 >>`);
     marcadores = `/Outlines ${raiz} 0 R`;
   }
-  gravar(catalogo, `<< /Type /Catalog /Pages ${arvore} 0 R ${metadados} ${nomes} ${marcadores} >>`);
+  if (indiceEmNiveis !== undefined) {
+    const raiz = reservar();
+    const itens = indiceEmNiveis.map(() => reservar());
+    indiceEmNiveis.forEach((titulo, i) => {
+      const item = itens[i] ?? 0;
+      const filho = itens[i + 1];
+      const filhos = filho === undefined ? '' : ` /First ${filho} 0 R /Last ${filho} 0 R /Count 1`;
+      gravar(
+        item,
+        `<< /Title ${textoNoObjeto(item, titulo)} /Parent ${itens[i - 1] ?? raiz} 0 R${filhos} >>`,
+      );
+    });
+    gravar(raiz, `<< /Type /Outlines /First ${itens[0]} 0 R /Last ${itens[0]} 0 R /Count 1 >>`);
+    marcadores = `/Outlines ${raiz} 0 R`;
+  }
+  const aoAbrir = abertura === undefined ? '' : ` /OpenAction ${gravarAcoes([abertura])} 0 R`;
+  gravar(
+    catalogo,
+    `<< /Type /Catalog /Pages ${arvore} 0 R ${metadados} ${nomes} ${marcadores}${aoAbrir} >>`,
+  );
   const info = reservar();
   const campos = Object.entries(informacoes).map(
     ([nome, valor]) => `/${nome} ${cadeia(cifrar(info, Buffer.from(valor, 'latin1')))}`,
@@ -218,6 +409,12 @@ export function criarPdf({
     ? `/Encrypt << /Filter /Standard /V 1 /R 2 /O ${cadeia(dono)} /U ${cadeia(usuario)} /P -4 >>`
     : '';
 
+  if (comprimido)
+    return montarComprimido(objetos, fluxos, {
+      raiz: catalogo,
+      info,
+      ...comprimido,
+    });
   const partes = [Buffer.from('%PDF-1.7\n')];
   let tamanho = partes[0]?.length ?? 0;
   const posicoes = objetos.map((conteudo, i) => {
