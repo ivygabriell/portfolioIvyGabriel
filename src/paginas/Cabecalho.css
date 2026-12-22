@@ -32,9 +32,10 @@
 }
 
 /* Quando o cabeçalho rola com a página, o link dele que recebe o foco para a 6 px da borda da
-   tela: é o lugar do anel de foco (3 px de traço, afastado 3 px). */
+   tela: é o lugar do anel de foco (3 px de traço, afastado 3 px). Na lista do menu aberto, a
+   margem soma com o scroll-padding dela (Menu.css): o link para a 14 px da borda da lista. */
 .cabecalho :is(a, button) {
-  scroll-margin-block: 6px;
+  scroll-margin-block: calc(var(--traco-forte) + 3px);
 }
 
 .cabecalho-nome {

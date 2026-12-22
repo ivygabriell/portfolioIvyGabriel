@@ -95,9 +95,18 @@ async function afirmarForaDoCabecalho(
       expect(cabecalho?.y, 'o cabeçalho rola com a página').toBeCloseTo(-rolada, 0);
     }
     const pe = Math.max(0, (cabecalho?.y ?? 0) + (cabecalho?.height ?? altura));
-    expect(caixa?.y ?? 0).toBeGreaterThanOrEqual(pe + ANEL);
-    expect(caixa?.y ?? altura).toBeLessThan(altura);
+    expect(caixa?.y ?? 0, 'abaixo do cabeçalho, com lugar para o anel').toBeGreaterThanOrEqual(
+      pe + ANEL,
+    );
+    expect(caixa?.y ?? altura, 'na tela').toBeLessThan(altura);
   }).toPass({ timeout: 5000 });
+}
+
+// Onde o cabeçalho termina na tela, medido em vez de escrito à mão.
+async function peDoCabecalho(pagina: Page): Promise<number> {
+  const caixa = await pagina.getByRole('banner').boundingBox();
+  expect(caixa, 'o cabeçalho está na página').not.toBeNull();
+  return (caixa?.y ?? 0) + (caixa?.height ?? 0);
 }
 
 // Quem se alcança com Tab recebe o foco por focus(), que rola a página como a tecla. O título
@@ -252,7 +261,9 @@ test('controle: acusa quem fica sob o cabeçalho, e o cabeçalho fora do lugar',
   expect((await titulo.boundingBox())?.y).toBeLessThan(64);
 
   await Promise.all([
-    expect(afirmarForaDoCabecalho(page, titulo)).rejects.toThrow(),
+    expect(afirmarForaDoCabecalho(page, titulo)).rejects.toThrow(
+      'abaixo do cabeçalho, com lugar para o anel',
+    ),
     // O cabeçalho está fixo: quem diz que ele rola com a página também é acusado.
     expect(afirmarForaDoCabecalho(page, titulo, 'rola com a página')).rejects.toThrow(
       'o cabeçalho rola com a página',
@@ -317,6 +328,15 @@ test.describe('sem JavaScript e com a letra em 200%', () => {
   test('controle: com a letra do navegador, o cabeçalho fica no alto', async ({ page }) => {
     await aumentarALetra(page, '16px');
     await rolarComAsLetrasProntas(page, 300);
+
+    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
+  });
+
+  // O min() do Cabecalho.css: com a letra menor que 16 px, o top seria positivo e empurraria o
+  // cabeçalho para baixo.
+  test('com a letra em 15 px, o cabeçalho fica no alto', async ({ page }) => {
+    await aumentarALetra(page, '15px');
+    expect(await rolarComAsLetrasProntas(page, 300)).toBeGreaterThan(0);
 
     expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
   });
@@ -745,6 +765,7 @@ test.describe('o link focado aparece inteiro', () => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await page.goto(`${site()}/pt/`);
     await aumentarALetra(page, '17px');
+    await letrasProntas(page);
     const rolada = await page.evaluate(() => {
       (document.querySelector('main') as HTMLElement).style.minHeight = '20000px';
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
@@ -809,16 +830,21 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
     .all();
   expect(novos).toHaveLength(6);
 
+  const pe = await peDoCabecalho(page);
   for (const elemento of novos)
     for (const partida of ['todo coberto', 'coberto pela metade'] as const) {
+      // O foco sai antes: focus() em quem já tem o foco não rola a página.
       await page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' }).focus();
-      const alto = await elemento.evaluate((alvo, lugar) => {
-        const { top, height } = alvo.getBoundingClientRect();
-        const noAlto = lugar === 'todo coberto' ? 20 : 64 - height / 2;
-        window.scrollTo({ top: window.scrollY + top - noAlto, behavior: 'instant' });
-        return alvo.getBoundingClientRect().top;
-      }, partida);
-      expect(alto, `${partida}: parte de baixo do cabeçalho`).toBeLessThan(64);
+      const alto = await elemento.evaluate(
+        (alvo, [lugar, cabecalho]) => {
+          const { top, height } = alvo.getBoundingClientRect();
+          const noAlto = lugar === 'todo coberto' ? 20 : cabecalho - height / 2;
+          window.scrollTo({ top: window.scrollY + top - noAlto, behavior: 'instant' });
+          return alvo.getBoundingClientRect().top;
+        },
+        [partida, pe] as const,
+      );
+      expect(alto, `${partida}: parte de baixo do cabeçalho`).toBeLessThan(pe);
 
       await elemento.focus();
       await afirmarForaDoCabecalho(page, elemento);
@@ -826,10 +852,15 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
 });
 
 // Um alvo alto, que já aparece em parte, o Firefox não rola ao dar o foco: só rola quando sobra
-// menos de uma linha dele abaixo da folga. O que vale nos três motores (medido no Firefox, com
-// focus() e com a tecla Tab): do alvo que recebe o foco, sobram à vista, abaixo do cabeçalho,
-// pelo menos os 2rem da folga (WCAG 2.4.11). O Chromium e o WebKit mostram o alvo inteiro.
-test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async ({ page }) => {
+// menos de uma linha dele abaixo da folga (64 px do html e 2rem do alvo; nsFocusManager e
+// PresShell::ComputeNeedToScroll, com WhenToScroll::IfNotVisible). Ali, do alvo que recebe o
+// foco sobram à vista, abaixo do cabeçalho, mais que os 2rem da folga (WCAG 2.4.11 pede que ele
+// não fique todo coberto). A linha vem da letra do html: trocá-la muda onde o Firefox rola. O passo de 2 px passa por cada altura possível da linha. O Chromium
+// e o WebKit mostram o alvo com o anel abaixo do cabeçalho.
+test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async ({
+  page,
+  browserName,
+}) => {
   await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
   await abrirComAIlha(page);
   const link = page.getByRole('link', { name: 'Link alto' });
@@ -841,9 +872,12 @@ test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async
     titulo.after(alto);
   });
   await page.keyboard.press('Shift');
+  const pe = await peDoCabecalho(page);
+  const passo = browserName === 'firefox' ? 2 : 20;
 
   // O alto do link, em relação à tela, antes do foco: de todo coberto a todo à vista.
-  for (let partida = -160; partida <= 100; partida += 20) {
+  for (let partida = -160; partida <= 100; partida += passo) {
+    // O foco sai antes: focus() em quem já tem o foco não rola a página.
     await page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' }).focus();
     await link.evaluate((alvo, noAlto) => {
       const topo = window.scrollY + alvo.getBoundingClientRect().top - noAlto;
@@ -852,9 +886,13 @@ test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async
 
     await link.focus();
 
+    if (browserName !== 'firefox') {
+      await afirmarForaDoCabecalho(page, link);
+      continue;
+    }
     await expect(async () => {
       const caixa = await link.boundingBox();
-      const aVista = Math.min(300, (caixa?.y ?? 0) + (caixa?.height ?? 0)) - 64;
+      const aVista = Math.min(300, (caixa?.y ?? 0) + (caixa?.height ?? 0)) - pe;
       expect(aVista, `partindo de ${partida}, o link parou em ${caixa?.y}`).toBeGreaterThanOrEqual(
         32,
       );
