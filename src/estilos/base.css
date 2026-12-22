@@ -38,7 +38,7 @@ html {
    com a letra do navegador. O rem fica nos elementos porque, no html, o WebKit o conta sempre
    como 16 px. Juntos, dão os 96 px do desenho. */
 html {
-  scroll-padding-top: 64px;
+  scroll-padding-top: var(--espaco-8);
 }
 
 :is(main, footer) :is(h1, h2, a, button, input, select, textarea, summary, [tabindex]) {

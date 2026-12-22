@@ -411,6 +411,60 @@ test.describe('foco', () => {
   });
 });
 
+// O cabeçalho fixo está sempre à vista: focar algo nele, ou abrir e fechar o menu, não rola a
+// página (a folga do html faria o navegador subir a página para mostrar o próprio cabeçalho).
+test.describe('focar o cabeçalho não mexe na página', () => {
+  const rolarAte = (pagina: Page, y: number) =>
+    pagina.evaluate((alvo) => window.scrollTo({ top: alvo, behavior: 'instant' }), y);
+  const posicao = (pagina: Page) => pagina.evaluate(() => window.scrollY);
+
+  for (const largura of [360, 1024])
+    test(`com o teclado, em ${largura} px, de trás para a frente e de volta`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 720 });
+      await abrirComAIlha(page);
+      await rolarAte(page, 500);
+      await page.keyboard.press('Shift');
+      const itens = await page
+        .getByRole('banner')
+        .locator('a, button')
+        .filter({ visible: true })
+        .all();
+      expect(itens.length).toBeGreaterThan(1);
+
+      for (const item of [...itens, ...itens.reverse()]) {
+        await item.focus();
+        await expect(item).toBeFocused();
+        expect(await posicao(page), 'a página ficou onde estava').toBe(500);
+      }
+    });
+
+  // O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
+  // vista antes de clicar, e mediria a rolagem dele, e não a do site.
+  for (const abrir of ['Enter', 'mouse'] as const)
+    test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 720 });
+      await abrirComAIlha(page);
+      await rolarAte(page, 500);
+      if (abrir === 'Enter') {
+        await botaoDoMenu(page).focus();
+        await page.keyboard.press('Enter');
+      } else {
+        const caixa = await botaoDoMenu(page).boundingBox();
+        await page.mouse.click(
+          (caixa?.x ?? 0) + (caixa?.width ?? 0) / 2,
+          (caixa?.y ?? 0) + (caixa?.height ?? 0) / 2,
+        );
+      }
+      await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
+      expect(await posicao(page), 'abrir não rolou').toBe(500);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Escape');
+
+      await expect(botaoDoMenu(page)).toBeFocused();
+      expect(await posicao(page), 'a página ficou onde estava').toBe(500);
+    });
+});
+
 // As próximas seções trazem botões, rádios, caixas de marcar e "Detalhes" (design-system.md): a
 // folga do cabeçalho vale para eles também. Cada um começa atrás do cabeçalho e recebe o foco.
 // Campos de texto ficam de fora: o site não tem formulário, e o WebKit, para mostrar o cursor,
