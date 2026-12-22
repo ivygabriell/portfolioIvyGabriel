@@ -176,9 +176,7 @@ describe('módulos da bancada (2A)', () => {
       const pagina = await abrir(idioma, conteudo);
       const redes = [...pagina.querySelectorAll('section[data-rede]')];
 
-      expect(redes.map((rede) => rede.querySelector('h3')?.textContent)).toEqual([
-        IA.nome[idioma],
-      ]);
+      expect(redes.map((rede) => rede.querySelector('h3')?.textContent)).toEqual([IA.nome[idioma]]);
       expect(redes[0]?.textContent).toContain(marca);
     },
   );
@@ -215,15 +213,20 @@ describe('peças da seção (R-36)', () => {
   it.each([
     ['pt', ['CI: testa, gera o build e publica', 'Contêiner Docker: onde a API roda']],
     ['en', ['CI: tests, builds and publishes', 'Docker container: where the API runs']],
-  ] as const)('em %s, as peças CI e Contêiner abrem a seção, com o nome do idioma', async (idioma, nomes) => {
-    const conteudo = await com([BACK], [['Java', 'back-end']]);
+  ] as const)(
+    'em %s, as peças CI e Contêiner abrem a seção, com o nome do idioma',
+    async (idioma, nomes) => {
+      const conteudo = await com([BACK], [['Java', 'back-end']]);
 
-    const pagina = await abrir(idioma, conteudo);
-    const pecas = [...pagina.querySelectorAll('svg[role="img"]')];
+      const pagina = await abrir(idioma, conteudo);
+      const pecas = [...pagina.querySelectorAll('svg[role="img"]')];
 
-    expect(
-      pecas.map((peca) => pagina.getElementById(peca.getAttribute('aria-labelledby') ?? '')?.textContent),
-    ).toEqual(nomes);
-    expect(pecas.every((peca) => !peca.closest('[aria-hidden="true"]'))).toBe(true);
-  });
+      expect(
+        pecas.map(
+          (peca) => pagina.getElementById(peca.getAttribute('aria-labelledby') ?? '')?.textContent,
+        ),
+      ).toEqual(nomes);
+      expect(pecas.every((peca) => !peca.closest('[aria-hidden="true"]'))).toBe(true);
+    },
+  );
 });

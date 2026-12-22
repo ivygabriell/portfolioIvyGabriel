@@ -63,7 +63,7 @@ function paresDoConteudo(valor: unknown): Par[] {
   return Object.values(valor).flatMap(paresDoConteudo);
 }
 
-// Os campos iguais nos dois idiomas, como "Back-end", são os não traduzíveis.
+// Os campos iguais nos dois idiomas, como "Frameworks", são os não traduzíveis.
 async function pares(): Promise<Par[]> {
   const conteudo = await carregarConteudo(process.cwd(), FIXTURES, 'previa');
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
@@ -99,7 +99,7 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
     expect(lista).toContainEqual(['Esta página não existe.', 'This page does not exist.']);
     expect(lista).toContainEqual(['sistemas financeiros', 'financial systems']);
-    expect(lista).not.toContainEqual(['Back-end', 'Back-end']);
+    expect(lista).not.toContainEqual(['Frameworks', 'Frameworks']);
   });
 
   it.each(['en/index.html', 'en/404.html'])('%s não tem texto em português', async (arquivo) => {
