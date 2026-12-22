@@ -1,10 +1,12 @@
 // Prova do prazo do rodar() (tests/metas/rodar-a-guarda.ts, issue #135): um Playwright filho
 // que trava é encerrado antes do tempo do caso, junto com o que abriu (o trabalhador, o
-// navegador e um processo do teste), e o caso falha dizendo qual caso travou e por quanto
-// tempo. Sem o prazo, o spawnSync esperava o filho para sempre, e o Vitest ficava parado.
+// navegador e dois processos do teste, um deles num grupo próprio), sem encerrar nada de fora,
+// e o caso falha dizendo qual caso travou e por quanto tempo. Sem o prazo, o spawnSync
+// esperava o filho para sempre, e o Vitest ficava parado.
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, onTestFinished } from 'vitest';
 import { estaVivo } from '../apoio/processos';
 import { apagarPastas, novaPasta, PLAYWRIGHT, rodar } from './rodar-a-guarda';
 
@@ -14,7 +16,8 @@ afterEach(() => {
 
 // O teste do Playwright que trava: abre o navegador e dois processos que nunca saem, anota os
 // pids do trabalhador e de tudo o que ele abriu e espera para sempre (o --timeout=0 tira o
-// tempo do Playwright).
+// tempo de cada teste do Playwright). O --global-timeout é a rede desta prova: sem o prazo do
+// rodar(), o Playwright para sozinho em 30 s e o caso falha, em vez de travar o Vitest.
 const TRAVA = `${PLAYWRIGHT}
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -60,12 +63,21 @@ it(
   'encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso',
   () => {
     const pids = join(novaPasta('meta-pids-'), 'pids.json');
+    // Dois processos fora da árvore do Playwright, que o prazo não pode encerrar: um no grupo do
+    // Vitest e um num grupo próprio.
+    const nunca = ['-e', 'setInterval(() => {}, 1000)'];
+    const noGrupoDoVitest = spawn(process.execPath, nunca, { stdio: 'ignore' });
+    const deFora = spawn(process.execPath, nunca, { stdio: 'ignore', detached: true });
+    onTestFinished(() => {
+      noGrupoDoVitest.kill('SIGKILL');
+      deFora.kill('SIGKILL');
+    });
     const inicio = Date.now();
 
     expect(() =>
       rodar({
         teste: TRAVA,
-        argumentos: ['--timeout=0'],
+        argumentos: ['--timeout=0', '--global-timeout=30000'],
         variaveis: { PIDS_DA_PROVA: pids },
       }),
     ).toThrow(
@@ -80,6 +92,7 @@ it(
     // O navegador, os processos dele e os dois processos do teste.
     expect(abertos.length).toBeGreaterThan(2);
     expect([trabalhador, ...abertos].filter(sobrou)).toEqual([]);
+    expect([estaVivo(Number(noGrupoDoVitest.pid)), estaVivo(Number(deFora.pid))]).toEqual([true, true]);
   },
   TEMPO_DO_CASO,
 );
