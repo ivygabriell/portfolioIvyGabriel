@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { REGRAS_DE_CONTATO } from '../../scripts/regras-do-piso.mjs';
+import { FONTE_DO_CERTIFICADO, REGRAS_DE_CONTATO } from '../../scripts/regras-do-piso.mjs';
 import { EMAIL_DO_GIT_DE_TESTE } from '../fixtures/contato';
 
 const CONFIG = readFileSync(resolve('.gitleaks.toml'), 'utf8');
@@ -18,6 +18,14 @@ const pastas: string[] = [];
 function regexDoGitleaks(id: string): string | undefined {
   const bloco = CONFIG.split('[[rules]]').find((trecho) => trecho.includes(`id = "${id}"`));
   return bloco?.match(/^regex = '''(.*)'''$/m)?.[1];
+}
+
+// A expressão da lista permitida `descricao` da regra telefone-br, como está no .gitleaks.toml.
+function listaDoGitleaks(descricao: string): string | undefined {
+  const bloco = CONFIG.split('[[rules.allowlists]]').find((trecho) =>
+    trecho.includes(`description = "${descricao}"`),
+  );
+  return bloco?.match(/^regexes = \['''(.*)'''\]$/m)?.[1];
 }
 
 // Os caminhos do [[allowlists]] global, como expressões.
@@ -52,6 +60,12 @@ describe('sincronia do .gitleaks.toml com as buscas do piso', () => {
       expect(regexDoGitleaks(id)).toBe(fonte);
     },
   );
+
+  // Issue #122: o link de certificado em que o telefone passa é o mesmo nos dois, com a mesma
+  // lista de hosts (scripts/link-de-certificado.mjs).
+  it('a lista permitida do número de certificado é a mesma nos dois', () => {
+    expect(listaDoGitleaks('Número de certificado')).toBe(FONTE_DO_CERTIFICADO);
+  });
 
   it('o .gitleaks.toml não tem regra de contato que as buscas não conheçam', () => {
     const ids = [...CONFIG.matchAll(/^id = "(.+)"$/gm)].map((achado) => achado[1]);

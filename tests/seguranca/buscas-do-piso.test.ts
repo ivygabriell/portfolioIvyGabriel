@@ -10,6 +10,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
   EMAIL_DO_GIT_DE_TESTE,
@@ -350,5 +351,22 @@ describe('buscas do piso: erro da ferramenta', () => {
     const r = buscar(raiz);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('nenhum arquivo');
+  });
+});
+
+// Issue #122: o telefone no link de certificado de um host fora de HOSTS_DE_CERTIFICADO acusa,
+// e a regra diz que o host precisa entrar na lista.
+describe('buscas do piso: telefone em link de certificado (issue #122)', () => {
+  it('acusa o id num link de um host fora da lista e diz que o host precisa entrar nela', () => {
+    const linha = `https://outro.test/verify/${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${linha}</text></svg>\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`public/a.svg:1: ${TELEFONE_EM_HOST_FORA_DA_LISTA};`);
+  });
+
+  it('aceita o id num link de um host da lista (controle)', () => {
+    const linha = `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${linha}</text></svg>\n` }));
+    expect(r.codigo, r.saida).toBe(0);
   });
 });
