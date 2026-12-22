@@ -38,8 +38,7 @@ function linhasDaLista(descricao: string): string[] {
     CONFIG.split('[[rules.allowlists]]').find((trecho) =>
       trecho.includes(`description = "${descricao}"`),
     ) ?? '';
-  return bloco
-    .split('\n[[')[0]!
+  return (bloco.split('\n[[')[0] ?? '')
     .split('\n')
     .map((linha) => linha.trim())
     .filter((linha) => linha !== '' && !linha.startsWith('#'));
