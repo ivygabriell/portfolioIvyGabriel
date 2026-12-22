@@ -59,9 +59,11 @@ const FIM = new RegExp(`^${FIM_DO_CAMINHO}`);
 // que o texto entre colchetes não é o endereço. Num atributo e na URI de um link de PDF, o
 // valor inteiro é o endereço, e o link precisa ser ele todo (a opção endereco).
 const FECHA_O_TRECHO = ' "\'`<';
-// O esquema fica num lookbehind: sem ele, a regex tentaria um esquema a partir de cada letra
-// do trecho, e o custo seria o quadrado dele (revisão do PR #138).
-const OUTRO_ENDERECO = /(?<=[a-z][a-z0-9+.-]*):|\/\/|\\\\|www\./i;
+// O esquema é procurado a partir da última letra antes do ":" (só dígitos, +, . e - entre
+// elas): aceita o mesmo que [a-z][a-z0-9+.-]*:, mas cada caractere é lido uma vez só. A forma
+// com [a-z0-9+.-]* recomeçava em cada letra do trecho, e o custo era o quadrado dele
+// (revisão do PR #138).
+const OUTRO_ENDERECO = /[a-z][0-9+.-]*:|\/\/|\\\\|www\./i;
 const LINK_DO_MARKDOWN = /^\[[^\]]*\]\($/;
 // Quantos caracteres antes do id se procura o link. Um link mais longo acusa.
 const JANELA = 2000;

@@ -198,6 +198,26 @@ describe('telefone em link de certificado (issue #122)', () => {
     expect(regras).toEqual([]);
   });
 
+  // O w começa o www. e era o pior caso da expressão antiga (9 s); o : depois de dígitos
+  // obriga a expressão a olhar o que vem antes (revisão adversária do PR #138).
+  it('confere em tempo linear um trecho de w antes de muitos links aceitos', () => {
+    const link = `${'w'.repeat(1990)}(${LINK}${ID} `;
+    const linha = link.repeat(400);
+    const inicio = performance.now();
+    const regras = contatoNaLinha(ARQUIVO, linha);
+    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(regras).toEqual([]);
+  });
+
+  it('confere em tempo linear um trecho de dígitos e : antes de muitos links aceitos', () => {
+    const link = `${'1+.-'.repeat(497)}1:(${LINK}${ID} `;
+    const linha = link.repeat(400);
+    const inicio = performance.now();
+    const regras = contatoNaLinha(ARQUIVO, linha);
+    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(regras).toEqual([]);
+  });
+
   it.each(HOSTS_FORA_DA_LISTA)(
     'acusa o id com %s e diz que o host precisa entrar na lista',
     (_caso, linha) => {
