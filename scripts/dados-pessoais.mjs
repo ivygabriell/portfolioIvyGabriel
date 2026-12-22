@@ -580,8 +580,8 @@ const TRACOS_DO_PDF = new Map([
 
 /**
  * Uma cadeia de texto de um PDF: em UTF-16 ou UTF-8, com a marca (BOM), ou no
- * PDFDocEncoding. Com marcas de idioma (entre dois ESC), também sem elas, como os leitores
- * a mostram; com bytes zero, também sem eles: é um UTF-16 sem a marca.
+ * PDFDocEncoding. Vem de duas formas: sem as marcas de idioma (entre dois ESC), como os
+ * leitores a mostram, e inteira, mas sem os bytes zero de um UTF-16 sem a marca.
  * @param {string} bytes Os bytes em latin1.
  */
 function textosDaCadeia(bytes) {
@@ -594,7 +594,7 @@ function textosDaCadeia(bytes) {
     ? new TextDecoder(marca[1]).decode(Buffer.from(bytes, 'latin1'))
     : bytes.replace(/[\x84\x85\x8a]/g, (byte) => TRACOS_DO_PDF.get(byte) ?? byte);
   const semIdioma = texto.split('\x1b').filter((_, i) => i % 2 === 0);
-  return [texto, semIdioma.join(''), texto.replaceAll('\0', '')];
+  return [semIdioma.join(''), texto.replaceAll('\0', '')];
 }
 
 /**

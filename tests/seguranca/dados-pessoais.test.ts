@@ -444,8 +444,16 @@ describe('PDF: as partes que o leitor não mostra', () => {
     ['a URI com octal de dois dígitos', comCadeia(String.raw`(tel\72+190)`), LINK],
     ['a URI com octal acima de 255', comCadeia(String.raw`(\564\545l:190)`), LINK],
     ['a URI com um tab escrito como escape', comCadeia(String.raw`(te\tl:190)`), LINK],
-    ['a URI com a linha continuada', comCadeia('(te\\\nl:190)'), LINK],
-    ['a URI com a linha continuada em CR LF', comCadeia('(te\\\r\nl:190)'), LINK],
+    [
+      'a URI em UTF-16BE com a linha continuada, que desalinharia os bytes',
+      comCadeia('(\xfe\xff\0t\0e\\\n\0l\0:\x001\x009\x000)'),
+      LINK,
+    ],
+    [
+      'a URI em UTF-16BE com a linha continuada em CR LF',
+      comCadeia('(\xfe\xff\0t\0e\\\r\n\0l\0:\x001\x009\x000)'),
+      LINK,
+    ],
     [
       'o hexadecimal sem o último dígito, que vale zero',
       comCadeia(`<${hexa(TELEFONE_COM_ZERO).slice(0, -1)}>`),
@@ -704,10 +712,9 @@ describe('PDF: as partes que o leitor não mostra', () => {
     ],
     [
       'um dicionário que fecha a mais e abre de novo, com um fluxo de objetos no meio',
-      trocarNoPdf(
-        criarPdf({ comprimido: {} }),
-        /[0-9]+ 0 obj\n<< \/Type \/ObjStm[^]*?endobj\n/,
-        (fluxo) => `>>\n${fluxo}<<\n`,
+      noCatalogo(
+        '',
+        '>>\n90 0 obj\n<< /Type /ObjStm /N 1 /First 5 /Length 9 >>\nstream\n91 0 (a)\nendstream\nendobj\n<<',
       ),
       'PDF com um dicionário que não fecha',
     ],
