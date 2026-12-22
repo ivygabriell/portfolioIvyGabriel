@@ -576,4 +576,21 @@ describe('página não encontrada (R-30)', () => {
 
     expect(robots?.getAttribute('content')).toBe('noindex');
   });
+
+  // A peça Tela desligada, com o selo ✕ 404 e o cabo solto (design-system.md, "Estados").
+  it.each(['404.html', 'en/404.html'])(
+    '%s tem a peça Tela desligada, fora do leitor de tela',
+    async (arquivo) => {
+      const desenhos = [...(await abrir(arquivo)).querySelectorAll('main svg')];
+
+      expect(desenhos).toHaveLength(1);
+      expect(desenhos[0]?.closest('[aria-hidden="true"]')).not.toBeNull();
+    },
+  );
+
+  it('na peça da 404, nada recebe o foco nem se clica', async () => {
+    const peca = (await abrir('404.html')).querySelector('main svg')?.closest('[aria-hidden]');
+
+    expect(peca?.querySelectorAll('a, button, [tabindex], [onclick]')).toHaveLength(0);
+  });
 });

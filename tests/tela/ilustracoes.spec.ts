@@ -1,7 +1,7 @@
-// As ilustrações paradas no navegador, nos nove projetos (T09): a estação do rodapé (5A) e o
-// trilho que desce até ela. O balão não cobre bot, nenhum desenho cobre texto, link ou o anel
-// do foco, e o trilho é uma linha só. O HTML (enfeite, sem foco, "Até logo!" no idioma) é
-// conferido em src/idiomas/paginas.test.tsx. O movimento é da issue #131.
+// As ilustrações paradas no navegador, nos nove projetos (T09): a estação do rodapé (5A), o
+// trilho que desce até ela e a peça Tela da 404. O balão não cobre bot, nenhum desenho cobre
+// texto, link ou o anel do foco, e o trilho é uma linha só. O HTML (enfeite, sem foco, "Até
+// logo!" no idioma) é conferido em src/idiomas/paginas.test.tsx. O movimento é da issue #131.
 import type { Page } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
@@ -258,5 +258,55 @@ test.describe('estação do rodapé (5A)', () => {
       .evaluateAll((trilhos) => trilhos.map((trilho) => trilho.getBoundingClientRect().right));
 
     expect(Math.abs((doInicio ?? 0) - (doRodape ?? 0))).toBeGreaterThan(1);
+  });
+});
+
+// A peça Tela desligada da 404 (design-system.md, "Estados"), com o selo ✕ 404 e o cabo solto.
+test.describe('peça da 404', () => {
+  const peca = (pagina: Page) => pagina.getByRole('main').locator('[aria-hidden="true"]:has(svg)');
+
+  // O número 404 também é enfeite, mas é texto: a peça não pode cobri-lo.
+  async function textosELinksDaPagina(pagina: Page): Promise<Caixa[]> {
+    return pagina.locator(':is(h1, p, a):not([aria-hidden="true"] *)').evaluateAll((elementos) =>
+      elementos.map((elemento) => {
+        const { x, y, width, height } = elemento.getBoundingClientRect();
+        return { nome: elemento.textContent ?? '', x, y, largura: width, altura: height };
+      }),
+    );
+  }
+
+  async function caixaDaPeca(pagina: Page): Promise<Caixa[]> {
+    const caixa = await peca(pagina).boundingBox();
+    return caixa
+      ? [{ nome: 'peça', x: caixa.x, y: caixa.y, largura: caixa.width, altura: caixa.height }]
+      : [];
+  }
+
+  test('a peça aparece e não cobre texto, link ou o anel do foco, com a letra em 16, 20 e 32 px', async ({
+    page,
+    guarda,
+  }) => {
+    guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
+    for (const raiz of LETRAS) {
+      await mudarALetra(page, raiz);
+      for (const width of larguras(page)) {
+        await page.setViewportSize({ width, height: 720 });
+        const pecas = await caixaDaPeca(page);
+
+        expect(pecas[0]?.largura, `a peça à vista em ${width} px, letra ${raiz}`).toBeGreaterThan(
+          0,
+        );
+        expect(cruzamentos(pecas, await textosELinksDaPagina(page), ANEL)).toEqual([]);
+      }
+    }
+  });
+
+  test('controle: acusa a peça em cima do título', async ({ page, guarda }) => {
+    guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
+    await acrescentarRegra(page, 'main [aria-hidden="true"]:has(svg) { grid-area: texto }');
+
+    expect(cruzamentos(await caixaDaPeca(page), await textosELinksDaPagina(page), ANEL)).toContain(
+      'peça × Esta página não existe.',
+    );
   });
 });
