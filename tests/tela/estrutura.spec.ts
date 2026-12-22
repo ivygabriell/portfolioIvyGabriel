@@ -21,6 +21,18 @@ const ANEL = 6;
 const QUEM_RECEBE_O_FOCO = 'a, button, input, select, textarea, summary, [tabindex]';
 const FOCAVEIS = `main :is(${QUEM_RECEBE_O_FOCO}), footer :is(${QUEM_RECEBE_O_FOCO})`;
 
+// Cada projeto tem um tamanho de tela. Um teste que precisa de uma largura própria roda um caso
+// diferente em cada projeto do motor, e não o mesmo caso três vezes; uma largura que nenhum
+// projeto tem (320, por exemplo) fica num projeto só de cada motor.
+type Tamanho = 'celular' | 'tablet' | 'desktop';
+function doProjeto<T>(casos: Record<Tamanho, T>): T {
+  return casos[test.info().project.name.split('-')[1] as Tamanho];
+}
+// Abaixo de 1024 px, onde há o botão do menu e a lista do cabeçalho rola sem a ilha.
+const ESTREITA = { celular: 360, tablet: 768, desktop: 320 } as const;
+// Qualquer largura: a do projeto.
+const DO_PROJETO = { celular: 360, tablet: 768, desktop: 1280 } as const;
+
 // Os scripts do site chegam vazios, como em tests/tela/idiomas.spec.ts.
 async function semJavaScript(pagina: Page): Promise<void> {
   await pagina.route(`${site()}/**`, (rota) =>
@@ -111,11 +123,12 @@ for (const comJavaScript of [true, false]) {
     });
 
     // Pelo teclado, a rolagem começa com o foco ainda no cabeçalho, onde a folga do html vale 0.
+    // A primeira e a última seção bastam: o link é o mesmo componente nas cinco.
     test('pelo teclado (Enter), o mesmo, com o título abaixo do cabeçalho', async ({ page }) => {
       const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1024;
       await page.keyboard.press('Shift');
 
-      for (const [ancora, nome] of SECOES) {
+      for (const [ancora, nome] of SECOES.filter((_, i) => i === 0 || i === SECOES.length - 1)) {
         if (comBotao) {
           await botaoDoMenu(page).focus();
           await page.keyboard.press('Enter');
@@ -151,7 +164,7 @@ for (const comJavaScript of [true, false]) {
 
     // A letra dobrada é a de quem a aumentou no navegador (WCAG 1.4.4).
     test('com a letra em 200%, o cabeçalho não cobre quem recebe o foco', async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 568 });
+      await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
       await aumentarALetra(page, '32px');
       const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
       expect(focaveis.length).toBeGreaterThan(10);
@@ -183,7 +196,7 @@ test('sem JavaScript e com a letra em 200%, uma linha avisa que há mais links',
   page,
 }) => {
   await semJavaScript(page);
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
   await page.goto(`${site()}/pt/`);
   await aumentarALetra(page, '32px');
   const lista = menu(page).getByRole('list');
@@ -207,7 +220,7 @@ test('sem JavaScript e com a letra em 200%, uma linha avisa que há mais links',
 test('no alto contraste, a linha que avisa que há mais links continua', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await semJavaScript(page);
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
   await page.goto(`${site()}/pt/`);
   expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
   await aumentarALetra(page, '32px');
@@ -247,15 +260,18 @@ test.describe('enquanto a ilha não monta', () => {
     };
   }
 
-  for (const [largura, letra] of [
-    [320, '16px'],
-    [360, '20px'],
-    [360, '32px'],
-    [768, '32px'],
+  for (const [nome, casos] of [
+    [
+      'com a letra do navegador',
+      { celular: [360, '20px'], tablet: [768, '32px'], desktop: [320, '16px'] },
+    ],
+    [
+      'com a letra em 200%',
+      { celular: [360, '32px'], tablet: [390, '32px'], desktop: [320, '32px'] },
+    ],
   ] as const)
-    test(`em ${largura} px, com a letra em ${letra}, montar não mexe a página`, async ({
-      page,
-    }) => {
+    test(`${nome}, montar não mexe a página`, async ({ page }) => {
+      const [largura, letra] = doProjeto(casos);
       await page.setViewportSize({ width: largura, height: 640 });
       const soltar = await abrirDevagar(page);
       await aumentarALetra(page, letra);
@@ -269,7 +285,7 @@ test.describe('enquanto a ilha não monta', () => {
     });
 
   test('o foco que estava num link do menu vai para o botão', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     const soltar = await abrirDevagar(page);
     await menu(page).getByRole('link', { name: 'Experiência' }).focus();
 
@@ -280,56 +296,49 @@ test.describe('enquanto a ilha não monta', () => {
 });
 
 test.describe('menu aberto, até 1023 px', () => {
-  for (const viewport of [
-    { width: 360, height: 640 },
-    { width: 768, height: 1024 },
-    { width: 1023, height: 720 },
-  ]) {
-    test(`em ${viewport.width} px, cobre a página, e Esc fecha e devolve o foco`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      await abrirComAIlha(page);
-      const lista = menu(page).getByRole('list');
-      await expect(lista).toBeHidden();
-      await botaoDoMenu(page).focus();
-
-      await page.keyboard.press('Enter');
-
-      await expect(botaoDoMenu(page)).toHaveText('Fechar');
-      const caixa = await lista.boundingBox();
-      expect(caixa).toMatchObject({ x: 0, width: viewport.width });
-      expect((caixa?.y ?? 0) + (caixa?.height ?? 0)).toBeCloseTo(viewport.height, 0);
-      // O idioma continua à vista, no cabeçalho.
-      await expect(
-        page.getByRole('banner').getByRole('link', { name: 'EN English' }),
-      ).toBeVisible();
-      await menu(page).getByRole('link', { name: 'Contato' }).focus();
-
-      await page.keyboard.press('Escape');
-
-      await expect(lista).toBeHidden();
-      await expect(botaoDoMenu(page)).toBeFocused();
-      await expect(botaoDoMenu(page)).toHaveText('Menu');
+  test('cobre a página, e Esc fecha e devolve o foco', async ({ page }) => {
+    const viewport = doProjeto({
+      celular: { width: 360, height: 640 },
+      tablet: { width: 768, height: 1024 },
+      desktop: { width: 1023, height: 720 },
     });
-  }
+    await page.setViewportSize(viewport);
+    await abrirComAIlha(page);
+    const lista = menu(page).getByRole('list');
+    await expect(lista).toBeHidden();
+    await botaoDoMenu(page).focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(botaoDoMenu(page)).toHaveText('Fechar');
+    const caixa = await lista.boundingBox();
+    expect(caixa).toMatchObject({ x: 0, width: viewport.width });
+    expect((caixa?.y ?? 0) + (caixa?.height ?? 0)).toBeCloseTo(viewport.height, 0);
+    // O idioma continua à vista, no cabeçalho.
+    await expect(page.getByRole('banner').getByRole('link', { name: 'EN English' })).toBeVisible();
+    await menu(page).getByRole('link', { name: 'Contato' }).focus();
+
+    await page.keyboard.press('Escape');
+
+    await expect(lista).toBeHidden();
+    await expect(botaoDoMenu(page)).toBeFocused();
+    await expect(botaoDoMenu(page)).toHaveText('Menu');
+  });
 
   test('com a letra em 200%, nenhum item passa da lista', async ({ page }) => {
     await abrirComAIlha(page);
     await aumentarALetra(page, '32px');
-    for (const width of [320, 360, 390]) {
-      await page.setViewportSize({ width, height: 640 });
-      await botaoDoMenu(page).click();
-      const lista = menu(page).getByRole('list');
-      await expect(lista).toBeVisible();
-      expect(await lista.evaluate((ul) => ul.scrollWidth - ul.clientWidth), `${width} px`).toBe(0);
-      await botaoDoMenu(page).click();
-    }
+    const width = doProjeto({ celular: 360, tablet: 390, desktop: 320 });
+    await page.setViewportSize({ width, height: 640 });
+    await botaoDoMenu(page).click();
+    const lista = menu(page).getByRole('list');
+    await expect(lista).toBeVisible();
+    expect(await lista.evaluate((ul) => ul.scrollWidth - ul.clientWidth), `${width} px`).toBe(0);
   });
 
   // O foco que sai pelo começo do documento, com Shift+Tab, volta pelo fim dele.
   test('fecha quando o foco volta à página por outro lugar', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
     await botaoDoMenu(page).evaluate((botao) => {
@@ -342,48 +351,64 @@ test.describe('menu aberto, até 1023 px', () => {
     await expect(menu(page).getByRole('list')).toBeHidden();
   });
 
+  // Tablets de verdade, deitados acima de 1024 px e em pé abaixo: um por projeto.
+  const deitadoEEmPe = () => {
+    const [larga, estreita] = doProjeto({
+      celular: [1112, 834],
+      tablet: [1180, 820],
+      desktop: [1280, 800],
+    } as const);
+    return {
+      deitado: { width: larga, height: estreita },
+      emPe: { width: estreita, height: larga },
+    };
+  };
+
   // No Chromium, o link escondido perde o foco antes de a página saber que a tela mudou.
   test('girar o tablet com o foco num link leva o foco ao botão', async ({ page }) => {
-    await page.setViewportSize({ width: 1180, height: 820 });
+    const { deitado, emPe } = deitadoEEmPe();
+    await page.setViewportSize(deitado);
     await abrirComAIlha(page);
     const link = menu(page).getByRole('link', { name: 'Experiência' });
 
     for (let vez = 0; vez < 5; vez += 1) {
-      await page.setViewportSize({ width: 1180, height: 820 });
+      await page.setViewportSize(deitado);
       await link.focus();
-      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.setViewportSize(emPe);
       await expect(botaoDoMenu(page), `na vez ${vez + 1}`).toBeFocused();
     }
   });
 
   test('girar o tablet com o foco no botão leva o foco ao primeiro link', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 1180 });
+    const { deitado, emPe } = deitadoEEmPe();
+    await page.setViewportSize(emPe);
     await abrirComAIlha(page);
 
     for (let vez = 0; vez < 5; vez += 1) {
-      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.setViewportSize(emPe);
       await botaoDoMenu(page).focus();
-      await page.setViewportSize({ width: 1180, height: 820 });
+      await page.setViewportSize(deitado);
       await expect(menu(page).getByRole('link').first(), `na vez ${vez + 1}`).toBeFocused();
     }
   });
 
   test('girar o tablet e voltar não reabre o menu por cima da página', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 1180 });
+    const { deitado, emPe } = deitadoEEmPe();
+    await page.setViewportSize(emPe);
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
     await expect(menu(page).getByRole('list')).toBeVisible();
 
-    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.setViewportSize(deitado);
     await expect(menu(page)).toHaveAttribute('data-estado', 'fechado');
-    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.setViewportSize(emPe);
 
     await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(menu(page).getByRole('list')).toBeHidden();
   });
 
   test('com o menu aberto, a página de trás não rola', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     await abrirComAIlha(page);
     const rolar = async () => {
       await page.mouse.move(180, 500);
@@ -401,7 +426,7 @@ test.describe('menu aberto, até 1023 px', () => {
   });
 
   test('numa tela baixa, a lista rola até o último link', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 300 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
     const ultimo = menu(page).getByRole('link', { name: 'Contato' });
@@ -413,7 +438,10 @@ test.describe('menu aberto, até 1023 px', () => {
   });
 
   test('a partir de 1024 px, os links ficam à vista e não há botão', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 720 });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1024, tablet: 1440, desktop: 1280 }),
+      height: 720,
+    });
     await abrirComAIlha(page);
 
     await expect(botaoDoMenu(page)).toHaveCount(0);
@@ -444,7 +472,7 @@ test.describe('foco', () => {
   });
 
   test('de baixo para cima, o cabeçalho nunca cobre quem recebe o foco', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 300 });
+    await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
     const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
     expect(focaveis.length).toBeGreaterThan(10);
@@ -463,29 +491,31 @@ test.describe('focar o cabeçalho não mexe na página', () => {
     pagina.evaluate((alvo) => window.scrollTo({ top: alvo, behavior: 'instant' }), y);
   const posicao = (pagina: Page) => pagina.evaluate(() => window.scrollY);
 
-  for (const largura of [360, 1024])
-    test(`com o teclado, em ${largura} px, de trás para a frente e de volta`, async ({ page }) => {
-      await page.setViewportSize({ width: largura, height: 720 });
-      await abrirComAIlha(page);
-      await rolarAte(page, 500);
-      await page.keyboard.press('Shift');
-      const itens = await page
-        .getByRole('banner')
-        .locator('a, button')
-        .filter({ visible: true })
-        .all();
-      expect(itens.length).toBeGreaterThan(1);
-
-      for (const item of [...itens, ...itens.reverse()]) {
-        await item.focus();
-        await expect(item).toBeFocused();
-        expect(await posicao(page), 'a página ficou onde estava').toBe(500);
-      }
+  test('com o teclado, de trás para a frente e de volta', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 1024, desktop: 1280 }),
+      height: 720,
     });
+    await abrirComAIlha(page);
+    await rolarAte(page, 500);
+    await page.keyboard.press('Shift');
+    const itens = await page
+      .getByRole('banner')
+      .locator('a, button')
+      .filter({ visible: true })
+      .all();
+    expect(itens.length).toBeGreaterThan(1);
+
+    for (const item of [...itens, ...itens.reverse()]) {
+      await item.focus();
+      await expect(item).toBeFocused();
+      expect(await posicao(page), 'a página ficou onde estava').toBe(500);
+    }
+  });
 
   test('sem JavaScript e com a letra em 200%, o mesmo', async ({ page }) => {
     await semJavaScript(page);
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     await page.goto(`${site()}/pt/`);
     await aumentarALetra(page, '32px');
     // As letras do tamanho novo carregam depois, e a página se acomoda: só então rola.
@@ -508,7 +538,7 @@ test.describe('focar o cabeçalho não mexe na página', () => {
   // vista antes de clicar, e mediria a rolagem dele, e não a do site.
   for (const abrir of ['Enter', 'mouse'] as const)
     test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
-      await page.setViewportSize({ width: 360, height: 720 });
+      await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
       await abrirComAIlha(page);
       await rolarAte(page, 500);
       if (abrir === 'Enter') {
@@ -554,22 +584,22 @@ test.describe('o link focado aparece inteiro na lista', () => {
     }
   }
 
-  for (const [largura, letra] of [
-    [320, '20px'],
-    [360, '24px'],
-    [768, '32px'],
-  ] as const)
-    test(`sem JavaScript, em ${largura} px com a letra em ${letra}`, async ({ page }) => {
-      await semJavaScript(page);
-      await page.setViewportSize({ width: largura, height: 640 });
-      await page.goto(`${site()}/pt/`);
-      await aumentarALetra(page, letra);
+  test('sem JavaScript, com a letra grande', async ({ page }) => {
+    const [largura, letra] = doProjeto({
+      celular: [360, '24px'],
+      tablet: [768, '32px'],
+      desktop: [320, '20px'],
+    } as const);
+    await semJavaScript(page);
+    await page.setViewportSize({ width: largura, height: 640 });
+    await page.goto(`${site()}/pt/`);
+    await aumentarALetra(page, letra);
 
-      await afirmarCadaUmInteiro(page);
-    });
+    await afirmarCadaUmInteiro(page);
+  });
 
   test('com o menu aberto numa tela baixa', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 300 });
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
 
@@ -584,7 +614,7 @@ test.describe('o link focado aparece inteiro na lista', () => {
 test('botões, rádios, caixas de marcar e resumos também param abaixo do cabeçalho', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 300 });
+  await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
   await abrirComAIlha(page);
   await page.getByRole('heading', { level: 2, name: 'Habilidades' }).evaluate((titulo) => {
     const criar = (tag: string, nome: string, tipo = '') => {
@@ -654,7 +684,10 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     expect(fechado.pequenos).toEqual([]);
     expect(fechado.medidos).toBeGreaterThanOrEqual(8);
 
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 390, desktop: 320 }),
+      height: 640,
+    });
     await botaoDoMenu(page).click();
     const aberto = await alvosPequenos(page);
 
@@ -707,25 +740,25 @@ test.describe('largura da página', () => {
     );
   const LARGURAS = [320, 360, 768, 1024, 1200, 1280, 1440, 1920];
 
-  for (const raiz of ['16px', '20px', '32px'])
-    test(`nada transborda de 320 a 1920 px, com a letra do navegador em ${raiz}`, async ({
-      page,
-      guarda,
-    }) => {
-      await semJavaScript(page);
-      for (const caminho of ['/', '/pt/', '/en/', '/nao-existe']) {
-        const resposta = await page.goto(`${site()}${caminho}`);
-        if (caminho === '/nao-existe') guarda.paginaNaoEncontrada(resposta);
-        await page.evaluate(async (tamanho) => {
-          document.documentElement.style.fontSize = tamanho;
-          await document.fonts.ready;
-        }, raiz);
-        for (const width of LARGURAS) {
-          await page.setViewportSize({ width, height: 720 });
-          expect(await sobra(page), `${caminho} em ${width} px`).toBe(0);
-        }
+  test('nada transborda de 320 a 1920 px, com a letra do navegador em 16, 20 ou 32 px', async ({
+    page,
+    guarda,
+  }) => {
+    const raiz = doProjeto({ celular: '16px', tablet: '20px', desktop: '32px' });
+    await semJavaScript(page);
+    for (const caminho of ['/', '/pt/', '/en/', '/nao-existe']) {
+      const resposta = await page.goto(`${site()}${caminho}`);
+      if (caminho === '/nao-existe') guarda.paginaNaoEncontrada(resposta);
+      await page.evaluate(async (tamanho) => {
+        document.documentElement.style.fontSize = tamanho;
+        await document.fonts.ready;
+      }, raiz);
+      for (const width of LARGURAS) {
+        await page.setViewportSize({ width, height: 720 });
+        expect(await sobra(page), `${caminho} em ${width} px`).toBe(0);
       }
-    });
+    }
+  });
 
   test('controle: acusa um elemento mais largo que a tela', async ({ page }) => {
     await abrirComAIlha(page);
@@ -786,11 +819,16 @@ test.describe('idioma no cabeçalho', () => {
   test('no celular, só o outro; a partir de 768 px, os dois, com a sigla à vista', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 767, height: 640 });
+    const [estreita, larga] = doProjeto({
+      celular: [360, 1024],
+      tablet: [767, 768],
+      desktop: [320, 1280],
+    } as const);
+    await page.setViewportSize({ width: estreita, height: 640 });
     await abrirComAIlha(page);
     await expect(idiomas(page).filter({ visible: true })).toHaveText(['EN English']);
 
-    await page.setViewportSize({ width: 768, height: 640 });
+    await page.setViewportSize({ width: larga, height: 640 });
     await expect(idiomas(page).filter({ visible: true })).toHaveText([
       'PT Português',
       'EN English',
@@ -804,7 +842,10 @@ test.describe('idioma no cabeçalho', () => {
   });
 
   test('no alto contraste, o idioma atual continua diferente do outro', async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 640 });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1024, tablet: 768, desktop: 1280 }),
+      height: 640,
+    });
     await abrirComAIlha(page);
     await page.emulateMedia({ forcedColors: 'active' });
     // Sem isso, um motor que não emulasse o alto contraste passaria com as cores normais.
@@ -827,7 +868,7 @@ test.describe('idioma no cabeçalho', () => {
 
 // Animada, a chegada mostraria a página inteira passando, e a rolagem podia parar no meio.
 test('quem chega por um link com âncora já encontra a página na seção', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 300 });
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
   await page.addInitScript(() => {
     const posicoes: number[] = [];
     Object.assign(window, { posicoes });
