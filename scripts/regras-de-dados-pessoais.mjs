@@ -15,7 +15,7 @@
 //     espaços (quantos forem, entre os dígitos e os blocos, também só em alguns blocos),
 //     pontos e hífens misturados ou só dígitos, quando os dígitos verificadores conferem
 //     (issues #121 e #132). Colado a uma letra, o número com um ponto, hífen ou barra entre
-//     os dígitos acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
+//     os blocos (a barra, só antes dos dois últimos dígitos) acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
 //     colado, CPF nº, CPF/MF, C.P.F; ROTULO_DE_CPF), porque um id ou um hash traz onze
 //     dígitos colados a letras (issue #120). Menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
@@ -36,10 +36,11 @@
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
-//   e escapes \u e \x). As entidades com nome são as de ENTIDADES: as que formam um
-//   telefone ou um e-mail e as de espaço, invisíveis e de traço (issue #132).
-// - Um número quebrado em duas linhas seguidas é lido junto, também com CRLF, espaço no fim
-//   ou recuo; numa linha em branco (parágrafo) e entre blocos de uma página, não.
+//   e escapes \u e \x). As entidades com nome são as de ENTIDADES, as que formam um
+//   telefone ou um e-mail; a regra cpf lê também uma variante com as de espaço, invisíveis
+//   e de traço (ENTIDADES_DO_CPF, issue #132).
+// - Um número quebrado em duas linhas seguidas é lido junto (o CPF também com CRLF, espaço
+//   no fim ou recuo); numa linha em branco (parágrafo) e entre blocos de uma página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
 //   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
@@ -49,7 +50,14 @@
 // - Limites do CPF (PR #128 e issues #132 e #120):
 //   - escapam o só de dígitos e espaços colado a uma letra sem o rótulo na linha (decisão
 //     da issue #120: um id, um hash); outros separadores entre os dígitos (o ponto do meio,
-//     a vírgula, o sublinhado); as entidades com nome fora de ENTIDADES (&middot;, &bull;);
+//     a vírgula, o sublinhado), a pontuação dupla (.. e .-) e a barra entre os primeiros
+//     blocos; o hífen U+2043, fora de HIFENS; as entidades com nome fora de ENTIDADES_DO_CPF
+//     (&middot;, &bull;), as sem o ponto e vírgula (&nbsp), as referências numéricas com
+//     zeros demais (&#x0000020;), os escapes do Markdown (\. e \-) e do CSS (\20 ) e o
+//     número montado por partes no código; o invisível em forma numérica ou cru (&#8204;)
+//     que cola o número a uma letra ou a um dígito, como na main; o formatado seguido de uma
+//     nota sobrescrita (¹, que o NFKC lê como dígito); o par de linhas em que a segunda
+//     começa com dois anos (ANOS_NO_COMECO);
 //     o rótulo escrito com outras letras ou em outra língua; o espaço diferente entre os
 //     dígitos de um mesmo bloco ("1 23"), também o número quebrado em duas linhas no meio de
 //     um bloco, porque é a forma do traçado de um ícone SVG; e o número quebrado em três
@@ -62,7 +70,7 @@
 //     resto de um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
 //     hexadecimais); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
 //     dígitos colados a letras nela, e numa linha longa de base64 ou de código minificado o
-//     rótulo pode aparecer por acaso (c, p e f seguidos). A verificação barra o arquivo, e
+//     rótulo pode aparecer por acaso (c, p e f seguidos, também "c pf" entre palavras). A verificação barra o arquivo, e
 //     nada vaza.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
@@ -157,8 +165,7 @@ function temLinkComNumero(texto) {
   return false;
 }
 
-// As entidades HTML com nome que formam um telefone ou um e-mail, e as de espaço, invisíveis e
-// de traço que formam um CPF.
+// As entidades HTML com nome que formam um telefone ou um e-mail.
 const ENTIDADES = new Map([
   ['commat', '@'],
   ['plus', '+'],
@@ -171,7 +178,13 @@ const ENTIDADES = new Map([
   ['sol', '/'],
   ['nbsp', '\u00a0'],
   ['amp', '&'],
-  // Os espaços, os invisíveis e os traços com que um CPF se escreve numa página (issue #132).
+]);
+// Mais as de espaço, invisíveis e de traço com que um CPF se escreve numa página (issue #132).
+// Elas valem só numa variante lida pela regra cpf: na linha decodificada que as outras regras
+// leem, um invisível colaria o número ao vizinho, e um traço ou uma quebra de linha o
+// separaria do resto, e um achado da main sumiria (revisão adversária do PR #140).
+const ENTIDADES_DO_CPF = new Map([
+  ...ENTIDADES,
   ['tab', '\t'],
   ['newline', '\n'],
   ['ensp', '\u2002'],
@@ -215,8 +228,10 @@ const ENTIDADES = new Map([
  * &#x40;, &commat;) e escapes (\u0040, \u{40}, \x40). As regras leem o texto como veio e
  * assim, para um "@" ou um "+" codificado não esconder o dado.
  * @param {string} texto
+ * @param {Map<string, string>} [entidades] As entidades com nome: as de ENTIDADES, ou as de
+ *   ENTIDADES_DO_CPF na variante da regra cpf.
  */
-export function decodificarFormas(texto) {
+export function decodificarFormas(texto, entidades = ENTIDADES) {
   if (!/[%&\\]/.test(texto)) return texto;
   return texto
     .replace(/(?:%[0-9A-Fa-f]{2})+/g, (trecho) => {
@@ -230,7 +245,7 @@ export function decodificarFormas(texto) {
       const codigo = hexa ? Number.parseInt(hexa, 16) : Number(decimal);
       return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : trecho;
     })
-    .replace(/&([a-z][a-z0-9]*);/gi, (trecho, nome) => ENTIDADES.get(nome.toLowerCase()) ?? trecho)
+    .replace(/&([a-z][a-z0-9]*);/gi, (trecho, nome) => entidades.get(nome.toLowerCase()) ?? trecho)
     .replace(
       /\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})/g,
       (trecho, chaves, u, x) => {
@@ -445,6 +460,12 @@ export function dadosNaLinha(
     }
     if (publicado ? LINK_DE_TELEFONE.test(texto) : temLinkComNumero(texto))
       regras.add('link-de-telefone');
+  }
+  // O CPF também com as entidades de espaço, invisíveis e de traço trocadas (issue #132).
+  const doCpf = decodificar ? decodificarFormas(linha, ENTIDADES_DO_CPF) : linha;
+  if (doCpf !== decodificada) {
+    const cpf = cpfNoTexto(linha, normalizar(doCpf), certificado, endereco);
+    if (cpf) regras.add(cpf);
   }
   return [...regras];
 }
