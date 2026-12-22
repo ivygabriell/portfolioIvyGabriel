@@ -1,0 +1,82 @@
+// Prova do prazo do rodar() (tests/metas/rodar-a-guarda.ts, issue #135): um Playwright filho
+// que trava é encerrado antes do tempo do caso, junto com o que abriu (o trabalhador, o
+// navegador e um processo do teste), e o caso falha dizendo qual caso travou e por quanto
+// tempo. Sem o prazo, o spawnSync esperava o filho para sempre, e o Vitest ficava parado.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, expect, it } from 'vitest';
+import { estaVivo } from '../apoio/processos';
+import { apagarPastas, novaPasta, PLAYWRIGHT, rodar } from './rodar-a-guarda';
+
+afterEach(() => {
+  apagarPastas();
+});
+
+// O teste do Playwright que trava: abre o navegador, abre um processo que nunca sai, anota os
+// pids do trabalhador e de tudo o que ele abriu e espera para sempre (o --timeout=0 tira o
+// tempo do Playwright).
+const TRAVA = `${PLAYWRIGHT}
+import { execFileSync, spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+test('trava', async ({ page }) => {
+  await page.setContent('<main>trava</main>');
+  spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+  const processos = execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' })
+    .trim()
+    .split('\\n')
+    .map((linha) => linha.trim().split(/\\s+/).map(Number));
+  const abertos: number[] = [];
+  const fila = [process.pid];
+  while (fila.length > 0) {
+    const pai = fila.shift();
+    for (const [pid, ppid] of processos)
+      if (ppid === pai) {
+        abertos.push(pid);
+        fila.push(pid);
+      }
+  }
+  writeFileSync(process.env.PIDS_DA_PROVA!, JSON.stringify({ trabalhador: process.pid, abertos }));
+  await new Promise(() => {});
+});
+`;
+
+// Espera o processo sair, até o limite; o que sobrar é encerrado para não ficar na máquina.
+function sobrou(pid: number): boolean {
+  const limite = Date.now() + 2_000;
+  while (estaVivo(pid) && Date.now() < limite)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  if (!estaVivo(pid)) return false;
+  process.kill(pid, 'SIGKILL');
+  return true;
+}
+
+const TEMPO_DO_CASO = 15_000;
+
+it(
+  'encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso',
+  () => {
+    const pids = join(novaPasta('meta-pids-'), 'pids.json');
+    const inicio = Date.now();
+
+    expect(() =>
+      rodar({
+        teste: TRAVA,
+        argumentos: ['--timeout=0'],
+        variaveis: { PIDS_DA_PROVA: pids },
+      }),
+    ).toThrow(
+      /o caso ".*encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso" travou: o Playwright filho passou de \d+(,\d)? s e foi encerrado/,
+    );
+    expect(Date.now() - inicio).toBeLessThan(TEMPO_DO_CASO);
+
+    const { trabalhador, abertos } = JSON.parse(readFileSync(pids, 'utf8')) as {
+      trabalhador: number;
+      abertos: number[];
+    };
+    // O navegador, os processos dele e o processo do teste.
+    expect(abertos.length).toBeGreaterThan(1);
+    expect([trabalhador, ...abertos].filter(sobrou)).toEqual([]);
+  },
+  TEMPO_DO_CASO,
+);
