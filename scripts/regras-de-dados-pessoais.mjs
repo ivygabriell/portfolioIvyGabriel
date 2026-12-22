@@ -41,8 +41,9 @@
 //   telefone ou um e-mail; a regra cpf lê também uma variante com as de espaço, invisíveis
 //   e de traço (ENTIDADES_DO_CPF, issue #132).
 // - Um número quebrado em duas linhas seguidas é lido junto, com um espaço entre elas (o CPF
-//   também com CRLF, espaço no fim ou recuo, e colado, sem eles, para a quebra no meio de um
-//   bloco); numa linha em branco (parágrafo) e entre blocos de uma página, não.
+//   também com CRLF, espaço no fim ou recuo, e sem eles, colado e com um espaço só, para a
+//   quebra no meio de um bloco); numa linha em branco (parágrafo) e entre blocos de uma
+//   página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
 //   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
@@ -108,7 +109,8 @@ const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 //   ("0.305 19 3.49 951": decimais e espaços), que com cada par por si acusava até 14% dos
 //   traçados com cinco casas, e os três anos de um PDF com espaço entre as letras e espaço
 //   largo entre os anos (code-reviewer e medida da Builder, PR #140); o número quebrado em
-//   duas linhas no meio de um bloco é lido no par colado (dadosNasLinhas);
+//   duas linhas no meio de um bloco é lido no par sem o fim e o recuo, colado e com um
+//   espaço só (dadosNasLinhas);
 // - entre os blocos, cada separador por si (misturados): espaços e, se houver um ponto ou
 //   hífen, mais espaços depois dele; no último, também a barra;
 // - antes e depois, nem dígito. A letra colada fica para cpfNoTexto: ela tira o achado só
@@ -543,12 +545,14 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
     if (ehPeriodo(inicio, fim)) continue;
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);
     const juntas = regrasDe(`${linhas[atual]} ${linhas[seguinte]}`);
-    // O CPF quebrado no meio de um bloco: o par colado, sem o espaço do fim da primeira
-    // linha (o \r do CRLF também) e sem o recuo da segunda (issue #132).
-    const coladas = cpfNaLinha(
-      `${(linhas[atual] ?? '').trimEnd()}${(linhas[seguinte] ?? '').trimStart()}`,
-      opcoes,
-    );
+    // O CPF quebrado no meio de um bloco: o par sem o espaço do fim da primeira linha (o \r
+    // do CRLF também) e sem o recuo da segunda, colado e com um espaço só (issue #132).
+    const primeira = (linhas[atual] ?? '').trimEnd();
+    const segunda = (linhas[seguinte] ?? '').trimStart();
+    const coladas = [
+      ...cpfNaLinha(`${primeira}${segunda}`, opcoes),
+      ...cpfNaLinha(`${primeira} ${segunda}`, opcoes),
+    ];
     for (const regra of new Set([...juntas, ...coladas]))
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
