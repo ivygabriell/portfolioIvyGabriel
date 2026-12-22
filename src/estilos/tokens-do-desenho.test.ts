@@ -100,11 +100,14 @@ describe('tokensDoCodigo', () => {
     });
   });
 
-  it('ignora o $themes e o $metadata do desenho', () => {
+  it('ignora o que começa com $ no registro e nos grupos, mesmo com cara de token', () => {
     const desenho = {
       $themes: [{ name: 'claro' }],
-      $metadata: { tokenSetOrder: ['primitivos'] },
-      primitivos: { peso: { regular: { $type: 'fontWeights', $value: '400' } } },
+      $metadata: { solto: { $type: 'color', $value: '#000000' } },
+      primitivos: {
+        $extensions: { solto: { $type: 'color', $value: '#000000' } },
+        peso: { regular: { $type: 'fontWeights', $value: '400' } },
+      },
     };
 
     expect(tokensDoCodigo(desenho)).toEqual({
@@ -128,6 +131,42 @@ describe('tokensDoCodigo', () => {
     ],
   ])('recusa %s, com o nome do token', (_caso, desenho) => {
     expect(() => tokensDoCodigo(desenho)).toThrow('xis');
+  });
+
+  it.each([
+    ['uma família que não é lista', { $type: 'fontFamilies', $value: 'Bricolage Grotesque' }],
+    ['um peso que não é número', { $type: 'fontWeights', $value: 'negrito' }],
+    ['uma medida vazia', { $type: 'spacing', $value: ' ' }],
+    ['uma curva com três números', { $type: 'cubicBezier', $value: [0.16, 1, 0.3] }],
+    ['uma duração que não é em ms', { $type: 'duration', $value: '1.5s' }],
+    ['um número escrito como texto', { $type: 'number', $value: '0.3' }],
+    ['uma cor que não é texto', { $type: 'color', $value: 123 }],
+    ['um tipo que só existe no protótipo do objeto', { $type: 'toString', $value: '1' }],
+    ['um valor solto, sem $value', 5],
+  ])('recusa %s, com o nome do token', (_caso, token) => {
+    expect(() => tokensDoCodigo({ primitivos: { xis: token } })).toThrow('xis:');
+  });
+
+  it('recusa um nome que é token num conjunto e grupo no outro', () => {
+    const desenho = {
+      primitivos: { xis: { $type: 'number', $value: 1 } },
+      movimento: { xis: { b: { $type: 'number', $value: 2 } } },
+    };
+
+    expect(() => tokensDoCodigo(desenho)).toThrow('xis');
+  });
+
+  it('recusa um nome que é grupo num conjunto e token no outro', () => {
+    const desenho = {
+      primitivos: { xis: { b: { $type: 'number', $value: 1 } } },
+      movimento: { xis: { $type: 'number', $value: 2 } },
+    };
+
+    expect(() => tokensDoCodigo(desenho)).toThrow('xis');
+  });
+
+  it('recusa um registro que não é objeto', () => {
+    expect(() => tokensDoCodigo(null)).toThrow('o registro do desenho precisa ser um objeto');
   });
 });
 

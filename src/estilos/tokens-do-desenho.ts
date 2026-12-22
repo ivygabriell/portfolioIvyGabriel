@@ -4,6 +4,13 @@
 //
 // O registro tem três conjuntos: primitivos, semantico/claro e movimento. Os nomes viram
 // um mapa só, como no CSS: --cor-tinta-900, --texto-principal, --duracao-nome.
+//
+// Quando o desenho muda, grave de novo o src/estilos/tokens.json e depois rode o npm run tokens:
+//   node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:fs';
+//     import { tokensDoCodigo } from './src/estilos/tokens-do-desenho.ts';
+//     const desenho = JSON.parse(readFileSync('processo/telas/tokens.json', 'utf8'));
+//     writeFileSync('src/estilos/tokens.json',
+//       JSON.stringify(tokensDoCodigo(desenho), null, 2) + '\n');"
 
 /** Um token do formato DTCG: https://www.designtokens.org/tr/drafts/format/ */
 interface Token {
@@ -81,21 +88,27 @@ function corOuReferencia(nome: string, valor: unknown, nomes: ReadonlySet<string
 /** Cada token de um conjunto, pelo nome com pontos. */
 function listar(grupo: unknown, caminho: string[]): Array<[string, unknown, unknown]> {
   if (ehToken(grupo)) return [[caminho.join('.'), grupo.$type, grupo.$value]];
-  if (typeof grupo !== 'object' || grupo === null) return [];
+  if (typeof grupo !== 'object' || grupo === null)
+    throw new Error(`${caminho.join('.')}: um token é um objeto com $value.`);
   return Object.entries(grupo)
     .filter(([chave]) => !chave.startsWith('$'))
     .flatMap(([chave, filho]) => listar(filho, [...caminho, chave]));
 }
 
-/** Põe um token no lugar dele, criando os grupos do caminho. */
+/**
+ * Põe um token no lugar dele, criando os grupos do caminho. Recusa o nome que é token num
+ * conjunto e grupo no outro (cor.x e cor.x.y): um dos dois sumiria do CSS sem aviso.
+ */
 function guardar(raiz: Record<string, unknown>, nome: string, token: Token): void {
   const partes = nome.split('.');
   const ultima = partes.pop() ?? '';
   let grupo = raiz;
   for (const parte of partes) {
     grupo[parte] ??= {};
+    if (ehToken(grupo[parte])) throw new Error(`${nome}: uma parte do nome já é um token.`);
     grupo = grupo[parte] as Record<string, unknown>;
   }
+  if (ultima in grupo) throw new Error(`${nome}: o nome já é um grupo de tokens.`);
   grupo[ultima] = token;
 }
 
@@ -119,7 +132,8 @@ export function tokensDoCodigo(desenho: unknown): Grupo {
 
   const codigo: Record<string, unknown> = {};
   for (const [nome, tipo, valor] of tokens) {
-    const converter = typeof tipo === 'string' ? CONVERTER[tipo] : undefined;
+    const converter =
+      typeof tipo === 'string' && Object.hasOwn(CONVERTER, tipo) ? CONVERTER[tipo] : undefined;
     if (!converter) throw new Error(`${nome}: o tipo ${String(tipo)} não tem regra de conversão.`);
     guardar(codigo, nome, converter(nome, valor, nomes));
   }
