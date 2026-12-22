@@ -947,8 +947,9 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu, o outro idioma e os seis do rodapé.
-    expect(aberto.medidos).toBe(13);
+    // O botão, os cinco links do menu, o outro idioma, os três do topo (Contato, GitHub e
+    // LinkedIn) e os seis do rodapé.
+    expect(aberto.medidos).toBe(16);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {
