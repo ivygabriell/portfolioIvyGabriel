@@ -83,8 +83,6 @@ const PERIODO = new RegExp(
 // e a pontuação do fim seguida de espaço ou do fim da linha.
 export const FONTE_DO_CERTIFICADO = `^${ABRE_NO_ARQUIVO}?https://${HOSTS_DA_LISTA}(?:/${SEGMENTO})*/verify/[0-9]+${FIM_DO_CAMINHO}$`;
 const CERTIFICADO = new RegExp(FONTE_DO_CERTIFICADO);
-// Um achado de NO_LINK_DE_CERTIFICADO, de qualquer host.
-const NO_LINK = new RegExp(`^${NO_LINK_DE_CERTIFICADO}$`);
 
 export const TELEFONE_EM_HOST_FORA_DA_LISTA =
   'telefone-br (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/link-de-certificado.mjs, e só entra com a aprovação da pessoa; se o número pode ser um telefone, tire o link)';
@@ -99,12 +97,13 @@ export const TELEFONE_EM_HOST_FORA_DA_LISTA =
  * @returns {boolean | string}
  */
 function certificadoPermitido(valor, linha, indice) {
-  if (!NO_LINK.test(valor)) return false;
+  // O id são os últimos dígitos do achado; linkDeCertificadoEm confere o link antes dele.
   const id = /([0-9]+)[^0-9]*$/.exec(valor);
   if (!id) return false;
   const link = linkDeCertificadoEm(linha, indice + id.index, id[1]?.length ?? 0, false);
   if (!link) return false;
   if (!hostDaLista(link.host)) return TELEFONE_EM_HOST_FORA_DA_LISTA;
+  // A mesma forma que o .gitleaks.toml aceita.
   return CERTIFICADO.test(valor);
 }
 
