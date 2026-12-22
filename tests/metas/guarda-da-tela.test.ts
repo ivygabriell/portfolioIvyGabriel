@@ -2,8 +2,9 @@
 // piso): cada caso roda o Playwright de verdade, com a configuração do projeto, sobre um
 // teste escrito aqui numa pasta temporária em test-results/. Os testes de tela não podem
 // marcar a própria falha como esperada (test.fail é proibido), então a prova fica aqui.
-// O navegador é sempre o Chromium sem janela, e a página é respondida pelo próprio teste:
-// nada vai à rede.
+// O navegador é o Chromium sem janela, menos nos casos que abrem todos os motores
+// (MOTORES_DA_META: Chromium, Firefox e WebKit no CI; fora dele, sem o Firefox). A página é
+// respondida pelo próprio teste: nada vai à rede.
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apagarPastas, novaPasta, PLAYWRIGHT, rodar, TELA } from './rodar-a-guarda';

@@ -1,12 +1,28 @@
-// O que as duas metas da guarda da tela (guarda-da-tela.test.ts e
-// guarda-da-tela-ciclo-2.test.ts) usam para rodar o Playwright de verdade sobre um teste
-// escrito numa pasta temporária. São dois arquivos para o Vitest rodá-los em paralelo: juntos,
-// num arquivo só, os casos passavam o tempo do check:tarefa (CONSTRAINTS.md).
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// O que as metas da guarda da tela (guarda-da-tela.test.ts e os ciclos 2 e 3) usam para rodar
+// o Playwright de verdade sobre um teste escrito numa pasta temporária. São arquivos separados
+// para o Vitest rodá-los em paralelo: juntos, num arquivo só, os casos passavam o tempo do
+// check:tarefa (CONSTRAINTS.md). O Playwright filho tem prazo, menor que o tempo do caso: se
+// travar, é encerrado com o que abriu, e o caso falha dizendo qual travou (issue #135).
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { TestRunner } from 'vitest';
+import { encerrarArvore, type Registro, type Vigia } from '../apoio/processos';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
+// O que fica do tempo do caso depois do prazo do Playwright filho: o vigia encerrar o que ele
+// abriu (até 2 s), apagar a pasta e conferir a saída.
+const MARGEM = 3_000;
 const pastas: string[] = [];
 
 /** Uma pasta temporária em test-results/, que o apagarPastas() apaga. */
@@ -75,21 +91,109 @@ export default {
 };
 `,
   );
-  const r = spawnSync(
-    process.execPath,
-    [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
-    {
-      encoding: 'utf8',
+  const { caso, inicio, limite } = prazoDoCaso();
+  // Para a mensagem: o prazo que o Playwright ganhou, contado daqui.
+  const prazo = limite === null ? null : limite - Date.now();
+  const registro = join(pasta, 'vigia.json');
+  const vigia: Vigia = {
+    comando: process.execPath,
+    argumentos: [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
+    // Um instante, e não uma duração: a partida do vigia não come a margem.
+    limite,
+    registro,
+  };
+  // A saída em arquivos: com pipes, o spawnSync esperaria um processo que sobrou segurando a
+  // saída.
+  const saida = openSync(join(pasta, 'saida.txt'), 'w');
+  const erros = openSync(join(pasta, 'erros.txt'), 'w');
+  // O TMPDIR do Playwright fica na pasta do caso: um navegador encerrado com SIGKILL não apaga
+  // o próprio perfil, e o apagarPastas() o leva.
+  const temporaria = join(pasta, 'tmp');
+  mkdirSync(temporaria);
+  let r: ReturnType<typeof spawnSync>;
+  try {
+    r = spawnSync(process.execPath, ['--input-type=module', '-e', VIGIA, JSON.stringify(vigia)], {
       env: {
         ...process.env,
         CI: '1',
         FORCE_COLOR: '0',
         TELA_ENDERECO_PREVIA: 'http://site.test',
+        TMPDIR: temporaria,
         ...variaveis,
       },
-    },
-  );
-  return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+      stdio: ['ignore', saida, erros],
+      // A rede, se o próprio vigia travar: ele encerra o Playwright no prazo e leva até 2 s.
+      timeout: limite === null ? undefined : limite + 2_500 - Date.now(),
+      killSignal: 'SIGKILL',
+    });
+  } finally {
+    closeSync(saida);
+    closeSync(erros);
+  }
+  const texto = `${readFileSync(join(pasta, 'saida.txt'), 'utf8')}${readFileSync(join(pasta, 'erros.txt'), 'utf8')}`;
+  const { pid, codigo, vivos } = existsSync(registro)
+    ? (JSON.parse(readFileSync(registro, 'utf8')) as Registro)
+    : ({} as Partial<Registro>);
+  if (vivos !== undefined)
+    throw new Error(
+      `rodar-a-guarda: o caso "${caso}" travou: rodou ${segundos(Date.now() - inicio)} s, e o Playwright filho passou do prazo de ${segundos(prazo ?? 0)} s e foi encerrado, com o que ele abriu.${sobra(vivos)}\n${texto}`,
+    );
+  if (codigo === undefined) {
+    // O vigia não terminou o trabalho (a rede do spawnSync o encerrou, ou ele falhou): a árvore
+    // do Playwright fica com quem abriu o vigia.
+    const restantes =
+      pid !== undefined && aindaEhDoCaso(pid, pasta) ? encerrarArvore(pid, 400) : [];
+    const motivo = r.error?.message ?? `saiu com ${r.signal ?? r.status}`;
+    throw new Error(
+      `rodar-a-guarda: o vigia do caso "${caso}" falhou (${motivo}), depois de ${segundos(Date.now() - inicio)} s.${sobra(restantes)}\n${texto}`,
+    );
+  }
+  return { codigo, saida: texto };
+}
+
+// O pid registrado ainda é o Playwright deste caso, ou já saiu. Saído, o número do grupo não
+// volta a ser dado enquanto o grupo tiver processos, e o encerrarArvore só age num grupo que
+// ainda tem.
+function aindaEhDoCaso(pid: number, pasta: string): boolean {
+  try {
+    return execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).includes(
+      pasta,
+    );
+  } catch {
+    return true;
+  }
+}
+
+function sobra(vivos: number[]): string {
+  return vivos.length > 0 ? ` Ainda vivos: ${vivos.join(', ')}.` : '';
+}
+
+// O vigia roda num processo próprio (tests/apoio/processos.ts): abre o Playwright num grupo
+// próprio e, no prazo, encerra a árvore dele enquanto ele ainda vive. O spawnSync encerraria só
+// o filho, e o que ele abriu ficaria sem dono.
+const VIGIA = `import { vigiar } from ${JSON.stringify(pathToFileURL(resolve('tests/apoio/processos.ts')).href)};
+vigiar(JSON.parse(process.argv[1]));`;
+
+// O prazo do Playwright filho é o que resta do tempo do caso, menos a MARGEM (issue #135): o
+// Vitest só confere o tempo do caso quando o spawnSync volta. O startTime é marcado antes dos
+// beforeEach, e o tempo do Vitest começa depois deles: o prazo sai mais curto, nunca mais
+// longo. Um caso sem tempo (0 ou Infinity, como no --testTimeout=0) dá um Playwright sem
+// prazo (null).
+function prazoDoCaso(): { caso: string; inicio: number; limite: number | null } {
+  const teste = TestRunner.getCurrentTest();
+  const inicio = teste?.result?.startTime;
+  if (teste === undefined || inicio === undefined)
+    throw new Error('rodar-a-guarda: o rodar() só roda dentro de um caso do Vitest.');
+  if (!(teste.timeout > 0) || !Number.isFinite(teste.timeout))
+    return { caso: teste.fullName, inicio, limite: null };
+  const limite = inicio + teste.timeout - MARGEM;
+  if (limite - Date.now() < 1_000)
+    throw new Error(`rodar-a-guarda: o caso "${teste.fullName}" não tem tempo para o Playwright.`);
+  return { caso: teste.fullName, inicio, limite };
+}
+
+function segundos(ms: number): string {
+  return (ms / 1000).toFixed(1).replace('.', ',');
 }
 
 export const TELA = `import { test } from '${resolve('tests/apoio/tela.ts')}';`;
