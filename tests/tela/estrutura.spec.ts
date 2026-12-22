@@ -91,6 +91,22 @@ async function afirmarForaDoCabecalho(
   }).toPass({ timeout: 5000 });
 }
 
+// Quem se alcança com Tab recebe o foco por focus(), que rola a página como a tecla. O título
+// tem tabindex="-1": no site, só a âncora o foca, e é por ela que o teste o foca também. Um
+// focus() por script num título que já aparece em parte não seria rolado pelo Firefox, que só
+// rola no foco quando sobra menos de uma linha do alvo à vista (nsFocusManager::ScrollIntoView,
+// com WhenToScroll::IfNotVisible); o Chromium e o WebKit rolam até o alvo aparecer inteiro.
+async function receberOFoco(pagina: Page, elemento: Locator): Promise<void> {
+  const ancora = await elemento.evaluate((alvo) =>
+    alvo.matches('[tabindex="-1"][id]') ? alvo.id : '',
+  );
+  if (!ancora) return elemento.focus();
+  await pagina.evaluate((id) => {
+    location.hash = id;
+  }, ancora);
+  await expect(elemento).toBeFocused();
+}
+
 // A rolagem é suave, e o título passa por posições boas no caminho: espera a página parar para
 // só então medir. Ela para com o título a 96 px do alto, ou no fim, quando não há mais página.
 async function afirmarOndeParou(pagina: Page, titulo: Locator): Promise<void> {
@@ -191,7 +207,7 @@ for (const comJavaScript of [true, false]) {
       expect(focaveis.length).toBeGreaterThan(10);
 
       for (const elemento of focaveis.reverse()) {
-        await elemento.focus();
+        await receberOFoco(page, elemento);
         await afirmarForaDoCabecalho(page, elemento, comJavaScript ? 'fixo' : 'rola com a página');
       }
     });
@@ -504,7 +520,7 @@ test.describe('foco', () => {
     expect(focaveis.length).toBeGreaterThan(10);
 
     for (const elemento of focaveis.reverse()) {
-      await elemento.focus();
+      await receberOFoco(page, elemento);
       await afirmarForaDoCabecalho(page, elemento);
     }
   });
