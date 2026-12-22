@@ -57,20 +57,22 @@
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
-// Limites conhecidos (aceitos pela Lead no PR #88): endereço e texto dentro de imagem; as
-// fontes (com a extensão de fonte), que não são lidas; fotos comprimidas de novo (FlateDecode)
-// dentro de um PDF; o texto num fluxo do PDF fora do conteúdo da página (a aparência de um
-// carimbo, os metadados XMP que não são os do documento), um objeto escondido nos bytes de um
-// fluxo que não é de objetos e o que está fora dos objetos (um comentário, bytes antes do
-// %PDF-); um endereço de PDF escrito como nome (/URI /mailto:...); a
-// declaração DOCTYPE de um XML e o nome de uma instrução dele; o HTML cru do dist/ (vale o DOM,
-// que é o que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do
-// CI os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
-// imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes do
-// primeiro commit da branch (falha fechada: commite antes do check:tarefa); o texto de uma
-// página antiga, num fluxo do PDF que nenhuma página usa, que não é lido (por exemplo, num PDF
-// salvo inteiro sem limpar os objetos antigos; a regra que compensa: o PDF do currículo é
-// exportado de novo do zero, e não salvo por cima); e o que regras-de-dados-pessoais.mjs lista.
+// Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
+// endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;
+// fotos comprimidas de novo (FlateDecode) dentro de um PDF; o texto num fluxo do PDF fora do
+// conteúdo da página (a aparência de um carimbo, os metadados XMP que não são os do documento),
+// um objeto escondido nos bytes de um fluxo que não é de objetos e o que está fora dos objetos
+// (um comentário, bytes antes do %PDF-); um dado escrito como nome no PDF (/URI /mailto:...); o
+// /ActualText da página, quando difere do texto desenhado; uma cadeia do PDF sem a marca (BOM)
+// em UTF-8, ou em UTF-16 com um traço ou espaço tipográfico; a declaração DOCTYPE de um XML e o
+// nome de uma instrução dele; o HTML cru do dist/ (vale o DOM, que é o que o navegador mostra);
+// caminhos gerados e ignorados pelo .gitignore (o histórico do CI os pega se forem commitados);
+// o nome da branch e o título do PR; forma codificada ou imagem embutida que entrou e saiu em
+// tests/ num commit; o modo historico sai com 2 antes do primeiro commit da branch (falha
+// fechada: commite antes do check:tarefa); o texto de uma página antiga, num fluxo do PDF que
+// nenhuma página usa, que não é lido (por exemplo, num PDF salvo inteiro sem limpar os objetos
+// antigos; a regra que compensa: o PDF do currículo é exportado de novo do zero, e não salvo
+// por cima); e o que regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.

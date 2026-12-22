@@ -646,6 +646,11 @@ describe('PDF: as partes que o leitor não mostra', () => {
       'arquivo anexado',
     ],
     [
+      'um arquivo solto no PDF, que nenhum objeto cita',
+      noCatalogo('', `90 0 obj\n<< /Type /EmbeddedFile ${FLUXO}`),
+      'arquivo anexado',
+    ],
+    [
       'um formulário XFA',
       noCatalogo('/AcroForm << /Fields [] /XFA 90 0 R >>', `90 0 obj\n<< ${FLUXO}`),
       'formulário XFA, que a verificação não lê',
