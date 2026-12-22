@@ -23,5 +23,14 @@ export function estaVivo(pid: number, leitura: LeituraDoProc = DO_SISTEMA): bool
     return false;
   }
   const estado = join('/proc', String(pid), 'stat');
-  return !(leitura.existe(estado) && / Z /.test(leitura.ler(estado)));
+  if (!leitura.existe(estado)) return true;
+  try {
+    return !/ Z /.test(leitura.ler(estado));
+  } catch (erro) {
+    // O processo sumiu depois do existsSync (issue #134): ENOENT ao abrir o arquivo, ESRCH ao
+    // ler. Sumido, está encerrado. Qualquer outro erro sobe.
+    const { code } = erro as NodeJS.ErrnoException;
+    if (code === 'ENOENT' || code === 'ESRCH') return false;
+    throw erro;
+  }
 }
