@@ -92,7 +92,10 @@ it(
     // O navegador, os processos dele e os dois processos do teste.
     expect(abertos.length).toBeGreaterThan(2);
     expect([trabalhador, ...abertos].filter(sobrou)).toEqual([]);
-    expect([estaVivo(Number(noGrupoDoVitest.pid)), estaVivo(Number(deFora.pid))]).toEqual([true, true]);
+    expect([estaVivo(Number(noGrupoDoVitest.pid)), estaVivo(Number(deFora.pid))]).toEqual([
+      true,
+      true,
+    ]);
   },
   TEMPO_DO_CASO,
 );
