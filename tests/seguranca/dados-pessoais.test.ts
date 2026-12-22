@@ -3230,6 +3230,15 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `${A} ${B} ${C.slice(0, 1)} ${C.slice(1)} ${D}`,
     ],
     [
+      'grupos de quatro, quatro e três dígitos espaçados, com três espaços entre eles',
+      'conteudo/grupos-espacados.md',
+      [
+        espacarDigitos(ID.slice(0, 4)),
+        espacarDigitos(ID.slice(4, 8)),
+        espacarDigitos(ID.slice(8)),
+      ].join('   '),
+    ],
+    [
       'um espaço num par do bloco e dois no outro',
       'conteudo/um-e-dois-espacos.md',
       `${A.slice(0, 1)} ${A.slice(1, 2)}  ${A.slice(2)} ${B} ${C} ${D}`,
