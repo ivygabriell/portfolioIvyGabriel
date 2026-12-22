@@ -365,13 +365,38 @@ test.describe('estação do rodapé (5A)', () => {
 // A peça Tela desligada da 404 (design-system.md, "Estados"), com o selo ✕ 404 e o cabo solto.
 test.describe('peça da 404', () => {
   // O que a peça pinta, parte por parte: o SVG tem overflow visible, e o cabo e o selo saem
-  // da caixa dele.
+  // da caixa dele. A caixa de cada parte é a geometria (getBBox) levada à tela, mais meio traço.
+  // O getBoundingClientRect não serve: no SVG, o Chromium e o WebKit não contam o traço, e o
+  // Firefox conta um traço inflado pelo limite do miter, que põe o cabo para fora da tela.
   async function partesDaPeca(pagina: Page): Promise<Caixa[]> {
     return pagina.evaluate(() =>
       [...document.querySelectorAll('main [aria-hidden="true"] svg *')].flatMap((parte) => {
-        const { x, y, width, height } = parte.getBoundingClientRect();
-        const nome = `peça ${parte.getAttribute('class') ?? parte.tagName}`;
-        return width > 0 || height > 0 ? [{ nome, x, y, largura: width, altura: height }] : [];
+        const visivel = parte.getBoundingClientRect();
+        const matriz = parte instanceof SVGGraphicsElement ? parte.getScreenCTM() : null;
+        if ((visivel.width === 0 && visivel.height === 0) || !matriz) return [];
+        const geometria = (parte as SVGGraphicsElement).getBBox();
+        const cantos = [
+          [geometria.x, geometria.y],
+          [geometria.x + geometria.width, geometria.y],
+          [geometria.x, geometria.y + geometria.height],
+          [geometria.x + geometria.width, geometria.y + geometria.height],
+        ].map(([px = 0, py = 0]) => new DOMPoint(px, py).matrixTransform(matriz));
+        const estilo = getComputedStyle(parte);
+        const traco = estilo.stroke === 'none' ? 0 : parseFloat(estilo.strokeWidth) || 0;
+        const meioTraco = (traco / 2) * Math.hypot(matriz.a, matriz.b);
+        const xs = cantos.map(({ x }) => x);
+        const ys = cantos.map(({ y }) => y);
+        const x = Math.min(...xs) - meioTraco;
+        const y = Math.min(...ys) - meioTraco;
+        return [
+          {
+            nome: `peça ${parte.getAttribute('class') ?? parte.tagName}`,
+            x,
+            y,
+            largura: Math.max(...xs) + meioTraco - x,
+            altura: Math.max(...ys) + meioTraco - y,
+          },
+        ];
       }),
     );
   }
