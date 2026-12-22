@@ -207,6 +207,41 @@ describe('módulos da bancada (2A)', () => {
       'largura-2',
     ]);
   });
+
+  it('a categoria vazia fica fora da grade: o lugar é o dos módulos que aparecem', async () => {
+    const conteudo = await com(
+      [FRONT, BACK, IA],
+      [
+        ['Java', 'back-end'],
+        ['RAG', 'ia'],
+      ],
+    );
+
+    const modulos = [...(await abrir('pt', conteudo)).querySelectorAll('section')];
+
+    expect(modulos.map((modulo) => modulo.getAttribute('data-tres'))).toEqual([
+      'largura-1 altura-2 liga',
+      'largura-2 altura-2 coluna-2',
+    ]);
+  });
+
+  it('com a categoria da rede vazia, nenhum módulo é a rede, e a grade é a de sem rede', async () => {
+    const conteudo = await com(
+      [BACK, FRONT, IA],
+      [
+        ['Java', 'back-end'],
+        ['React', 'front-end'],
+      ],
+    );
+
+    const modulos = [...(await abrir('pt', conteudo)).querySelectorAll('section')];
+
+    expect(modulos.filter((modulo) => modulo.hasAttribute('data-rede'))).toEqual([]);
+    expect(modulos.map((modulo) => modulo.getAttribute('data-tres'))).toEqual([
+      'largura-1 liga',
+      'largura-2',
+    ]);
+  });
 });
 
 describe('peças da seção (R-36)', () => {

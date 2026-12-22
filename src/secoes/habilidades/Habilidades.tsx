@@ -7,26 +7,8 @@ import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
 import { CI } from '../../pecas/CI';
 import { Conteiner } from '../../pecas/Conteiner';
-import { montarBancada, type LugarDoModulo } from './bancada';
+import { lugarDe, montarBancada, palavrasDoLugar } from './bancada';
 import { Icone } from './Icone';
-
-/** O lugar do módulo em cada grade, nas palavras que o CSS lê: "largura-2 liga desce-ultima". */
-function lugarEm({ duas, tres }: LugarDoModulo) {
-  const comuns = (lugar: LugarDoModulo['duas']) => [
-    lugar.ligaADireita && 'liga',
-    lugar.desce && `desce-${lugar.desce}`,
-  ];
-  const palavras = (lista: (string | false | undefined)[]) => lista.filter(Boolean).join(' ');
-  return {
-    duas: palavras([`largura-${duas.largura}`, ...comuns(duas)]),
-    tres: palavras([
-      `largura-${tres.largura}`,
-      tres.altura > 1 && `altura-${tres.altura}`,
-      tres.colunaDaRede && 'coluna-2',
-      ...comuns(tres),
-    ]),
-  };
-}
 
 export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
   const textos = TEXTOS[idioma].habilidades;
@@ -37,7 +19,9 @@ export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
       itens: conteudo.habilidades.filter((item) => item.categoria === categoria.id),
     }))
     .filter(({ itens }) => itens.length > 0);
-  const lugares = montarBancada(modulos.map(({ categoria }) => ({ rede: !!categoria.rede })));
+  const lugares = montarBancada(modulos.map(({ categoria }) => ({ rede: !!categoria.rede }))).map(
+    palavrasDoLugar,
+  );
 
   return (
     <div className="habilidades">
@@ -50,15 +34,14 @@ export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
       </div>
       <div className="habilidades-bancada">
         {modulos.map(({ categoria, itens }, indice) => {
-          const lugar = lugares[indice];
-          const palavras = lugar && lugarEm(lugar);
+          const palavras = lugarDe(lugares, indice);
           return (
             <section
               key={categoria.id}
               className="habilidades-modulo"
               data-rede={categoria.rede ? '' : undefined}
-              data-duas={palavras?.duas}
-              data-tres={palavras?.tres}
+              data-duas={palavras.duas}
+              data-tres={palavras.tres}
             >
               <div className="habilidades-cabeca">
                 <span className="habilidades-icone" aria-hidden="true">
@@ -69,7 +52,9 @@ export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
                   <span data-contagem>{textos.contagem(itens.length)}</span>
                   {categoria.rede && (
                     <>
-                      <span aria-hidden="true"> · </span>
+                      {/* O ponto é enfeite: os espaços de fora ficam para o leitor de tela,
+                          que recebe "8 itens ligados em rede", e não "8 itensligados em rede". */}{' '}
+                      <span aria-hidden="true"> · </span>{' '}
                       <span className="habilidades-rede-longa">{textos.rede}</span>
                       <span className="habilidades-rede-curta">{textos.redeCurta}</span>
                     </>

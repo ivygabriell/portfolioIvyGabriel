@@ -38,7 +38,7 @@ export interface LugarDoModulo {
 }
 
 /** O lugar de um módulo que existe: os índices vêm das próprias categorias. */
-function lugarDe<T>(lugares: readonly T[], indice: number): T {
+export function lugarDe<T>(lugares: readonly T[], indice: number): T {
   const lugar = lugares[indice];
   if (lugar === undefined) throw new Error(`a bancada não tem o módulo ${indice}`);
   return lugar;
@@ -124,11 +124,18 @@ function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
     rede.largura = 3;
     linhas.push([daRede]);
   } else {
-    Object.assign(rede, { largura: 2, altura: 2, colunaDaRede: true });
-    for (const indice of vizinhos)
-      Object.assign(lugarDe(lugares, indice), { ligaADireita: true, altura: 3 - vizinhos.length });
+    rede.largura = 2;
+    rede.altura = 2;
+    rede.colunaDaRede = true;
+    for (const indice of vizinhos) {
+      const vizinho = lugarDe(lugares, indice);
+      vizinho.ligaADireita = true;
+      // Um vizinho só se estica pelas duas linhas da rede; dois dividem a altura dela.
+      vizinho.altura = 3 - vizinhos.length;
+    }
     // Com um vizinho só, ele é o de cima e o de baixo: as duas linhas do trio são ele e a rede.
-    const [deCima = daRede, deBaixo = deCima] = vizinhos;
+    const deCima = lugarDe(vizinhos, 0);
+    const deBaixo = lugarDe(vizinhos, vizinhos.length - 1);
     linhas.push([deCima, daRede], [deBaixo, daRede]);
     if (vizinhos.length === 2) lugarDe(lugares, deCima).desce = 'primeira';
   }
@@ -140,10 +147,31 @@ function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
 
 /** O lugar de cada módulo nas grades de duas e de três colunas, na ordem das categorias. */
 export function montarBancada(categorias: readonly { rede: boolean }[]): LugarDoModulo[] {
+  // O conteúdo já recusa a segunda rede (validar.ts); aqui, as duas grades divergiriam.
+  if (categorias.filter(({ rede }) => rede).length > 1)
+    throw new Error('a bancada recebeu duas redes, e só uma categoria pode ter rede: true');
   const duas = emDuas(categorias);
   const tres = emTres(categorias);
   return categorias.map((_, indice) => ({
     duas: lugarDe(duas, indice),
     tres: lugarDe(tres, indice),
   }));
+}
+
+/** O lugar do módulo em cada grade, nas palavras que o CSS lê: "largura-2 liga desce-ultima". */
+export function palavrasDoLugar({ duas, tres }: LugarDoModulo): { duas: string; tres: string } {
+  const comuns = (lugar: LugarNaGrade) => [
+    lugar.ligaADireita && 'liga',
+    lugar.desce && `desce-${lugar.desce}`,
+  ];
+  const palavras = (lista: (string | false | undefined)[]) => lista.filter(Boolean).join(' ');
+  return {
+    duas: palavras([`largura-${duas.largura}`, ...comuns(duas)]),
+    tres: palavras([
+      `largura-${tres.largura}`,
+      tres.altura > 1 && `altura-${tres.altura}`,
+      tres.colunaDaRede && 'coluna-2',
+      ...comuns(tres),
+    ]),
+  };
 }

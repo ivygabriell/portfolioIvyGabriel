@@ -54,6 +54,10 @@
   margin-top: var(--espaco-7);
   container-type: inline-size;
   gap: var(--habilidades-vao);
+  /* Uma coluna que não cresce com a palavra mais longa: com a letra grande, o texto quebra. */
+  grid-template-columns: minmax(0, 1fr);
+  /* As portas sobem acima dos módulos (z-index do ::before), mas ficam abaixo do cabeçalho. */
+  isolation: isolate;
 }
 
 .habilidades-modulo {
@@ -67,7 +71,7 @@
   display: grid;
   align-items: center;
   column-gap: var(--espaco-3);
-  grid-template-columns: var(--habilidades-icone) 1fr;
+  grid-template-columns: var(--habilidades-icone) minmax(0, 1fr);
 }
 
 .habilidades-icone {
@@ -97,11 +101,12 @@
   font-size: var(--tamanho-3);
   font-weight: var(--peso-negrito);
   line-height: 1.15;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .habilidades-contagem {
   margin-top: var(--espaco-1);
+  overflow-wrap: anywhere;
   align-self: start;
   color: var(--texto-secundario);
 }
@@ -216,8 +221,10 @@
   content: none;
 }
 
-/* A horizontal: duas portas e o traço entre elas, do meio de uma borda ao meio da outra. */
+/* A horizontal: duas portas e o traço entre elas, do meio de uma borda ao meio da outra. Fica
+   por cima dos módulos, para o vizinho, que vem depois no HTML, não cobrir a porta da direita. */
 .habilidades-modulo::before {
+  z-index: 1;
   top: calc(var(--habilidades-altura-da-porta) - var(--habilidades-porta) / 2);
   left: calc(100% + var(--traco-modulo) / 2 - var(--habilidades-porta) / 2);
   width: calc(var(--habilidades-vao) + var(--traco-modulo) + var(--habilidades-porta));
@@ -230,9 +237,13 @@
     linear-gradient(var(--destaque-linha-ligada) 0 0) center / 100% var(--traco-forte) no-repeat;
 }
 
-/* A rede liga ao trilho: a porta na borda e o traço até o meio do trilho. */
+/* A rede liga ao trilho: a porta na borda e o traço até o trilho, na mesma conta das peças,
+   a partir da borda de fora do módulo. */
 .habilidades-modulo[data-rede]::before {
-  width: calc(var(--habilidades-porta) / 2 + var(--ate-o-trilho) - var(--traco-forte) / 2);
+  width: calc(
+    var(--habilidades-porta) / 2 + var(--traco-modulo) / 2 + var(--ate-o-trilho) -
+      var(--traco-forte) / 2
+  );
   background:
     radial-gradient(closest-side, var(--destaque-linha-ligada) 94%, transparent) left /
       var(--habilidades-porta) 100% no-repeat,

@@ -1,19 +1,22 @@
 // A peça Contêiner (design-system.md, "Peças do sistema"): o contêiner de carga, com o rótulo
 // Docker. Abre a seção de habilidades junto com a CI, ligada ao trilho (R-36). O nome acessível
 // vem do idioma da página (R4).
+import { useId } from 'react';
 import { TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 
 export function Conteiner({ idioma }: { idioma: Idioma }) {
+  // O id do título é da instância: duas peças na mesma página não repetem o id.
+  const nome = useId();
   return (
     <svg
       className="conteiner"
       viewBox="0 0 170 170"
       role="img"
-      aria-labelledby="peca-conteiner-nome"
+      aria-labelledby={nome}
       data-estado="ligada"
     >
-      <title id="peca-conteiner-nome">{TEXTOS[idioma].pecas.conteiner}</title>
+      <title id={nome}>{TEXTOS[idioma].pecas.conteiner}</title>
       <rect className="conteiner-corpo" x="1" y="1" width="168" height="168" rx="4" />
       <rect className="conteiner-caixa" x="31" y="37" width="108" height="62" />
       <path

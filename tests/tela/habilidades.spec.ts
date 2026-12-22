@@ -29,13 +29,16 @@ const LARGURAS = {
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 
-// Os scripts do site chegam vazios, como em tests/tela/estrutura.spec.ts.
-async function semJavaScript(pagina: Page): Promise<void> {
-  await pagina.route(`${site()}/**`, (rota) =>
-    rota.request().resourceType() === 'script'
-      ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
-      : rota.fallback(),
-  );
+// Os scripts do site chegam vazios, como em tests/tela/estrutura.spec.ts. A lista guarda os
+// que chegaram vazios, para o teste provar que houve o que bloquear.
+async function semJavaScript(pagina: Page): Promise<string[]> {
+  const bloqueados: string[] = [];
+  await pagina.route(`${site()}/**`, (rota) => {
+    if (rota.request().resourceType() !== 'script') return rota.fallback();
+    bloqueados.push(new URL(rota.request().url()).pathname);
+    return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  });
+  return bloqueados;
 }
 
 async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
@@ -91,8 +94,10 @@ test.describe('categorias e itens (R-11)', () => {
     page,
   }) => {
     const { caminho, idioma, nome, comJavaScript } = doProjeto<(typeof casos)[Tamanho]>(casos);
-    if (!comJavaScript) await semJavaScript(page);
-    await page.goto(`${site()}${caminho}`);
+    const bloqueados = comJavaScript ? undefined : await semJavaScript(page);
+    await page.goto(`${site()}${caminho}`, { waitUntil: 'load' });
+    // Sem JavaScript, a página pediu scripts, e todos chegaram vazios.
+    if (bloqueados) expect(bloqueados.length, 'scripts bloqueados').toBeGreaterThan(0);
     const habilidades = secao(page, nome);
     const modulos = habilidades.locator('section');
 
@@ -120,6 +125,22 @@ test.describe('categorias e itens (R-11)', () => {
     await expect(contagem).toHaveText(new RegExp(`^8 itens · ${marca}$`, 'i'), {
       useInnerText: true,
     });
+  });
+
+  // O ponto é enfeite, fora do leitor de tela: o espaço que separa a contagem da marca não
+  // pode sair junto com ele.
+  test('o leitor de tela recebe a contagem e a marca da rede separadas', async ({ page }) => {
+    const [idioma, width, texto] = doProjeto({
+      celular: ['pt', 360, '8 itens em rede'],
+      tablet: ['en', 768, '8 items linked in a network'],
+      desktop: ['pt', 1280, '8 itens ligados em rede'],
+    } as const);
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`${site()}/${idioma}/`);
+
+    await expect(page.locator('[data-rede] .habilidades-contagem')).toMatchAriaSnapshot(
+      `- paragraph: ${texto}`,
+    );
   });
 });
 
@@ -152,6 +173,69 @@ async function celulasVazias(pagina: Page): Promise<string[]> {
   });
 }
 
+// Outros arranjos da bancada, com o lugar de cada módulo como o build o calcula (montarBancada,
+// conferido em src/secoes/habilidades/bancada.test.ts): se a rede é o módulo, data-duas e
+// data-tres. Cobrem o que as fixtures não mostram: a rede em primeiro (que só o preenchimento
+// denso põe ao lado do vizinho), em último, sozinha na largura toda, o vizinho que se estica
+// pelas duas linhas dela e o último módulo que fecha a linha.
+const ARRANJOS: Readonly<Record<string, readonly (readonly [boolean, string, string])[]>> = {
+  'rede em primeiro': [
+    [true, 'largura-2 desce-ultima', 'largura-2 altura-2 coluna-2'],
+    [false, 'largura-1 liga desce-primeira', 'largura-1 altura-2 liga desce-primeira'],
+    [false, 'largura-1', 'largura-1 liga'],
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1', 'largura-1'],
+  ],
+  'rede em último': [
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga'],
+    [false, 'largura-1 liga desce-primeira', 'largura-1 desce-ultima'],
+    [false, 'largura-1', 'largura-1 altura-2 liga'],
+    [true, 'largura-2', 'largura-2 altura-2 coluna-2'],
+  ],
+  'rede sozinha': [[true, 'largura-2', 'largura-3']],
+  'um módulo antes da rede': [
+    [false, 'largura-2 desce-ultima', 'largura-1 altura-2 liga'],
+    [true, 'largura-2', 'largura-2 altura-2 coluna-2'],
+  ],
+  'rede no meio de quatro': [
+    [false, 'largura-1 liga', 'largura-3 desce-ultima'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga desce-primeira'],
+    [true, 'largura-2 desce-primeira', 'largura-2 altura-2 coluna-2'],
+    [false, 'largura-2', 'largura-1 liga'],
+  ],
+  'sem rede, quatro módulos': [
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga'],
+    [false, 'largura-1 liga', 'largura-1 desce-ultima'],
+    [false, 'largura-1', 'largura-3'],
+  ],
+};
+
+// Monta na página outra bancada com os módulos das fixtures, no arranjo dado.
+async function outraBancada(
+  pagina: Page,
+  arranjo: readonly (readonly [boolean, string, string])[],
+): Promise<void> {
+  await pagina.locator('.habilidades-bancada').evaluate((bancada, lugares) => {
+    const modulos = [...bancada.querySelectorAll<HTMLElement>(':scope > .habilidades-modulo')];
+    const rede = modulos.find((modulo) => modulo.hasAttribute('data-rede'));
+    const comuns = modulos.filter((modulo) => modulo !== rede);
+    if (!rede) throw new Error('as fixtures não têm a rede');
+    for (const modulo of modulos) modulo.remove();
+    for (const [ehRede, duas, tres] of lugares) {
+      const modulo = ehRede ? rede : comuns.shift();
+      if (!modulo) throw new Error('as fixtures não têm módulos que bastem');
+      modulo.dataset.duas = duas;
+      modulo.dataset.tres = tres;
+      bancada.append(modulo);
+    }
+  }, arranjo);
+}
+
+const caixaDe = (pagina: Page, seletor: string) =>
+  pagina.locator(seletor).evaluate((elemento) => elemento.getBoundingClientRect().toJSON());
+
 test.describe('grade da bancada (2A)', () => {
   test('a grade não tem buraco em nenhuma largura, com a letra em 16, 20 e 32 px', async ({
     page,
@@ -164,6 +248,59 @@ test.describe('grade da bancada (2A)', () => {
 
         expect(await celulasVazias(page), `${width} px, letra ${raiz}`).toEqual([]);
       }
+    }
+  });
+
+  test('a grade não tem buraco com a rede em outros lugares e com menos módulos', async ({
+    page,
+  }) => {
+    const width = doProjeto({ celular: 1024, tablet: 900, desktop: 1920 });
+    await page.setViewportSize({ width, height: 900 });
+    for (const [nome, arranjo] of Object.entries(ARRANJOS)) {
+      await page.goto(`${site()}/pt/`);
+      await outraBancada(page, arranjo);
+
+      expect(await celulasVazias(page), nome).toEqual([]);
+    }
+  });
+
+  test('controle: com a rede em primeiro, acusa o buraco da grade sem o preenchimento denso', async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1920, tablet: 1024, desktop: 1280 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await outraBancada(page, ARRANJOS['rede em primeiro'] ?? []);
+    await acrescentarRegra(page, '.habilidades-bancada { grid-auto-flow: row }');
+
+    expect(await celulasVazias(page)).not.toEqual([]);
+  });
+
+  test('a rede fica na largura toda em duas colunas, e nas colunas 2 e 3, ao lado dos vizinhos, em três', async ({
+    page,
+  }) => {
+    const [width, colunas] = doProjeto({
+      celular: [1023, 2],
+      tablet: [768, 2],
+      desktop: [1280, 3],
+    } as const);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+    const bancada = await caixaDe(page, '.habilidades-bancada');
+    const rede = await caixaDe(page, '.habilidades-modulo[data-rede]');
+    const antes = await caixaDe(page, '.habilidades-modulo:has(+ [data-rede])');
+    const depois = await caixaDe(page, '.habilidades-modulo[data-rede] + .habilidades-modulo');
+
+    if (colunas === 2) {
+      expect(rede.width).toBeCloseTo(bancada.width, 0);
+      expect(depois.width, 'Idiomas, sozinho na linha').toBeCloseTo(bancada.width, 0);
+    } else {
+      expect([antes.left, depois.left]).toEqual([bancada.left, bancada.left]);
+      expect(rede.left).toBeGreaterThan(antes.right);
+      expect(rede.right).toBeCloseTo(bancada.right, 0);
+      expect([rede.top, rede.bottom]).toEqual([antes.top, depois.bottom]);
     }
   });
 
@@ -184,7 +321,7 @@ test.describe('grade da bancada (2A)', () => {
 
   test('controle: acusa o buraco de um módulo fora do lugar', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1280, tablet: 768, desktop: 1280 }),
+      width: doProjeto({ celular: 1024, tablet: 768, desktop: 1920 }),
       height: 720,
     });
     await page.goto(`${site()}/pt/`);
@@ -192,6 +329,59 @@ test.describe('grade da bancada (2A)', () => {
     await acrescentarRegra(page, '.habilidades-modulo:first-child { grid-column-start: 2 }');
 
     expect(await celulasVazias(page)).not.toEqual([]);
+  });
+});
+
+// As ligações horizontais cujas portas de chegada o módulo vizinho cobre: no meio da metade da
+// porta que fica sobre a borda dele, o elemento de cima tem de ser o módulo de onde ela sai
+// (o dono do ::before), e não o vizinho.
+async function portasCobertas(pagina: Page): Promise<string[]> {
+  return pagina.locator('.habilidades-modulo').evaluateAll((modulos) =>
+    modulos.flatMap((origem) => {
+      const porta = getComputedStyle(origem, '::before');
+      if (porta.content === 'none' || origem.hasAttribute('data-rede')) return [];
+      // O elementFromPoint só vê o que está na janela: o módulo vai ao meio dela antes.
+      const antes = origem.getBoundingClientRect();
+      window.scrollBy({ top: antes.top - window.innerHeight / 2, behavior: 'instant' });
+      const caixa = origem.getBoundingClientRect();
+      const tamanho = parseFloat(porta.height);
+      // A porta da direita: o fim do ::before, menos um quarto dela, já dentro do vizinho.
+      const x = caixa.left + parseFloat(porta.left) + parseFloat(porta.width) - tamanho / 4;
+      const y = caixa.top + parseFloat(porta.top) + tamanho / 2;
+      const emCima = document.elementFromPoint(x, y)?.closest('.habilidades-modulo');
+      return emCima === origem ? [] : [origem.querySelector('h3')?.textContent ?? '?'];
+    }),
+  );
+}
+
+test.describe('ligações da bancada (2A)', () => {
+  test('as duas portas de cada ligação horizontal ficam inteiras, por cima dos módulos', async ({
+    page,
+  }) => {
+    const width = doProjeto({ celular: 900, tablet: 1280, desktop: 1920 });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+    const ligacoes = await page
+      .locator('.habilidades-modulo')
+      .evaluateAll(
+        (modulos) =>
+          modulos.filter(
+            (modulo) =>
+              !modulo.hasAttribute('data-rede') &&
+              getComputedStyle(modulo, '::before').content !== 'none',
+          ).length,
+      );
+
+    expect(ligacoes, 'há ligações para conferir').toBeGreaterThan(2);
+    expect(await portasCobertas(page)).toEqual([]);
+  });
+
+  test('controle: acusa a porta que o vizinho cobre', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.habilidades-modulo::before { z-index: auto }');
+
+    expect(await portasCobertas(page)).not.toEqual([]);
   });
 });
 
@@ -264,6 +454,25 @@ test.describe('peças da seção (R-36)', () => {
   });
 });
 
+// No alto contraste, cada item e cada módulo, também os da rede, ficam com as cores do sistema:
+// o texto diferente do fundo do módulo e o contorno sólido. Devolve os que falham.
+async function semContrasteForcado(pagina: Page): Promise<string[]> {
+  return pagina.locator('.habilidades-modulo').evaluateAll((modulos) =>
+    modulos.flatMap((modulo) => {
+      const doModulo = getComputedStyle(modulo);
+      const fundo = doModulo.backgroundColor;
+      const nome = modulo.querySelector('h3')?.textContent ?? '?';
+      const achados = doModulo.borderTopStyle === 'solid' ? [] : [`${nome}: contorno`];
+      for (const item of modulo.querySelectorAll('.habilidades-item')) {
+        const estilo = getComputedStyle(item);
+        if (estilo.color === fundo || estilo.borderTopStyle !== 'solid')
+          achados.push(`${nome} × ${item.textContent}`);
+      }
+      return achados;
+    }),
+  );
+}
+
 test.describe('acessibilidade da seção', () => {
   test('no alto contraste, os itens e o contorno dos módulos continuam à vista', async ({
     page,
@@ -274,19 +483,27 @@ test.describe('acessibilidade da seção', () => {
       height: 720,
     });
     await page.goto(`${site()}/pt/`);
-    const item = page.locator('.habilidades-item').first();
-    const modulo = page.locator('.habilidades-modulo').first();
-    await expect(item).toBeVisible();
-    const [texto, fundo, contorno] = await item.evaluate((elemento) => {
-      const estilo = getComputedStyle(elemento);
-      return [estilo.color, estilo.backgroundColor, estilo.borderTopStyle];
-    });
+    await expect(page.locator('.habilidades-item').first()).toBeVisible();
 
-    expect(texto).not.toBe(fundo);
-    expect(contorno).toBe('solid');
-    expect(await modulo.evaluate((elemento) => getComputedStyle(elemento).borderTopStyle)).toBe(
-      'solid',
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    expect(await semContrasteForcado(page)).toEqual([]);
+  });
+
+  test('controle: no alto contraste, acusa o item da rede que perde a cor do sistema', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 360, desktop: 768 }),
+      height: 720,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.habilidades-modulo[data-rede] .habilidades-item { forced-color-adjust: none; color: rgb(0, 0, 0); border-style: none; }',
     );
+
+    expect(await semContrasteForcado(page)).not.toEqual([]);
   });
 
   test('a seção não tem violação do axe', async ({ page }) => {

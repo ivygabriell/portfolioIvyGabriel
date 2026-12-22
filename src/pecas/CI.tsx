@@ -1,18 +1,21 @@
 // A peça CI (design-system.md, "Peças do sistema"): a esteira com as marcas de conferido. Abre a
 // seção de habilidades, ligada ao trilho (R-36). O nome acessível vem do idioma da página (R4).
+import { useId } from 'react';
 import { TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 
 export function CI({ idioma }: { idioma: Idioma }) {
+  // O id do título é da instância: duas peças na mesma página não repetem o id.
+  const nome = useId();
   return (
     <svg
       className="ci"
       viewBox="0 0 170 170"
       role="img"
-      aria-labelledby="peca-ci-nome"
+      aria-labelledby={nome}
       data-estado="ligada"
     >
-      <title id="peca-ci-nome">{TEXTOS[idioma].pecas.ci}</title>
+      <title id={nome}>{TEXTOS[idioma].pecas.ci}</title>
       <rect className="ci-corpo" x="1" y="1" width="168" height="168" rx="4" />
       <circle className="ci-ok" cx="52" cy="58" r="13" />
       <circle className="ci-ok" cx="84" cy="58" r="13" />

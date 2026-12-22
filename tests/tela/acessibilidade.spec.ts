@@ -123,7 +123,7 @@ test.describe('sem JavaScript', () => {
       // A página pediu o script do idioma (R-02) e, no início, o das ilhas, que chegaram
       // vazios: o botão do menu, que só o JavaScript monta, não está.
       expect(bloqueados).toEqual(scripts);
-      await expect(page.locator('[data-estado]')).toHaveCount(0);
+      await expect(page.locator('[data-ilha="menu"] [data-estado]')).toHaveCount(0);
       await expect(page.getByRole('button')).toHaveCount(0);
 
       expect((await analisar(page)).violations).toEqual([]);

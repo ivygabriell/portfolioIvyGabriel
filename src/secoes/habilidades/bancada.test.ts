@@ -2,7 +2,7 @@
 // rede. Cada caso diz, para cada módulo na ordem do conteúdo, quantas colunas ele ocupa e de
 // onde saem as ligações.
 import { describe, expect, it } from 'vitest';
-import { montarBancada } from './bancada';
+import { montarBancada, palavrasDoLugar } from './bancada';
 
 const comum = { rede: false };
 const rede = { rede: true };
@@ -95,6 +95,32 @@ describe('em três colunas (a partir de 1024 px)', () => {
     ]);
   });
 
+  it('com a rede em primeiro, a linha desce do vizinho, na coluna 1, até a linha de baixo', () => {
+    const bancada = montarBancada([rede, ...comuns(4)]);
+
+    expect(bancada.map((modulo) => modulo.tres.desce)).toEqual([
+      undefined,
+      'primeira',
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('a linha desce da própria rede quando a linha de baixo começa depois do trio', () => {
+    const bancada = montarBancada([...comuns(4), rede, comum, comum]);
+
+    expect(bancada.map((modulo) => modulo.tres.desce)).toEqual([
+      undefined,
+      undefined,
+      'ultima',
+      'primeira',
+      'ultima',
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('com a rede em último, o vizinho de antes se estica pelas duas linhas da coluna 1', () => {
     const bancada = montarBancada([...comuns(4), rede]);
 
@@ -181,5 +207,58 @@ describe('em duas colunas (de 768 a 1023 px)', () => {
     const bancada = montarBancada([...comuns(3), rede, comum, comum]);
 
     expect(bancada.map((modulo) => modulo.duas.largura)).toEqual([1, 1, 2, 2, 1, 1]);
+  });
+
+  it('com a rede em primeiro, ela fica sozinha na linha, e os outros seguem dois a dois', () => {
+    const bancada = montarBancada([rede, ...comuns(3)]);
+
+    expect(bancada.map((modulo) => modulo.duas.largura)).toEqual([2, 1, 1, 2]);
+    expect(bancada.map((modulo) => modulo.duas.desce)).toEqual([
+      'ultima',
+      'primeira',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('com a rede sozinha, ela ocupa a largura toda', () => {
+    expect(montarBancada([rede]).map((modulo) => modulo.duas.largura)).toEqual([2]);
+  });
+});
+
+describe('em qualquer grade', () => {
+  it('sem nenhum módulo, a bancada fica vazia', () => {
+    expect(montarBancada([])).toEqual([]);
+  });
+
+  it('recusa duas redes: o conteúdo só deixa uma (validar.ts)', () => {
+    expect(() => montarBancada([rede, comum, rede])).toThrow('só uma categoria pode ter rede');
+  });
+});
+
+describe('as palavras que o CSS lê (data-duas e data-tres)', () => {
+  it('juntam a largura, a altura, a coluna da rede, a ligação e o lado da linha que desce', () => {
+    const palavras = montarBancada(DA_TELA).map(palavrasDoLugar);
+
+    expect(palavras.map((lugar) => lugar.tres)).toEqual([
+      'largura-1 liga',
+      'largura-1 liga',
+      'largura-1 desce-ultima',
+      'largura-1 liga desce-primeira',
+      'largura-2',
+      'largura-1 liga desce-primeira',
+      'largura-2 altura-2 coluna-2',
+      'largura-1 liga',
+    ]);
+    expect(palavras.map((lugar) => lugar.duas)).toEqual([
+      'largura-1 liga',
+      'largura-1 desce-ultima',
+      'largura-1 liga desce-primeira',
+      'largura-1',
+      'largura-1 liga',
+      'largura-1 desce-ultima',
+      'largura-2 desce-primeira',
+      'largura-2',
+    ]);
   });
 });

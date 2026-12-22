@@ -46,14 +46,14 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
           <p>{topo.foco[idioma]}</p>
         </div>
         {secoes.map((secao) => {
-          const ConteudoDaSecao = CONTEUDO_DA_SECAO[secao];
+          const Componente = CONTEUDO_DA_SECAO[secao];
           return (
             <section key={secao} className="inicio-secao" aria-labelledby={secao}>
               {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
               <h2 id={secao} tabIndex={-1}>
                 {textos.secoes[secao]}
               </h2>
-              {ConteudoDaSecao && <ConteudoDaSecao idioma={idioma} conteudo={conteudo} />}
+              {Componente && <Componente idioma={idioma} conteudo={conteudo} />}
             </section>
           );
         })}
