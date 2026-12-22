@@ -188,13 +188,13 @@ describe('telefone em link de certificado (issue #122)', () => {
 
   // Achado do security-auditor no PR #138: conferir se o trecho antes do link tem um esquema
   // (OUTRO_ENDERECO) custava o quadrado do trecho, até 2.000 caracteres, a cada link aceito
-  // (0,6 s numa linha de 200 KB).
+  // (4 s com estes 1.000 links; a forma linear leva menos de 0,1 s).
   it('confere o trecho antes de muitos links aceitos em tempo linear', () => {
     const link = `${'a'.repeat(1990)}(${LINK}${ID} `;
-    const linha = link.repeat(400);
+    const linha = link.repeat(1000);
     const inicio = performance.now();
     const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(performance.now() - inicio).toBeLessThan(2000);
     expect(regras).toEqual([]);
   });
 
@@ -202,19 +202,19 @@ describe('telefone em link de certificado (issue #122)', () => {
   // obriga a expressão a olhar o que vem antes (revisão adversária do PR #138).
   it('confere em tempo linear um trecho de w antes de muitos links aceitos', () => {
     const link = `${'w'.repeat(1990)}(${LINK}${ID} `;
-    const linha = link.repeat(400);
+    const linha = link.repeat(1000);
     const inicio = performance.now();
     const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(performance.now() - inicio).toBeLessThan(2000);
     expect(regras).toEqual([]);
   });
 
   it('confere em tempo linear um trecho de dígitos e : antes de muitos links aceitos', () => {
     const link = `${'1+.-'.repeat(497)}1:(${LINK}${ID} `;
-    const linha = link.repeat(400);
+    const linha = link.repeat(1000);
     const inicio = performance.now();
     const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(performance.now() - inicio).toBeLessThan(2000);
     expect(regras).toEqual([]);
   });
 
