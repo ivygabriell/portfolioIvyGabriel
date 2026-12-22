@@ -54,8 +54,8 @@ const MOTORES_DA_META = process.env.CI
   : ['chromium-celular', 'webkit-celular'];
 
 // O tempo dos casos que abrem todos os motores (issue #123). Em 19 execuções do CI, o primeiro
-// deles levou de 4 a 10 s, e uma vez 29,7 s, com o Lighthouse medindo ao mesmo tempo na mesma
-// máquina: os 20 s do projeto não cabem nessa carga. São duas vezes o pior tempo medido.
+// deles levou de 4 a 10 s, e uma vez 29,7 s, num pico de causa desconhecida que passou dos 20 s
+// do projeto. São duas vezes o pior tempo medido.
 const TEMPO_DOS_MOTORES = 60_000;
 
 describe('a guarda da tela', () => {
