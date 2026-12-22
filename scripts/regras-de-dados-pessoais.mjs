@@ -60,9 +60,10 @@
 //     que cola o número a uma letra ou a um dígito, como na main; o formatado seguido de uma
 //     nota sobrescrita (¹, que o NFKC lê como dígito); o par de linhas em que a segunda
 //     começa com dois anos (ANOS_NO_COMECO);
-//     o rótulo escrito com outras letras ou em outra língua; nada num par de dígitos de um
-//     bloco e espaço no outro ("1 23"), porque é a forma do traçado de um ícone SVG; e o
-//     número quebrado em três
+//     o rótulo escrito com outras letras ou em outra língua; um espaço diferente em cada par
+//     de dígitos de um bloco ("1 23" ou dois espaços num par e um no outro), porque é a
+//     forma do traçado de um ícone SVG e de três anos num PDF com espaço entre as letras; e
+//     o número quebrado em três
 //     linhas ou com um prefixo em cada linha (citação "> ", comentário "// " ou " * ",
 //     tabela "| "), que as issues não pedem;
 //   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
@@ -99,25 +100,26 @@ const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
 // Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issues #121, #132 e #120):
-// - entre os dígitos de um bloco, nada nos dois pares ou espaço nos dois (quantos forem, de
-//   qualquer tipo: tab, CR, o espaço de uma entidade), em cada bloco por si: o espaço só em
-//   alguns blocos e repetido. Nos dois últimos dígitos, nada ou espaço. Nada num par e
-//   espaço no outro é o traçado de um ícone SVG ("0.305 19 3.49 951": decimais e espaços),
-//   que com cada par por si acusava até 14% dos traçados com cinco casas (code-reviewer,
-//   PR #140); o número quebrado em duas linhas no meio de um bloco é lido no par colado
-//   (dadosNasLinhas);
+// - entre os dígitos de um bloco, qualquer quantidade de espaço (também nenhum), de qualquer
+//   tipo (tab, CR, o espaço de uma entidade), em cada bloco por si: o espaço só em alguns
+//   blocos e repetido. Nos dois últimos dígitos, qualquer quantidade. A regex aceita cada
+//   par por si, e cpfNoTexto exige a mesma quantidade nos dois pares de cada bloco
+//   (espacoIgualNosBlocos). O espaço igual no bloco evita o traçado de um ícone SVG
+//   ("0.305 19 3.49 951": decimais e espaços), que com cada par por si acusava até 14% dos
+//   traçados com cinco casas, e os três anos de um PDF com espaço entre as letras e espaço
+//   largo entre os anos (code-reviewer e medida da Builder, PR #140); o número quebrado em
+//   duas linhas no meio de um bloco é lido no par colado (dadosNasLinhas);
 // - entre os blocos, cada separador por si (misturados): espaços e, se houver um ponto ou
 //   hífen, mais espaços depois dele; no último, também a barra;
 // - antes e depois, nem dígito. A letra colada fica para cpfNoTexto: ela tira o achado só
 //   de dígitos e espaços, menos com o rótulo do CPF na linha, e não tira o formatado.
 // Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (os espaços e, só
 // depois de um ponto, hífen ou barra, mais espaços), e o que vem depois dele é sempre um
-// dígito ou a pontuação, que um espaço nunca é; as duas formas do bloco se separam no
-// segundo caractere (um dígito ou um espaço). Ao falhar, cada trecho de espaços é
+// dígito ou a pontuação, que um espaço nunca é. Ao falhar, cada trecho de espaços é
 // devolvido uma vez, e um trecho só é lido pelos começos dos dez dígitos antes dele.
 // A regex vai num lookahead, para achar também um CPF que começa dentro de outro achado
 // ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
-const DIGITOS_DO_BLOCO = '(?:[0-9]{3}|[0-9]\\s+[0-9]\\s+[0-9])';
+const DIGITOS_DO_BLOCO = '[0-9]\\s*[0-9]\\s*[0-9]';
 const SEPARADOR_DE_BLOCO = `\\s*(?:[.${HIFENS}]\\s*)?`;
 const SEPARADOR_DO_FIM = `\\s*(?:[.${HIFENS}/]\\s*)?`;
 const CPF = new RegExp(
@@ -206,7 +208,8 @@ const ENTIDADES_DO_CPF = new Map([
   ['hairsp', '\u200a'],
   ['verythinspace', '\u200a'],
   ['mediumspace', '\u205f'],
-  ['thickspace', '\u205f\u200a'],
+  // Dois caracteres no HTML; aqui um, para valer um espaço como as outras no mesmo bloco.
+  ['thickspace', '\u205f'],
   ['zerowidthspace', '\u200b'],
   ['negativeverythinspace', '\u200b'],
   ['negativethinspace', '\u200b'],
@@ -330,6 +333,17 @@ function linksNaLinhaComoVeio(linha, endereco) {
 }
 
 /**
+ * Se os dois pares de dígitos de cada um dos três blocos têm a mesma quantidade de espaço
+ * (nada nos dois, ou um espaço, um tab, dois espaços nos dois...). Os espaços entre dois
+ * dígitos de um bloco são só espaços (a regex CPF), e cada um conta um.
+ * @param {string} inteiro Um achado da regex CPF.
+ */
+function espacoIgualNosBlocos(inteiro) {
+  const espacos = inteiro.split(/[0-9]/).slice(1, -1);
+  return [0, 3, 6].every((par) => espacos[par]?.length === espacos[par + 1]?.length);
+}
+
+/**
  * Classifica o achado de um CPF só de dígitos: 'aceito', quando é o id de um link de
  * certificado de um host da lista; 'host-fora-da-lista', quando é o id de um link de
  * certificado de outro host; null, quando não é um link de certificado.
@@ -375,7 +389,7 @@ function cpfNoTexto(linha, texto, certificado, endereco) {
   for (const achado of texto.matchAll(CPF)) {
     const inteiro = achado[1] ?? '';
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
-    if (!cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
+    if (!espacoIgualNosBlocos(inteiro) || !cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
     // Só de dígitos e espaços, colado a uma letra (um id, um hash), não é um CPF, menos com
     // o rótulo dele na linha (CPF nº, CPF/MF, C.P.F colados). Com um ponto, hífen ou barra
     // entre os dígitos, é a forma de um CPF, e a letra colada não tira (issue #120).
