@@ -102,9 +102,13 @@ it('o Playwright não dá outra chance a nenhum teste', () => {
   );
 });
 
-it('o CI roda os testes de tela', () => {
+// Um job por motor (issue #141); tests/metas/jobs-do-ci.test.ts confere que cada projeto
+// roda em exatamente um deles.
+it('o CI roda os testes de tela, os projetos de um motor em cada job', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-  expect(ci).toContain('run: npm run check:tela');
+  expect(ci).toContain(
+    '        run: |\n          npm run check:tela -- --project="$TELA_MOTOR-*"\n',
+  );
 });
 
 it('o CI roda a mesma lista de testes da política que as buscas do piso conhecem', () => {

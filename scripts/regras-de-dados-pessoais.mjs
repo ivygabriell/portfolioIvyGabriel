@@ -11,9 +11,14 @@
 //   - celular-sem-ddd e fixo-sem-ddd não valem em tests/fixtures/, que guarda de propósito
 //     números assim. As outras regras valem lá também.
 // - As regras:
-//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços (também entre cada dígito),
-//     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
-//     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
+//   - cpf: formatado (NNN.NNN.NNN-NN) sempre, mesmo colado a letras (issue #120); com
+//     espaços (quantos forem entre os blocos e entre os dígitos, iguais dentro de cada
+//     bloco, também só em alguns blocos), pontos e hífens misturados ou só dígitos, quando
+//     os dígitos verificadores conferem (issues #121 e #132). Colado a uma letra, o número
+//     com um ponto, hífen ou barra entre os blocos (a barra, só antes dos dois últimos
+//     dígitos) acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
+//     colado, CPF nº, CPF/MF, C.P.F; ROTULO_DE_CPF), porque um id ou um hash traz onze
+//     dígitos colados a letras (issue #120). Menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
 //     (classificarLinkDeCertificado, só com a opção certificado), escrito inteiro e fora de
 //     outro endereço na linha como veio e na lida (num atributo de uma página e num link de
@@ -32,20 +37,54 @@
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
-//   e escapes \u e \x).
-// - Um número quebrado em duas linhas seguidas é lido junto; numa linha em branco
-//   (parágrafo) e entre blocos de uma página, não.
+//   e escapes \u e \x). As entidades com nome são as de ENTIDADES, as que formam um
+//   telefone ou um e-mail; a regra cpf lê também uma variante com as de espaço, invisíveis
+//   e de traço (ENTIDADES_DO_CPF, issue #132).
+// - Um número quebrado em duas linhas seguidas é lido junto, com um espaço entre elas (o CPF
+//   também com CRLF, espaço no fim ou recuo, e, para a quebra no meio de um bloco, sem eles
+//   e com uma junção que vale qualquer espaço, quando há um dígito dos dois lados da quebra
+//   em alguma variante: cpfNoParColado); numa linha em branco (parágrafo) e entre blocos de
+//   uma página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
 //   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
 //   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
-// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (antes dos dois últimos
-//   dígitos, mais de três), o espaço só em alguns blocos e o número colado a letras que não são o
-//   rótulo cpf ("CPF nº" colado, issue #120); e acusa, sem ser um CPF, uma sequência de
-//   dígitos espaçados com onze seguidos que conferem, como três anos num PDF com espaço
-//   entre as letras.
+// - Limites do CPF (PR #128 e issues #132 e #120):
+//   - escapam o só de dígitos e espaços colado a uma letra sem o rótulo na linha (decisão
+//     da issue #120: um id, um hash); outros separadores entre os dígitos (o ponto do meio,
+//     a vírgula, o sublinhado), a pontuação dupla (.. e .-) e a barra entre os primeiros
+//     blocos; o hífen U+2043, fora de HIFENS; as entidades com nome fora de ENTIDADES_DO_CPF
+//     (&middot;, &bull;), as sem o ponto e vírgula (&nbsp), as referências numéricas com
+//     zeros demais (&#x0000020;), os escapes do Markdown (\. e \-) e do CSS (\20 ) e o
+//     número montado por partes no código; o invisível em forma numérica ou cru (&#8204;)
+//     que cola o número a uma letra ou a um dígito, como na main; o formatado seguido de uma
+//     nota sobrescrita (¹, que o NFKC lê como dígito); o par de linhas em que a segunda
+//     começa com dois anos (ANOS_NO_COMECO);
+//     o rótulo escrito com outras letras ou em outra língua; um espaço diferente em cada par
+//     de dígitos de um bloco ("1 23" ou dois espaços num par e um no outro), porque é a
+//     forma do traçado de um ícone SVG e de três anos num PDF com espaço entre as letras
+//     (menos no par em que cai a quebra de linha ou um \n codificado, &NewLine; ou %0A); e
+//     o número quebrado em três linhas ou com um prefixo em cada linha (citação "> ",
+//     comentário "// " ou " * ", tabela "| "), que as issues não pedem;
+//   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
+//     dígitos seguidos que conferem, como antes: três anos num PDF com espaço entre as
+//     letras (cerca de 2,8% dos trios, com um espaço entre os anos), uma linha de tabela
+//     com números separados por espaços repetidos ou tabs (0,06%, antes 0,04%) e o resto de
+//     um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
+//     hexadecimais); duas linhas seguidas, uma terminada e a outra começada por números,
+//     lidas coladas (0,10% a 0,12% dos pares de tabelas, contagens e código, antes 0,02% a
+//     0,04%); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
+//     dígitos colados a letras nela, e numa linha longa de base64 ou de código minificado o
+//     rótulo pode aparecer por acaso (c, p e f seguidos, também "c pf" entre palavras). A
+//     verificação barra o arquivo, e nada vaza.
+// - A exceção do link de certificado não vale num link com uma entidade de ENTIDADES_DO_CPF
+//   no caminho ou no host (…/cursos&shy;java/verify/<id>), como já não valia com &nbsp; ou
+//   &hyphen;: a variante da regra cpf lê o link de outro jeito que a linha como veio, e o
+//   id acusa cpf; num host fora da lista, junto com a mensagem do host (PR #140). Na
+//   leitura colada do par, o link como veio é o do par lido com um espaço: o id de um link
+//   quebrado no meio de um bloco acusa, que a main não acusava.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
@@ -66,25 +105,36 @@ const INVISIVEIS = /[\p{Cf}\u180e]/gu;
 const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
-// Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issue #121):
-// - entre os dígitos de um bloco, nada ou um espaço, igual em todos os blocos (\2);
-// - entre os blocos, cada separador por si (misturados): um espaço opcional e, se houver um
-//   ponto ou hífen, outro espaço opcional depois dele; no último, também a barra e até três
-//   espaços antes.
-// - antes, nem dígito nem letra, menos o rótulo cpf colado (o rótulo e, sem espaço, os
-//   dígitos); depois, nem dígito nem letra.
-// Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (o espaço opcional
-// e, só depois de um ponto, hífen ou barra, outro espaço), e o próximo caractere é sempre um
-// dígito. A regex vai num lookahead, para achar também um CPF que começa dentro de outro
-// achado ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
-const SEPARADOR_DE_BLOCO = `\\s?(?:[.${HIFENS}]\\s?)?`;
-const SEPARADOR_DO_FIM = `\\s{0,3}(?:[.${HIFENS}/]\\s?)?`;
+// Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issues #121, #132 e #120):
+// - entre os dígitos de um bloco, qualquer quantidade de espaço (também nenhum), de qualquer
+//   tipo (tab, CR, o espaço de uma entidade), em cada bloco por si: o espaço só em alguns
+//   blocos e repetido. Nos dois últimos dígitos, qualquer quantidade. A regex aceita cada
+//   par por si, e cpfNoTexto exige a mesma quantidade nos dois pares de cada bloco
+//   (espacoIgualNosBlocos). O espaço igual no bloco evita o traçado de um ícone SVG
+//   ("0.305 19 3.49 951": decimais e espaços), que com cada par por si acusava até 14% dos
+//   traçados com cinco casas, e os três anos de um PDF com espaço entre as letras e espaço
+//   largo entre os anos (code-reviewer e medida da Builder, PR #140); o número quebrado em
+//   duas linhas no meio de um bloco é lido no par sem o fim e o recuo, colado e com um
+//   espaço só (dadosNasLinhas);
+// - entre os blocos, cada separador por si (misturados): espaços e, se houver um ponto ou
+//   hífen, mais espaços depois dele; no último, também a barra;
+// - antes e depois, nem dígito. A letra colada fica para cpfNoTexto: ela tira o achado só
+//   de dígitos e espaços, menos com o rótulo do CPF na linha, e não tira o formatado.
+// Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (os espaços e, só
+// depois de um ponto, hífen ou barra, mais espaços), e o que vem depois dele é sempre um
+// dígito ou a pontuação, que um espaço nunca é. Ao falhar, cada trecho de espaços é
+// devolvido uma vez, e um trecho só é lido pelos começos dos dez dígitos antes dele.
+// A regex vai num lookahead, para achar também um CPF que começa dentro de outro achado
+// ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
+const DIGITOS_DO_BLOCO = '[0-9]\\s*[0-9]\\s*[0-9]';
+const SEPARADOR_DE_BLOCO = `\\s*(?:[.${HIFENS}]\\s*)?`;
+const SEPARADOR_DO_FIM = `\\s*(?:[.${HIFENS}/]\\s*)?`;
 const CPF = new RegExp(
-  `(?<![0-9])(?:(?<![A-Za-z])|(?<=[Cc][Pp][Ff]))(?=(` +
-    `[0-9](\\s?)[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
-    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
-    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DO_FIM}` +
-    `[0-9]\\2[0-9](?![0-9A-Za-z])))`,
+  `(?<![0-9])(?=(` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DO_FIM}` +
+    `[0-9]\\s*[0-9](?![0-9])))`,
   'g',
 );
 // Depois de um ponto ou de uma vírgula também ("Cel." ou "nome," colados no número), menos
@@ -146,6 +196,50 @@ const ENTIDADES = new Map([
   ['nbsp', '\u00a0'],
   ['amp', '&'],
 ]);
+// Mais as de espaço, invisíveis e de traço com que um CPF se escreve numa página (issue #132).
+// Elas valem só numa variante lida pela regra cpf: na linha decodificada que as outras regras
+// leem, um invisível colaria o número ao vizinho, e um traço ou uma quebra de linha o
+// separaria do resto, e um achado da main sumiria (revisão adversária do PR #140).
+const ENTIDADES_DO_CPF = new Map([
+  ...ENTIDADES,
+  ['tab', '\t'],
+  ['newline', '\n'],
+  ['ensp', '\u2002'],
+  ['emsp', '\u2003'],
+  ['emsp13', '\u2004'],
+  ['emsp14', '\u2005'],
+  ['numsp', '\u2007'],
+  ['puncsp', '\u2008'],
+  ['thinsp', '\u2009'],
+  ['thinspace', '\u2009'],
+  ['hairsp', '\u200a'],
+  ['verythinspace', '\u200a'],
+  ['mediumspace', '\u205f'],
+  // Dois caracteres no HTML; aqui um, para valer um espaço como as outras no mesmo bloco.
+  ['thickspace', '\u205f'],
+  ['zerowidthspace', '\u200b'],
+  ['negativeverythinspace', '\u200b'],
+  ['negativethinspace', '\u200b'],
+  ['negativemediumspace', '\u200b'],
+  ['negativethickspace', '\u200b'],
+  ['nobreak', '\u2060'],
+  ['zwnj', '\u200c'],
+  ['zwj', '\u200d'],
+  ['shy', '\u00ad'],
+  ['lrm', '\u200e'],
+  ['rlm', '\u200f'],
+  ['af', '\u2061'],
+  ['applyfunction', '\u2061'],
+  ['it', '\u2062'],
+  ['invisibletimes', '\u2062'],
+  ['ic', '\u2063'],
+  ['invisiblecomma', '\u2063'],
+  ['nonbreakingspace', '\u00a0'],
+  ['minus', '\u2212'],
+  ['ndash', '\u2013'],
+  ['mdash', '\u2014'],
+  ['horbar', '\u2015'],
+]);
 
 /**
  * O texto com as formas codificadas trocadas pelo caractere: %XX, entidades HTML (&#64;,
@@ -154,6 +248,15 @@ const ENTIDADES = new Map([
  * @param {string} texto
  */
 export function decodificarFormas(texto) {
+  return decodificarCom(texto, ENTIDADES);
+}
+
+/**
+ * decodificarFormas com as entidades com nome dadas.
+ * @param {string} texto
+ * @param {Map<string, string>} entidades
+ */
+function decodificarCom(texto, entidades) {
   if (!/[%&\\]/.test(texto)) return texto;
   return texto
     .replace(/(?:%[0-9A-Fa-f]{2})+/g, (trecho) => {
@@ -167,7 +270,7 @@ export function decodificarFormas(texto) {
       const codigo = hexa ? Number.parseInt(hexa, 16) : Number(decimal);
       return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : trecho;
     })
-    .replace(/&([a-z]+);/gi, (trecho, nome) => ENTIDADES.get(nome.toLowerCase()) ?? trecho)
+    .replace(/&([a-z][a-z0-9]*);/gi, (trecho, nome) => entidades.get(nome.toLowerCase()) ?? trecho)
     .replace(
       /\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})/g,
       (trecho, chaves, u, x) => {
@@ -236,6 +339,28 @@ function linksNaLinhaComoVeio(linha, endereco) {
   return links;
 }
 
+// A junção das duas linhas na leitura colada do par (cpfNoParColado): conta como espaço na
+// regex e vale qualquer quantidade em espacoIgualNosBlocos, porque o espaço que havia na
+// quebra se perdeu. As linhas chegam às regras já separadas, e um \n dentro de uma linha só
+// vem de uma quebra codificada (&NewLine;, %0A), que vale o mesmo.
+const JUNCAO = '\n';
+
+/**
+ * Se os dois pares de dígitos de cada um dos três blocos têm a mesma quantidade de espaço
+ * (nada nos dois, ou um espaço, um tab, dois espaços nos dois...), ou se a JUNCAO cai num
+ * deles. Os espaços entre dois dígitos de um bloco são só espaços (a regex CPF), e cada um
+ * conta um.
+ * @param {string} inteiro Um achado da regex CPF.
+ */
+function espacoIgualNosBlocos(inteiro) {
+  const espacos = inteiro.split(/[0-9]/).slice(1, -1);
+  return [0, 3, 6].every((par) => {
+    const um = espacos[par] ?? '';
+    const outro = espacos[par + 1] ?? '';
+    return um.length === outro.length || um.includes(JUNCAO) || outro.includes(JUNCAO);
+  });
+}
+
 /**
  * Classifica o achado de um CPF só de dígitos: 'aceito', quando é o id de um link de
  * certificado de um host da lista; 'host-fora-da-lista', quando é o id de um link de
@@ -277,10 +402,20 @@ function cpfNoTexto(linha, texto, certificado, endereco) {
   /** @type {Set<string> | undefined} */
   let comoVeio;
   const linksComoVeio = () => (comoVeio ??= linksNaLinhaComoVeio(linha, endereco));
+  /** @type {boolean | undefined} */
+  let comRotulo;
   for (const achado of texto.matchAll(CPF)) {
     const inteiro = achado[1] ?? '';
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
-    if (!cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
+    if (!espacoIgualNosBlocos(inteiro) || !cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
+    // Só de dígitos e espaços, colado a uma letra (um id, um hash), não é um CPF, menos com
+    // o rótulo dele na linha (CPF nº, CPF/MF, C.P.F colados). Com um ponto, hífen ou barra
+    // entre os dígitos, é a forma de um CPF, e a letra colada não tira (issue #120).
+    const colado = /[A-Za-z]/.test(
+      `${texto[achado.index - 1] ?? ''}${texto[achado.index + inteiro.length] ?? ''}`,
+    );
+    const soDigitosEEspacos = !/[^0-9\s]/.test(inteiro);
+    if (colado && soDigitosEEspacos && !(comRotulo ??= ROTULO_DE_CPF.test(texto))) continue;
     const link = excecao
       ? classificarLinkDeCertificado(texto, inteiro, achado.index, linksComoVeio, endereco)
       : null;
@@ -373,6 +508,47 @@ export function dadosNaLinha(
     if (publicado ? LINK_DE_TELEFONE.test(texto) : temLinkComNumero(texto))
       regras.add('link-de-telefone');
   }
+  // O CPF também com as entidades de espaço, invisíveis e de traço trocadas (issue #132).
+  const doCpf = decodificar ? decodificarCom(linha, ENTIDADES_DO_CPF) : linha;
+  if (doCpf !== decodificada) {
+    const cpf = cpfNoTexto(linha, normalizar(doCpf), certificado, endereco);
+    if (cpf) regras.add(cpf);
+  }
+  return [...regras];
+}
+
+/**
+ * A regra cpf no par de linhas lido colado, para o CPF quebrado no meio de um bloco (issue
+ * #132): em cada variante de dadosNaLinha (como veio, decodificada e com ENTIDADES_DO_CPF),
+ * já normalizada, sem o espaço do fim da primeira linha (o \r do CRLF também) e sem o
+ * recuo da segunda, com a JUNCAO entre elas. Só quando há um dígito dos dois lados da
+ * quebra, como no meio de um bloco: colar outras linhas juntaria dois links de certificado
+ * num endereço só. O link como veio é o do par lido com um espaço, e um link quebrado no
+ * meio do id não vale como link de certificado.
+ * @param {string} primeira
+ * @param {string} segunda
+ * @param {Opcoes} [opcoes]
+ */
+function cpfNoParColado(
+  primeira,
+  segunda,
+  { decodificar = true, certificado = false, endereco = false } = {},
+) {
+  /** @type {Array<(texto: string) => string>} */
+  const formas = [(texto) => texto];
+  if (decodificar)
+    formas.push(decodificarFormas, (texto) => decodificarCom(texto, ENTIDADES_DO_CPF));
+  const coladas = new Set();
+  for (const forma of formas) {
+    const fim = normalizar(forma(primeira)).trimEnd();
+    const comeco = normalizar(forma(segunda)).trimStart();
+    if (/[0-9]$/.test(fim) && /^[0-9]/.test(comeco)) coladas.add(`${fim}${JUNCAO}${comeco}`);
+  }
+  const regras = new Set();
+  for (const texto of coladas) {
+    const cpf = cpfNoTexto(`${primeira} ${segunda}`, texto, certificado, endereco);
+    if (cpf) regras.add(cpf);
+  }
   return [...regras];
 }
 
@@ -399,7 +575,9 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
     const [, inicio = '', fim = ''] = ANOS_NO_COMECO.exec(normalizar(linhas[seguinte] ?? '')) ?? [];
     if (ehPeriodo(inicio, fim)) continue;
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);
-    for (const regra of regrasDe(`${linhas[atual]} ${linhas[seguinte]}`))
+    const juntas = regrasDe(`${linhas[atual]} ${linhas[seguinte]}`);
+    const coladas = cpfNoParColado(linhas[atual] ?? '', linhas[seguinte] ?? '', opcoes);
+    for (const regra of new Set([...juntas, ...coladas]))
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
   return achados;
