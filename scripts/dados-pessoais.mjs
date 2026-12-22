@@ -36,12 +36,12 @@
 //   espaço entre os itens que o pdfjs-dist entrega, como no HTML), os links e comentários, o
 //   índice e os metadados. Também todo texto dos objetos do arquivo, soltos ou num fluxo de
 //   objetos: o índice em qualquer nível, as ações encadeadas (/Next), o /PA, o /OpenAction, o
-//   /AA e as URIs em UTF-16. Um PDF com JavaScript não passa. Sem a extensão .pdf, o que o
-//   pdfjs-dist não abre é lido como texto (um texto que fala do formato). Um PDF cifrado,
-//   cortado, salvo por cima (revisão incremental, que guarda a versão antiga; o linearizado
-//   também cai aqui), com uma página sem texto (só imagem) ou com arquivo anexado não passa.
-//   O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy no texto:
-//   é a prova de que o texto extraído é o que se lê na página;
+//   /AA e as URIs em UTF-16. Um PDF com JavaScript ou formulário XFA não passa. Sem a extensão
+//   .pdf, o que o pdfjs-dist não abre é lido como texto (um texto que fala do formato). Um PDF
+//   cifrado, cortado, salvo por cima (revisão incremental, que guarda a versão antiga; o
+//   linearizado também cai aqui), com uma página sem texto (só imagem) ou com arquivo anexado
+//   não passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
+//   no texto: é a prova de que o texto extraído é o que se lê na página;
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
@@ -58,17 +58,19 @@
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88): endereço e texto dentro de imagem; as
-// fontes (com a extensão de fonte), que não são lidas; fotos comprimidas de novo
-// (FlateDecode) dentro de um PDF; um objeto do PDF escondido nos bytes de um fluxo que não é
-// de objetos; a declaração DOCTYPE de um XML; o HTML cru do dist/ (vale o DOM, que é o
-// que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do CI
-// os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
-// imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes
-// do primeiro commit da branch (falha fechada: commite antes do check:tarefa); o texto de
-// uma página antiga, num fluxo do PDF que nenhuma página usa, que não é lido (por exemplo,
-// num PDF salvo inteiro sem limpar os objetos antigos; a regra que compensa: o PDF do
-// currículo é exportado de novo do zero, e não salvo por cima); e o que
-// regras-de-dados-pessoais.mjs lista.
+// fontes (com a extensão de fonte), que não são lidas; fotos comprimidas de novo (FlateDecode)
+// dentro de um PDF; o texto num fluxo do PDF fora do conteúdo da página (a aparência de um
+// carimbo, os metadados XMP que não são os do documento), um objeto escondido nos bytes de um
+// fluxo que não é de objetos e o que está fora dos objetos (um comentário, bytes antes do
+// %PDF-); um endereço de PDF escrito como nome (/URI /mailto:...); a
+// declaração DOCTYPE de um XML e o nome de uma instrução dele; o HTML cru do dist/ (vale o DOM,
+// que é o que o navegador mostra); caminhos gerados e ignorados pelo .gitignore (o histórico do
+// CI os pega se forem commitados); o nome da branch e o título do PR; forma codificada ou
+// imagem embutida que entrou e saiu em tests/ num commit; o modo historico sai com 2 antes do
+// primeiro commit da branch (falha fechada: commite antes do check:tarefa); o texto de uma
+// página antiga, num fluxo do PDF que nenhuma página usa, que não é lido (por exemplo, num PDF
+// salvo inteiro sem limpar os objetos antigos; a regra que compensa: o PDF do currículo é
+// exportado de novo do zero, e não salvo por cima); e o que regras-de-dados-pessoais.mjs lista.
 //
 // O pdfjs-dist e o ExifReader vêm do projeto (a pasta atual), como o jsdom em ler-html.mjs,
 // porque o CI roda os verificadores de uma cópia fora do repositório.
@@ -233,10 +235,10 @@ function guardarCitados(resultado, caminho, texto) {
 
 /**
  * As linhas do texto como o navegador as mostra, os atributos com o bloco em que estão e os
- * outros textos: comentários, instruções de processamento e o conteúdo dos scripts. O <template> entra também. As linhas vêm duas vezes: coladas,
- * como o navegador junta o texto de elementos vizinhos (<span>A</span><span>B</span> é
- * "AB"), e com um espaço em cada fronteira de elemento ("A B"), para um número logo depois
- * de uma palavra não passar.
+ * outros textos: comentários, instruções de processamento e o conteúdo dos scripts. O
+ * <template> entra também. As linhas vêm duas vezes: coladas, como o navegador junta o texto de
+ * elementos vizinhos (<span>A</span><span>B</span> é "AB"), e com um espaço em cada fronteira
+ * de elemento ("A B"), para um número logo depois de uma palavra não passar.
  * @param {Document} documento
  */
 function lerDocumento(documento) {
@@ -478,9 +480,12 @@ const ESCAPES_DO_PDF = new Map([
   ['b', '\b'],
   ['f', '\f'],
 ]);
-// Os textos soltos (o título de um item do índice e as informações), em que o link de
-// certificado pode vir no meio de uma frase. Qualquer outro é lido como um endereço.
+// Os textos soltos (o título de um item do índice e os campos comuns das informações), em que
+// o link de certificado pode vir no meio de uma frase. Qualquer outro, como o /Creator ou um
+// texto alternativo, é lido como um endereço, e um link assim acusa.
 const CHAVES_DE_TEXTO = new Set(['Title', 'Author', 'Subject', 'Keywords']);
+// Um arquivo dentro do PDF, esteja onde estiver: o getAttachments só vê os do catálogo.
+const NOMES_DE_ANEXO = ['EF', 'EmbeddedFile', 'AdditionalStreams'];
 
 /**
  * As cadeias de texto e os nomes de um trecho de PDF, em uma passada e sem seguir
@@ -576,7 +581,7 @@ const TRACOS_DO_PDF = new Map([
 /**
  * Uma cadeia de texto de um PDF: em UTF-16 ou UTF-8, com a marca (BOM), ou no
  * PDFDocEncoding. Com marcas de idioma (entre dois ESC), também sem elas, como os leitores
- * a mostram.
+ * a mostram; com bytes zero, também sem eles: é um UTF-16 sem a marca.
  * @param {string} bytes Os bytes em latin1.
  */
 function textosDaCadeia(bytes) {
@@ -588,8 +593,8 @@ function textosDaCadeia(bytes) {
   const texto = marca
     ? new TextDecoder(marca[1]).decode(Buffer.from(bytes, 'latin1'))
     : bytes.replace(/[\x84\x85\x8a]/g, (byte) => TRACOS_DO_PDF.get(byte) ?? byte);
-  const partes = texto.split('\x1b');
-  return partes.length === 1 ? [texto] : [texto, partes.filter((_, i) => i % 2 === 0).join('')];
+  const semIdioma = texto.split('\x1b').filter((_, i) => i % 2 === 0);
+  return [texto, semIdioma.join(''), texto.replaceAll('\0', '')];
 }
 
 /**
@@ -622,7 +627,8 @@ function abrirFluxoDeObjetos(bytes, nomes, maximo) {
 /**
  * Todo texto dos objetos de um PDF, na página ou não: o índice em qualquer nível, cada ação
  * (também no /Next, no /PA, no /AA e no /OpenAction) e as URIs em UTF-16, que o pdfjs-dist
- * não entrega. Um script falha: o texto que ele mostra só existe quando roda.
+ * não entrega. Um script falha: o texto que ele mostra só existe quando roda. Um formulário
+ * XFA também falha, e um arquivo dentro do PDF é acusado.
  * @param {Resultado} resultado
  * @param {string} caminho
  * @param {Buffer} bytes
@@ -649,8 +655,13 @@ function conferirObjetosDoPdf(resultado, caminho, bytes) {
     comoEndereco([...valores].flatMap((valor) => [valor, decodificar(valor)]));
   conferirTextos(resultado, local, caminho, lidos(textos));
   conferirTextos(resultado, local, caminho, lidos(enderecos), { endereco: true });
-  if (partes.some(({ nomes }) => nomes.has('JS') || nomes.has('JavaScript')))
+  /** @param {string[]} procurados */
+  const tem = (...procurados) =>
+    partes.some(({ nomes }) => procurados.some((nome) => nomes.has(nome)));
+  if (tem(...NOMES_DE_ANEXO)) resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
+  if (tem('JS', 'JavaScript'))
     throw new Falha('JavaScript, que a verificação não lê; exporte sem scripts');
+  if (tem('XFA')) throw new Falha('formulário XFA, que a verificação não lê; exporte sem ele');
 }
 
 /** @param {string} texto */

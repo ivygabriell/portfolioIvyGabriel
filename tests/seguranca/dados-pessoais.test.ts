@@ -143,9 +143,15 @@ function linhaDe(saida: string, arquivo: string): string {
 }
 
 // O PDF com um trecho trocado, sem corrigir as posições: o pdfjs-dist refaz a tabela.
-function trocarNoPdf(pdf: Buffer, trecho: string | RegExp, novo: string): Buffer {
+function trocarNoPdf(
+  pdf: Buffer,
+  trecho: string | RegExp,
+  novo: string | ((achado: string) => string),
+): Buffer {
   const texto = pdf.toString('latin1');
-  const trocado = texto.replace(trecho, () => novo);
+  const trocado = texto.replace(trecho, (achado) =>
+    typeof novo === 'string' ? novo : novo(achado),
+  );
   if (trocado === texto) throw new Error(`o PDF não tem ${String(trecho)}`);
   return Buffer.from(trocado, 'latin1');
 }
@@ -412,8 +418,69 @@ describe('PDF: as partes que o leitor não mostra', () => {
   const LINK_DE_CERTIFICADO = `https://certificados.test/verify/${ID}`;
   const LIMPO = 'https://exemplo.test/projeto';
   const QUATRO_NIVEIS = ['Um', 'Dois', 'Três', 'Quatro'];
+  const FLUXO = '/Length 2 >>\nstream\noi\nendstream\nendobj\n';
+  // Uma entrada a mais no catálogo, e os objetos que ela cita, antes da tabela.
+  const noCatalogo = (entrada: string, objetos = '% nada') =>
+    trocarNoPdf(
+      trocarNoPdf(criarPdf(), '/Type /Catalog', `/Type /Catalog ${entrada}`),
+      'xref\n0',
+      `${objetos}\nxref\n0`,
+    );
+  // Um /PA com a cadeia escrita como está, para os escapes e o hexadecimal do PDF.
+  const comCadeia = (cadeia: string) =>
+    trocarNoPdf(criarPdf({ linkAnterior: LIMPO }), /\/URI <[0-9a-f]+>/, `/URI ${cadeia}`);
+  const hexa = (texto: string) => Buffer.from(texto, 'latin1').toString('hex');
+  // Termina em 0, para o último dígito hexadecimal poder faltar.
+  const TELEFONE_COM_ZERO = TELEFONE_FORMATADO.replace(/.$/, '0');
+  const noNivel5 = (titulo: string, codificacao?: 'utf-8') =>
+    criarPdf({
+      indiceEmNiveis: [...QUATRO_NIVEIS, titulo],
+      ...(codificacao ? { codificacao } : {}),
+    });
+  const LINK = 'link-de-telefone';
   // [caso, PDF, a regra]
   const ACUSADOS: Array<[string, Buffer, string]> = [
+    ['a URI com letras em octal', comCadeia(String.raw`(\164\145l:190)`), LINK],
+    ['a URI com octal de dois dígitos', comCadeia(String.raw`(tel\72+190)`), LINK],
+    ['a URI com octal acima de 255', comCadeia(String.raw`(\564\545l:190)`), LINK],
+    ['a URI com um tab escrito como escape', comCadeia(String.raw`(te\tl:190)`), LINK],
+    ['a URI com a linha continuada', comCadeia('(te\\\nl:190)'), LINK],
+    ['a URI com a linha continuada em CR LF', comCadeia('(te\\\r\nl:190)'), LINK],
+    [
+      'o hexadecimal sem o último dígito, que vale zero',
+      comCadeia(`<${hexa(TELEFONE_COM_ZERO).slice(0, -1)}>`),
+      'telefone-br',
+    ],
+    [
+      'o hexadecimal com espaços e quebras de linha',
+      comCadeia(`<${hexa('tel:190').replace(/(.{3})/g, '$1 \n')}>`),
+      LINK,
+    ],
+    [
+      'o telefone em UTF-8 no 5º nível',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\u2013'), 'utf-8'),
+      'telefone-br',
+    ],
+    [
+      'o travessão do PDFDocEncoding (0x84)',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\x84')),
+      'telefone-br',
+    ],
+    [
+      'o sinal de menos do PDFDocEncoding (0x8a)',
+      noNivel5(TELEFONE_FORMATADO.replace('-', '\x8a')),
+      'telefone-br',
+    ],
+    [
+      'o telefone dentro da marca de idioma',
+      noNivel5(`a\x1b${TELEFONE_FORMATADO}\x1bb`),
+      'telefone-br',
+    ],
+    [
+      'o link de telefone numa ação adicional (/AA)',
+      noCatalogo('/AA << /WC << /S /URI /URI (tel:190) >> >>'),
+      LINK,
+    ],
     [
       'o telefone no 5º nível do índice',
       criarPdf({ indiceEmNiveis: [...QUATRO_NIVEIS, TELEFONE_FORMATADO] }),
@@ -460,6 +527,11 @@ describe('PDF: as partes que o leitor não mostra', () => {
       'link-de-telefone',
     ],
     [
+      'a URI em UTF-16BE sem a marca (BOM)',
+      trocarNoPdf(criarPdf({ link: 'tel:190', codificacao: 'utf-16be' }), '/URI <feff', '/URI <'),
+      'link-de-telefone',
+    ],
+    [
       'a URI em UTF-16BE com os %XX',
       criarPdf({
         link: `mailto:${encodeURIComponent(EMAIL_FORA_DA_LISTA)}`,
@@ -475,6 +547,15 @@ describe('PDF: as partes que o leitor não mostra', () => {
     [
       'o /Next dentro de um fluxo de objetos',
       criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: 'tel:190' }] }, comprimido: {} }),
+      'link-de-telefone',
+    ],
+    [
+      'o /Next dentro de um fluxo de objetos sem o /Type',
+      trocarNoPdf(
+        criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: 'tel:190' }] }, comprimido: {} }),
+        '/Type /ObjStm ',
+        '',
+      ),
       'link-de-telefone',
     ],
     [
@@ -537,6 +618,46 @@ describe('PDF: as partes que o leitor não mostra', () => {
       MOTIVO_JS,
     ],
     [
+      'um arquivo associado ao documento (/AF), fora de /Names',
+      noCatalogo(
+        '/AF [<< /Type /Filespec /F (a.odt) /EF << /F 90 0 R >> >>]',
+        `90 0 obj\n<< ${FLUXO}`,
+      ),
+      'arquivo anexado',
+    ],
+    [
+      'o documento de origem no fim do arquivo (/AdditionalStreams)',
+      trocarNoPdf(
+        trocarNoPdf(criarPdf(), 'trailer\n<<', 'trailer\n<< /AdditionalStreams [/a 90 0 R]'),
+        'xref\n0',
+        `90 0 obj\n<< ${FLUXO}xref\n0`,
+      ),
+      'arquivo anexado',
+    ],
+    [
+      'um formulário XFA',
+      noCatalogo('/AcroForm << /Fields [] /XFA 90 0 R >>', `90 0 obj\n<< ${FLUXO}`),
+      'formulário XFA, que a verificação não lê',
+    ],
+    [
+      'dois fluxos de objetos que só passam do limite juntos',
+      trocarNoPdf(
+        criarPdf({ comprimido: { sobra: 30 * 1024 * 1024 } }),
+        /[0-9]+ 0 obj\n<< \/Type \/ObjStm[^]*?endobj\n/,
+        (fluxo) => fluxo + fluxo,
+      ),
+      'fluxo de objetos grande demais',
+    ],
+    [
+      'um fluxo de objetos com parâmetros do filtro',
+      trocarNoPdf(
+        criarPdf({ comprimido: {} }),
+        '/Filter /FlateDecode',
+        '/Filter /FlateDecode /DecodeParms << /Predictor 1 >>',
+      ),
+      'fluxo de objetos com um filtro que a verificação não lê',
+    ],
+    [
       'um fluxo de objetos com outro filtro',
       criarPdf({ comprimido: { filtro: 'em hexadecimal' } }),
       'fluxo de objetos com um filtro que a verificação não lê',
@@ -555,6 +676,40 @@ describe('PDF: as partes que o leitor não mostra', () => {
       'um fluxo de objetos com o filtro em outro objeto',
       criarPdf({ comprimido: { filtro: 'em outro objeto' } }),
       'fluxo de objetos que não dá para ler',
+    ],
+    [
+      'um script sem o tipo JavaScript (/Rendition)',
+      noCatalogo('/OpenAction << /S /Rendition /JS (app.beep\\(0\\)) >>'),
+      MOTIVO_JS,
+    ],
+    [
+      'um script numa ação adicional (/AA)',
+      noCatalogo('/AA << /WC << /S /JavaScript /JS (app.beep\\(0\\)) >> >>'),
+      MOTIVO_JS,
+    ],
+    [
+      'um fluxo que não fecha',
+      trocarNoPdf(criarPdf(), 'xref\n0', '90 0 obj\n<< /Length 2 >>\nstream\noi\nxref\n0'),
+      'PDF com um fluxo que não fecha',
+    ],
+    [
+      'um hexadecimal que não fecha',
+      trocarNoPdf(criarPdf(), 'startxref', '<41 startxref'),
+      'PDF com um texto que não fecha',
+    ],
+    [
+      'um dicionário que não fecha',
+      trocarNoPdf(criarPdf(), 'trailer', '<< /A 1\ntrailer'),
+      'PDF com um dicionário que não fecha',
+    ],
+    [
+      'um dicionário que fecha a mais e abre de novo, com um fluxo de objetos no meio',
+      trocarNoPdf(
+        criarPdf({ comprimido: {} }),
+        /[0-9]+ 0 obj\n<< \/Type \/ObjStm[^]*?endobj\n/,
+        (fluxo) => `>>\n${fluxo}<<\n`,
+      ),
+      'PDF com um dicionário que não fecha',
     ],
     [
       'um dicionário que fecha a mais, no corpo do arquivo',
@@ -586,6 +741,24 @@ describe('PDF: as partes que o leitor não mostra', () => {
       criarPdf({ acoesDoLink: { acoes: [{ uri: LIMPO }, { uri: LINK_DE_CERTIFICADO }] } }),
     ],
     [
+      'um fluxo de objetos com CR LF depois de "stream"',
+      trocarNoPdf(criarPdf({ comprimido: {} }), /\/ObjStm[^]*?stream\n/, (inicio) =>
+        inicio.replace(/\n$/, '\r\n'),
+      ),
+    ],
+    [
+      'um comentário com parêntese e sinais de dicionário',
+      trocarNoPdf(criarPdf(), 'xref\n0', '% ( >> <<\nxref\n0'),
+    ],
+    [
+      'bytes com parêntese e sinal de dicionário antes do %PDF-',
+      Buffer.concat([Buffer.from('( <<\n'), criarPdf()]),
+    ],
+    [
+      'o link de certificado no meio do assunto das informações',
+      criarPdf({ informacoes: { Subject: `Certificado: ${LINK_DE_CERTIFICADO}` } }),
+    ],
+    [
       'o link de certificado no meio de um título do índice',
       criarPdf({ indice: `Certificado: ${LINK_DE_CERTIFICADO}` }),
     ],
@@ -600,6 +773,7 @@ describe('PDF: as partes que o leitor não mostra', () => {
   }));
 
   it('não mostra nenhum valor', () => {
+    expect(resultado().saida).toContain('achado(s)');
     const valores = [TELEFONE_FORMATADO, EMAIL_FORA_DA_LISTA, CPF_FORMATADO, ID, 'tel:190'];
     expect(valores.filter((valor) => resultado().saida.includes(valor))).toEqual([]);
   });
