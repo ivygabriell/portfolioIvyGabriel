@@ -1,5 +1,5 @@
 # Branch de prova da issue #141: NÃO é PR. O job final é cópia exata do ci.yml do PR;
-# os outros jobs foram trocados por comandos curtos para provar o caso "tela-pulada".
+# os outros jobs foram trocados por comandos curtos para provar o caso "tudo-passa".
 name: CI
 
 on:
@@ -19,13 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Prova (tela-pulada)
+      - name: Prova (tudo-passa)
         run: echo ok
 
   tela:
     name: Testes de tela (${{ matrix.motor }})
     needs: verificar
-    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -35,7 +34,7 @@ jobs:
     env:
       TELA_MOTOR: ${{ matrix.motor }}
     steps:
-      - name: Prova (tela-pulada)
+      - name: Prova (tudo-passa)
         run: echo "$TELA_MOTOR"
 
   # O check obrigatório do ruleset. Um job pulado conta como sucesso para um check
