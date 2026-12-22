@@ -66,25 +66,28 @@ const INVISIVEIS = /[\p{Cf}\u180e]/gu;
 const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
-// Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issue #121):
-// - entre os dígitos de um bloco, nada ou um espaço, igual em todos os blocos (\2);
-// - entre os blocos, cada separador por si (misturados): um espaço opcional e, se houver um
-//   ponto ou hífen, outro espaço opcional depois dele; no último, também a barra e até três
-//   espaços antes.
-// - antes, nem dígito nem letra, menos o rótulo cpf colado (o rótulo e, sem espaço, os
-//   dígitos); depois, nem dígito nem letra.
-// Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (o espaço opcional
-// e, só depois de um ponto, hífen ou barra, outro espaço), e o próximo caractere é sempre um
-// dígito. A regex vai num lookahead, para achar também um CPF que começa dentro de outro
-// achado ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
-const SEPARADOR_DE_BLOCO = `\\s?(?:[.${HIFENS}]\\s?)?`;
-const SEPARADOR_DO_FIM = `\\s{0,3}(?:[.${HIFENS}/]\\s?)?`;
+// Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issues #121, #132 e #120):
+// - entre dois dígitos de um bloco, qualquer quantidade de espaço (também nenhum), em cada
+//   par por si: o espaço só em alguns blocos, repetido, o CRLF e o recuo do par de linhas;
+// - entre os blocos, cada separador por si (misturados): espaços e, se houver um ponto ou
+//   hífen, mais espaços depois dele; no último, também a barra;
+// - antes e depois, nem dígito. A letra colada fica para cpfNoTexto: ela tira o achado só
+//   de dígitos e espaços, menos com o rótulo do CPF na linha, e não tira o formatado.
+// Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (os espaços e, só
+// depois de um ponto, hífen ou barra, mais espaços), e o que vem depois dele é sempre um
+// dígito ou a pontuação, que um espaço nunca é. Ao falhar, cada trecho de espaços é
+// devolvido uma vez, e um trecho só é lido pelos começos dos dez dígitos antes dele.
+// A regex vai num lookahead, para achar também um CPF que começa dentro de outro achado
+// ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
+const DIGITOS_DO_BLOCO = '[0-9]\\s*[0-9]\\s*[0-9]';
+const SEPARADOR_DE_BLOCO = `\\s*(?:[.${HIFENS}]\\s*)?`;
+const SEPARADOR_DO_FIM = `\\s*(?:[.${HIFENS}/]\\s*)?`;
 const CPF = new RegExp(
-  `(?<![0-9])(?:(?<![A-Za-z])|(?<=[Cc][Pp][Ff]))(?=(` +
-    `[0-9](\\s?)[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
-    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
-    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DO_FIM}` +
-    `[0-9]\\2[0-9](?![0-9A-Za-z])))`,
+  `(?<![0-9])(?=(` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
+    `${DIGITOS_DO_BLOCO}${SEPARADOR_DO_FIM}` +
+    `[0-9]\\s*[0-9](?![0-9])))`,
   'g',
 );
 // Depois de um ponto ou de uma vírgula também ("Cel." ou "nome," colados no número), menos
@@ -145,6 +148,34 @@ const ENTIDADES = new Map([
   ['sol', '/'],
   ['nbsp', '\u00a0'],
   ['amp', '&'],
+  // Os espaços, os invisíveis e os traços com que um CPF se escreve numa página (issue #132).
+  ['tab', '\t'],
+  ['newline', '\n'],
+  ['ensp', '\u2002'],
+  ['emsp', '\u2003'],
+  ['emsp13', '\u2004'],
+  ['emsp14', '\u2005'],
+  ['numsp', '\u2007'],
+  ['puncsp', '\u2008'],
+  ['thinsp', '\u2009'],
+  ['thinspace', '\u2009'],
+  ['hairsp', '\u200a'],
+  ['verythinspace', '\u200a'],
+  ['mediumspace', '\u205f'],
+  ['thickspace', '\u205f\u200a'],
+  ['zerowidthspace', '\u200b'],
+  ['negativeverythinspace', '\u200b'],
+  ['negativethinspace', '\u200b'],
+  ['negativemediumspace', '\u200b'],
+  ['negativethickspace', '\u200b'],
+  ['nobreak', '\u2060'],
+  ['zwnj', '\u200c'],
+  ['zwj', '\u200d'],
+  ['shy', '\u00ad'],
+  ['minus', '\u2212'],
+  ['ndash', '\u2013'],
+  ['mdash', '\u2014'],
+  ['horbar', '\u2015'],
 ]);
 
 /**
@@ -167,7 +198,7 @@ export function decodificarFormas(texto) {
       const codigo = hexa ? Number.parseInt(hexa, 16) : Number(decimal);
       return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : trecho;
     })
-    .replace(/&([a-z]+);/gi, (trecho, nome) => ENTIDADES.get(nome.toLowerCase()) ?? trecho)
+    .replace(/&([a-z][a-z0-9]*);/gi, (trecho, nome) => ENTIDADES.get(nome.toLowerCase()) ?? trecho)
     .replace(
       /\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})/g,
       (trecho, chaves, u, x) => {
@@ -277,10 +308,19 @@ function cpfNoTexto(linha, texto, certificado, endereco) {
   /** @type {Set<string> | undefined} */
   let comoVeio;
   const linksComoVeio = () => (comoVeio ??= linksNaLinhaComoVeio(linha, endereco));
+  /** @type {boolean | undefined} */
+  let comRotulo;
   for (const achado of texto.matchAll(CPF)) {
     const inteiro = achado[1] ?? '';
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
     if (!cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
+    // Só de dígitos e espaços, colado a uma letra (um id, um hash), não é um CPF, menos com
+    // o rótulo dele na linha (CPF nº, CPF/MF, C.P.F colados). Com um ponto, hífen ou barra
+    // entre os dígitos, é a forma de um CPF, e a letra colada não tira (issue #120).
+    const colado = /[A-Za-z]/.test(
+      `${texto[achado.index - 1] ?? ''}${texto[achado.index + inteiro.length] ?? ''}`,
+    );
+    if (colado && !/[^0-9\s]/.test(inteiro) && !(comRotulo ??= ROTULO_DE_CPF.test(texto))) continue;
     const link = excecao
       ? classificarLinkDeCertificado(texto, inteiro, achado.index, linksComoVeio, endereco)
       : null;
