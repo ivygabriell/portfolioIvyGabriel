@@ -41,8 +41,8 @@
 //   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
-// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (menos antes dos dois
-//   últimos dígitos), o espaço só em alguns blocos e o número colado a letras que não são o
+// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (antes dos dois últimos
+//   dígitos, mais de três), o espaço só em alguns blocos e o número colado a letras que não são o
 //   rótulo cpf ("CPF nº" colado, issue #120); e acusa, sem ser um CPF, uma sequência de
 //   dígitos espaçados com onze seguidos que conferem, como três anos num PDF com espaço
 //   entre as letras.

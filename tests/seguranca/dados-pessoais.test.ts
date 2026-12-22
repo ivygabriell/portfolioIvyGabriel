@@ -2315,10 +2315,12 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
 
   it('sem retrocesso: linhas longas de dígitos, espaços e separadores dentro do prazo', () => {
     // Um trecho longo de separadores é o que separa o custo linear do que cresce: com um
-    // separador ambíguo (\s*[.-]?\s*), a linha dos espaços passa do prazo. O CPF no fim da
+    // separador ambíguo (\s*[.-]?\s*), as linhas de espaços passam do prazo, depois do
+    // primeiro bloco e antes dos dois últimos dígitos. O CPF no fim da
     // última linha é o controle positivo: as linhas longas foram lidas até o fim.
     const linhas = [
       `1 2 3${' '.repeat(300_000)}x`,
+      `1 2 3 4 5 6 7 8 9${' '.repeat(300_000)}x`,
       `123${' .'.repeat(50_000)}x`,
       `1 2 3${' -'.repeat(50_000)}x`,
       '1 . 2 - 3 4 5 . 6 7 8 9 0 x '.repeat(20_000),
@@ -2336,6 +2338,6 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
     expect(r.status, r.stderr).toBe(1);
     const achados = `${r.stdout}${r.stderr}`.split('\n').filter((l) => l.includes('src/a.txt'));
     expect(achados).toHaveLength(1);
-    expect(achados[0]).toContain('src/a.txt:6: cpf');
+    expect(achados[0]).toContain('src/a.txt:7: cpf');
   }, 120_000);
 });
