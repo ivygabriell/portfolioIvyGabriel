@@ -1,5 +1,6 @@
-/* Os links das seções. Sem JavaScript, ou a partir de 1024 px, são uma linha do cabeçalho;
-   com a ilha montada, até 1023 px, o botão abre a lista por baixo dele. */
+/* Os links das seções. Sem JavaScript, ou a partir de 1024 px, ficam no cabeçalho, nas linhas
+   de que precisam: nenhum fica escondido. Com a ilha montada, até 1023 px, o botão abre a
+   lista por baixo dele. */
 .menu-botao {
   display: inline-flex;
   box-sizing: border-box;
@@ -47,41 +48,6 @@
 }
 
 @media (width < 1024px) {
-  /* Antes da ilha, ou sem ela: a altura é a do botão que vem depois (1.5em é a linha dele, e
-     4px, as duas bordas). Assim montar a ilha não mexe a página, e o cabeçalho não cresce com a
-     letra; com a letra grande, o que não couber rola aqui dentro. O padding e o
-     scroll-padding dão lugar ao anel de foco, que a rolagem cortaria. Enquanto houver links
-     embaixo, uma linha na borda de baixo avisa: as duas primeiras camadas rolam com os links e
-     cobrem a linha quando se chega ao fim (o mesmo no alto). */
-  .menu:not([data-estado]) .menu-lista {
-    max-height: max(48px, 1.5em + 4px);
-    padding: 6px;
-    margin: -6px;
-    overflow-y: auto;
-    scroll-padding-block: 6px;
-    background:
-      linear-gradient(var(--superficie-pagina) 50%, transparent) top / 100% 8px no-repeat local,
-      linear-gradient(transparent, var(--superficie-pagina) 50%) bottom / 100% 8px no-repeat local,
-      linear-gradient(var(--borda-forte), var(--borda-forte)) top / 100% 3px no-repeat scroll,
-      linear-gradient(var(--borda-forte), var(--borda-forte)) bottom / 100% 3px no-repeat scroll;
-  }
-
-  /* O alto contraste descarta os degradês, e a linha sumiria. Ali, a lista guarda o fundo com
-     as cores do sistema, e os links seguem com as cores do alto contraste. O axe não mede o
-     contraste sobre degradê (fica em "incomplete"): o dos links é medido sem eles, em 1280 px. */
-  @media (forced-colors: active) {
-    .menu:not([data-estado]) .menu-lista {
-      --superficie-pagina: Canvas;
-      --borda-forte: CanvasText;
-
-      forced-color-adjust: none;
-    }
-
-    .menu:not([data-estado]) .menu-lista > * {
-      forced-color-adjust: auto;
-    }
-  }
-
   .menu[data-estado='fechado'] .menu-lista {
     display: none;
   }
