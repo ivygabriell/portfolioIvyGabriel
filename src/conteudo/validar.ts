@@ -131,6 +131,17 @@ function categoriasRepetidas(site: Site, arquivo: string): string[] {
   });
 }
 
+/** A segunda categoria com rede: a página mostra uma rede só (2A). */
+function redesDemais(site: Site, arquivo: string): string[] {
+  const [primeira, ...outras] = site.habilidades.categorias.flatMap((categoria, i) =>
+    categoria.rede ? [{ id: categoria.id, i }] : [],
+  );
+  return outras.map(
+    ({ i }) =>
+      `${arquivo}: habilidades.categorias[${i}].rede: só uma categoria pode ter rede: true, e "${primeira?.id ?? ''}" já tem`,
+  );
+}
+
 /** O caminho do arquivo de uma habilidade, como aparece nos erros. */
 function arquivoDaHabilidade(pasta: string, id: string): string {
   return `${pasta}/habilidades/${id}.ts`;
@@ -264,6 +275,7 @@ export function validarConteudo(
   // As ligações com o site.ts só se conferem com ele válido.
   if (!site?.ok) return { ok: false, erros: erros.sort() };
   erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
+  erros.push(...redesDemais(site.valor, arquivoDoSite));
   const habilidades = ordenarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };
