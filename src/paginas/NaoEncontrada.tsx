@@ -3,7 +3,6 @@
 import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 import { Cabecalho } from './Cabecalho';
-import { PecaTela } from './PecaTela';
 
 interface Propriedades {
   idioma: Idioma;
@@ -25,10 +24,7 @@ export function NaoEncontrada({ idioma, nome, temProjetos }: Propriedades) {
         <p className="nao-encontrada-numero" aria-hidden="true">
           404
         </p>
-        <div className="nao-encontrada-peca" aria-hidden="true">
-          <PecaTela />
-        </div>
-        <div className="nao-encontrada-texto">
+        <div>
           <h1 className="nao-encontrada-mensagem">{textos.mensagem}</h1>
           <p className="nao-encontrada-explicacao">{textos.explicacao}</p>
           <div className="nao-encontrada-acoes">

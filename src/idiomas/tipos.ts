@@ -25,7 +25,6 @@ export interface Textos {
     readonly focoEm: string;
     readonly email: string;
     readonly voltarAoTopo: string;
-    readonly ateLogo: string;
   };
   readonly naoEncontrada: {
     readonly titulo: string;

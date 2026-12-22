@@ -181,8 +181,8 @@ async function semIdiomaNoNavegador(pagina: Page): Promise<void> {
   });
 }
 
-// A raiz parada, que não tem ilha: percorre, confere isso e escolhe o inglês pelo link da raiz, e faz o
-// mesmo na página escolhida.
+// A raiz parada, que não tem ilha: percorre, confere isso e escolhe o inglês pelo link da
+// raiz, e faz o mesmo na página escolhida.
 async function usarARaizEEscolherOIdioma(pagina: Page, site: string): Promise<void> {
   await expect(pagina, 'a raiz ficou parada').toHaveURL(`${site}/`);
   await percorrer(pagina);

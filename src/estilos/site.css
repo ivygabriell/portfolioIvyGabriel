@@ -5,12 +5,9 @@
 @import './base.css';
 @import './comuns.css';
 @import '../ilhas/Menu.css';
-@import '../paginas/Bot.css';
 @import '../paginas/Cabecalho.css';
-@import '../paginas/Estacao.css';
 @import '../paginas/Idiomas.css';
 @import '../paginas/Inicio.css';
 @import '../paginas/NaoEncontrada.css';
-@import '../paginas/PecaTela.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';

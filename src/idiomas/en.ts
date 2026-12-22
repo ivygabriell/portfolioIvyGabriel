@@ -16,7 +16,6 @@ export const en: Textos = {
     focoEm: 'focused on',
     email: 'Email',
     voltarAoTopo: 'Back to top',
-    ateLogo: 'See you!',
   },
   naoEncontrada: {
     titulo: 'Page not found',

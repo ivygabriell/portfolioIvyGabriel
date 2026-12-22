@@ -19,7 +19,6 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
         <LugarDoMenu idioma={idioma} secoes={secoes} />
       </Cabecalho>
       <main className="inicio">
-        <div className="inicio-trilho" aria-hidden="true" />
         <div className="inicio-topo">
           <h1 id="topo" tabIndex={-1}>
             {topo.nome}

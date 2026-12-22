@@ -422,17 +422,6 @@ describe('rodapé (R-06)', () => {
       [voltar, '#topo'],
     ]);
   });
-
-  it('a estação é enfeite: fica fora do leitor de tela e não tem nada que receba o foco', async () => {
-    const enfeites = [...(await abrir('pt/index.html')).querySelectorAll('footer svg')].map(
-      (desenho) => desenho.closest('[aria-hidden="true"]'),
-    );
-
-    expect(enfeites).toHaveLength(6);
-    expect(new Set(enfeites).size).toBe(1);
-    expect(enfeites[0]?.querySelectorAll('a, button, [tabindex]')).toHaveLength(0);
-    expect(enfeites[0]?.textContent).toBe('Até logo!');
-  });
 });
 
 describe('raiz (R-02)', () => {

@@ -1,5 +1,4 @@
 .inicio {
-  position: relative;
   padding: 0 var(--margem) var(--espaco-9);
 }
 
@@ -18,15 +17,6 @@
 /* O lugar da seção: o que entra nela vem nas tarefas de cada uma. */
 .inicio-secao {
   padding-block: var(--espaco-8);
-}
-
-/* O trilho desce pela direita e continua no rodapé (Estacao.css). */
-.inicio-trilho {
-  position: absolute;
-  top: var(--espaco-8);
-  right: calc(var(--margem) - var(--ate-o-trilho));
-  bottom: 0;
-  border-right: var(--traco-forte) solid var(--destaque-linha-ligada);
 }
 
 @media (width >= 1024px) {
