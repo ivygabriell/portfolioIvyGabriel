@@ -1,5 +1,5 @@
 # Branch de prova da issue #141: NÃO é PR. O job final é cópia exata do ci.yml do PR;
-# os outros jobs foram trocados por comandos curtos para provar o caso "verificar-falha".
+# os outros jobs foram trocados por comandos curtos para provar o caso "tela-um-motor-falha".
 name: CI
 
 on:
@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Prova (verificar-falha)
-        run: exit 1
+      - name: Prova (tela-um-motor-falha)
+        run: echo ok
 
   tela:
     name: Testes de tela (${{ matrix.motor }})
@@ -34,8 +34,8 @@ jobs:
     env:
       TELA_MOTOR: ${{ matrix.motor }}
     steps:
-      - name: Prova (verificar-falha)
-        run: echo "$TELA_MOTOR"
+      - name: Prova (tela-um-motor-falha)
+        run: if [ "$TELA_MOTOR" = firefox ]; then exit 1; fi
 
   # O check obrigatório do ruleset. Um job pulado conta como sucesso para um check
   # obrigatório, e um job que depende de outro que falhou é pulado; por isso este roda
