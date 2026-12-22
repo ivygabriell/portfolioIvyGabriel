@@ -165,18 +165,21 @@ export const PERIODOS_FORA_DE_ORDEM = [
 const ID_DE_11_DIGITOS = ['99', PRIMEIRA, SEGUNDA].join('');
 const ID_DE_10_DIGITOS = ['99', ...FIXO].join('');
 
-// O número de um certificado no caminho do endereço: não acusa, só depois de /verify/, com
-// 10 ou 11 dígitos e qualquer DDD.
+// O número de um certificado no caminho do endereço: não acusa, só no link de um host de
+// HOSTS_DE_CERTIFICADO (scripts/link-de-certificado.mjs), depois de /verify/, com 10 ou 11
+// dígitos e qualquer DDD.
 export const CAMINHOS_COM_NUMERO = [
-  `/verify/${TELEFONE_SO_DIGITOS}`,
+  `https://certificados.test/pt/c/verify/${TELEFONE_SO_DIGITOS}`,
   `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`,
   `https://certificados.test/pt/verify/${TELEFONE_SO_DIGITOS}?ref=1`,
   `https://certificados.test/verify/${ID_DE_11_DIGITOS}`,
   `https://certificados.test/verify/${ID_DE_10_DIGITOS}`,
 ];
 
-// Os mesmos números com um rótulo ou fora do endereço do certificado: acusam.
+// Os mesmos números com um rótulo ou fora do endereço do certificado: acusam. O caminho solto,
+// sem https:// e sem host, acusa desde a issue #122, como na regra do CPF.
 export const IDS_DE_CERTIFICADO_FORA_DO_ENDERECO = [
+  `/verify/${TELEFONE_SO_DIGITOS}`,
   `Telefone ${ID_DE_11_DIGITOS}`,
   `Fone: ${ID_DE_10_DIGITOS}`,
   `https://certificados.test/c/${ID_DE_11_DIGITOS}`,

@@ -10,6 +10,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
   EMAIL_DO_GIT_DE_TESTE,
@@ -234,11 +235,20 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
   });
 
+  // A regra telefone-br (o ";" fecha o id dela) acusa o telefone, e não o certificado.
   it('acha um telefone colado ao número de um certificado', () => {
     const linha = `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}`;
     const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
+  });
+
+  it('acha um telefone depois de um link de certificado aceito, de uma vírgula e de um espaço', () => {
+    const linha = `${CAMINHOS_COM_NUMERO[1]}, ${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
+    expect(r.saida).not.toContain('telefone-br-certificado');
   });
 
   it('acha um telefone num .SVG em maiúsculas', () => {
@@ -350,5 +360,22 @@ describe('buscas do piso: erro da ferramenta', () => {
     const r = buscar(raiz);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('nenhum arquivo');
+  });
+});
+
+// Issue #122: o telefone no link de certificado de um host fora de HOSTS_DE_CERTIFICADO acusa,
+// e a regra diz que o host precisa entrar na lista.
+describe('buscas do piso: telefone em link de certificado (issue #122)', () => {
+  it('acusa o id num link de um host fora da lista e diz que o host precisa entrar nela', () => {
+    const linha = `https://outro.test/verify/${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${linha}</text></svg>\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`public/a.svg:1: ${TELEFONE_EM_HOST_FORA_DA_LISTA};`);
+  });
+
+  it('aceita o id num link de um host da lista (controle)', () => {
+    const linha = `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${linha}</text></svg>\n` }));
+    expect(r.codigo, r.saida).toBe(0);
   });
 });
