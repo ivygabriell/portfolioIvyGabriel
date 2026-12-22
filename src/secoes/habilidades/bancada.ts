@@ -1,0 +1,144 @@
+// A grade da bancada de habilidades (design-system.md, 2A), calculada no build. O CSS só aplica
+// o resultado, por atributos data-*: o HTML fica na ordem do conteúdo, e a grade não deixa
+// buraco com qualquer número de categorias.
+//
+// - Em duas colunas: dois por linha; o módulo sozinho na linha cresce até a largura toda, e a
+//   rede ocupa sempre a largura toda.
+// - Em três colunas: três por linha, e o último de cada grupo cresce até fechar a linha. A rede
+//   ocupa as colunas 2 e 3 por duas linhas, com o módulo de antes e o de depois empilhados na
+//   coluna 1. Com um vizinho só, ele se estica pelas duas linhas; sem nenhum, a rede ocupa a
+//   largura toda.
+// - As linhas entre as linhas da grade descem em zigue-zague: da linha 1 para a 2, do último
+//   módulo; da 2 para a 3, do primeiro; e assim por diante. No trio da rede, a ligação desce do
+//   módulo de antes para o de depois, na coluna 1. A linha sai do centro da primeira ou da
+//   última coluna do módulo, e por isso sempre chega a outro módulo.
+
+/** De que ponta do módulo a linha desce: da primeira coluna dele ou da última. */
+export type Lado = 'primeira' | 'ultima';
+
+interface LugarNaGrade {
+  /** Quantas colunas o módulo ocupa. */
+  largura: number;
+  /** Liga ao vizinho da direita, na mesma linha. */
+  ligaADireita: boolean;
+  /** Uma linha desce dele até a linha de baixo, saindo desta ponta. */
+  desce: Lado | undefined;
+}
+
+interface LugarEmTres extends LugarNaGrade {
+  /** Quantas linhas o módulo ocupa: 2 na rede e no vizinho que fica sozinho ao lado dela. */
+  altura: number;
+  /** A rede começa na coluna 2, com os vizinhos na coluna 1. */
+  colunaDaRede: boolean;
+}
+
+export interface LugarDoModulo {
+  readonly duas: Readonly<LugarNaGrade>;
+  readonly tres: Readonly<LugarEmTres>;
+}
+
+/** Põe os módulos em linhas de `porLinha`; o último de cada linha cresce até fechá-la. */
+function emLinhas(
+  indices: readonly number[],
+  porLinha: number,
+  lugares: readonly LugarNaGrade[],
+  linhas: number[][],
+): void {
+  for (let inicio = 0; inicio < indices.length; inicio += porLinha) {
+    const linha = indices.slice(inicio, inicio + porLinha);
+    linha.forEach((indice, posicao) => {
+      const lugar = lugares[indice];
+      if (!lugar) return;
+      const ultimo = posicao === linha.length - 1;
+      lugar.largura = ultimo ? porLinha - posicao : 1;
+      lugar.ligaADireita = !ultimo;
+    });
+    linhas.push(linha);
+  }
+}
+
+/** Marca a linha que desce de cada linha da grade, menos da última e das que `pular` diz. */
+function zigueZague(
+  linhas: readonly (readonly number[])[],
+  lugares: readonly LugarNaGrade[],
+  pular: (numero: number) => boolean = () => false,
+): void {
+  linhas.slice(0, -1).forEach((linha, numero) => {
+    if (pular(numero)) return;
+    const lado: Lado = numero % 2 === 0 ? 'ultima' : 'primeira';
+    const lugar = lugares[lado === 'ultima' ? (linha.at(-1) ?? -1) : (linha[0] ?? -1)];
+    if (lugar) lugar.desce = lado;
+  });
+}
+
+function emDuas(categorias: readonly { rede: boolean }[]): LugarNaGrade[] {
+  const lugares = categorias.map(() => ({ largura: 1, ligaADireita: false, desce: undefined }));
+  const linhas: number[][] = [];
+  let pendentes: number[] = [];
+  const fechar = () => {
+    emLinhas(pendentes, 2, lugares, linhas);
+    pendentes = [];
+  };
+  categorias.forEach(({ rede }, indice) => {
+    if (!rede) return void pendentes.push(indice);
+    fechar();
+    emLinhas([indice], 1, lugares, linhas);
+    const lugar = lugares[indice];
+    if (lugar) lugar.largura = 2;
+  });
+  fechar();
+  zigueZague(linhas, lugares);
+  return lugares;
+}
+
+function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
+  const lugares: LugarEmTres[] = categorias.map(() => ({
+    largura: 1,
+    altura: 1,
+    colunaDaRede: false,
+    ligaADireita: false,
+    desce: undefined,
+  }));
+  const indices = categorias.map((_, indice) => indice);
+  const linhas: number[][] = [];
+  const daRede = categorias.findIndex(({ rede }) => rede);
+  const rede = lugares[daRede];
+  if (!rede) {
+    emLinhas(indices, 3, lugares, linhas);
+    zigueZague(linhas, lugares);
+    return lugares;
+  }
+
+  const antes = daRede > 0 ? daRede - 1 : undefined;
+  const depois = daRede + 1 < categorias.length ? daRede + 1 : undefined;
+  emLinhas(indices.slice(0, antes ?? daRede), 3, lugares, linhas);
+  const primeiraDoTrio = linhas.length;
+  const vizinhos = [antes, depois].filter((indice) => indice !== undefined);
+  if (vizinhos.length === 0) {
+    rede.largura = 3;
+    linhas.push([daRede]);
+  } else {
+    Object.assign(rede, { largura: 2, altura: 2, colunaDaRede: true });
+    for (const indice of vizinhos)
+      Object.assign(lugares[indice] ?? {}, { ligaADireita: true, altura: 3 - vizinhos.length });
+    const [deCima = daRede, deBaixo = deCima] = vizinhos;
+    linhas.push([deCima, daRede], [deBaixo, daRede]);
+    const vizinhoDeCima = lugares[deCima];
+    if (vizinhos.length === 2 && vizinhoDeCima) vizinhoDeCima.desce = 'primeira';
+  }
+  emLinhas(indices.slice((depois ?? daRede) + 1), 3, lugares, linhas);
+  // A ligação de dentro do trio já foi marcada; com um vizinho só, não há ligação ali.
+  zigueZague(linhas, lugares, (numero) => vizinhos.length > 0 && numero === primeiraDoTrio);
+  return lugares;
+}
+
+/** O lugar de cada módulo nas grades de duas e de três colunas, na ordem das categorias. */
+export function montarBancada(categorias: readonly { rede: boolean }[]): LugarDoModulo[] {
+  const duas = emDuas(categorias);
+  const tres = emTres(categorias);
+  return categorias.flatMap((_, indice) => {
+    const emDuasColunas = duas[indice];
+    const emTresColunas = tres[indice];
+    return emDuasColunas && emTresColunas ? [{ duas: emDuasColunas, tres: emTresColunas }] : [];
+  });
+}
