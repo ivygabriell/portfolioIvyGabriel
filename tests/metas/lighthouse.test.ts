@@ -13,7 +13,6 @@ import { randomBytes } from 'node:crypto';
 import {
   closeSync,
   cpSync,
-  existsSync,
   globSync,
   mkdirSync,
   mkdtempSync,
@@ -27,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import configuracao from '../../lighthouserc.mjs';
+import { estaVivo } from '../apoio/processos';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
 
 const LHCI = resolve('node_modules/@lhci/cli/src/cli.js');
@@ -329,20 +329,12 @@ describe('a coleta espera o servidor', () => {
     });
     closeSync(saida);
     const neto = Number(readFileSync(join(projeto.raiz, 'neto.pid'), 'utf8'));
-    // O sinal leva um instante; um processo encerrado e ainda não recolhido (zumbi, "Z" no
-    // /proc do Linux) conta como encerrado.
-    const estaVivo = () => {
-      try {
-        process.kill(neto, 0);
-      } catch {
-        return false;
-      }
-      const estado = join('/proc', String(neto), 'stat');
-      return !(existsSync(estado) && / Z /.test(readFileSync(estado, 'utf8')));
-    };
+    // Um pid que não vale (arquivo vazio dá 0) passaria abaixo sem medir nada.
+    expect(neto).toBeGreaterThan(1);
+    // O sinal leva um instante: espera o neto sair.
     const limite = Date.now() + 5_000;
-    while (estaVivo() && Date.now() < limite) spawnSync('sleep', ['0.1']);
-    const vivo = estaVivo();
+    while (estaVivo(neto) && Date.now() < limite) spawnSync('sleep', ['0.1']);
+    const vivo = estaVivo(neto);
     if (vivo) process.kill(neto, 'SIGKILL');
     expect(r.status, readFileSync(join(projeto.raiz, 'saida.txt'), 'utf8')).toBe(2);
     expect(vivo).toBe(false);
