@@ -10,6 +10,15 @@
 //   outro teste confere que cada caminho de lá está coberto aqui.
 
 import { matchesGlob } from 'node:path';
+import {
+  ABRE_O_LINK,
+  FIM_DO_CAMINHO,
+  HOSTS_DA_LISTA,
+  hostDaLista,
+  LINK_ATE_O_ID,
+  linkDeCertificadoEm,
+  SEGMENTO,
+} from './link-de-certificado.mjs';
 
 // Telefone brasileiro. Formatado (com o DDD entre parênteses ou não, com um zero na frente
 // ou não, o +55 ou 55 antes, separador antes dos últimos quatro dígitos, inclusive " - "),
@@ -46,10 +55,16 @@ const COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${H
 const EM_TRINCAS = String.raw`(?:${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?9[0-9]{2}${SEPARADOR}[0-9]{3}${SEPARADOR}[0-9]{3}|9[0-9]{2}(?:${ESPACOS}|[${HIFENS}])[0-9]{3}(?:${ESPACOS}|[${HIFENS}])[0-9]{3})`;
 // 9NNNN-NNNN, 9 NNNN-NNNN, 9-NNNN-NNNN
 const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS})[0-9]{4}`;
-// DD9NNNNNNNN, DDNNNNNNNN. O "/verify/" entra no achado para o CERTIFICADO o liberar.
-const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+// DD9NNNNNNNN, DDNNNNNNNN
+const SO_DIGITOS = String.raw`(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+// O mesmo número como id de um link de certificado (link-de-certificado.mjs), de qualquer
+// host: o link inteiro, com o que vem antes dele e o fim do caminho, entra no achado para o
+// CERTIFICADO conferir o host. O gitleaks lê o arquivo inteiro, e não linha a linha: a
+// quebra de linha antes do link vale como o começo do texto.
+const ABRE_NO_ARQUIVO = String.raw`(?:[\r\n]|${ABRE_O_LINK})`;
+const NO_LINK_DE_CERTIFICADO = `(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}(?:55)?${DDD}(?:${CELULAR}|${FIXO})${FIM_DO_CAMINHO}`;
 
-const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+const TELEFONE_BR = `(?:(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)|${NO_LINK_DE_CERTIFICADO})`;
 
 // As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
 // Mês e anos, como "10.2023-2024" ou "10/2023-2024" num currículo: só de 10 a 12, os meses
@@ -59,10 +74,39 @@ const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|$
 const PERIODO = new RegExp(
   String.raw`^[^0-9A-Za-z]?1[0-2][./](?:19[5-9][0-9]${HIFEN_COM_ESPACOS}(?:19[5-9]|20[0-3])|20[0-3][0-9]${HIFEN_COM_ESPACOS}20[0-3])[0-9][^0-9A-Za-z]?$`,
 );
-// O número de um certificado no caminho do endereço: só depois de "/verify/", com qualquer
-// DDD (os ids de 10 e 11 dígitos têm a forma de um telefone, e um em cada quatro começaria
-// por um DDD que existe). Com um rótulo, ou fora do endereço, o mesmo número acusa.
-const CERTIFICADO = /^\/verify\/[0-9]+[^0-9A-Za-z]?$/;
+// O número de um certificado no link de um host de HOSTS_DE_CERTIFICADO, com qualquer DDD
+// (os ids de 10 e 11 dígitos têm a forma de um telefone, e um em cada quatro começaria por um
+// DDD que existe). É a lista permitida "Número de certificado" do .gitleaks.toml, e um teste
+// compara as duas. Com um rótulo colado, fora do link ou num host fora da lista, o mesmo
+// número acusa. O gitleaks só confere a forma do achado; aqui, o link passa também por
+// linkDeCertificadoEm, como no CPF: fora de outro endereço, até 2.000 caracteres antes do id
+// e a pontuação do fim seguida de espaço ou do fim da linha.
+export const FONTE_DO_CERTIFICADO = `^${ABRE_NO_ARQUIVO}?https://${HOSTS_DA_LISTA}(?:/${SEGMENTO})*/verify/[0-9]+${FIM_DO_CAMINHO}$`;
+const CERTIFICADO = new RegExp(FONTE_DO_CERTIFICADO);
+// Um achado de NO_LINK_DE_CERTIFICADO, de qualquer host.
+const NO_LINK = new RegExp(`^${NO_LINK_DE_CERTIFICADO}$`);
+
+export const TELEFONE_EM_HOST_FORA_DA_LISTA =
+  'telefone-br (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/link-de-certificado.mjs, e só entra com a aprovação da pessoa; se o número pode ser um telefone, tire o link)';
+
+/**
+ * O que fazer com um achado de telefone que pode ser o id de um link de certificado: true,
+ * quando o link é de um host da lista; TELEFONE_EM_HOST_FORA_DA_LISTA, quando é um link de
+ * certificado de outro host; false, quando não é um link de certificado.
+ * @param {string} valor O achado inteiro.
+ * @param {string} linha
+ * @param {number} indice Onde o achado começa na linha.
+ * @returns {boolean | string}
+ */
+function certificadoPermitido(valor, linha, indice) {
+  if (!NO_LINK.test(valor)) return false;
+  const id = /([0-9]+)[^0-9]*$/.exec(valor);
+  if (!id) return false;
+  const link = linkDeCertificadoEm(linha, indice + id.index, id[1]?.length ?? 0, false);
+  if (!link) return false;
+  if (!hostDaLista(link.host)) return TELEFONE_EM_HOST_FORA_DA_LISTA;
+  return CERTIFICADO.test(valor);
+}
 
 /**
  * Se dois anos formam um período: de 1950 a 2039, o fim no mesmo ano do início ou até 40
@@ -101,20 +145,22 @@ const EMAIL = String.raw`([A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0
 const NAS_FIXTURES = /^tests\/fixtures\//;
 
 /**
- * id e fonte, como no .gitleaks.toml; permitido(valor, caminho) espelha as
- * [[rules.allowlists]] de cada regra; marca é um texto sem o qual a regra não casa.
+ * id e fonte, como no .gitleaks.toml; permitido(valor, caminho, linha, indice) espelha as
+ * [[rules.allowlists]] de cada regra e devolve true (passa), false (acusa com o id) ou o
+ * texto com que a regra acusa; marca é um texto sem o qual a regra não casa.
  * @type {Array<{
  *   id: string,
  *   fonte: string,
  *   marca?: string,
- *   permitido: (valor: string, caminho: string) => boolean,
+ *   permitido: (valor: string, caminho: string, linha: string, indice: number) => boolean | string,
  * }>}
  */
 const REGRAS = [
   {
     id: 'telefone-br',
     fonte: TELEFONE_BR,
-    permitido: (valor) => periodoPermitido(valor) || CERTIFICADO.test(valor),
+    permitido: (valor, _caminho, linha, indice) =>
+      periodoPermitido(valor) || certificadoPermitido(valor, linha, indice),
   },
   {
     id: 'telefone-e164',
@@ -152,8 +198,9 @@ export function contatoNaLinha(caminho, linha) {
     if (regra.marca && !linha.includes(regra.marca)) continue;
     regra.padrao.lastIndex = 0;
     for (let achado = regra.padrao.exec(linha); achado; achado = regra.padrao.exec(linha)) {
-      if (!regra.permitido(achado[1] ?? achado[0], caminho)) {
-        acionadas.push(regra.id);
+      const veredito = regra.permitido(achado[1] ?? achado[0], caminho, linha, achado.index);
+      if (veredito !== true) {
+        acionadas.push(typeof veredito === 'string' ? veredito : regra.id);
         break;
       }
       // O separador do fim do achado permitido pode ser o começo do próximo.

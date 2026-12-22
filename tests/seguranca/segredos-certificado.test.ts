@@ -19,7 +19,11 @@ const ACEITOS: Array<[string, string, string]> = [
   ['no fim de uma frase', 'conteudo/frase.md', `Veja em ${LINK}${ID}.\n`],
   ['com parâmetro', 'conteudo/parametro.md', `Veja ${LINK}${ID}?ref=1\n`],
   ['num texto do código', 'conteudo/certificados.ts', `export const url = '${LINK}${ID}';\n`],
-  ['com um caminho antes do verify', 'conteudo/idioma.md', `https://certificados.test/pt/verify/${ID}\n`],
+  [
+    'com um caminho antes do verify',
+    'conteudo/idioma.md',
+    `https://certificados.test/pt/verify/${ID}\n`,
+  ],
 ];
 
 // [caso, arquivo, conteúdo]: acusam telefone-br.
@@ -30,7 +34,11 @@ const ACUSADOS: Array<[string, string, string]> = [
   ['o host em maiúsculas', 'conteudo/maiusculo.md', `https://Certificados.test/verify/${ID}\n`],
   ['o link com http://', 'conteudo/http.md', `http://certificados.test/verify/${ID}\n`],
   ['só o caminho, sem https://', 'conteudo/caminho.md', `/verify/${ID}\n`],
-  ['o link num parâmetro de outro', 'conteudo/parametro-de-outro.md', `https://outro.test/r?u=${LINK}${ID}\n`],
+  [
+    'o link num parâmetro de outro',
+    'conteudo/parametro-de-outro.md',
+    `https://outro.test/r?u=${LINK}${ID}\n`,
+  ],
   ['uma letra antes do link', 'conteudo/letra.md', `x${LINK}${ID}\n`],
   ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf\n`],
   ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf\n`],
@@ -55,6 +63,8 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
 
   it.each(ACUSADOS)('acusa o id %s', (_caso, arquivo) => {
     expect(resultado.codigo, resultado.saida).toBe(1);
-    expect(resultado.saida).toMatch(new RegExp(`telefone-br em ${arquivo.replace('.', '\\.')}:[0-9]+`));
+    expect(resultado.saida).toMatch(
+      new RegExp(`telefone-br em ${arquivo.replace('.', '\\.')}:[0-9]+`),
+    );
   });
 });
