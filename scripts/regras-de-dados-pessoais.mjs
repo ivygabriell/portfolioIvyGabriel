@@ -11,9 +11,13 @@
 //   - celular-sem-ddd e fixo-sem-ddd não valem em tests/fixtures/, que guarda de propósito
 //     números assim. As outras regras valem lá também.
 // - As regras:
-//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços (também entre cada dígito),
-//     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
-//     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
+//   - cpf: formatado (NNN.NNN.NNN-NN) sempre, mesmo colado a letras (issue #120); com
+//     espaços (quantos forem, entre os dígitos e os blocos, também só em alguns blocos),
+//     pontos e hífens misturados ou só dígitos, quando os dígitos verificadores conferem
+//     (issues #121 e #132). Colado a uma letra, o número com um ponto, hífen ou barra entre
+//     os dígitos acusa; o só de dígitos e espaços, só com o rótulo de um CPF na linha (CPF
+//     colado, CPF nº, CPF/MF, C.P.F; ROTULO_DE_CPF), porque um id ou um hash traz onze
+//     dígitos colados a letras (issue #120). Menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
 //     (classificarLinkDeCertificado, só com a opção certificado), escrito inteiro e fora de
 //     outro endereço na linha como veio e na lida (num atributo de uma página e num link de
@@ -32,20 +36,28 @@
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
-//   e escapes \u e \x).
-// - Um número quebrado em duas linhas seguidas é lido junto; numa linha em branco
-//   (parágrafo) e entre blocos de uma página, não.
+//   e escapes \u e \x). As entidades com nome são as de ENTIDADES: as que formam um
+//   telefone ou um e-mail e as de espaço, invisíveis e de traço (issue #132).
+// - Um número quebrado em duas linhas seguidas é lido junto, também com CRLF, espaço no fim
+//   ou recuo; numa linha em branco (parágrafo) e entre blocos de uma página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
 //   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
 //   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
-// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (antes dos dois últimos
-//   dígitos, mais de três), o espaço só em alguns blocos e o número colado a letras que não são o
-//   rótulo cpf ("CPF nº" colado, issue #120); e acusa, sem ser um CPF, uma sequência de
-//   dígitos espaçados com onze seguidos que conferem, como três anos num PDF com espaço
-//   entre as letras.
+// - Limites do CPF (PR #128 e issues #132 e #120):
+//   - escapam o só de dígitos e espaços colado a uma letra sem o rótulo na linha (decisão
+//     da issue #120: um id, um hash); outros separadores entre os dígitos (o ponto do meio,
+//     a vírgula, o sublinhado); as entidades com nome fora de ENTIDADES (&middot;, &bull;);
+//     e o rótulo escrito com outras letras ou em outra língua;
+//   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
+//     dígitos seguidos que conferem: três anos num PDF com espaço entre as letras (cerca de
+//     2,8% dos trios, com um espaço ou mais entre os anos; antes, só com um), uma linha de
+//     tabela com números separados por espaços repetidos ou tabs (0,4%, antes 0,04%) e o
+//     resto de um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
+//     hexadecimais); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
+//     dígitos colados a letras nela. A verificação barra o arquivo, e nada vaza.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
