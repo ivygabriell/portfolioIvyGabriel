@@ -51,10 +51,10 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
     };
     // O Chromium tira o foco de quem some antes de avisar a mudança de largura: quando o aviso
     // chega, o foco já está no corpo da página. Quem some fica sem caixa; quem só perdeu o foco
-    // (a janela saiu da frente, por exemplo) continua com ela, e nada muda.
+    // (a janela saiu da frente, por exemplo) continua com ela, e nada muda. O foco que foi para
+    // outro lugar também fica lá: só o que caiu no corpo da página volta ao menu.
     const aoPerderOFoco = (evento: FocusEvent) => {
-      const alvo = evento.target as Element;
-      if (evento.relatedTarget !== null || alvo.getClientRects().length > 0) return;
+      if ((evento.target as Element).getClientRects().length > 0) return;
       setTimeout(() => {
         if (document.activeElement === document.body) levarAoQueFicou();
       });
