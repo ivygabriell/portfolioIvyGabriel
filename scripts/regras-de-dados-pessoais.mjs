@@ -546,13 +546,18 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
     const jaAchadas = new Set([...(sozinhas[atual] ?? []), ...(sozinhas[seguinte] ?? [])]);
     const juntas = regrasDe(`${linhas[atual]} ${linhas[seguinte]}`);
     // O CPF quebrado no meio de um bloco: o par sem o espaço do fim da primeira linha (o \r
-    // do CRLF também) e sem o recuo da segunda, colado e com um espaço só (issue #132).
+    // do CRLF também) e sem o recuo da segunda, colado e com um espaço só (issue #132). Só
+    // com um dígito dos dois lados da quebra, como no meio de um bloco: colar outras linhas
+    // juntaria dois links de certificado num endereço só.
     const primeira = (linhas[atual] ?? '').trimEnd();
     const segunda = (linhas[seguinte] ?? '').trimStart();
-    const coladas = [
-      ...cpfNaLinha(`${primeira}${segunda}`, opcoes),
-      ...cpfNaLinha(`${primeira} ${segunda}`, opcoes),
-    ];
+    const noMeioDeUmNumero = /[0-9]$/.test(primeira) && /^[0-9]/.test(segunda);
+    const coladas = noMeioDeUmNumero
+      ? [
+          ...cpfNaLinha(`${primeira}${segunda}`, opcoes),
+          ...cpfNaLinha(`${primeira} ${segunda}`, opcoes),
+        ]
+      : [];
     for (const regra of new Set([...juntas, ...coladas]))
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
