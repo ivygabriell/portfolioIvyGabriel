@@ -31,6 +31,7 @@ const ACEITOS: Array<[string, string]> = [
   ['num texto do código', `export const url = '${LINK}${ID}';`],
   ['no fim de uma frase', `Veja em ${LINK}${ID}.`],
   ['dois links na linha', `${LINK}${ID} e ${LINK}${ID_FIXO}`],
+  ['dois links separados só por um espaço', `${LINK}${ID} ${LINK}${ID_FIXO}`],
   ['entre aspas duplas', `{ "url": "${LINK}${ID}" }`],
   ['entre crases', `export const url = \`${LINK}${ID}\`;`],
   ['entre < e >', `<${LINK}${ID}>`],
@@ -97,6 +98,13 @@ const ACUSADOS: Array<[string, string]> = [
   ['uma vírgula colada a outro número depois do id', `${LINK}${ID},${ID_FIXO}`],
   ['aspas entre o host e o verify', `"https://certificados.test/a"/verify/${ID}`],
   ['um ) entre o host e o verify', `(https://certificados.test/a)/verify/${ID}`],
+  // Um telefone num /verify/ do meio do caminho de um link aceito (segunda rodada do PR #137).
+  ['num /verify/ do meio do caminho', `${LINK}${ID}/verify/${ID_FIXO}`],
+  ['num /verify/ do meio do caminho, com extensão', `${LINK}${ID}.pdf/verify/${ID_FIXO}`],
+  [
+    'num /verify/ do meio do caminho, entre segmentos',
+    `https://certificados.test/x/verify/${ID}/y/verify/${ID_FIXO}`,
+  ],
 ];
 
 // [caso, linha]: um telefone no caminho de um link aceito, ou logo depois dele, acusa

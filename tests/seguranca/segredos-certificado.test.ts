@@ -59,6 +59,35 @@ const ACUSADOS: Array<[string, string, string]> = [
   ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf\n`],
   ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf\n`],
   ['um traço depois do id', 'conteudo/traco.md', `${LINK}${ID}-x\n`],
+  // Um telefone num /verify/ do meio do caminho de um link aceito (segunda rodada do PR #137).
+  [
+    'num /verify/ do meio do caminho, com extensão',
+    'conteudo/meio-extensao.md',
+    `${LINK}${ID}.pdf/verify/${ID_FIXO}\n`,
+  ],
+  [
+    'num /verify/ do meio do caminho, entre segmentos',
+    'conteudo/meio-segmentos.md',
+    `https://certificados.test/x/verify/${ID}/y/verify/${ID_FIXO}\n`,
+  ],
+];
+
+// [caso, arquivo, conteúdo]: limite conhecido, só no gitleaks (segunda rodada do PR #137). O
+// gitleaks não sobrepõe achados: o primeiro link consome o espaço ou a quebra de linha do fim,
+// e o segundo link, sem o que o abre, só casa pelo /verify/, que a lista não aceita. Acusa sem
+// haver telefone (falha fechada); as buscas do piso e os dados pessoais aceitam. Com aspas,
+// parênteses, "- " ou CRLF antes de cada link, passa.
+const LINKS_COLADOS: Array<[string, string, string]> = [
+  [
+    'dois links separados por uma quebra de linha',
+    'conteudo/links-linhas.md',
+    `${LINK}${ID}\n${LINK}${ID_FIXO}\n`,
+  ],
+  [
+    'dois links separados por um espaço',
+    'conteudo/links-espaco.md',
+    `${LINK}${ID} ${LINK}${ID_FIXO}\n`,
+  ],
 ];
 
 // [caso, arquivo, conteúdo]: um telefone no caminho de um link aceito ou logo depois dele
@@ -95,10 +124,9 @@ let resultado = { codigo: null as number | null, saida: '' };
 
 beforeAll(() => {
   const arquivos = Object.fromEntries(
-    [...ACEITOS, ...ACUSADOS, ...TELEFONES_JUNTO_DO_LINK].map(([, arquivo, conteudo]) => [
-      arquivo,
-      conteudo,
-    ]),
+    [...ACEITOS, ...ACUSADOS, ...TELEFONES_JUNTO_DO_LINK, ...LINKS_COLADOS].map(
+      ([, arquivo, conteudo]) => [arquivo, conteudo],
+    ),
   );
   resultado = varrer(pasta(arquivos));
 }, 60_000);
@@ -112,6 +140,10 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
 
   it.each(ACUSADOS)('acusa o id %s', (_caso, arquivo) => {
     expect(resultado.codigo, resultado.saida).toBe(1);
+    expect(resultado.saida).toContain(`telefone-br-certificado em ${arquivo}:`);
+  });
+
+  it.each(LINKS_COLADOS)('acusa %s (limite conhecido do gitleaks)', (_caso, arquivo) => {
     expect(resultado.saida).toContain(`telefone-br-certificado em ${arquivo}:`);
   });
 

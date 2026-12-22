@@ -30,8 +30,10 @@ export const ABRE_O_LINK = String.raw`[ "'\x60(\[<>]`;
 // seguida de espaço ou do fim do texto. A barra, o ponto de uma extensão e qualquer outro
 // caractere não são.
 export const FIM_DO_CAMINHO = String.raw`(?:$|[\s?#"'\x60<>)\]]|[.,;:!](?:\s|$))`;
-// Do https:// até o /verify/, de qualquer host.
-export const LINK_ATE_O_ID = String.raw`https://${SEGMENTO}(?:/${SEGMENTO})*/verify/`;
+// Do https:// até o primeiro /verify/ que vem antes de um número, de qualquer host. O caminho
+// é preguiçoso (*?): numa expressão que segue com o número, o achado para no primeiro /verify/
+// com um número depois, e um telefone num /verify/ do meio do caminho não fica escondido.
+export const LINK_ATE_O_ID = String.raw`https://${SEGMENTO}(?:/${SEGMENTO})*?/verify/`;
 
 /** @param {string} texto */
 function escapar(texto) {
