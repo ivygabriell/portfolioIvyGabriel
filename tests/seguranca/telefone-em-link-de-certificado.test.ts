@@ -6,9 +6,13 @@
 // precisa entrar nela. Roda contatoNaLinha, a função que as buscas do piso, os segredos e os
 // dados pessoais chamam. Apagar ou enfraquecer este teste é mudança de regra.
 import { describe, expect, it } from 'vitest';
-import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
+import {
+  CPF_EM_HOST_FORA_DA_LISTA,
+  dadosNaLinha,
+} from '../../scripts/regras-de-dados-pessoais.mjs';
 import { contatoNaLinha, TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import { TELEFONE_SO_DIGITOS } from '../fixtures/contato';
+import { CPF_SO_DIGITOS } from '../fixtures/pessoais';
 
 const ID = TELEFONE_SO_DIGITOS;
 // Um fixo de dez dígitos e o celular com o 55 na frente, montados por partes.
@@ -49,6 +53,9 @@ const ACEITOS: Array<[string, string]> = [
   ['num link do Markdown com um endereço no texto', `[https://outro.test/p](${LINK}${ID})`],
   ['depois de mais de 2.000 caracteres e de um espaço', `${'a'.repeat(2100)} ${LINK}${ID}`],
   // O id a exatamente 2.000 caracteres do https://, o tamanho da janela (revisão do PR #138).
+  // Um esquema começa com uma letra: um : depois de só dígitos não é um endereço (revisão do
+  // PR #138).
+  ['depois de um : que segue só dígitos e sinais', `1+.-1:(${LINK}${ID}`],
   ['o id no limite da janela', `https://certificados.test/${'a'.repeat(1966)}/verify/${ID}`],
 ];
 
@@ -88,6 +95,14 @@ const ACUSADOS: Array<[string, string]> = [
   ['o link dentro de um endereço sem esquema', `www.outro.test/p(${LINK}${ID}`],
   ['o link dentro de um endereço que começa com //', `//outro.test/p(${LINK}${ID}`],
   ['o link dentro de um endereço com http: sem as barras', `http:outro.test/p(${LINK}${ID}`],
+  // Esquemas que terminam em dígito, +, . ou - (revisão do PR #138).
+  [
+    'o link dentro de um endereço com esquema terminado em dígito',
+    `tn3270:outro.test/p(${LINK}${ID}`,
+  ],
+  ['o link depois de um esquema com + e dígito', `web+3:(${LINK}${ID}`],
+  ['o link depois de um esquema com . - e dígito', `a.-9:(${LINK}${ID}`],
+  ['o link depois de um esquema terminado em + - e .', `x+-.:(${LINK}${ID}`],
   // O id a 2.001 caracteres do https://, um a mais que a janela (revisão do PR #138).
   [
     'o id a um caractere além da janela',
@@ -187,35 +202,51 @@ describe('telefone em link de certificado (issue #122)', () => {
   });
 
   // Achado do security-auditor no PR #138: conferir se o trecho antes do link tem um esquema
-  // (OUTRO_ENDERECO) custava o quadrado do trecho, até 2.000 caracteres, a cada link aceito
-  // (4 s com estes 1.000 links; a forma linear leva menos de 0,1 s).
-  it('confere o trecho antes de muitos links aceitos em tempo linear', () => {
-    const link = `${'a'.repeat(1990)}(${LINK}${ID} `;
-    const linha = link.repeat(1000);
+  // (OUTRO_ENDERECO) custava o quadrado do trecho, até 2.000 caracteres, a cada link aceito.
+  // Cada teste compara com a mesma linha com um trecho de pontos, que não custa nada em
+  // nenhuma forma, e a carga da máquina se anula na comparação. Com 1.000 links, a forma
+  // quadrática leva cerca de 4 s nas letras e cerca de 30 ms nos pontos; a linear, o mesmo nos
+  // dois.
+  it('confere um trecho de letras antes de muitos links no tempo de um trecho de pontos', () => {
+    const pontos = `${'.'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+    const letras = `${'a'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+    const inicioDosPontos = performance.now();
+    expect(contatoNaLinha(ARQUIVO, pontos)).toEqual([]);
+    const tempoDosPontos = performance.now() - inicioDosPontos;
     const inicio = performance.now();
-    const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(2000);
-    expect(regras).toEqual([]);
+    expect(contatoNaLinha(ARQUIVO, letras)).toEqual([]);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
   });
 
-  // O w começa o www. e era o pior caso da expressão antiga (9 s); o : depois de dígitos
-  // obriga a expressão a olhar o que vem antes (revisão adversária do PR #138).
-  it('confere em tempo linear um trecho de w antes de muitos links aceitos', () => {
-    const link = `${'w'.repeat(1990)}(${LINK}${ID} `;
-    const linha = link.repeat(1000);
+  // O w começa o www.: era o pior caso da forma quadrática (revisão adversária do PR #138).
+  it('confere um trecho de w antes de muitos links no tempo de um trecho de pontos', () => {
+    const pontos = `${'.'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+    const letras = `${'w'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+    const inicioDosPontos = performance.now();
+    expect(contatoNaLinha(ARQUIVO, pontos)).toEqual([]);
+    const tempoDosPontos = performance.now() - inicioDosPontos;
     const inicio = performance.now();
-    const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(2000);
-    expect(regras).toEqual([]);
+    expect(contatoNaLinha(ARQUIVO, letras)).toEqual([]);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
   });
 
-  it('confere em tempo linear um trecho de dígitos e : antes de muitos links aceitos', () => {
-    const link = `${'1+.-'.repeat(497)}1:(${LINK}${ID} `;
-    const linha = link.repeat(1000);
+  // O CPF passa pela mesma função, duas vezes por link, nos dados pessoais (revisão do PR #138).
+  it('confere o trecho antes de muitos links com um CPF no tempo de um trecho de pontos', () => {
+    const pontos = `${'.'.repeat(1990)}(${LINK}${CPF_SO_DIGITOS} `.repeat(1000);
+    const letras = `${'a'.repeat(1990)}(${LINK}${CPF_SO_DIGITOS} `.repeat(1000);
+    const inicioDosPontos = performance.now();
+    expect(dadosNaLinha(ARQUIVO, pontos, { certificado: true })).toEqual([]);
+    const tempoDosPontos = performance.now() - inicioDosPontos;
     const inicio = performance.now();
-    const regras = contatoNaLinha(ARQUIVO, linha);
-    expect(performance.now() - inicio).toBeLessThan(2000);
-    expect(regras).toEqual([]);
+    expect(dadosNaLinha(ARQUIVO, letras, { certificado: true })).toEqual([]);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
+  });
+
+  // O mesmo trecho antes do link num CPF, dentro de outro endereço: acusa.
+  it('acusa o CPF num link depois de um esquema terminado em dígito', () => {
+    expect(dadosNaLinha(ARQUIVO, `x1:(${LINK}${CPF_SO_DIGITOS}`, { certificado: true })).toEqual([
+      'cpf',
+    ]);
   });
 
   it.each(HOSTS_FORA_DA_LISTA)(
