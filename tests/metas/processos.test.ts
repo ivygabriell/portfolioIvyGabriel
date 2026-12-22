@@ -37,6 +37,12 @@ describe('estaVivo', () => {
     expect(estaVivo(1)).toBe(false);
   });
 
+  it('vivo quando o nome do processo tem parênteses e " Z "', () => {
+    const leitura = { existe: () => true, ler: () => '1 (a) Z (b) S 1 1 1' };
+
+    expect(estaVivo(process.pid, leitura)).toBe(true);
+  });
+
   it('vivo quando o nome do processo tem " Z "', () => {
     const leitura = { existe: () => true, ler: () => '1 (a Z b) S 1 1 1' };
 
@@ -56,7 +62,8 @@ describe('estaVivo', () => {
 
   it('encerrado quando o processo some entre o sinal 0 e a abertura (ENOENT)', () => {
     const leitura = {
-      existe: () => true,
+      // Há /proc, mas o arquivo do processo já sumiu.
+      existe: (caminho: string) => caminho === '/proc/self/stat',
       ler: (): string => {
         throw erroDoSistema('ENOENT');
       },

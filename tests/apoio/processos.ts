@@ -20,7 +20,8 @@ const DO_SISTEMA: LeituraDoProc = {
 };
 
 // O sinal leva um instante; um processo encerrado e ainda não recolhido (zumbi, "Z" no /proc
-// do Linux) conta como encerrado. Sem /proc (macOS), vale só o sinal 0.
+// do Linux) conta como encerrado. Sem /proc (macOS), vale só o sinal 0, e um zumbi que o pai
+// ainda não recolheu conta como vivo.
 export function estaVivo(pid: number, leitura: LeituraDoProc = DO_SISTEMA): boolean {
   // O sinal 0 ao pid 0 vai ao grupo de quem chama, e o 1 é o do sistema: nunca são o processo
   // procurado (um pid lido de um arquivo vazio dá 0).
@@ -63,7 +64,7 @@ export function encerrarSeVivo(pid: number): void {
   if (estaVivo(pid)) sinalizar(pid);
 }
 
-// ESRCH: já saiu. EPERM: no macOS, um zumbi, que não recebe sinal.
+// ESRCH: já saiu. EPERM: o grupo só tem o que não recebe sinal (no macOS, zumbis).
 function sinalizar(alvo: number): void {
   try {
     process.kill(alvo, 'SIGKILL');

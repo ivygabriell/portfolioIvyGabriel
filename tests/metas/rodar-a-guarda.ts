@@ -3,7 +3,7 @@
 // para o Vitest rodá-los em paralelo: juntos, num arquivo só, os casos passavam o tempo do
 // check:tarefa (CONSTRAINTS.md). O Playwright filho tem prazo, menor que o tempo do caso: se
 // travar, é encerrado com o que abriu, e o caso falha dizendo qual travou (issue #135).
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   closeSync,
   existsSync,
@@ -106,7 +106,11 @@ export default {
   // saída.
   const saida = openSync(join(pasta, 'saida.txt'), 'w');
   const erros = openSync(join(pasta, 'erros.txt'), 'w');
-  let r;
+  // O TMPDIR do Playwright fica na pasta do caso: um navegador encerrado com SIGKILL não apaga
+  // o próprio perfil, e o apagarPastas() o leva.
+  const temporaria = join(pasta, 'tmp');
+  mkdirSync(temporaria);
+  let r: ReturnType<typeof spawnSync>;
   try {
     r = spawnSync(process.execPath, ['--input-type=module', '-e', VIGIA, JSON.stringify(vigia)], {
       env: {
@@ -114,6 +118,7 @@ export default {
         CI: '1',
         FORCE_COLOR: '0',
         TELA_ENDERECO_PREVIA: 'http://site.test',
+        TMPDIR: temporaria,
         ...variaveis,
       },
       stdio: ['ignore', saida, erros],
@@ -136,13 +141,27 @@ export default {
   if (codigo === undefined) {
     // O vigia não terminou o trabalho (a rede do spawnSync o encerrou, ou ele falhou): a árvore
     // do Playwright fica com quem abriu o vigia.
-    const restantes = pid === undefined ? [] : encerrarArvore(pid, 400);
+    const restantes =
+      pid !== undefined && aindaEhDoCaso(pid, pasta) ? encerrarArvore(pid, 400) : [];
     const motivo = r.error?.message ?? `saiu com ${r.signal ?? r.status}`;
     throw new Error(
       `rodar-a-guarda: o vigia do caso "${caso}" falhou (${motivo}), depois de ${segundos(Date.now() - inicio)} s.${sobra(restantes)}\n${texto}`,
     );
   }
   return { codigo, saida: texto };
+}
+
+// O pid registrado ainda é o Playwright deste caso, ou já saiu. Saído, o número do grupo não
+// volta a ser dado enquanto o grupo tiver processos, e o encerrarArvore só age num grupo que
+// ainda tem.
+function aindaEhDoCaso(pid: number, pasta: string): boolean {
+  try {
+    return execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).includes(
+      pasta,
+    );
+  } catch {
+    return true;
+  }
 }
 
 function sobra(vivos: number[]): string {
@@ -156,8 +175,10 @@ const VIGIA = `import { vigiar } from ${JSON.stringify(pathToFileURL(resolve('te
 vigiar(JSON.parse(process.argv[1]));`;
 
 // O prazo do Playwright filho é o que resta do tempo do caso, menos a MARGEM (issue #135): o
-// Vitest só confere o tempo do caso quando o spawnSync volta. Um caso sem tempo (0 ou
-// Infinity, como no --testTimeout=0) dá um Playwright sem prazo (null).
+// Vitest só confere o tempo do caso quando o spawnSync volta. O startTime é marcado antes dos
+// beforeEach, e o tempo do Vitest começa depois deles: o prazo sai mais curto, nunca mais
+// longo. Um caso sem tempo (0 ou Infinity, como no --testTimeout=0) dá um Playwright sem
+// prazo (null).
 function prazoDoCaso(): { caso: string; inicio: number; limite: number | null } {
   const teste = TestRunner.getCurrentTest();
   const inicio = teste?.result?.startTime;

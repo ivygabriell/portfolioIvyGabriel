@@ -1,11 +1,11 @@
 // Prova do vigia (tests/apoio/processos.ts) que dá prazo ao Playwright filho da guarda da tela
-// (issue #135), fora do prazo: ele encerra a árvore do comando também quando recebe SIGTERM
-// (o Ctrl+C chega como SIGINT ao grupo do Vitest), quando quem o abriu sai sem avisar e
-// quando o comando sai deixando um processo no grupo. O prazo vencido está em
+// (issue #135), fora do prazo: ele encerra a árvore do comando também quando recebe SIGINT (o
+// Ctrl+C no grupo do Vitest), SIGTERM ou SIGHUP, quando quem o abriu sai sem avisar e quando
+// o comando sai deixando um processo no grupo. O prazo vencido está em
 // rodar-a-guarda.test.ts, com o Playwright de verdade. O comando abre dois processos que
 // nunca saem: um no grupo dele e um num grupo próprio, como um servidor.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,15 +18,24 @@ vigiar(JSON.parse(process.argv[1]));`;
 let pasta: string;
 let pids: string;
 let vigiaPid: string;
-// O que o caso abriu não fica na máquina, mesmo quando uma asserção falha.
+let erros: string;
+let abertos: ChildProcess[];
+// O que o caso abriu não fica na máquina, mesmo quando uma asserção falha. Os processos que o
+// caso abriu direto o Node encerra pelo ChildProcess, que sabe se já saíram; os outros, por pid,
+// só quando o caso falha: se passou, a conferência já os viu encerrados.
 beforeEach(() => {
   pasta = mkdtempSync(join(tmpdir(), 'meta-vigia-'));
   pids = join(pasta, 'pids.json');
   vigiaPid = join(pasta, 'vigia.pid');
-  onTestFinished(() => {
-    if (existsSync(vigiaPid)) encerrarSeVivo(Number(readFileSync(vigiaPid, 'utf8')));
-    if (existsSync(pids))
-      for (const pid of JSON.parse(readFileSync(pids, 'utf8')) as number[]) encerrarSeVivo(pid);
+  erros = join(pasta, 'vigia.err');
+  abertos = [];
+  onTestFinished(({ task }) => {
+    for (const processo of abertos) processo.kill('SIGKILL');
+    if (task.result?.state === 'fail') {
+      if (existsSync(vigiaPid)) encerrarSeVivo(Number(readFileSync(vigiaPid, 'utf8')));
+      if (existsSync(pids))
+        for (const pid of JSON.parse(readFileSync(pids, 'utf8')) as number[]) encerrarSeVivo(pid);
+    }
     rmSync(pasta, { recursive: true, force: true });
   });
 });
@@ -50,14 +59,15 @@ ${fica ? 'setInterval(() => {}, 1000);' : 'process.exit(3);'}`;
   };
 }
 
+// O vigia, com o stderr num arquivo: se o ps falhar, o aviso dele aparece na falha do caso.
 function abrirVigia(fica: boolean): ChildProcess {
-  return spawn(
+  const vigia = spawn(
     process.execPath,
     ['--input-type=module', '-e', VIGIA, JSON.stringify(comando(fica))],
-    {
-      stdio: 'ignore',
-    },
+    { stdio: ['ignore', 'ignore', openSync(erros, 'w')] },
   );
+  abertos.push(vigia);
+  return vigia;
 }
 
 function esperarArquivo(caminho: string): void {
@@ -70,49 +80,73 @@ function saida(processo: ChildProcess): Promise<number | null> {
   return new Promise((pronto) => processo.once('exit', (codigo) => pronto(codigo)));
 }
 
-// Espera cada pid sair, até 3 s, e devolve os que ainda vivem.
-function sobraram(lista: number[]): number[] {
-  const limite = Date.now() + 3_000;
-  while (lista.some((pid) => estaVivo(pid)) && Date.now() < limite)
+// Espera cada processo sair, até 5 s, e devolve os que ainda vivem, pelo nome.
+function sobraram(processos: Record<string, number>): string[] {
+  const limite = Date.now() + 5_000;
+  const vivos = () =>
+    Object.entries(processos)
+      .filter(([, pid]) => estaVivo(pid))
+      .map(([nome, pid]) => `${nome} (${pid})`);
+  while (vivos().length > 0 && Date.now() < limite)
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
-  return lista.filter((pid) => estaVivo(pid));
+  return vivos();
 }
 
-it('com SIGTERM, encerra a árvore do comando e sai com 128 + 15', async () => {
+function arvoreDoComando(): Record<string, number> {
+  const [comandoPid, noGrupo, proprio] = JSON.parse(readFileSync(pids, 'utf8')) as number[];
+  return { comando: Number(comandoPid), 'no grupo': Number(noGrupo), proprio: Number(proprio) };
+}
+
+function stderrDoVigia(): string {
+  return existsSync(erros) ? `stderr do vigia: ${readFileSync(erros, 'utf8')}` : '';
+}
+
+it.each([
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+] as const)('com %s, encerra a árvore do comando e sai com %i', async (sinal, codigo) => {
   const vigia = abrirVigia(true);
   const fim = saida(vigia);
   esperarArquivo(pids);
 
-  vigia.kill('SIGTERM');
+  vigia.kill(sinal);
 
-  expect(await fim).toBe(143);
-  expect(sobraram(JSON.parse(readFileSync(pids, 'utf8')) as number[])).toEqual([]);
+  expect(await fim, stderrDoVigia()).toBe(codigo);
+  expect(sobraram(arvoreDoComando()), stderrDoVigia()).toEqual([]);
 });
 
 it('quando quem o abriu sai, encerra a árvore do comando e sai', () => {
-  // Quem abre o vigia anota o pid dele, espera os pids do comando e sai sem avisar.
+  // Quem abre o vigia anota o pid dele, espera os pids do comando e sai sem avisar; se eles
+  // não vierem em 10 s, sai mesmo assim.
   const abre = `const { spawn } = require('node:child_process');
 const fs = require('node:fs');
-const vigia = spawn(process.execPath, ['--input-type=module', '-e', ${JSON.stringify(VIGIA)}, ${JSON.stringify(JSON.stringify(comando(true)))}], { stdio: 'ignore' });
+const vigia = spawn(process.execPath, ['--input-type=module', '-e', ${JSON.stringify(VIGIA)}, ${JSON.stringify(JSON.stringify(comando(true)))}], { stdio: ['ignore', 'ignore', 'inherit'] });
 fs.writeFileSync(${JSON.stringify(`${vigiaPid}.novo`)}, String(vigia.pid));
 fs.renameSync(${JSON.stringify(`${vigiaPid}.novo`)}, ${JSON.stringify(vigiaPid)});
-setInterval(() => { if (fs.existsSync(${JSON.stringify(pids)})) process.exit(0); }, 50);`;
-  spawn(process.execPath, ['-e', abre], { stdio: 'ignore' });
+setInterval(() => { if (fs.existsSync(${JSON.stringify(pids)})) process.exit(0); }, 50);
+setTimeout(() => process.exit(1), 10_000);`;
+  abertos.push(
+    spawn(process.execPath, ['-e', abre], { stdio: ['ignore', 'ignore', openSync(erros, 'w')] }),
+  );
   esperarArquivo(pids);
   esperarArquivo(vigiaPid);
-  const vigia = Number(readFileSync(vigiaPid, 'utf8'));
 
-  expect(sobraram([vigia, ...(JSON.parse(readFileSync(pids, 'utf8')) as number[])])).toEqual([]);
+  expect(
+    sobraram({ vigia: Number(readFileSync(vigiaPid, 'utf8')), ...arvoreDoComando() }),
+    stderrDoVigia(),
+  ).toEqual([]);
 });
 
 it('quando o comando sai, registra o código dele e encerra o que ele deixou no grupo', async () => {
   const vigia = abrirVigia(false);
 
-  expect(await saida(vigia)).toBe(0);
+  expect(await saida(vigia), stderrDoVigia()).toBe(0);
   const { codigo } = JSON.parse(readFileSync(join(pasta, 'vigia.json'), 'utf8')) as Registro;
   expect(codigo).toBe(3);
-  const [, noGrupo] = JSON.parse(readFileSync(pids, 'utf8')) as number[];
-  expect(sobraram([Number(noGrupo)])).toEqual([]);
-  // O que abriu um grupo próprio e ficou sem pai sai da árvore: o vigia não o acha mais, e a
-  // limpeza do caso o encerra.
+  const { proprio, ...noGrupoDoComando } = arvoreDoComando();
+  expect(sobraram(noGrupoDoComando), stderrDoVigia()).toEqual([]);
+  // O que abriu um grupo próprio e ficou sem pai sai da árvore: o vigia não o acha mais. Ele
+  // ainda vive, e o caso o encerra.
+  encerrarSeVivo(Number(proprio));
 });

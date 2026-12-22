@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, expect, it, onTestFinished } from 'vitest';
 import { encerrarSeVivo, estaVivo } from '../apoio/processos';
 import { apagarPastas, PLAYWRIGHT, rodar } from './rodar-a-guarda';
@@ -22,6 +22,7 @@ afterEach(() => {
 const TRAVA = `${PLAYWRIGHT}
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 test('trava', async ({ page }) => {
   await page.setContent('<main>trava</main>');
@@ -57,7 +58,7 @@ test('trava', async ({ page }) => {
   });
   writeFileSync(
     process.env.PIDS_DA_PROVA!,
-    JSON.stringify({ trabalhador: process.pid, abertos: vivos, programas }),
+    JSON.stringify({ trabalhador: process.pid, abertos: vivos, programas, temporaria: tmpdir() }),
   );
   await new Promise(() => {});
 });
@@ -87,9 +88,10 @@ it(
       noGrupoDoVitest.kill('SIGKILL');
       deFora.kill('SIGKILL');
     });
-    // Se uma asserção falhar antes da conferência, o que o Playwright abriu não fica na máquina.
-    onTestFinished(() => {
-      if (existsSync(pids)) {
+    // Se o caso falhar antes da conferência, o que o Playwright abriu não fica na máquina. Se
+    // passar, a conferência já viu tudo encerrado, e um pid velho não recebe sinal.
+    onTestFinished(({ task }) => {
+      if (task.result?.state === 'fail' && existsSync(pids)) {
         const anotados = JSON.parse(readFileSync(pids, 'utf8')) as {
           trabalhador: number;
           abertos: number[];
@@ -107,15 +109,17 @@ it(
         variaveis: { PIDS_DA_PROVA: pids },
       }),
     ).toThrow(
-      /o caso ".*encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso" travou: rodou \d+,\d s, e o Playwright filho passou do prazo de \d+,\d s e foi encerrado, com o que ele abriu\.\n/,
+      // O prazo sai do tempo do caso: 15 s menos os 3 s da margem, menos o que já passou.
+      /o caso ".*encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso" travou: rodou \d+,\d s, e o Playwright filho passou do prazo de 1[12],\d s e foi encerrado, com o que ele abriu\.\n/,
     );
     expect(Date.now() - inicio).toBeLessThan(TEMPO_DO_CASO);
 
-    const { trabalhador, abertos, programas } = JSON.parse(readFileSync(pids, 'utf8')) as {
-      trabalhador: number;
-      abertos: number[];
-      programas: string[];
-    };
+    expect(existsSync(pids), 'o Playwright não chegou a travar antes do prazo').toBe(true);
+    const { trabalhador, abertos, programas, temporaria } = JSON.parse(
+      readFileSync(pids, 'utf8'),
+    ) as { trabalhador: number; abertos: number[]; programas: string[]; temporaria: string };
+    // O perfil do navegador, que o SIGKILL não deixa apagar, fica na pasta do caso.
+    expect(temporaria).toContain(resolve('test-results/meta-tela-'));
     // O navegador (com os processos dele) e os dois processos do teste.
     expect(
       programas.some((programa) => /chrom|headless/i.test(programa)),

@@ -329,6 +329,8 @@ describe('a coleta espera o servidor', () => {
     });
     closeSync(saida);
     const neto = Number(readFileSync(join(projeto.raiz, 'neto.pid'), 'utf8'));
+    // Um pid que não vale (arquivo vazio dá 0) passaria abaixo sem medir nada.
+    expect(neto).toBeGreaterThan(1);
     // O sinal leva um instante: espera o neto sair.
     const limite = Date.now() + 5_000;
     while (estaVivo(neto) && Date.now() < limite) spawnSync('sleep', ['0.1']);
