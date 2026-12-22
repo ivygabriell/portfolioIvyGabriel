@@ -2816,6 +2816,9 @@ describe('telefone em link de certificado (issue #122)', () => {
     'dist/telefone/index.html': pagina(
       `<p>Ivy</p><a href="https://outro.test/verify/${ID}">Certificado</a>`,
     ),
+    'dist/telefone-aceito/index.html': pagina(
+      `<p>Ivy</p><a href="https://certificados.test/verify/${ID}">Certificado</a>`,
+    ),
   }));
 
   it.each(['conteudo/telefone-outro-host.md', 'conteudo/telefone-subdominio.md'])(
@@ -2835,6 +2838,12 @@ describe('telefone em link de certificado (issue #122)', () => {
 
   it('aceita o id num link de um host da lista (controle)', () => {
     expect(resultado().saida).not.toContain('conteudo/telefone-host-da-lista.md');
+  });
+
+  it('aceita o id num link de um host da lista num atributo de uma página (controle)', () => {
+    const { saida } = resultado();
+    expect(saida).toContain('dist/telefone/index.html');
+    expect(saida).not.toContain('dist/telefone-aceito/index.html');
   });
 
   it('acusa o caminho solto, sem https:// (controle)', () => {

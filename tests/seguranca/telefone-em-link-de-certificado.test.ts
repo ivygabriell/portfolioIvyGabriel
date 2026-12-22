@@ -6,6 +6,7 @@
 // precisa entrar nela. Roda contatoNaLinha, a função que as buscas do piso, os segredos e os
 // dados pessoais chamam. Apagar ou enfraquecer este teste é mudança de regra.
 import { describe, expect, it } from 'vitest';
+import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
 import { contatoNaLinha, TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import { TELEFONE_SO_DIGITOS } from '../fixtures/contato';
 
@@ -13,6 +14,8 @@ const ID = TELEFONE_SO_DIGITOS;
 // Um fixo de dez dígitos e o celular com o 55 na frente, montados por partes.
 const ID_FIXO = ['20', '3456', '7890'].join('');
 const ID_COM_55 = ['55', TELEFONE_SO_DIGITOS].join('');
+// O celular com o zero do DDD na frente, montado por partes.
+const ID_COM_ZERO = ['0', TELEFONE_SO_DIGITOS].join('');
 const LINK = 'https://certificados.test/verify/';
 // O mesmo telefone com traços e com pontos, montado por partes.
 const COM_TRACOS = ['20', '98765', '4321'].join('-');
@@ -45,6 +48,8 @@ const ACEITOS: Array<[string, string]> = [
   ['entre parênteses num texto', `Veja (${LINK}${ID})`],
   ['num link do Markdown com um endereço no texto', `[https://outro.test/p](${LINK}${ID})`],
   ['depois de mais de 2.000 caracteres e de um espaço', `${'a'.repeat(2100)} ${LINK}${ID}`],
+  // O id a exatamente 2.000 caracteres do https://, o tamanho da janela (revisão do PR #138).
+  ['o id no limite da janela', `https://certificados.test/${'a'.repeat(1966)}/verify/${ID}`],
 ];
 
 // [caso, linha]: sem /verify/ logo antes, o id acusa só telefone-br.
@@ -60,6 +65,9 @@ const ACUSADOS_FORA_DO_LINK: Array<[string, string]> = [
 // acusa telefone-br-certificado, sem a mensagem da lista.
 const ACUSADOS: Array<[string, string]> = [
   ['só o caminho, sem https://', `/verify/${ID}`],
+  // O 55 e o zero na frente do id (revisão do PR #138).
+  ['só o caminho, com o 55 antes do id', `/verify/${ID_COM_55}`],
+  ['só o caminho, com o zero antes do id', `/verify/${ID_COM_ZERO}`],
   ['o link com http://', `http://certificados.test/verify/${ID}`],
   ['o link num parâmetro de outro', `https://outro.test/r?u=${LINK}${ID}`],
   ['o link no caminho de outro', `https://outro.test/go/${LINK}${ID}`],
@@ -80,6 +88,11 @@ const ACUSADOS: Array<[string, string]> = [
   ['o link dentro de um endereço sem esquema', `www.outro.test/p(${LINK}${ID}`],
   ['o link dentro de um endereço que começa com //', `//outro.test/p(${LINK}${ID}`],
   ['o link dentro de um endereço com http: sem as barras', `http:outro.test/p(${LINK}${ID}`],
+  // O id a 2.001 caracteres do https://, um a mais que a janela (revisão do PR #138).
+  [
+    'o id a um caractere além da janela',
+    `https://certificados.test/${'a'.repeat(1967)}/verify/${ID}`,
+  ],
   [
     'o link dentro de outro endereço mais longo que a janela',
     `https://outro.test/${'a'.repeat(2100)}(${LINK}${ID}`,
@@ -87,6 +100,10 @@ const ACUSADOS: Array<[string, string]> = [
   ['um tab antes do link', `Veja\t${LINK}${ID}`],
   ['um ? antes do link', `https://outro.test/r?${LINK}${ID}`],
   ['um & antes do link', `https://outro.test/r?a=1&${LINK}${ID}`],
+  // Sem esquema no trecho, o que acusa é o caractere antes do link (revisão do PR #138).
+  ['um ? sem esquema antes do link', `a?${LINK}${ID}`],
+  ['um & sem esquema antes do link', `a&${LINK}${ID}`],
+  ['um = sem esquema antes do link', `a=${LINK}${ID}`],
   ['um : antes do link', `Veja:${LINK}${ID}`],
   ['um @ antes do link', `usuario@${LINK}${ID}`],
   ['um ; antes do link', `a;${LINK}${ID}`],
@@ -127,6 +144,8 @@ const TELEFONES_JUNTO_DO_LINK: Array<[string, string]> = [
 const HOSTS_FORA_DA_LISTA: Array<[string, string]> = [
   ['outro host', `https://outro.test/verify/${ID}`],
   ['outro host, com o id de um fixo', `https://outro.test/verify/${ID_FIXO}`],
+  ['outro host, com o 55 antes do id', `https://outro.test/verify/${ID_COM_55}`],
+  ['outro host, com o zero antes do id', `https://outro.test/verify/${ID_COM_ZERO}`],
   ['outro host, com caminho antes do verify', `Veja https://outro.test/pt/verify/${ID}.`],
   ['o host em maiúsculas', `https://Certificados.test/verify/${ID}`],
   ['um subdomínio', `https://www.certificados.test/verify/${ID}`],
@@ -141,11 +160,11 @@ describe('telefone em link de certificado (issue #122)', () => {
     expect(contatoNaLinha(ARQUIVO, linha)).toEqual([]);
   });
 
-  it.each(ACUSADOS_FORA_DO_LINK)('acusa o id %s (controle)', (_caso, linha) => {
+  it.each(ACUSADOS_FORA_DO_LINK)('acusa com telefone-br o id %s', (_caso, linha) => {
     expect(contatoNaLinha(ARQUIVO, linha)).toEqual(['telefone-br']);
   });
 
-  it.each(ACUSADOS)('acusa o id %s (controle)', (_caso, linha) => {
+  it.each(ACUSADOS)('acusa com telefone-br-certificado o id %s', (_caso, linha) => {
     expect(contatoNaLinha(ARQUIVO, linha)).toContain('telefone-br-certificado');
   });
 
@@ -190,5 +209,14 @@ describe('telefone em link de certificado (issue #122)', () => {
     expect(TELEFONE_EM_HOST_FORA_DA_LISTA).toMatch(
       /^telefone-br-certificado \(.*HOSTS_DE_CERTIFICADO/,
     );
+  });
+
+  // A lista mudou de arquivo neste PR: as duas mensagens apontam o novo (revisão do PR #138).
+  it('a mensagem do telefone aponta o arquivo da lista', () => {
+    expect(TELEFONE_EM_HOST_FORA_DA_LISTA).toContain('scripts/link-de-certificado.mjs');
+  });
+
+  it('a mensagem do CPF aponta o arquivo da lista', () => {
+    expect(CPF_EM_HOST_FORA_DA_LISTA).toContain('scripts/link-de-certificado.mjs');
   });
 });

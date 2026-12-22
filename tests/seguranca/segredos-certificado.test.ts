@@ -13,6 +13,9 @@ import { limparPastas, pasta, varrer } from './segredos-apoio';
 const ID = TELEFONE_SO_DIGITOS;
 // Um fixo de dez dígitos, montado por partes.
 const ID_FIXO = ['20', '3456', '7890'].join('');
+// O celular com o 55 e com o zero do DDD na frente, montados por partes.
+const ID_COM_55 = ['55', ID].join('');
+const ID_COM_ZERO = ['0', ID].join('');
 const LINK = 'https://certificados.test/verify/';
 // O mesmo telefone com traços e com pontos, montado por partes.
 const COM_TRACOS = ['20', '98765', '4321'].join('-');
@@ -34,6 +37,8 @@ const ACEITOS: Array<[string, string, string]> = [
   ['entre < e >', 'conteudo/autolink.md', `<${LINK}${ID}>\n`],
   ['num arquivo com CRLF', 'conteudo/crlf.md', `Certificados\r\n${LINK}${ID}\r\nfim\r\n`],
   ['depois de um período de anos', 'conteudo/periodo.md', `10/2023-2024 ${LINK}${ID}\n`],
+  // Como o RE2 lê o (?:55)? da regra (revisão do PR #138).
+  ['com o 55 na frente', 'conteudo/com-55.md', `Veja ${LINK}${ID_COM_55}\n`],
 ];
 
 // [caso, arquivo, conteúdo]: o id acusa telefone-br-certificado.
@@ -49,6 +54,29 @@ const ACUSADOS: Array<[string, string, string]> = [
   ],
   ['o link com http://', 'conteudo/http.md', `http://certificados.test/verify/${ID}\n`],
   ['só o caminho, sem https://', 'conteudo/caminho.md', `/verify/${ID}\n`],
+  // O 55 e o zero na frente do id (revisão do PR #138).
+  [
+    'outro host, com o 55 antes do id',
+    'conteudo/outro-host-55.md',
+    `https://outro.test/verify/${ID_COM_55}\n`,
+  ],
+  [
+    'outro host, com o zero antes do id',
+    'conteudo/outro-host-zero.md',
+    `https://outro.test/verify/${ID_COM_ZERO}\n`,
+  ],
+  ['só o caminho, com o 55 antes do id', 'conteudo/caminho-55.md', `/verify/${ID_COM_55}\n`],
+  // O link no parâmetro de outro endereço, depois de ? e de & (revisão do PR #138).
+  [
+    'o link depois do ? de outro',
+    'conteudo/depois-de-interrogacao.md',
+    `https://outro.test/r?${LINK}${ID}\n`,
+  ],
+  [
+    'o link depois do & de outro',
+    'conteudo/depois-de-e.md',
+    `https://outro.test/r?a=1&${LINK}${ID}\n`,
+  ],
   [
     'o link num parâmetro de outro',
     'conteudo/parametro-de-outro.md',
