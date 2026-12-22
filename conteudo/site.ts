@@ -32,8 +32,10 @@ export default {
   },
   habilidades: {
     categorias: [
-      { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } },
-      { id: 'front-end', nome: { pt: 'Front-end', en: 'Front-end' } },
+      { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' }, icone: 'engrenagem' },
+      { id: 'front-end', nome: { pt: 'Front-end', en: 'Front-end' }, icone: 'chaves' },
+      // A categoria com rede: true vira o módulo escuro, com os itens ligados em rede.
+      { id: 'ia', nome: { pt: 'IA aplicada', en: 'Applied AI' }, icone: 'grafo', rede: true },
     ],
   },
 } satisfies ArquivoDoSite;
