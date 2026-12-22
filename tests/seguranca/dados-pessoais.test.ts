@@ -20,7 +20,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
+import {
+  CPF_EM_HOST_FORA_DA_LISTA,
+  dadosNaLinha,
+} from '../../scripts/regras-de-dados-pessoais.mjs';
 import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
@@ -2084,6 +2087,18 @@ describe('ids de certificado com a forma de um CPF', () => {
       `https://certificados.test/pt/c/verify/${ID}`,
     ],
     ['com parâmetro', 'conteudo/parametro.md', `${LINK}${ID}?ref=1`],
+    // A carga horária na linha de baixo: o par lido colado, com um dígito dos dois lados da
+    // quebra, mantém a exceção (code-reviewer, PR #140).
+    [
+      'com a carga horária na linha de baixo',
+      'conteudo/carga.md',
+      `Certificado ${LINK}${ID}\n40 horas\n`,
+    ],
+    [
+      'com a carga horária na linha de baixo, com CRLF e recuo',
+      'conteudo/carga-crlf.md',
+      `Certificado ${LINK}${ID}\r\n  12 horas\r\n`,
+    ],
     ['com âncora', 'conteudo/ancora.md', `${LINK}${ID}#topo`],
     ['num link do Markdown', 'conteudo/markdown.md', `[Certificado](${LINK}${ID})`],
     ['num texto do código', 'conteudo/certificados.ts', `export const url = '${LINK}${ID}';`],
@@ -2862,5 +2877,581 @@ describe('telefone em link de certificado (issue #122)', () => {
     expect(resultado().saida.split('\n')).toContain(
       '  conteudo/telefone-fora-do-link.md:1: telefone-br',
     );
+  });
+});
+
+// Issues #132 e #120: as formas do CPF que ainda escapavam depois do PR #128. Espaços
+// repetidos ou só em alguns blocos; o número quebrado em duas linhas com CRLF, espaço no fim
+// ou recuo; as entidades HTML de espaço e de menos num arquivo de texto; outros rótulos
+// colados (CPF nº, CPF/MF, C.P.F); e o formatado colado a letras, que acusa sempre.
+describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros rótulos (issues #132 e #120)', () => {
+  // CPFs gerados (os dois verificadores calculados), com semente própria: nenhum é real.
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  const ERRADO = comVerificadorErrado(ID);
+  const blocos = (id: string) => [id.slice(0, 3), id.slice(3, 6), id.slice(6, 9), id.slice(9)];
+  const [A = '', B = '', C = '', D = ''] = blocos(ID);
+  // Um dígito como referência numérica (&#48; a &#57;) e na largura inteira (U+FF10 a U+FF19).
+  const CODIFICADO = (digito = '') => `&#${48 + Number(digito)};`;
+  const LARGO = (digito = '') => String.fromCharCode(0xff10 + Number(digito));
+  // [caso, arquivo, conteúdo, o que vem depois do arquivo na saída]: acusam.
+  const ACUSADOS: Array<[string, string, string | Buffer, string]> = [
+    // Espaços repetidos e o espaço só em alguns blocos.
+    [
+      'dois espaços entre cada dígito',
+      'conteudo/dois-espacos.md',
+      ID.split('').join('  '),
+      ':1: cpf',
+    ],
+    [
+      'dois espaços entre os blocos',
+      'conteudo/dois-espacos-blocos.md',
+      formatarComSeparadores(ID, ['  ', '  ', '  ']),
+      ':1: cpf',
+    ],
+    [
+      'espaços repetidos em volta do ponto e do traço',
+      'conteudo/espacos-em-volta.md',
+      formatarComSeparadores(ID, ['  .  ', ' .   ', '  -  ']),
+      ':1: cpf',
+    ],
+    [
+      'quatro espaços antes dos dois últimos dígitos',
+      'conteudo/quatro-espacos.md',
+      formatarComSeparadores(ID, ['.', '.', '    ']),
+      ':1: cpf',
+    ],
+    [
+      'o espaço entre os dígitos só no primeiro bloco',
+      'conteudo/so-no-primeiro.md',
+      `${espacarDigitos(A)} ${B} ${C} ${D}`,
+      ':1: cpf',
+    ],
+    [
+      'o espaço entre os dígitos só no segundo bloco, com pontos e traço',
+      'conteudo/so-no-segundo.md',
+      `${A}.${espacarDigitos(B)}.${C}-${D}`,
+      ':1: cpf',
+    ],
+    // Tab e espaço misturados num bloco (revisão adversária do PR #140).
+    [
+      'um tab e um espaço no mesmo bloco',
+      'conteudo/tab-e-espaco.md',
+      `${A.slice(0, 1)}\t${A.slice(1, 2)} ${A.slice(2)} ${B} ${C} ${D}`,
+      ':1: cpf',
+    ],
+    [
+      'ThickSpace e thinsp no mesmo bloco',
+      'conteudo/thickspace-thinsp.md',
+      `${A.slice(0, 1)}&ThickSpace;${A.slice(1, 2)}&thinsp;${A.slice(2)}.${B}.${C}-${D}`,
+      ':1: cpf',
+    ],
+    [
+      'dois tabs entre os blocos',
+      'conteudo/dois-tabs.md',
+      formatarComSeparadores(ID, ['\t\t', '\t\t', '\t\t']),
+      ':1: cpf',
+    ],
+    // Quebrado em duas linhas.
+    [
+      'quebrado em duas linhas com CRLF',
+      'conteudo/crlf.md',
+      `${A}.${B}.\r\n${C}-${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'só de dígitos, quebrado em duas linhas com CRLF',
+      'conteudo/crlf-digitos.md',
+      `Documento ${A}${B}\r\n${C}${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado em duas linhas com espaço no fim',
+      'conteudo/espaco-no-fim.md',
+      `${A}.${B}. \n${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado em duas linhas com CRLF antes dos dois últimos dígitos (já acusava na main)',
+      'conteudo/crlf-fim.md',
+      `Documento ${A}${B}${C}\r\n${D}\r\n`,
+      ':1: cpf',
+    ],
+    // A quebra no meio de um bloco: o par é lido também colado (revisão adversária do PR #140).
+    [
+      'o formatado quebrado no meio do segundo bloco',
+      'conteudo/meio-do-bloco.md',
+      `CPF ${A}.${B.slice(0, 1)}\n${B.slice(1)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado quebrado no meio do primeiro bloco, com CRLF e recuo',
+      'conteudo/meio-do-bloco-crlf.md',
+      `Documento ${A.slice(0, 2)}\r\n    ${A.slice(2)}.${B}.${C}-${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'só de dígitos, quebrado no meio do terceiro bloco, com espaço no fim',
+      'conteudo/meio-do-bloco-digitos.md',
+      `Documento ${A}${B}${C.slice(0, 1)} \n${C.slice(1)}${D}\n`,
+      ':1: cpf',
+    ],
+    // O CPF espaçado quebrado dentro de um bloco: o par é lido também com um espaço só no
+    // lugar do fim e do recuo (test-engineer, PR #140).
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com CRLF',
+      'conteudo/espacado-crlf.md',
+      `${espacarDigitos(ID.slice(0, 5))}\r\n${espacarDigitos(ID.slice(5))}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com espaço no fim',
+      'conteudo/espacado-espaco-no-fim.md',
+      `${espacarDigitos(ID.slice(0, 7))} \n${espacarDigitos(ID.slice(7))}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com recuo',
+      'conteudo/espacado-recuo.md',
+      `${espacarDigitos(ID.slice(0, 1))}\n    ${espacarDigitos(ID.slice(1))}\n`,
+      ':1: cpf',
+    ],
+    // A quebra no meio de um bloco com uma entidade, um invisível ou um dígito largo na
+    // junção, e com dois espaços entre cada dígito (terceiro ciclo da revisão adversária).
+    [
+      'quebrado no meio de um bloco, com o último dígito da primeira linha codificado',
+      'conteudo/meio-codificado-fim.md',
+      `CPF ${A}.${B.slice(0, 1)}${CODIFICADO(B[1])}\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com o primeiro dígito da segunda linha codificado',
+      'conteudo/meio-codificado-comeco.md',
+      `Documento ${A}.${B.slice(0, 1)}\n${CODIFICADO(B[1])}${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com nbsp no fim da primeira linha',
+      'conteudo/meio-nbsp.md',
+      `Documento ${A}.${B.slice(0, 2)}&nbsp;\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com Tab no recuo da segunda linha',
+      'conteudo/meio-tab.md',
+      `Documento ${A}.${B.slice(0, 2)}\n&Tab;${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com o hífen invisível no fim da primeira linha',
+      'conteudo/meio-shy.md',
+      `Documento ${A}.${B.slice(0, 2)}\u00ad\n${B.slice(2)}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado no meio de um bloco, com um dígito de largura inteira na quebra',
+      'conteudo/meio-largo.md',
+      `Documento ${A}.${B.slice(0, 2)}\n${LARGO(B[2])}.${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    // O id de um link de certificado quebrado no meio de um bloco: o link como veio é o do
+    // par lido com um espaço, e a exceção não vale (security-auditor, PR #140).
+    [
+      'o id de um link de certificado quebrado no meio de um bloco',
+      'conteudo/link-quebrado.md',
+      `https://certificados.test/verify/${ID.slice(0, 5)}\n${ID.slice(5)}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com dois espaços entre cada dígito, quebrado no meio de um bloco',
+      'conteudo/dois-espacos-meio.md',
+      `${ID.slice(0, 4).split('').join('  ')}\n${ID.slice(4).split('').join('  ')}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com dois espaços entre cada dígito, quebrado no meio de um bloco com recuo de dois',
+      'conteudo/dois-espacos-meio-recuo.md',
+      `${ID.slice(0, 4).split('').join('  ')}\n  ${ID.slice(4).split('').join('  ')}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado em duas linhas com recuo',
+      'conteudo/recuo.md',
+      `- ${A}.${B}.\n    ${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    // Entidades HTML de espaço e de menos num arquivo de texto.
+    ['thinsp e minus', 'conteudo/thinsp.md', `${A}&thinsp;${B}&thinsp;${C}&minus;${D}`, ':1: cpf'],
+    ['ensp, emsp e ndash', 'conteudo/ensp.md', `${A}&ensp;${B}&emsp;${C}&ndash;${D}`, ':1: cpf'],
+    [
+      'hairsp, numsp e mdash',
+      'conteudo/hairsp.md',
+      `${A}&hairsp;${B}&numsp;${C}&mdash;${D}`,
+      ':1: cpf',
+    ],
+    [
+      'ThinSpace, MediumSpace e puncsp',
+      'conteudo/thinspace.md',
+      `${A}&ThinSpace;${B}&MediumSpace;${C}&puncsp;${D}`,
+      ':1: cpf',
+    ],
+    [
+      'dois nbsp entre os blocos',
+      'conteudo/dois-nbsp.md',
+      `${A}&nbsp;&nbsp;${B}&nbsp;&nbsp;${C}&nbsp;&nbsp;${D}`,
+      ':1: cpf',
+    ],
+    ['pontos e um horbar', 'conteudo/horbar.md', `${A}.${B}.${C}&horbar;${D}`, ':1: cpf'],
+    [
+      'um ZeroWidthSpace entre cada dígito',
+      'conteudo/zero-width.md',
+      ID.split('').join('&ZeroWidthSpace;'),
+      ':1: cpf',
+    ],
+    [
+      'num .ts, com thinsp e minus',
+      'src/thinsp.ts',
+      `export const documento = '${A}&thinsp;${B}&thinsp;${C}&minus;${D}';`,
+      ':1: cpf',
+    ],
+    // Uma entidade do CPF no caminho de um link de certificado de um host da lista: a
+    // variante da regra cpf lê o link de outro jeito, e a exceção não vale (code-reviewer,
+    // PR #140), como já não valia com &nbsp; ou &hyphen;.
+    [
+      'o id num link de certificado com shy no caminho',
+      'conteudo/certificado-shy.md',
+      `https://certificados.test/cursos&shy;java/verify/${ID}`,
+      ':1: cpf',
+    ],
+    // Outros rótulos colados.
+    ['CPF nº colado', 'conteudo/cpf-no.md', `CPF nº${ID}`, ':1: cpf'],
+    ['CPF Nº colado, em maiúsculas', 'conteudo/cpf-no-maiusculo.md', `CPF Nº${ID}`, ':1: cpf'],
+    ['CPF/MF colado', 'conteudo/cpf-mf.md', `CPF/MF${ID}`, ':1: cpf'],
+    ['C.P.F colado', 'conteudo/c-p-f.md', `C.P.F${ID}`, ':1: cpf'],
+    [
+      'o rótulo depois dos dígitos espaçados colados a uma letra',
+      'conteudo/rotulo-depois.md',
+      `x${espacarDigitos(ID)} é o CPF`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo na linha de cima e os dígitos colados a uma letra na de baixo',
+      'conteudo/rotulo-em-cima.md',
+      `CPF:\nx${ID}\n`,
+      ':1: cpf',
+    ],
+    ['CPF/MF nº colado', 'conteudo/cpf-mf-no.md', `CPF/MF nº${ID}`, ':1: cpf'],
+    [
+      'o rótulo na linha e letras coladas depois dos onze dígitos',
+      'conteudo/rotulo-letras-depois.md',
+      `CPF: ${ID}abc`,
+      ':1: cpf',
+    ],
+    ['CPF/MF colado, numa página', 'dist/cpf-mf/index.html', pagina(`<p>CPF/MF${ID}</p>`), ': cpf'],
+    [
+      'num PDF, CPF/MF colado',
+      'public/cpf-mf.pdf',
+      pdfComLinhas(`CPF/MF${ID}`),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), C.P.F colado (já acusava na main: os dígitos saem espaçados)',
+      'public/tc-c-p-f.pdf',
+      criarPdf({ paginas: [['Ivy Gabriel', `C.P.F${ID}`]], espacamento: 1.5 }),
+      ' (página 1): cpf',
+    ],
+    // O formatado colado a letras (issue #120).
+    [
+      'o formatado com uma letra depois',
+      'conteudo/formatado-letra-depois.md',
+      `${formatarComoCpf(ID)}x`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado com letras antes',
+      'conteudo/formatado-letras-antes.md',
+      `id${formatarComoCpf(ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado com letras antes e depois, com o verificador errado (o formatado acusa sempre)',
+      'conteudo/formatado-errado-colado.md',
+      `ref${formatarComoCpf(ERRADO)}abc`,
+      ':1: cpf',
+    ],
+    [
+      'separadores misturados com letras antes',
+      'conteudo/misturado-letras-antes.md',
+      `abc${formatarComSeparadores(ID, ['.', ' ', '-'])}`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado colado a letras, numa página',
+      'dist/formatado-colado/index.html',
+      pagina(`<p>Doc${formatarComoCpf(ID)}x</p>`),
+      ': cpf',
+    ],
+  ];
+  // [caso, arquivo, conteúdo]: passam. Cada forma nova, com o verificador errado.
+  const LIMPOS: Array<[string, string, string]> = [
+    [
+      'dois espaços entre cada dígito, com o verificador errado',
+      'conteudo/dois-espacos-errado.md',
+      ERRADO.split('').join('  '),
+    ],
+    [
+      'o espaço só no primeiro bloco, com o verificador errado',
+      'conteudo/so-no-primeiro-errado.md',
+      `${espacarDigitos(ERRADO.slice(0, 3))} ${ERRADO.slice(3, 6)} ${ERRADO.slice(6, 9)} ${ERRADO.slice(9)}`,
+    ],
+    [
+      'quebrado em duas linhas com CRLF, com o verificador errado',
+      'conteudo/crlf-errado.md',
+      `${ERRADO.slice(0, 3)} ${ERRADO.slice(3, 6)}\r\n  ${ERRADO.slice(6, 9)} ${ERRADO.slice(9)}\r`,
+    ],
+    [
+      'thinsp e minus, com o verificador errado',
+      'conteudo/thinsp-errado.md',
+      `${ERRADO.slice(0, 3)}&thinsp;${ERRADO.slice(3, 6)}&thinsp;${ERRADO.slice(6, 9)}&minus;${ERRADO.slice(9)}`,
+    ],
+    ['CPF nº colado, com o verificador errado', 'conteudo/cpf-no-errado.md', `CPF nº${ERRADO}`],
+    ['CPF/MF colado, com o verificador errado', 'conteudo/cpf-mf-errado.md', `CPF/MF${ERRADO}`],
+    [
+      'separadores misturados com letras antes, com o verificador errado',
+      'conteudo/misturado-letras-errado.md',
+      `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
+    ],
+    // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    // Um espaço diferente nos dois pares de um bloco (o traçado de um ícone SVG, os anos de
+    // um PDF com espaço entre as letras), com o verificador certo: no terceiro bloco, e um
+    // espaço num par e dois no outro.
+    [
+      'o espaço só num par do terceiro bloco',
+      'conteudo/terceiro-bloco-diferente.md',
+      `${A} ${B} ${C.slice(0, 1)} ${C.slice(1)} ${D}`,
+    ],
+    [
+      'grupos de quatro, quatro e três dígitos espaçados, com três espaços entre eles',
+      'conteudo/grupos-espacados.md',
+      [
+        espacarDigitos(ID.slice(0, 4)),
+        espacarDigitos(ID.slice(4, 8)),
+        espacarDigitos(ID.slice(8)),
+      ].join('   '),
+    ],
+    [
+      'um espaço num par do bloco e dois no outro',
+      'conteudo/um-e-dois-espacos.md',
+      `${A.slice(0, 1)} ${A.slice(1, 2)}  ${A.slice(2)} ${B} ${C} ${D}`,
+    ],
+    // A quebra no meio de um bloco, com o verificador errado.
+    [
+      'quebrado no meio de um bloco, com o verificador errado',
+      'conteudo/meio-do-bloco-errado.md',
+      `Documento ${ERRADO.slice(0, 4)}\n${ERRADO.slice(4)}`,
+    ],
+    [
+      'quebrado no meio de um bloco com dois espaços entre cada dígito, com o verificador errado',
+      'conteudo/dois-espacos-meio-errado.md',
+      `${ERRADO.slice(0, 4).split('').join('  ')}\n${ERRADO.slice(4).split('').join('  ')}\n`,
+    ],
+    [
+      'espaços repetidos em volta do ponto e do traço, com o verificador errado',
+      'conteudo/espacos-em-volta-errado.md',
+      formatarComSeparadores(ERRADO, ['  .  ', ' .   ', '  -  ']),
+    ],
+    [
+      'o espaço só no segundo bloco, com pontos e traço e o verificador errado',
+      'conteudo/so-no-segundo-errado.md',
+      `${ERRADO.slice(0, 3)}.${espacarDigitos(ERRADO.slice(3, 6))}.${ERRADO.slice(6, 9)}-${ERRADO.slice(9)}`,
+    ],
+    // A letra colada de um lado e o espaço do outro, no meio da linha, e dos dois lados.
+    ['um id no meio da linha', 'conteudo/id-no-meio.md', `ref id${ID} ok`],
+    ['os dígitos colados a letras dos dois lados', 'conteudo/letras-dos-lados.md', `x${ID}y`],
+    [
+      'os dígitos espaçados colados a uma letra, no meio da linha',
+      'conteudo/espacado-letra-meio.md',
+      `x${espacarDigitos(ID)} fim`,
+    ],
+    [
+      'os dígitos com tabs colados a uma letra, sem rótulo',
+      'conteudo/tab-letra.md',
+      `x${ID.split('').join('\t')}`,
+    ],
+    [
+      'os dígitos espaçados colados a uma letra, sem rótulo',
+      'conteudo/espacado-letra.md',
+      `x${espacarDigitos(ID)}`,
+    ],
+    // Um parágrafo (linha em branco) separa as linhas: o par não é lido junto.
+    [
+      'as duas metades separadas por uma linha em branco',
+      'conteudo/paragrafo.md',
+      `${A}.${B}.\r\n\r\n${C}-${D}\r`,
+    ],
+    // O traçado de um ícone: decimais separados por espaço. Dentro de um bloco, o espaço
+    // precisa ser o mesmo entre os três dígitos; aqui, o segundo bloco tem nada e um espaço
+    // (revisão do code-reviewer no PR #140).
+    [
+      'o traçado de um ícone SVG com decimais e espaços',
+      'dist/icone.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0.${A} ${B.slice(0, 2)} ${B.slice(2)}.${C}${D} 0z"/></svg>`,
+    ],
+    [
+      'o traçado de um ícone SVG num arquivo de texto',
+      'src/icone.ts',
+      `export const d = 'M0.${A} ${B.slice(0, 2)} ${B.slice(2)}.${C}${D} 0z';`,
+    ],
+  ];
+
+  const acusados = rodarAntes(() =>
+    Object.fromEntries(ACUSADOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+  const limpos = rodarAntes(() =>
+    Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, `${conteudo}\n`])),
+  );
+
+  it('sai com o código de achado, sem mostrar os dígitos', () => {
+    const { codigo, saida } = acusados();
+    expect(codigo, saida).toBe(1);
+    expect(saida).not.toContain(ID);
+  });
+
+  it.each(ACUSADOS.map(([caso, arquivo, , depois]) => [caso, `${arquivo}${depois}`] as const))(
+    'acusa %s',
+    (_caso, esperado) => {
+      expect(acusados().saida).toContain(esperado);
+    },
+  );
+
+  it('os controles saem com zero', () => {
+    expect(limpos().codigo, limpos().saida).toBe(0);
+  });
+
+  it.each(LIMPOS)('passa %s', (_caso, arquivo) => {
+    expect(limpos().saida).not.toContain(arquivo);
+  });
+});
+
+// Issue #132: cada entidade HTML de espaço, invisível ou de traço entre os blocos é lida como
+// o caractere dela, num arquivo de texto. Roda dadosNaLinha, a função da verificação.
+describe('CPF com cada entidade de espaço e de traço entre os blocos (issue #132)', () => {
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  const ERRADO = comVerificadorErrado(ID);
+  const ENTIDADES = [
+    'Tab',
+    'NewLine',
+    'nbsp',
+    'ensp',
+    'emsp',
+    'emsp13',
+    'emsp14',
+    'numsp',
+    'puncsp',
+    'thinsp',
+    'ThinSpace',
+    'hairsp',
+    'VeryThinSpace',
+    'MediumSpace',
+    'ThickSpace',
+    'ZeroWidthSpace',
+    'NegativeVeryThinSpace',
+    'NegativeThinSpace',
+    'NegativeMediumSpace',
+    'NegativeThickSpace',
+    'NoBreak',
+    'zwnj',
+    'zwj',
+    'shy',
+    'minus',
+    'ndash',
+    'mdash',
+    'horbar',
+    // Invisíveis que faltavam (revisão do code-reviewer no PR #140).
+    'lrm',
+    'rlm',
+    'it',
+    'InvisibleTimes',
+    'ic',
+    'InvisibleComma',
+    'af',
+    'ApplyFunction',
+    'NonBreakingSpace',
+    'hyphen',
+    'dash',
+  ];
+  const comEntidade = (id: string, nome: string) =>
+    formatarComSeparadores(id, [`&${nome};`, `&${nome};`, `&${nome};`]);
+
+  it.each(ENTIDADES)('acusa o CPF com &%s; entre os blocos', (nome) => {
+    expect(dadosNaLinha('conteudo/a.md', comEntidade(ID, nome))).toEqual(['cpf']);
+  });
+
+  it.each(ENTIDADES)('passa com &%s; entre os blocos, com o verificador errado', (nome) => {
+    expect(dadosNaLinha('conteudo/a.md', comEntidade(ERRADO, nome))).toEqual([]);
+  });
+});
+
+// Revisão adversária do PR #140: as entidades de espaço, invisíveis e de traço do CPF não
+// mudam a linha decodificada que as outras regras leem. Com elas no mesmo mapa, uma parte
+// codificada na linha fazia sumir um achado da main: o invisível colava os vizinhos, e o
+// traço e a quebra de linha separavam. Cada caso aqui acusa na main.
+describe('as entidades do CPF não escondem o que as outras regras acusam (PR #140)', () => {
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  // O primeiro dígito do CPF codificado (&#NN;): a linha como veio não traz os onze.
+  const PRIMEIRO_CODIFICADO = `&#${48 + Number(ID[0])};${ID.slice(1)}`;
+  const NOVE = 48 + 9;
+  const TRES = 48 + 3;
+  // [caso, linha, opções, regra que acusa].
+  const CASOS: Array<[string, string, { publicado?: boolean }, string]> = [
+    // O fim não é múltiplo de 10: não é uma faixa (ehFaixa).
+    [
+      'o fixo depois de uma faixa com ndash',
+      `${['2000', '3000'].join('&ndash;')}&#45;${FIXO_SEM_DDD.slice(5, 8)}1`,
+      {},
+      'fixo-sem-ddd',
+    ],
+    [
+      'o fixo depois de letras e de um zwnj',
+      `abc&zwnj;&#${TRES};${FIXO_SEM_DDD.slice(1)}`,
+      {},
+      'fixo-sem-ddd',
+    ],
+    [
+      'o celular depois de letras e de um zwj',
+      `abc&zwj;&#${NOVE};${CELULAR_SEM_DDD.slice(1)}`,
+      {},
+      'celular-sem-ddd',
+    ],
+    [
+      'o e-mail com um shy antes de outro domínio',
+      `${EMAIL_FORA_DA_LISTA.replace('@', '&commat;')}&shy;.test`,
+      {},
+      'email-fora-da-lista',
+    ],
+    [
+      'o telefone E.164 com um zwj antes de mais dígitos',
+      `&plus;${TELEFONE_E164.slice(1)}&zwj;234`,
+      {},
+      'telefone-e164',
+    ],
+    [
+      'o link de telefone com um NewLine antes do phone=',
+      `whatsapp.com/send?text=oi&NewLine;&phone=%35%35${TELEFONE_SO_DIGITOS}`,
+      { publicado: false },
+      'link-de-telefone',
+    ],
+    ['o CPF com um shy antes de letras', `${PRIMEIRO_CODIFICADO}&shy;abc`, {}, 'cpf'],
+    ['o CPF depois de letras e de um zwj', `abc&zwj;${PRIMEIRO_CODIFICADO}`, {}, 'cpf'],
+    // Do security-auditor: o CPF com as entidades que a main já trocava, depois de um dígito.
+    [
+      'o CPF com period e hyphen depois de um dígito e de um zwnj',
+      `7&zwnj;${formatarComSeparadores(ID, ['&period;', '&period;', '&hyphen;'])}`,
+      {},
+      'cpf',
+    ],
+  ];
+
+  it.each(CASOS)('acusa %s', (_caso, linha, opcoes, regra) => {
+    expect(dadosNaLinha('conteudo/a.md', linha, opcoes)).toContain(regra);
   });
 });
