@@ -37,6 +37,13 @@ export interface LugarDoModulo {
   readonly tres: Readonly<LugarEmTres>;
 }
 
+/** O lugar de um módulo que existe: os índices vêm das próprias categorias. */
+function lugarDe<T>(lugares: readonly T[], indice: number): T {
+  const lugar = lugares[indice];
+  if (lugar === undefined) throw new Error(`a bancada não tem o módulo ${indice}`);
+  return lugar;
+}
+
 /** Põe os módulos em linhas de `porLinha`; o último de cada linha cresce até fechá-la. */
 function emLinhas(
   indices: readonly number[],
@@ -47,8 +54,7 @@ function emLinhas(
   for (let inicio = 0; inicio < indices.length; inicio += porLinha) {
     const linha = indices.slice(inicio, inicio + porLinha);
     linha.forEach((indice, posicao) => {
-      const lugar = lugares[indice];
-      if (!lugar) return;
+      const lugar = lugarDe(lugares, indice);
       const ultimo = posicao === linha.length - 1;
       lugar.largura = ultimo ? porLinha - posicao : 1;
       lugar.ligaADireita = !ultimo;
@@ -66,8 +72,8 @@ function zigueZague(
   linhas.slice(0, -1).forEach((linha, numero) => {
     if (pular(numero)) return;
     const lado: Lado = numero % 2 === 0 ? 'ultima' : 'primeira';
-    const lugar = lugares[lado === 'ultima' ? (linha.at(-1) ?? -1) : (linha[0] ?? -1)];
-    if (lugar) lugar.desce = lado;
+    const ponta = lado === 'ultima' ? linha.length - 1 : 0;
+    lugarDe(lugares, lugarDe(linha, ponta)).desce = lado;
   });
 }
 
@@ -80,11 +86,11 @@ function emDuas(categorias: readonly { rede: boolean }[]): LugarNaGrade[] {
     pendentes = [];
   };
   categorias.forEach(({ rede }, indice) => {
-    if (!rede) return void pendentes.push(indice);
-    fechar();
-    emLinhas([indice], 1, lugares, linhas);
-    const lugar = lugares[indice];
-    if (lugar) lugar.largura = 2;
+    if (rede) {
+      // A rede fecha a linha de antes e fica sozinha na dela, na largura toda.
+      fechar();
+      emLinhas([indice], 2, lugares, linhas);
+    } else pendentes.push(indice);
   });
   fechar();
   zigueZague(linhas, lugares);
@@ -102,8 +108,7 @@ function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
   const indices = categorias.map((_, indice) => indice);
   const linhas: number[][] = [];
   const daRede = categorias.findIndex(({ rede }) => rede);
-  const rede = lugares[daRede];
-  if (!rede) {
+  if (daRede < 0) {
     emLinhas(indices, 3, lugares, linhas);
     zigueZague(linhas, lugares);
     return lugares;
@@ -114,17 +119,18 @@ function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
   emLinhas(indices.slice(0, antes ?? daRede), 3, lugares, linhas);
   const primeiraDoTrio = linhas.length;
   const vizinhos = [antes, depois].filter((indice) => indice !== undefined);
+  const rede = lugarDe(lugares, daRede);
   if (vizinhos.length === 0) {
     rede.largura = 3;
     linhas.push([daRede]);
   } else {
     Object.assign(rede, { largura: 2, altura: 2, colunaDaRede: true });
     for (const indice of vizinhos)
-      Object.assign(lugares[indice] ?? {}, { ligaADireita: true, altura: 3 - vizinhos.length });
+      Object.assign(lugarDe(lugares, indice), { ligaADireita: true, altura: 3 - vizinhos.length });
+    // Com um vizinho só, ele é o de cima e o de baixo: as duas linhas do trio são ele e a rede.
     const [deCima = daRede, deBaixo = deCima] = vizinhos;
     linhas.push([deCima, daRede], [deBaixo, daRede]);
-    const vizinhoDeCima = lugares[deCima];
-    if (vizinhos.length === 2 && vizinhoDeCima) vizinhoDeCima.desce = 'primeira';
+    if (vizinhos.length === 2) lugarDe(lugares, deCima).desce = 'primeira';
   }
   emLinhas(indices.slice((depois ?? daRede) + 1), 3, lugares, linhas);
   // A ligação de dentro do trio já foi marcada; com um vizinho só, não há ligação ali.
@@ -136,9 +142,8 @@ function emTres(categorias: readonly { rede: boolean }[]): LugarEmTres[] {
 export function montarBancada(categorias: readonly { rede: boolean }[]): LugarDoModulo[] {
   const duas = emDuas(categorias);
   const tres = emTres(categorias);
-  return categorias.flatMap((_, indice) => {
-    const emDuasColunas = duas[indice];
-    const emTresColunas = tres[indice];
-    return emDuasColunas && emTresColunas ? [{ duas: emDuasColunas, tres: emTresColunas }] : [];
-  });
+  return categorias.map((_, indice) => ({
+    duas: lugarDe(duas, indice),
+    tres: lugarDe(tres, indice),
+  }));
 }
