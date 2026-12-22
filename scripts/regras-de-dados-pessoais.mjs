@@ -50,14 +50,20 @@
 //   - escapam o só de dígitos e espaços colado a uma letra sem o rótulo na linha (decisão
 //     da issue #120: um id, um hash); outros separadores entre os dígitos (o ponto do meio,
 //     a vírgula, o sublinhado); as entidades com nome fora de ENTIDADES (&middot;, &bull;);
-//     e o rótulo escrito com outras letras ou em outra língua;
+//     o rótulo escrito com outras letras ou em outra língua; o espaço diferente entre os
+//     dígitos de um mesmo bloco ("1 23"), também o número quebrado em duas linhas no meio de
+//     um bloco, porque é a forma do traçado de um ícone SVG; e o número quebrado em três
+//     linhas ou com um prefixo em cada linha (citação "> ", comentário "// " ou " * ",
+//     tabela "| "), que as issues não pedem;
 //   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
 //     dígitos seguidos que conferem: três anos num PDF com espaço entre as letras (cerca de
 //     2,8% dos trios, com um espaço ou mais entre os anos; antes, só com um), uma linha de
 //     tabela com números separados por espaços repetidos ou tabs (0,4%, antes 0,04%) e o
 //     resto de um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
 //     hexadecimais); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
-//     dígitos colados a letras nela. A verificação barra o arquivo, e nada vaza.
+//     dígitos colados a letras nela, e numa linha longa de base64 ou de código minificado o
+//     rótulo pode aparecer por acaso (c, p e f seguidos). A verificação barra o arquivo, e
+//     nada vaza.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
@@ -79,8 +85,11 @@ const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
 // Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issues #121, #132 e #120):
-// - entre dois dígitos de um bloco, qualquer quantidade de espaço (também nenhum), em cada
-//   par por si: o espaço só em alguns blocos, repetido, o CRLF e o recuo do par de linhas;
+// - entre os dígitos de um bloco, qualquer quantidade de espaço (também nenhum), a mesma
+//   nos dois pares do bloco e em cada bloco por si (\\2, \\3 e \\4): o espaço só em alguns
+//   blocos e repetido. Nos dois últimos dígitos, qualquer uma. O espaço igual no bloco
+//   evita o traçado de um ícone SVG ("0.305 19 3.49 951": decimais e espaços), que com
+//   cada par por si acusava até 14% dos traçados com cinco casas (code-reviewer, PR #140);
 // - entre os blocos, cada separador por si (misturados): espaços e, se houver um ponto ou
 //   hífen, mais espaços depois dele; no último, também a barra;
 // - antes e depois, nem dígito. A letra colada fica para cpfNoTexto: ela tira o achado só
@@ -91,14 +100,15 @@ const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 // devolvido uma vez, e um trecho só é lido pelos começos dos dez dígitos antes dele.
 // A regex vai num lookahead, para achar também um CPF que começa dentro de outro achado
 // ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
-const DIGITOS_DO_BLOCO = '[0-9]\\s*[0-9]\\s*[0-9]';
+/** @param {number} grupo O número do grupo que guarda o espaço do bloco. */
+const digitosDoBloco = (grupo) => `[0-9](\\s*)[0-9]\\${grupo}[0-9]`;
 const SEPARADOR_DE_BLOCO = `\\s*(?:[.${HIFENS}]\\s*)?`;
 const SEPARADOR_DO_FIM = `\\s*(?:[.${HIFENS}/]\\s*)?`;
 const CPF = new RegExp(
   `(?<![0-9])(?=(` +
-    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
-    `${DIGITOS_DO_BLOCO}${SEPARADOR_DE_BLOCO}` +
-    `${DIGITOS_DO_BLOCO}${SEPARADOR_DO_FIM}` +
+    `${digitosDoBloco(2)}${SEPARADOR_DE_BLOCO}` +
+    `${digitosDoBloco(3)}${SEPARADOR_DE_BLOCO}` +
+    `${digitosDoBloco(4)}${SEPARADOR_DO_FIM}` +
     `[0-9]\\s*[0-9](?![0-9])))`,
   'g',
 );
@@ -147,7 +157,8 @@ function temLinkComNumero(texto) {
   return false;
 }
 
-// As entidades HTML com nome que formam um telefone ou um e-mail.
+// As entidades HTML com nome que formam um telefone ou um e-mail, e as de espaço, invisíveis e
+// de traço que formam um CPF.
 const ENTIDADES = new Map([
   ['commat', '@'],
   ['plus', '+'],
@@ -184,6 +195,15 @@ const ENTIDADES = new Map([
   ['zwnj', '\u200c'],
   ['zwj', '\u200d'],
   ['shy', '\u00ad'],
+  ['lrm', '\u200e'],
+  ['rlm', '\u200f'],
+  ['af', '\u2061'],
+  ['applyfunction', '\u2061'],
+  ['it', '\u2062'],
+  ['invisibletimes', '\u2062'],
+  ['ic', '\u2063'],
+  ['invisiblecomma', '\u2063'],
+  ['nonbreakingspace', '\u00a0'],
   ['minus', '\u2212'],
   ['ndash', '\u2013'],
   ['mdash', '\u2014'],
@@ -332,7 +352,8 @@ function cpfNoTexto(linha, texto, certificado, endereco) {
     const colado = /[A-Za-z]/.test(
       `${texto[achado.index - 1] ?? ''}${texto[achado.index + inteiro.length] ?? ''}`,
     );
-    if (colado && !/[^0-9\s]/.test(inteiro) && !(comRotulo ??= ROTULO_DE_CPF.test(texto))) continue;
+    const soDigitosEEspacos = !/[^0-9\s]/.test(inteiro);
+    if (colado && soDigitosEEspacos && !(comRotulo ??= ROTULO_DE_CPF.test(texto))) continue;
     const link = excecao
       ? classificarLinkDeCertificado(texto, inteiro, achado.index, linksComoVeio, endereco)
       : null;
