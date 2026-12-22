@@ -23,6 +23,20 @@ describe('estaVivo', () => {
     expect(estaVivo(process.pid, leitura)).toBe(false);
   });
 
+  it('encerrado quando o /proc mostra um morto (X)', () => {
+    const leitura = { existe: () => true, ler: () => '1 (node) X 1 1 1' };
+
+    expect(estaVivo(process.pid, leitura)).toBe(false);
+  });
+
+  it('o pid 0 nunca conta como vivo (o sinal 0 a ele vai ao grupo de quem chama)', () => {
+    expect(estaVivo(0)).toBe(false);
+  });
+
+  it('o pid 1 nunca conta como vivo (é o do sistema)', () => {
+    expect(estaVivo(1)).toBe(false);
+  });
+
   it('vivo quando o nome do processo tem " Z "', () => {
     const leitura = { existe: () => true, ler: () => '1 (a Z b) S 1 1 1' };
 

@@ -4,7 +4,7 @@
 // (tests/metas/rodar-a-guarda.ts). O vigia roda num processo próprio, que o Node abre direto
 // deste arquivo (sem os tipos): aqui só cabe TypeScript que o Node sabe apagar.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,6 +22,9 @@ const DO_SISTEMA: LeituraDoProc = {
 // O sinal leva um instante; um processo encerrado e ainda não recolhido (zumbi, "Z" no /proc
 // do Linux) conta como encerrado. Sem /proc (macOS), vale só o sinal 0.
 export function estaVivo(pid: number, leitura: LeituraDoProc = DO_SISTEMA): boolean {
+  // O sinal 0 ao pid 0 vai ao grupo de quem chama, e o 1 é o do sistema: nunca são o processo
+  // procurado (um pid lido de um arquivo vazio dá 0).
+  if (!Number.isInteger(pid) || pid <= 1) return false;
   try {
     process.kill(pid, 0);
   } catch {
@@ -38,8 +41,10 @@ export function estaVivo(pid: number, leitura: LeituraDoProc = DO_SISTEMA): bool
     if (code === 'ENOENT' || code === 'ESRCH') return false;
     throw erro;
   }
-  // O estado vem depois do nome, que fica entre parênteses e pode ter espaço e parêntese.
-  return estado.slice(estado.lastIndexOf(')') + 2)[0] !== 'Z';
+  // O estado vem depois do nome, que fica entre parênteses e pode ter espaço e parêntese. Z é
+  // zumbi; X, morto.
+  const letra = estado.slice(estado.lastIndexOf(')') + 2)[0];
+  return letra !== 'Z' && letra !== 'X';
 }
 
 /** Os processos da máquina, como o ps os lista: pid, pid do pai e grupo. */
@@ -51,6 +56,11 @@ function listarProcessos(): [number, number, number][] {
     .trim()
     .split('\n')
     .map((linha) => linha.trim().split(/\s+/).map(Number) as [number, number, number]);
+}
+
+/** Encerra um processo que um teste abriu, se ainda vive; o pid 0 e o 1 nunca. */
+export function encerrarSeVivo(pid: number): void {
+  if (estaVivo(pid)) sinalizar(pid);
 }
 
 // ESRCH: já saiu. EPERM: no macOS, um zumbi, que não recebe sinal.
@@ -114,46 +124,60 @@ export function encerrarArvore(grupo: number, limiteMs = 2_000): number[] {
 export interface Vigia {
   comando: string;
   argumentos: string[];
-  /** Em ms; null quando não há prazo. */
-  prazo: number | null;
-  /** O arquivo que o vigia escreve quando o prazo vence, com os pids que sobraram. */
-  marca: string;
-  /** O arquivo onde o vigia anota o pid do comando, para quem o abriu encerrar a árvore se o
-   * próprio vigia falhar. */
-  anotacao: string;
+  /** O instante (Date.now()) em que o prazo vence; null quando não há prazo. */
+  limite: number | null;
+  /** O arquivo do registro, que o vigia reescreve inteiro a cada passo (ver Registro). */
+  registro: string;
 }
 
-// O código de saída do vigia quando o prazo vence, o mesmo do timeout do coreutils.
-export const PRAZO_VENCIDO = 124;
+/**
+ * O que o vigia registra: o pid do comando assim que ele abre; depois, o código com que o
+ * comando saiu (null quando saiu por um sinal) ou, se o prazo venceu, os pids que sobraram.
+ * Sem código nem prazo vencido, o vigia falhou no meio, e quem o abriu encerra a árvore.
+ */
+export interface Registro {
+  pid: number;
+  codigo?: number | null;
+  vivos?: number[];
+}
+
+// Escreve num arquivo ao lado e renomeia: quem lê nunca vê o registro pela metade.
+function registrar(caminho: string, registro: Registro): void {
+  writeFileSync(`${caminho}.novo`, JSON.stringify(registro));
+  renameSync(`${caminho}.novo`, caminho);
+}
 
 /**
- * Roda o comando num grupo próprio, com a saída do vigia, e sai com o código dele. Se o prazo
- * vencer, encerra a árvore do comando enquanto ele ainda vive e escreve a marca. Encerra a
- * árvore também quando o comando sai (o que ele deixou para trás), quando o vigia recebe
- * SIGINT, SIGTERM ou SIGHUP e quando quem abriu o vigia sai (o Vitest interrompido).
+ * Roda o comando num grupo próprio, com a saída do vigia. Se o prazo vencer, encerra a árvore
+ * do comando enquanto ele ainda vive e registra o que sobrou. Encerra a árvore também quando o
+ * comando sai (o que ele deixou no grupo), quando o vigia recebe SIGINT, SIGTERM ou SIGHUP e
+ * quando quem abriu o vigia sai (o Vitest interrompido).
  */
-export function vigiar({ comando, argumentos, prazo, marca, anotacao }: Vigia): void {
+export function vigiar({ comando, argumentos, limite, registro }: Vigia): void {
   const filho = spawn(comando, argumentos, { stdio: 'inherit', detached: true });
   const { pid } = filho;
   if (pid === undefined) throw new Error(`vigia: o comando não abriu (${comando}).`);
-  writeFileSync(anotacao, String(pid));
+  registrar(registro, { pid });
   const pai = process.ppid;
   const sair = (codigo: number) => {
     encerrarArvore(pid);
     process.exit(codigo);
   };
-  if (prazo !== null)
+  if (limite !== null)
     setTimeout(() => {
-      writeFileSync(marca, JSON.stringify({ vivos: encerrarArvore(pid) }));
-      process.exit(PRAZO_VENCIDO);
-    }, prazo);
+      // O comando saiu no mesmo instante: o "exit" dele, na fila, registra o código.
+      if (filho.exitCode !== null || filho.signalCode !== null) return;
+      registrar(registro, { pid, vivos: encerrarArvore(pid, 1_500) });
+      process.exit(0);
+    }, limite - Date.now());
   setInterval(() => {
     if (process.ppid !== pai) sair(1);
   }, 200);
-  for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sinal, () => sair(1));
-  // Encerrado por um sinal, o comando dá 128 mais o número do sinal, como nos shells.
+  for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+    process.on(sinal, () => sair(128 + constants.signals[sinal]));
   filho.on('exit', (codigo, sinal) => {
     encerrarArvore(pid);
-    process.exit(sinal === null ? (codigo ?? 1) : 128 + constants.signals[sinal]);
+    registrar(registro, { pid, codigo: sinal === null ? codigo : null });
+    process.exit(0);
   });
 }

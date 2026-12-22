@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, expect, it, onTestFinished } from 'vitest';
-import { estaVivo } from '../apoio/processos';
+import { encerrarSeVivo, estaVivo } from '../apoio/processos';
 import { apagarPastas, PLAYWRIGHT, rodar } from './rodar-a-guarda';
 
 afterEach(() => {
@@ -29,33 +29,46 @@ test('trava', async ({ page }) => {
   // Um servidor num grupo próprio, como o wrangler de tests/apoio/hospedagem.ts: não sai
   // quando o trabalhador sai.
   spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
-  const processos = execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' })
+  // pid, pid do pai e o nome do programa, que pode ter espaços.
+  const processos = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,comm='], { encoding: 'utf8' })
     .trim()
     .split('\\n')
-    .map((linha) => linha.trim().split(/\\s+/).map(Number));
+    .map((linha) => linha.trim().match(/^(\\d+)\\s+(\\d+)\\s+(.*)$/)!.slice(1));
   const abertos: number[] = [];
+  const programas: string[] = [];
   const fila = [process.pid];
   while (fila.length > 0) {
     const pai = fila.shift();
-    for (const [pid, ppid] of processos)
-      if (ppid === pai) {
-        abertos.push(pid);
-        fila.push(pid);
+    for (const [pid, ppid, programa] of processos)
+      if (Number(ppid) === pai) {
+        abertos.push(Number(pid));
+        programas.push(programa);
+        fila.push(Number(pid));
       }
   }
-  writeFileSync(process.env.PIDS_DA_PROVA!, JSON.stringify({ trabalhador: process.pid, abertos }));
+  // O próprio ps já saiu: o pid dele fica livre e não entra na lista.
+  const vivos = abertos.filter((pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  writeFileSync(
+    process.env.PIDS_DA_PROVA!,
+    JSON.stringify({ trabalhador: process.pid, abertos: vivos, programas }),
+  );
   await new Promise(() => {});
 });
 `;
 
-// Espera o processo sair, até o limite; o que sobrar é encerrado para não ficar na máquina.
+// Espera o processo sair, até o limite; o que sobrar a limpeza do caso encerra.
 function sobrou(pid: number): boolean {
   const limite = Date.now() + 2_000;
   while (estaVivo(pid) && Date.now() < limite)
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
-  if (!estaVivo(pid)) return false;
-  process.kill(pid, 'SIGKILL');
-  return true;
+  return estaVivo(pid);
 }
 
 const TEMPO_DO_CASO = 15_000;
@@ -81,8 +94,7 @@ it(
           trabalhador: number;
           abertos: number[];
         };
-        for (const pid of [anotados.trabalhador, ...anotados.abertos])
-          if (estaVivo(pid)) process.kill(pid, 'SIGKILL');
+        for (const pid of [anotados.trabalhador, ...anotados.abertos]) encerrarSeVivo(pid);
       }
       rmSync(dirname(pids), { recursive: true, force: true });
     });
@@ -99,11 +111,16 @@ it(
     );
     expect(Date.now() - inicio).toBeLessThan(TEMPO_DO_CASO);
 
-    const { trabalhador, abertos } = JSON.parse(readFileSync(pids, 'utf8')) as {
+    const { trabalhador, abertos, programas } = JSON.parse(readFileSync(pids, 'utf8')) as {
       trabalhador: number;
       abertos: number[];
+      programas: string[];
     };
-    // O navegador, os processos dele e os dois processos do teste.
+    // O navegador (com os processos dele) e os dois processos do teste.
+    expect(
+      programas.some((programa) => /chrom|headless/i.test(programa)),
+      programas.join(', '),
+    ).toBe(true);
     expect(abertos.length).toBeGreaterThan(2);
     expect([trabalhador, ...abertos].filter(sobrou)).toEqual([]);
     expect([estaVivo(Number(noGrupoDoVitest.pid)), estaVivo(Number(deFora.pid))]).toEqual([
