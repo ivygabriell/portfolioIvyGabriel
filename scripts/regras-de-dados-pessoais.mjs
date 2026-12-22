@@ -11,8 +11,9 @@
 //   - celular-sem-ddd e fixo-sem-ddd não valem em tests/fixtures/, que guarda de propósito
 //     números assim. As outras regras valem lá também.
 // - As regras:
-//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
-//     dígitos verificadores conferem, menos os onze dígitos juntos no id de um link de
+//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços (também entre cada dígito),
+//     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
+//     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO (classificarLinkDeCertificado, só com a
 //     opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
 //     lida (num atributo de uma página e num link de PDF, o valor inteiro é o endereço, e o
@@ -40,6 +41,11 @@
 //   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
+// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (antes dos dois últimos
+//   dígitos, mais de três), o espaço só em alguns blocos e o número colado a letras que não são o
+//   rótulo cpf ("CPF nº" colado, issue #120); e acusa, sem ser um CPF, uma sequência de
+//   dígitos espaçados com onze seguidos que conferem, como três anos num PDF com espaço
+//   entre as letras.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
@@ -59,8 +65,25 @@ const INVISIVEIS = /[\p{Cf}\u180e]/gu;
 const ESPACOS_ESPECIAIS = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
+// Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issue #121):
+// - entre os dígitos de um bloco, nada ou um espaço, igual em todos os blocos (\2);
+// - entre os blocos, cada separador por si (misturados): um espaço opcional e, se houver um
+//   ponto ou hífen, outro espaço opcional depois dele; no último, também a barra e até três
+//   espaços antes.
+// - antes, nem dígito nem letra, menos o rótulo cpf colado (o rótulo e, sem espaço, os
+//   dígitos); depois, nem dígito nem letra.
+// Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (o espaço opcional
+// e, só depois de um ponto, hífen ou barra, outro espaço), e o próximo caractere é sempre um
+// dígito. A regex vai num lookahead, para achar também um CPF que começa dentro de outro
+// achado ("7 1 2 3 ...": o primeiro começo pega o 7 e não confere).
+const SEPARADOR_DE_BLOCO = `\\s?(?:[.${HIFENS}]\\s?)?`;
+const SEPARADOR_DO_FIM = `\\s{0,3}(?:[.${HIFENS}/]\\s?)?`;
 const CPF = new RegExp(
-  `(?<![0-9A-Za-z])([0-9]{3})([.\\s${HIFENS}]?)([0-9]{3})\\2([0-9]{3})\\s?[${HIFENS}.\\s/]?\\s?([0-9]{2})(?![0-9A-Za-z])`,
+  `(?<![0-9])(?:(?<![A-Za-z])|(?<=[Cc][Pp][Ff]))(?=(` +
+    `[0-9](\\s?)[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
+    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DE_BLOCO}` +
+    `[0-9]\\2[0-9]\\2[0-9]${SEPARADOR_DO_FIM}` +
+    `[0-9]\\2[0-9](?![0-9A-Za-z])))`,
   'g',
 );
 // Depois de um ponto ou de uma vírgula também ("Cel." ou "nome," colados no número), menos
@@ -290,14 +313,15 @@ function linksNaLinhaComoVeio(linha, endereco) {
  * Limite conhecido: a linha como veio é conferida sem a posição; o mesmo link escrito de
  * novo de outra forma (codificado) na mesma linha passa, porque o id já está nela em claro.
  * @param {string} texto A variante lida: a linha normalizada, e talvez decodificada.
- * @param {RegExpExecArray} achado Um achado da regex CPF em `texto`.
+ * @param {string} cpf Um achado da regex CPF em `texto`.
+ * @param {number} indice Onde ele começa em `texto`.
  * @param {() => Set<string>} comoVeio Os links da linha como veio.
  * @param {boolean} endereco Se o texto inteiro é um endereço.
  * @returns {'aceito' | 'host-fora-da-lista' | null}
  */
-function classificarLinkDeCertificado(texto, achado, comoVeio, endereco) {
-  if (!/^[0-9]{11}$/.test(achado[0])) return null;
-  const link = linkDeCertificadoEm(texto, achado.index, endereco);
+function classificarLinkDeCertificado(texto, cpf, indice, comoVeio, endereco) {
+  if (!/^[0-9]{11}$/.test(cpf)) return null;
+  const link = linkDeCertificadoEm(texto, indice, endereco);
   if (!link || !comoVeio().has(link.link)) return null;
   return HOSTS_DE_CERTIFICADO.includes(link.host) ? 'aceito' : 'host-fora-da-lista';
 }
@@ -319,11 +343,11 @@ function cpfNoTexto(linha, texto, certificado, endereco) {
   let comoVeio;
   const linksComoVeio = () => (comoVeio ??= linksNaLinhaComoVeio(linha, endereco));
   for (const achado of texto.matchAll(CPF)) {
-    const [inteiro, a, , b, c, d] = achado;
+    const inteiro = achado[1] ?? '';
     if (/^[0-9]{3}\.[0-9]{3}\.[0-9]{3}[^0-9.\s/][0-9]{2}$/.test(inteiro)) return 'cpf';
-    if (!cpfValido(`${a}${b}${c}${d}`)) continue;
+    if (!cpfValido(inteiro.replace(/[^0-9]/g, ''))) continue;
     const link = excecao
-      ? classificarLinkDeCertificado(texto, achado, linksComoVeio, endereco)
+      ? classificarLinkDeCertificado(texto, inteiro, achado.index, linksComoVeio, endereco)
       : null;
     if (link === null) return 'cpf';
     if (link === 'host-fora-da-lista') regra = CPF_EM_HOST_FORA_DA_LISTA;
