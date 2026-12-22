@@ -180,6 +180,14 @@ describe('a lógica do job final', () => {
     expect(r.saida).toContain('recebidos: outro, tela, verificar');
   });
 
+  it('falha com dois jobs, um deles com outro nome', () => {
+    const r = rodarOFinal(
+      JSON.stringify({ verificar: { result: 'success' }, outro: { result: 'success' } }),
+    );
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('recebidos: outro, verificar');
+  });
+
   it('falha com um job sem resultado', () => {
     const r = rodarOFinal(JSON.stringify({ verificar: { result: 'success' }, tela: {} }));
     expect(r.codigo, r.saida).toBe(1);
@@ -290,11 +298,25 @@ describe('motores dos jobs de tela', () => {
     expect(estrategiaDe(job('tela', trocado))).toContain(trecho);
   });
 
-  // O motor do job vem só da matriz: nenhum passo o redefine pelo $GITHUB_ENV.
+  // O motor do job vem só da matriz: nenhum passo o redefine, pelo $GITHUB_ENV ou por um env
+  // próprio, com a chave escrita de qualquer jeito.
+  const CHAVE_TELA_MOTOR = /TELA_MOTOR["']?[ \t]*:/g;
+
   it('o TELA_MOTOR vem só da matriz, no env do job de tela', () => {
-    expect(ci.match(/TELA_MOTOR:/g)).toEqual(['TELA_MOTOR:']);
+    expect(ci.match(CHAVE_TELA_MOTOR)).toEqual(['TELA_MOTOR:']);
     expect(job('tela')).toMatch(/^ {6}TELA_MOTOR: \$\{\{ matrix\.motor \}\}$/m);
     expect(job('tela')).not.toMatch(/GITHUB_ENV|GITHUB_PATH/);
+  });
+
+  it.each([
+    'TELA_MOTOR: chromium',
+    '"TELA_MOTOR": chromium',
+    "'TELA_MOTOR': chromium",
+    'TELA_MOTOR : chromium',
+  ])('controle: acusa "%s" no env do passo dos testes', (linha) => {
+    const env = '          TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa\n';
+    const trocado = trocarNoJob('tela', env, `${env}          ${linha}\n`);
+    expect(trocado.match(CHAVE_TELA_MOTOR)).toHaveLength(2);
   });
 
   it('cada job instala só o navegador do seu motor e roda só os projetos dele', () => {
@@ -325,10 +347,228 @@ describe('motores dos jobs de tela', () => {
     ]);
     expect(job('tela')).not.toContain('npm run build');
   });
+
+  // O passo inteiro, sem os comentários: um shell próprio, uma pasta de trabalho ou uma
+  // variável a mais mudariam o que roda sem mudar o comando.
+  it('o passo dos testes de tela é só o comando e as duas pastas dos dist/', () => {
+    const passo = passosDe(job('tela')).find((p) => p.startsWith('name: Testes de tela, '));
+    expect(semComentarios(passo ?? '')).toBe(
+      [
+        'name: Testes de tela, neste motor',
+        '        run: |',
+        '          npm run check:tela -- --project="$TELA_MOTOR-*"',
+        '        env:',
+        '          TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa',
+        '          TELA_DIST_PRODUCAO: ${{ runner.temp }}/dist-producao',
+      ].join('\n'),
+    );
+  });
+});
+
+// Um passo sem as linhas de comentário e sem as linhas vazias do fim.
+function semComentarios(passo: string): string {
+  return passo
+    .split('\n')
+    .filter((linha) => !/^\s*#/.test(linha))
+    .join('\n')
+    .trimEnd();
+}
+
+// O texto inteiro de cada bloco "run: |", com o shell do passo. A lista dos passos fixa o nome
+// e a primeira linha; uma linha a mais (um "exit 0" antes das conferências, um chmod depois do
+// a-w, uma escrita no dist/ já conferido) mudaria o que o passo faz sem mudar nenhum dos dois.
+const COPIAR_OS_VERIFICADORES = [
+  'cp -R scripts "$RUNNER_TEMP/verificadores"',
+  'cp lighthouserc.mjs "$RUNNER_TEMP/verificadores/"',
+  'chmod -R a-w "$RUNNER_TEMP/verificadores"',
+  '',
+].join('\n');
+const GRAVAR_A_SOMA_DO_NODE_MODULES =
+  'node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"\n';
+const SOMAR_O_DIST = 'node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" >> "$GITHUB_OUTPUT"\n';
+const LIGHTHOUSE = [
+  'node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+  'node node_modules/@lhci/cli/src/cli.js assert --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"',
+  'node "$RUNNER_TEMP/verificadores/conferir-lighthouse.mjs"',
+  '',
+].join('\n');
+const NENHUM_ARQUIVO_MUDOU = [
+  'substitutos=$(git for-each-ref refs/replace)',
+  'if [ -n "$substitutos" ]; then',
+  '  echo "O repositório tem refs/replace, que trocam objetos do git:"',
+  '  echo "$substitutos"',
+  '  exit 1',
+  'fi',
+  'git diff --exit-code HEAD',
+  'sobra=$(git status --porcelain --untracked-files=all)',
+  'if [ -n "$sobra" ]; then',
+  '  echo "Arquivos novos fora do .gitignore depois das verificações:"',
+  '  echo "$sobra"',
+  '  exit 1',
+  'fi',
+  '',
+].join('\n');
+
+function blocosDe(id: string, texto = ci): string[][] {
+  const nomes = nomesDosPassos(job(id, texto));
+  return passosDe(job(id, texto)).flatMap((passo, i) =>
+    /^ {8}run: \|$/m.test(passo)
+      ? [
+          [
+            nomes[i] ?? '?',
+            /^ {8}shell: (.+)$/m.exec(passo)?.[1] ?? '(o padrão)',
+            blocoRun(passo).replace(/\n+$/, '\n'),
+          ],
+        ]
+      : [],
+  );
+}
+
+const BLOCOS_DAS_VERIFICACOES = [
+  ['Copiar os verificadores', 'bash', COPIAR_OS_VERIFICADORES],
+  [
+    'Testes da política e dos hooks',
+    'bash',
+    [
+      'set -o pipefail',
+      `node --test --test-reporter=tap 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs' | tee "$RUNNER_TEMP/node-test.tap"`,
+      String.raw`total=$(sed -n 's/^# tests \([0-9][0-9]*\)$/\1/p' "$RUNNER_TEMP/node-test.tap")`,
+      'if [ -z "$total" ] || [ "$total" -eq 0 ]; then',
+      '  echo "Nenhum teste da política e dos hooks rodou."',
+      '  exit 1',
+      'fi',
+      '',
+    ].join('\n'),
+  ],
+  [
+    'Definir a base do diff',
+    'bash',
+    [
+      'if [ "$REF" = "refs/heads/main" ]; then base="$ANTES"; else base="origin/main"; fi',
+      'sha=$(git rev-parse --verify "$base^{commit}")',
+      'echo "BASE_DO_DIFF=$sha" >> "$GITHUB_ENV"',
+      'echo "Base do diff: $base ($sha)"',
+      '',
+    ].join('\n'),
+  ],
+  ['Gravar a soma do node_modules (pela cópia)', 'bash', GRAVAR_A_SOMA_DO_NODE_MODULES],
+  [
+    'Guardar a prévia das fixtures para os testes de tela',
+    'bash',
+    'cp -R dist "$RUNNER_TEMP/dist-previa"\n',
+  ],
+  ['Somar a prévia das fixtures guardada (pela cópia)', 'bash', SOMAR_O_DIST],
+  ['Lighthouse da prévia das fixtures (pela cópia)', 'bash', LIGHTHOUSE],
+  [
+    'Guardar a produção para os testes de tela',
+    'bash',
+    'cp -R dist "$RUNNER_TEMP/dist-producao"\n',
+  ],
+  ['Somar a produção guardada (pela cópia)', 'bash', SOMAR_O_DIST],
+  ['Lighthouse da produção (pela cópia)', 'bash', LIGHTHOUSE],
+  ['Nenhum arquivo do repositório mudou', 'bash', NENHUM_ARQUIVO_MUDOU],
+];
+const BLOCOS_DA_TELA = [
+  ['Copiar os verificadores', 'bash', COPIAR_OS_VERIFICADORES],
+  ['Gravar a soma do node_modules (pela cópia)', 'bash', GRAVAR_A_SOMA_DO_NODE_MODULES],
+  [
+    'Instalar o navegador deste motor',
+    '(o padrão)',
+    'npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"\n',
+  ],
+  [
+    'Testes de tela, neste motor',
+    '(o padrão)',
+    'npm run check:tela -- --project="$TELA_MOTOR-*"\n',
+  ],
+  ['Nenhum arquivo do repositório mudou', 'bash', NENHUM_ARQUIVO_MUDOU],
+];
+
+// Cada "shell:" do arquivo, com a chave escrita de qualquer jeito.
+const shellsDe = (texto: string) => [...new Set(texto.match(/shell["']?[ \t]*:.*$/gm))];
+
+describe('os blocos de comandos', () => {
+  it('das verificações são exatamente estes, com o shell de cada um', () => {
+    expect(blocosDe('verificar')).toEqual(BLOCOS_DAS_VERIFICACOES);
+  });
+
+  it('da tela são exatamente estes, com o shell de cada um', () => {
+    expect(blocosDe('tela')).toEqual(BLOCOS_DA_TELA);
+  });
+
+  it.each([
+    [
+      'uma escrita no dist/ guardado, antes da soma',
+      'verificar',
+      '          cp -R dist "$RUNNER_TEMP/dist-previa"\n',
+      '          cp -R dist "$RUNNER_TEMP/dist-previa"\n          echo x > "$RUNNER_TEMP/dist-previa/x.html"\n',
+    ],
+    [
+      'um exit 0 antes das conferências de "Nenhum arquivo do repositório mudou"',
+      'tela',
+      '        run: |\n          substitutos=$(git for-each-ref refs/replace)\n',
+      '        run: |\n          exit 0\n          substitutos=$(git for-each-ref refs/replace)\n',
+    ],
+    [
+      'a falha do git diff ignorada',
+      'verificar',
+      '          git diff --exit-code HEAD\n',
+      '          git diff --exit-code HEAD || :\n',
+    ],
+    [
+      'um chmod que devolve a escrita aos verificadores copiados',
+      'tela',
+      '          chmod -R a-w "$RUNNER_TEMP/verificadores"\n',
+      '          chmod -R a-w "$RUNNER_TEMP/verificadores"\n          chmod -R a+w "$RUNNER_TEMP/verificadores"\n',
+    ],
+    [
+      'um shell sem o -e no passo',
+      'tela',
+      '      - name: Nenhum arquivo do repositório mudou\n        shell: bash\n',
+      '      - name: Nenhum arquivo do repositório mudou\n        shell: bash {0}\n',
+    ],
+  ])('controle: acusa %s', (_caso, id, de, para) => {
+    const esperados = id === 'tela' ? BLOCOS_DA_TELA : BLOCOS_DAS_VERIFICACOES;
+    expect(blocosDe(id, trocarNoJob(id, de, para))).not.toEqual(esperados);
+  });
+
+  // O "shell: bash" do GitHub roda com -eo pipefail; outro shell podia não rodar o comando.
+  // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell
+  it('todo shell é o bash, fora o node do job final, e nada muda o shell padrão nem a pasta', () => {
+    expect(shellsDe(ci)).toEqual(['shell: bash', 'shell: node {0}']);
+    expect(ci).not.toMatch(/(?:defaults|working-directory)["']?[ \t]*:/);
+  });
+
+  it.each([
+    ['um shell que não roda o comando', '        shell: sh -c "exit 0" {0}\n'],
+    ['o shell com a chave entre aspas', '        "shell": sh\n'],
+  ])('controle: acusa %s num passo de uma linha', (_caso, linha) => {
+    const passo = '      - name: Lint\n';
+    expect(shellsDe(trocarNoJob('verificar', passo, `${passo}${linha}`))).toHaveLength(3);
+  });
+
+  // Um env novo num passo podia trocar o que o comando lê (NODE_OPTIONS, PATH, a base do diff).
+  it('nenhum passo ganha um bloco env que não tinha', () => {
+    const comEnv = (id: string) => job(id).match(/^ {8}["']?env["']?[ \t]*:/gm)?.length;
+    expect([comEnv('verificar'), comEnv('tela'), comEnv('resultado')]).toEqual([29, 5, 1]);
+  });
 });
 
 describe('o que vale em cada job que roda código do PR', () => {
   const comCheckout = ['verificar', 'tela'];
+
+  // O checkout inteiro: uma ref própria testaria outro commit, e não o do push.
+  it('verificar: o checkout é o do commit do push, com o histórico e sem credenciais', () => {
+    expect(semComentarios(passosDe(job('verificar'))[0] ?? '')).toMatch(
+      /^uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+\n {8}with:\n {10}fetch-depth: 0\n {10}persist-credentials: false$/,
+    );
+  });
+
+  it('tela: o checkout é o do commit do push, sem credenciais e sem mais nada', () => {
+    expect(semComentarios(passosDe(job('tela'))[0] ?? '')).toMatch(
+      /^uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+\n {8}with:\n {10}persist-credentials: false$/,
+    );
+  });
 
   it.each(comCheckout)(
     '%s: checkout sem credenciais e os verificadores copiados antes de tudo',
@@ -374,12 +614,24 @@ describe('o que vale em cada job que roda código do PR', () => {
     for (const uso of usos) expect(uso).toMatch(/^actions\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
   });
 
+  // A chave escrita de qualquer jeito: "permissions": num job passaria por /permissions:/.
+  const CHAVE_PERMISSIONS = /permissions["']?[ \t]*:/g;
+
   it('só lê o repositório: nenhuma permissão a mais e nenhum segredo', () => {
     expect(ci).toMatch(/^permissions:\n {2}contents: read\n\n/m);
-    expect(ci.match(/permissions:/g)).toHaveLength(1);
+    expect(ci.match(CHAVE_PERMISSIONS)).toHaveLength(1);
     expect(ci).not.toContain('secrets.');
     expect(ci).not.toContain('github-token');
   });
+
+  it.each(['permissions: write-all', '"permissions": write-all', 'permissions : write-all'])(
+    'controle: acusa "%s" no job de tela',
+    (linha) => {
+      const chave = '    runs-on: ubuntu-latest\n';
+      const trocado = trocarNoJob('tela', chave, `${chave}    ${linha}\n`);
+      expect(trocado.match(CHAVE_PERMISSIONS)).toHaveLength(2);
+    },
+  );
 });
 
 describe('os dist/ que passam das verificações à tela', () => {

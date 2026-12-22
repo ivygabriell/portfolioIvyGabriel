@@ -4,6 +4,7 @@
 // lugar da pasta não contam. Um link na pasta falha antes da soma, para o artefato nunca
 // levar o arquivo para onde ele aponta.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   cpSync,
@@ -57,7 +58,23 @@ afterEach(() => {
   for (const raiz of pastas.splice(0)) rmSync(raiz, { recursive: true, force: true });
 });
 
+// O trecho de um arquivo no que é somado: o caminho, o tamanho em bytes e o conteúdo.
+const trecho = (caminho: string, conteudo: string) =>
+  `F ${caminho}\0${Buffer.byteLength(conteudo)}\0${conteudo}`;
+
 describe('soma do dist: o que passa', () => {
+  // O formato inteiro, calculado aqui: o tamanho de cada arquivo e os dois separadores
+  // impedem que dois dist/ diferentes deem a mesma soma.
+  it('a soma é a SHA-256 do caminho, do tamanho e do conteúdo de cada arquivo, pela ordem dos nomes', () => {
+    const esperada = createHash('sha256')
+      .update(trecho('_headers', '/*\n  X-Frame-Options: DENY\n'))
+      .update(trecho('assets/site.js', 'console.log(1);'))
+      .update(trecho('index.html', '<!doctype html><title>prova</title>'))
+      .update(trecho('pt/index.html', '<!doctype html><title>pt</title>'))
+      .digest('hex');
+    expect(somaDe(dist())).toBe(esperada);
+  });
+
   it('o mesmo dist/', () => {
     const pasta = dist();
     const r = rodar(pasta, ['conferir'], somaDe(pasta));
@@ -144,6 +161,14 @@ describe('soma do dist: o que falha', () => {
     expect(r.codigo, r.saida).toBe(2);
   });
 
+  it('uma soma no formato certo que difere só no primeiro caractere', () => {
+    const pasta = dist();
+    const soma = somaDe(pasta);
+    const outra = `${soma.startsWith('0') ? '1' : '0'}${soma.slice(1)}`;
+    const r = rodar(pasta, ['conferir'], outra);
+    expect(r.codigo, r.saida).toBe(2);
+  });
+
   it('uma soma no formato certo que difere só no último caractere', () => {
     const pasta = dist();
     const soma = somaDe(pasta);
@@ -161,7 +186,7 @@ describe('soma do dist: o que falha', () => {
     symlinkSync(pasta, link);
     const r = rodar(link);
     expect(r.codigo, r.saida).toBe(2);
-    expect(r.saida).toContain('link');
+    expect(r.saida).toContain('não é uma pasta (link?)');
     expect(r.saida).not.toContain('soma=');
   });
 
@@ -172,7 +197,7 @@ describe('soma do dist: o que falha', () => {
     symlinkSync(pasta, link);
     const r = rodar(`${link}${fim}`);
     expect(r.codigo, r.saida).toBe(2);
-    expect(r.saida).toContain('link');
+    expect(r.saida).toContain('não é uma pasta (link?)');
     expect(r.saida).not.toContain('soma=');
   });
 
