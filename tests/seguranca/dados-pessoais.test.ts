@@ -3223,3 +3223,68 @@ describe('CPF com cada entidade de espaço e de traço entre os blocos (issue #1
     expect(dadosNaLinha('conteudo/a.md', comEntidade(ERRADO, nome))).toEqual([]);
   });
 });
+
+// Revisão adversária do PR #140: as entidades de espaço, invisíveis e de traço do CPF não
+// mudam a linha decodificada que as outras regras leem. Com elas no mesmo mapa, uma parte
+// codificada na linha fazia sumir um achado da main: o invisível colava os vizinhos, e o
+// traço e a quebra de linha separavam. Cada caso aqui acusa na main.
+describe('as entidades do CPF não escondem o que as outras regras acusam (PR #140)', () => {
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  // O primeiro dígito do CPF codificado (&#NN;): a linha como veio não traz os onze.
+  const PRIMEIRO_CODIFICADO = `&#${48 + Number(ID[0])};${ID.slice(1)}`;
+  const NOVE = 48 + 9;
+  const TRES = 48 + 3;
+  // [caso, linha, opções, regra que acusa].
+  const CASOS: Array<[string, string, { publicado?: boolean }, string]> = [
+    // O fim não é múltiplo de 10: não é uma faixa (ehFaixa).
+    [
+      'o fixo depois de uma faixa com ndash',
+      `${['2000', '3000'].join('&ndash;')}&#45;${FIXO_SEM_DDD.slice(5, 8)}1`,
+      {},
+      'fixo-sem-ddd',
+    ],
+    [
+      'o fixo depois de letras e de um zwnj',
+      `abc&zwnj;&#${TRES};${FIXO_SEM_DDD.slice(1)}`,
+      {},
+      'fixo-sem-ddd',
+    ],
+    [
+      'o celular depois de letras e de um zwj',
+      `abc&zwj;&#${NOVE};${CELULAR_SEM_DDD.slice(1)}`,
+      {},
+      'celular-sem-ddd',
+    ],
+    [
+      'o e-mail com um shy antes de outro domínio',
+      `${EMAIL_FORA_DA_LISTA.replace('@', '&commat;')}&shy;.test`,
+      {},
+      'email-fora-da-lista',
+    ],
+    [
+      'o telefone E.164 com um zwj antes de mais dígitos',
+      `&plus;${TELEFONE_E164.slice(1)}&zwj;234`,
+      {},
+      'telefone-e164',
+    ],
+    [
+      'o link de telefone com um NewLine antes do phone=',
+      `whatsapp.com/send?text=oi&NewLine;&phone=%35%35${TELEFONE_SO_DIGITOS}`,
+      { publicado: false },
+      'link-de-telefone',
+    ],
+    ['o CPF com um shy antes de letras', `${PRIMEIRO_CODIFICADO}&shy;abc`, {}, 'cpf'],
+    ['o CPF depois de letras e de um zwj', `abc&zwj;${PRIMEIRO_CODIFICADO}`, {}, 'cpf'],
+    // Do security-auditor: o CPF com as entidades que a main já trocava, depois de um dígito.
+    [
+      'o CPF com period e hyphen depois de um dígito e de um zwnj',
+      `7&zwnj;${formatarComSeparadores(ID, ['&period;', '&period;', '&hyphen;'])}`,
+      {},
+      'cpf',
+    ],
+  ];
+
+  it.each(CASOS)('acusa %s', (_caso, linha, opcoes, regra) => {
+    expect(dadosNaLinha('conteudo/a.md', linha, opcoes)).toContain(regra);
+  });
+});
