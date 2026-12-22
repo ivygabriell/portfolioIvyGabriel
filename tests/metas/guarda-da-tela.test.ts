@@ -88,7 +88,11 @@ describe('a guarda da tela', () => {
       });
 
       expect(r.codigo, r.saida).toBe(1);
-      expect(r.saida).toContain('Error: violações da CSP');
+      // Uma mensagem por motor: o erro no console também derruba o teste, e sem a contagem um
+      // motor sem a conferência da CSP passaria despercebido.
+      expect(r.saida.match(/Error: violações da CSP/g), r.saida).toHaveLength(
+        MOTORES_DA_META.length,
+      );
       expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
     },
     TEMPO_DOS_MOTORES,
@@ -109,7 +113,11 @@ describe('a guarda da tela', () => {
       });
 
       expect(r.codigo, r.saida).toBe(1);
-      expect(r.saida).toContain('Error: violações da CSP');
+      // Uma mensagem por motor: o erro no console também derruba o teste, e sem a contagem um
+      // motor sem a conferência da CSP passaria despercebido.
+      expect(r.saida.match(/Error: violações da CSP/g), r.saida).toHaveLength(
+        MOTORES_DA_META.length,
+      );
       expect(r.saida).toContain(`${MOTORES_DA_META.length} failed`);
     },
     TEMPO_DOS_MOTORES,
