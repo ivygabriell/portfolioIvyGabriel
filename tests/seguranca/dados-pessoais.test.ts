@@ -2318,7 +2318,7 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
     // separador ambíguo (\s*[.-]?\s*), a linha dos espaços passa do prazo. O CPF no fim da
     // última linha é o controle positivo: as linhas longas foram lidas até o fim.
     const linhas = [
-      `1 2 3${' '.repeat(100_000)}x`,
+      `1 2 3${' '.repeat(300_000)}x`,
       `123${' .'.repeat(50_000)}x`,
       `1 2 3${' -'.repeat(50_000)}x`,
       '1 . 2 - 3 4 5 . 6 7 8 9 0 x '.repeat(20_000),
