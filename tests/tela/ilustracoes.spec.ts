@@ -52,12 +52,14 @@ const LARGURAS = {
   tablet: [768, 1023],
   desktop: [1024, 1280, 1920],
 } as const;
-function larguras(): readonly number[] {
+type Tamanho = keyof typeof LARGURAS;
+function doProjeto<T>(casos: Record<Tamanho, T>): T {
   const tamanho = test.info().project.name.split('-')[1];
   if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
     throw new Error(`projeto sem caso: ${test.info().project.name}`);
-  return LARGURAS[tamanho];
+  return casos[tamanho];
 }
+const larguras = (): readonly number[] => doProjeto<readonly number[]>(LARGURAS);
 
 /** Os pares de caixas que se cruzam, com `folga` px a mais em volta das de `b`. */
 function cruzamentos(a: Caixa[], b: Caixa[], folga = 0): string[] {
@@ -138,6 +140,36 @@ async function textosELinks(pagina: Page): Promise<Caixa[]> {
     );
 }
 
+// As caixas dos elementos que o seletor acha, com o texto como nome (o trilho, que é vazio,
+// se chama "trilho").
+async function caixasDe(pagina: Page, seletor: string): Promise<Caixa[]> {
+  return pagina.locator(seletor).evaluateAll((elementos) =>
+    elementos.map((elemento) => {
+      const { x, y, width, height } = elemento.getBoundingClientRect();
+      const nome = elemento.textContent?.trim() || 'trilho';
+      return { nome, x, y, largura: width, altura: height };
+    }),
+  );
+}
+
+// A parte vertical de cada trilho, o do início e o do rodapé: a borda direita, com a
+// espessura e a cor dela.
+async function trilhos(pagina: Page) {
+  return pagina.locator('[data-trilho]').evaluateAll((todos) =>
+    todos.map((trilho) => {
+      const { right, top, bottom } = trilho.getBoundingClientRect();
+      const { borderRightWidth, borderRightColor } = getComputedStyle(trilho);
+      return {
+        direita: right,
+        esquerda: right - parseFloat(borderRightWidth),
+        alto: top,
+        pe: bottom,
+        cor: borderRightColor,
+      };
+    }),
+  );
+}
+
 test.describe('estação do rodapé (5A)', () => {
   test('o balão aparece e não cobre bot, nem a vagoneta a estação, com a letra em 16, 20 e 32 px', async ({
     page,
@@ -150,6 +182,7 @@ test.describe('estação do rodapé (5A)', () => {
         const { balao, bots, outros } = await desenhosDaEstacao(page);
 
         expect(balao?.largura, `o balão à vista em ${width} px, letra ${raiz}`).toBeGreaterThan(0);
+        expect(bots).toHaveLength(4);
         expect(cruzamentos(balao ? [balao, ...outros] : outros, bots)).toEqual([]);
       }
     }
@@ -178,7 +211,29 @@ test.describe('estação do rodapé (5A)', () => {
     }
   });
 
-  test('nenhum desenho cobre texto, link ou o anel do foco, com a letra em 16, 20 e 32 px', async ({
+  for (const caminho of ['/pt/', '/en/'])
+    test(`em ${caminho}, nenhum desenho do rodapé cobre texto, link ou o anel do foco, com a letra em 16, 20 e 32 px`, async ({
+      page,
+    }) => {
+      await page.goto(`${site()}${caminho}`);
+      for (const raiz of LETRAS) {
+        await mudarALetra(page, raiz);
+        for (const width of larguras()) {
+          await page.setViewportSize({ width, height: 720 });
+          const desenhos = await areaDosDesenhos(page);
+          const textos = await textosELinks(page);
+
+          expect(desenhos.length, 'há desenhos para conferir').toBeGreaterThan(6);
+          // O nome, o título, os três links, os dois idiomas e a volta ao topo, ao menos.
+          expect(textos.length, 'há texto para conferir').toBeGreaterThan(7);
+          expect(cruzamentos(desenhos, textos, ANEL)).toEqual([]);
+        }
+      }
+    });
+
+  // O trilho do início corre à direita do conteúdo: o anel do h1 e dos h2, que vão de uma
+  // margem à outra, não pode encostar nele.
+  test('o trilho do início não cobre texto, link nem o anel do foco, com a letra em 16, 20 e 32 px', async ({
     page,
   }) => {
     await page.goto(`${site()}/pt/`);
@@ -186,30 +241,40 @@ test.describe('estação do rodapé (5A)', () => {
       await mudarALetra(page, raiz);
       for (const width of larguras()) {
         await page.setViewportSize({ width, height: 720 });
-        const desenhos = await areaDosDesenhos(page);
+        const trilho = await caixasDe(page, 'main [data-trilho]');
+        const textos = await caixasDe(
+          page,
+          'main :is(h1, h2, h3, p, li, a, button):not([aria-hidden="true"] *)',
+        );
 
-        expect(desenhos.length, 'há desenhos para conferir').toBeGreaterThan(6);
-        expect(cruzamentos(desenhos, await textosELinks(page), ANEL)).toEqual([]);
+        expect(trilho).toHaveLength(1);
+        expect(textos.length, 'há texto para conferir').toBeGreaterThan(3);
+        expect(cruzamentos(trilho, textos, ANEL), `${width} px, letra ${raiz}`).toEqual([]);
       }
     }
   });
 
   test('o trilho é uma linha só, do início até a curva do rodapé', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    for (const width of larguras()) {
-      await page.setViewportSize({ width, height: 720 });
-      const [doInicio, doRodape] = await page.locator('[data-trilho]').evaluateAll((trilhos) =>
-        trilhos.map((trilho) => {
-          const { right, top, bottom } = trilho.getBoundingClientRect();
-          return { direita: right, alto: top, pe: bottom };
-        }),
-      );
+    for (const raiz of LETRAS) {
+      await mudarALetra(page, raiz);
+      for (const width of larguras()) {
+        await page.setViewportSize({ width, height: 720 });
+        const lista = await trilhos(page);
+        const [doInicio, doRodape] = lista;
 
-      expect(doRodape?.direita, `a mesma direita em ${width} px`).toBeCloseTo(
-        doInicio?.direita ?? NaN,
-        0,
-      );
-      expect(doRodape?.alto, `sem buraco em ${width} px`).toBeCloseTo(doInicio?.pe ?? NaN, 0);
+        expect(lista).toHaveLength(2);
+        expect(doRodape?.direita, `a mesma direita em ${width} px`).toBeCloseTo(
+          doInicio?.direita ?? NaN,
+          0,
+        );
+        expect(doRodape?.esquerda, `a mesma espessura em ${width} px`).toBeCloseTo(
+          doInicio?.esquerda ?? NaN,
+          0,
+        );
+        expect(doRodape?.alto, `sem buraco em ${width} px`).toBeCloseTo(doInicio?.pe ?? NaN, 0);
+        expect(doRodape?.cor, `a mesma cor em ${width} px`).toBe(doInicio?.cor);
+      }
     }
   });
 
@@ -247,7 +312,11 @@ test.describe('estação do rodapé (5A)', () => {
   });
 
   test('controle: acusa o fio da vagoneta perto demais de "Voltar ao topo"', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    // O fio só existe a partir de 768 px. O 1200, que nenhum projeto tem, fica no celular.
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1200, tablet: 768, desktop: 1280 }),
+      height: 720,
+    });
     await page.goto(`${site()}/pt/`);
     const sem = cruzamentos(await areaDosDesenhos(page), await textosELinks(page), ANEL);
     await acrescentarRegra(page, 'footer [aria-hidden="true"]::after { height: 44px !important }');
@@ -262,36 +331,65 @@ test.describe('estação do rodapé (5A)', () => {
   test('controle: acusa o trilho do início fora da linha do rodapé', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(page, 'main [data-trilho] { margin-right: 5px }');
-    const [doInicio, doRodape] = await page
-      .locator('[data-trilho]')
-      .evaluateAll((trilhos) => trilhos.map((trilho) => trilho.getBoundingClientRect().right));
+    const [doInicio, doRodape] = await trilhos(page);
 
-    expect(Math.abs((doInicio ?? 0) - (doRodape ?? 0))).toBeGreaterThan(1);
+    expect(Math.abs((doInicio?.direita ?? 0) - (doRodape?.direita ?? 0))).toBeGreaterThan(1);
+  });
+
+  test('controle: acusa a linha do rodapé mais fina, de outra cor e com um buraco', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      'footer [data-trilho] { top: 12px; border-right-width: 1px; border-color: currentcolor }',
+    );
+    const [doInicio, doRodape] = await trilhos(page);
+
+    expect(Math.abs((doInicio?.esquerda ?? 0) - (doRodape?.esquerda ?? 0))).toBeGreaterThan(1);
+    expect(doRodape?.cor).not.toBe(doInicio?.cor);
+    expect((doRodape?.alto ?? 0) - (doInicio?.pe ?? 0)).toBeGreaterThan(1);
+  });
+
+  test('controle: acusa o trilho do início sobre o anel de um título', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, 'main [data-trilho] { margin-right: var(--ate-o-trilho) }');
+    const textos = await caixasDe(page, 'main h2');
+
+    expect(cruzamentos(await caixasDe(page, 'main [data-trilho]'), textos, ANEL)).toContain(
+      'trilho × Projetos',
+    );
   });
 });
 
 // A peça Tela desligada da 404 (design-system.md, "Estados"), com o selo ✕ 404 e o cabo solto.
 test.describe('peça da 404', () => {
-  const peca = (pagina: Page) => pagina.getByRole('main').locator('[aria-hidden="true"]:has(svg)');
+  // O que a peça pinta, parte por parte: o SVG tem overflow visible, e o cabo e o selo saem
+  // da caixa dele.
+  async function partesDaPeca(pagina: Page): Promise<Caixa[]> {
+    return pagina.evaluate(() =>
+      [...document.querySelectorAll('main [aria-hidden="true"] svg *')].flatMap((parte) => {
+        const { x, y, width, height } = parte.getBoundingClientRect();
+        const nome = `peça ${parte.getAttribute('class') ?? parte.tagName}`;
+        return width > 0 || height > 0 ? [{ nome, x, y, largura: width, altura: height }] : [];
+      }),
+    );
+  }
 
-  // O número 404 também é enfeite, mas é texto: a peça não pode cobri-lo.
-  async function textosELinksDaPagina(pagina: Page): Promise<Caixa[]> {
-    return pagina.locator(':is(h1, p, a):not([aria-hidden="true"] *)').evaluateAll((elementos) =>
+  // O texto pela caixa das letras (Range), sem folga: a caixa do bloco do número 404 vai até a
+  // peça. O número também é enfeite, mas é texto, e a peça não pode cobri-lo.
+  async function letrasDaPagina(pagina: Page): Promise<Caixa[]> {
+    return pagina.locator(':is(h1, p):not([aria-hidden="true"] *)').evaluateAll((elementos) =>
       elementos.map((elemento) => {
-        const { x, y, width, height } = elemento.getBoundingClientRect();
+        const faixa = document.createRange();
+        faixa.selectNodeContents(elemento);
+        const { x, y, width, height } = faixa.getBoundingClientRect();
         return { nome: elemento.textContent ?? '', x, y, largura: width, altura: height };
       }),
     );
   }
 
-  async function caixaDaPeca(pagina: Page): Promise<Caixa[]> {
-    const caixa = await peca(pagina).boundingBox();
-    return caixa
-      ? [{ nome: 'peça', x: caixa.x, y: caixa.y, largura: caixa.width, altura: caixa.height }]
-      : [];
-  }
-
-  test('a peça aparece e não cobre texto, link ou o anel do foco, com a letra em 16, 20 e 32 px', async ({
+  test('a peça aparece inteira e não cobre letra, link ou o anel do foco, com a letra em 16, 20 e 32 px', async ({
     page,
     guarda,
   }) => {
@@ -300,12 +398,19 @@ test.describe('peça da 404', () => {
       await mudarALetra(page, raiz);
       for (const width of larguras()) {
         await page.setViewportSize({ width, height: 720 });
-        const pecas = await caixaDaPeca(page);
+        const partes = await partesDaPeca(page);
+        const tela = await page.evaluate(() => document.documentElement.clientWidth);
+        const foraDaTela = partes.filter(({ x, largura }) => x < 0 || x + largura > tela);
 
-        expect(pecas[0]?.largura, `a peça à vista em ${width} px, letra ${raiz}`).toBeGreaterThan(
-          0,
-        );
-        expect(cruzamentos(pecas, await textosELinksDaPagina(page), ANEL)).toEqual([]);
+        expect(partes.length, `a peça à vista em ${width} px, letra ${raiz}`).toBeGreaterThan(8);
+        expect(
+          foraDaTela.map(({ nome }) => nome),
+          `dentro da tela em ${width} px`,
+        ).toEqual([]);
+        expect([
+          ...cruzamentos(partes, await letrasDaPagina(page)),
+          ...cruzamentos(partes, await caixasDe(page, 'main a'), ANEL),
+        ]).toEqual([]);
       }
     }
   });
@@ -313,9 +418,20 @@ test.describe('peça da 404', () => {
   test('controle: acusa a peça em cima do título', async ({ page, guarda }) => {
     guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
     await acrescentarRegra(page, 'main [aria-hidden="true"]:has(svg) { grid-area: texto }');
+    const pares = cruzamentos(await partesDaPeca(page), await letrasDaPagina(page));
 
-    expect(cruzamentos(await caixaDaPeca(page), await textosELinksDaPagina(page), ANEL)).toContain(
-      'peça × Esta página não existe.',
+    expect(pares.some((par) => par.endsWith('× Esta página não existe.'))).toBe(true);
+  });
+
+  test('controle: acusa o cabo da peça para fora da tela', async ({ page, guarda }) => {
+    guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
+    await acrescentarRegra(
+      page,
+      'main [aria-hidden="true"] svg { overflow: visible; translate: 100vw }',
     );
+    const tela = await page.evaluate(() => document.documentElement.clientWidth);
+    const partes = await partesDaPeca(page);
+
+    expect(partes.filter(({ x, largura }) => x + largura > tela).length).toBeGreaterThan(0);
   });
 });

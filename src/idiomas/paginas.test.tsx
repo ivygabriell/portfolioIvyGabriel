@@ -15,6 +15,9 @@ const ARQUIVOS = {
 const PREVIA = { ambiente: 'previa', siteUrl: 'https://previa.test', token: null } as const;
 const FIXTURES = 'tests/fixtures/conteudo';
 
+// Tudo o que recebe o foco, como em tests/tela/estrutura.spec.ts.
+const QUEM_RECEBE_O_FOCO = 'a, button, input, select, textarea, summary, [tabindex]';
+
 async function abrir(arquivo: string): Promise<Document> {
   const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get(arquivo);
   if (html === undefined) throw new Error(`O gerador não fez o ${arquivo}.`);
@@ -451,16 +454,25 @@ describe('estação do rodapé (5A)', () => {
     expect(blocos[0]).not.toBeNull();
   });
 
-  it('nada na estação recebe o foco nem se clica', async () => {
+  it('nada na estação recebe o foco', async () => {
     const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
 
-    expect(estacao?.querySelectorAll('a, button, input, [tabindex], [onclick]')).toHaveLength(0);
+    expect(estacao?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
+  });
+
+  // O clique viria de uma ilha do React: no HTML gerado, o onClick não aparece.
+  it('a estação não fica numa ilha, e por isso nada nela se clica', async () => {
+    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao).not.toBeNull();
+    expect(estacao?.closest('[data-ilha]')).toBeNull();
+    expect(estacao?.querySelectorAll('[data-ilha]')).toHaveLength(0);
   });
 
   it.each([
     ['pt/index.html', 'Até logo!'],
     ['en/index.html', 'See you!'],
-  ])('%s diz "Até logo!" em texto, no idioma da página', async (arquivo, despedida) => {
+  ])('%s diz a despedida dos bots em texto, no idioma da página', async (arquivo, despedida) => {
     const estacao = (await abrir(arquivo)).querySelector('footer [aria-hidden="true"]');
 
     expect(estacao?.textContent).toBe(despedida);
@@ -588,9 +600,14 @@ describe('página não encontrada (R-30)', () => {
     },
   );
 
-  it('na peça da 404, nada recebe o foco nem se clica', async () => {
-    const peca = (await abrir('404.html')).querySelector('main svg')?.closest('[aria-hidden]');
+  it.each(['404.html', 'en/404.html'])(
+    'na peça de %s, nada recebe o foco, e a página não tem ilha',
+    async (arquivo) => {
+      const pagina = await abrir(arquivo);
+      const peca = pagina.querySelector('main svg')?.closest('[aria-hidden]');
 
-    expect(peca?.querySelectorAll('a, button, [tabindex], [onclick]')).toHaveLength(0);
-  });
+      expect(peca?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
+      expect(pagina.querySelectorAll('[data-ilha]')).toHaveLength(0);
+    },
+  );
 });
