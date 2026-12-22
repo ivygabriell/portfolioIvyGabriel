@@ -45,6 +45,12 @@ describe('a leitura do CI pelos testes', () => {
   it('controle: falha com um job repetido', () => {
     expect(() => jobsDe(`${ci}  tela:\n    runs-on: ubuntu-latest\n`)).toThrow(/job repetido/);
   });
+
+  it('controle: falha com um segundo "jobs:", em vez de ler só o primeiro', () => {
+    expect(() => jobsDe(`${ci}jobs:\n  outro:\n    runs-on: ubuntu-latest\n`)).toThrow(
+      /mais de um "jobs:"/,
+    );
+  });
 });
 
 describe('jobs do CI', () => {
@@ -74,17 +80,19 @@ describe('jobs do CI', () => {
 
   // A instalação dos navegadores já ficou 14 minutos parada no apt e gastou o tempo do job
   // inteiro (run 51092224256). Com o tempo limite do passo, ela falha cedo, com o motivo no
-  // nome do passo; nos runs verdes, levou de 14 s a 2:41.
+  // nome do passo. Nos runs verdes, levou de 30 s a 2:41 nas verificações e de 14 s a 6:58 num
+  // job de tela (run 51089207281): 5 minutos nas verificações, onde mais que isso não caberia
+  // nos 15 do job, e 8 na tela, onde cabe.
   // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
   it.each([
-    ['verificar', 'Instalar os navegadores das provas do Playwright'],
-    ['tela', 'Instalar o navegador deste motor'],
-  ])('%s: só a instalação dos navegadores tem tempo limite próprio, de 5 minutos', (id, nome) => {
+    ['verificar', 'Instalar os navegadores das provas do Playwright', '5'],
+    ['tela', 'Instalar o navegador deste motor', '8'],
+  ])('%s: só a instalação dos navegadores tem tempo limite próprio', (id, nome, limite) => {
     const comLimite = passosDe(job(id)).flatMap((passo, i) => {
       const [, minutos] = /^ {8}timeout-minutes: (.+)$/m.exec(passo) ?? [];
       return minutos === undefined ? [] : [[nomesDosPassos(job(id))[i], minutos]];
     });
-    expect(comLimite).toEqual([[nome, '5']]);
+    expect(comLimite).toEqual([[nome, limite]]);
   });
 
   it('nenhum outro tempo limite no arquivo: os três dos jobs e os dois dos passos', () => {
@@ -246,25 +254,40 @@ describe('motores dos jobs de tela', () => {
     expect(projetosForaDosJobs(motoresDoCi, [...projetos, novo])).toEqual(['safari-celular']);
   });
 
-  // Um exclude, um include ou um max-parallel mudaria os jobs sem mudar a lista de motores.
+  // Um exclude, um include ou um max-parallel mudaria os jobs sem mudar a lista de motores. O
+  // bloco vai até a próxima chave do job: uma linha vazia ou um comentário não o encerram,
+  // como não encerram para o YAML.
+  const ESTRATEGIA =
+    '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n';
+  const estrategiaDe = (textoDoJob: string) =>
+    /^ {4}strategy:\n((?:(?! {4}[^\s#]).*\n)*)/m.exec(textoDoJob)?.[1];
+
   it('um job por motor, sem parar os outros quando um falha, e nada mais na matriz', () => {
-    const [, estrategia] = /^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job('tela')) ?? [];
-    expect(estrategia).toBe(
-      '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n',
-    );
+    expect(estrategiaDe(job('tela'))).toBe(ESTRATEGIA);
   });
 
   it.each([
-    ['um exclude', '          exclude:\n            - motor: webkit\n'],
-    ['um include', '          include:\n            - motor: chromium\n'],
+    ['um exclude', '        exclude:\n          - motor: webkit\n'],
+    ['um include', '        include:\n          - motor: chromium\n'],
     ['um max-parallel', '      max-parallel: 1\n'],
+    ['um exclude depois de uma linha vazia', '\n        exclude:\n          - motor: webkit\n'],
+    ['um max-parallel depois de uma linha vazia', '\n      max-parallel: 1\n'],
+    [
+      'um exclude depois de um comentário com 4 espaços',
+      '    # x\n        exclude:\n          - motor: webkit\n',
+    ],
+    [
+      'um include depois de uma linha vazia e de um comentário',
+      '\n        # x\n        include:\n          - motor: chromium\n',
+    ],
+    [
+      'um exclude depois de um comentário na coluna 0',
+      '# x\n        exclude:\n          - motor: webkit\n',
+    ],
   ])('controle: acusa %s na matriz', (_caso, trecho) => {
     const linha = '        motor: [chromium, firefox, webkit]\n';
     const trocado = trocarNoJob('tela', linha, `${linha}${trecho}`);
-    const [, estrategia] = /^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job('tela', trocado)) ?? [];
-    expect(estrategia).not.toBe(
-      '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n',
-    );
+    expect(estrategiaDe(job('tela', trocado))).toContain(trecho);
   });
 
   // O motor do job vem só da matriz: nenhum passo o redefine pelo $GITHUB_ENV.

@@ -9,8 +9,9 @@ export const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 
 /** Os jobs, pelo id, cada um com o texto dele (as linhas depois do cabeçalho). */
 export function jobsDe(texto: string): Record<string, string> {
-  const [, corpo] = texto.split(/^jobs:\n/m);
+  const [, corpo, ...outros] = texto.split(/^jobs:\n/m);
   if (corpo === undefined) throw new Error('o CI não tem "jobs:" no começo de uma linha');
+  if (outros.length > 0) throw new Error('o CI tem mais de um "jobs:" no começo de uma linha');
   const jobs: Record<string, string> = {};
   let atual: string | undefined;
   for (const linha of corpo.replace(/\n$/, '').split('\n')) {

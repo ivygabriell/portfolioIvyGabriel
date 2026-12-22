@@ -129,13 +129,13 @@ const CONFERIR_BUILD = 'run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs
 // das verificações, na ordem, com o comando de cada um (a primeira linha, num bloco).
 describe('passos das verificações', () => {
   it('são estes, na ordem', () => {
-    const passos = passosDe(verificar).map((passo) => [
+    const lista = passosDe(verificar).map((passo) => [
       /^name: (.+)$/m.exec(passo)?.[1] ?? /^uses: ([\w/-]+)@/m.exec(passo)?.[1],
       /^ {8}run: \|$/m.test(passo)
         ? blocoRun(passo).split('\n')[0]
         : (/^ {8}run: (.+)$/m.exec(passo)?.[1] ?? /uses: (\S+)/.exec(passo)?.[1]),
     ]);
-    expect(passos).toEqual([
+    expect(lista).toEqual([
       ['actions/checkout', 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'],
       ['actions/setup-node', 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'],
       ['Copiar os verificadores', 'cp -R scripts "$RUNNER_TEMP/verificadores"'],

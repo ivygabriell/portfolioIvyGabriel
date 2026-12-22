@@ -15,13 +15,15 @@
 // https://github.com/actions/upload-artifact/tree/v7.0.2#permission-loss
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { mensagem } from './apoio.mjs';
 
 class Divergencia extends Error {}
 
-/** @param {string} raiz */
-function somar(raiz) {
+/** @param {string} pasta */
+function somar(pasta) {
+  // Sem a barra do fim ("link/", "link/."), com que o sistema seguiria o link.
+  const raiz = resolve(pasta);
   if (!lstatSync(raiz).isDirectory()) throw new Error(`${raiz} não é uma pasta (link?).`);
   const soma = createHash('sha256');
   let arquivos = 0;

@@ -152,7 +152,8 @@ jobs:
       # usa sem tela. Vem antes dos testes unitários. O tempo limite é do passo: a instalação
       # já ficou 14 minutos parada no apt e gastou o tempo do job inteiro (run 51092224256);
       # assim ela falha cedo, e quem refaz o job é a pessoa ou a Lead, sem nova tentativa
-      # automática.
+      # automática. Nos runs verdes levou até 2:41, e mais que 5 minutos não caberia nos 15
+      # do job.
       # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
       - name: Instalar os navegadores das provas do Playwright
         timeout-minutes: 5
@@ -462,10 +463,11 @@ jobs:
 
       # Só o navegador deste motor; do Chromium, só o modo sem janela. Vem antes das
       # conferências das somas, que ficam logo antes dos testes; sem --no-install, o npx
-      # buscaria o Playwright no registro se ele faltasse no node_modules. O tempo limite é
-      # do passo, como na instalação dos navegadores das verificações.
+      # baixaria e rodaria o Playwright do registro se ele faltasse no node_modules. O tempo
+      # limite é do passo, como na instalação dos navegadores das verificações; aqui são 8
+      # minutos, porque um run verde já levou 6:58 neste passo (run 51089207281).
       - name: Instalar o navegador deste motor
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"
 

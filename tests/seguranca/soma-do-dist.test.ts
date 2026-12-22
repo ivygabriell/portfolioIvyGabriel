@@ -150,7 +150,9 @@ describe('soma do dist: o que falha', () => {
     const outra = `${soma.slice(0, -1)}${soma.endsWith('0') ? '1' : '0'}`;
     const r = rodar(pasta, ['conferir'], outra);
     expect(r.codigo, r.saida).toBe(2);
+    // A divergência não sai como erro de leitura: a conferência rodou e reprovou.
     expect(r.saida).toContain('o dist/ mudou depois da conferência');
+    expect(r.saida).not.toContain('não deu para conferir');
   });
 
   it('a própria pasta como link para um dist/ de verdade', () => {
@@ -158,6 +160,17 @@ describe('soma do dist: o que falha', () => {
     const link = join(pasta, '..', 'link-do-dist');
     symlinkSync(pasta, link);
     const r = rodar(link);
+    expect(r.codigo, r.saida).toBe(2);
+    expect(r.saida).toContain('link');
+    expect(r.saida).not.toContain('soma=');
+  });
+
+  // Com a barra, o sistema seguiria o link antes de o script olhar a pasta.
+  it.each(['/', '/.'])('a própria pasta como link, com "%s" no fim', (fim) => {
+    const pasta = dist();
+    const link = join(pasta, '..', 'link-do-dist');
+    symlinkSync(pasta, link);
+    const r = rodar(`${link}${fim}`);
     expect(r.codigo, r.saida).toBe(2);
     expect(r.saida).toContain('link');
     expect(r.saida).not.toContain('soma=');
