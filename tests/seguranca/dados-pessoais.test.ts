@@ -2864,3 +2864,246 @@ describe('telefone em link de certificado (issue #122)', () => {
     );
   });
 });
+
+// Issues #132 e #120: as formas do CPF que ainda escapavam depois do PR #128. Espaços
+// repetidos ou só em alguns blocos; o número quebrado em duas linhas com CRLF, espaço no fim
+// ou recuo; as entidades HTML de espaço e de menos num arquivo de texto; outros rótulos
+// colados (CPF nº, CPF/MF, C.P.F); e o formatado colado a letras, que acusa sempre.
+describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros rótulos (issues #132 e #120)', () => {
+  // CPFs gerados (os dois verificadores calculados), com semente própria: nenhum é real.
+  const [ID = ''] = idsComFormaDeCpf(1, 132);
+  const ERRADO = comVerificadorErrado(ID);
+  const blocos = (id: string) => [id.slice(0, 3), id.slice(3, 6), id.slice(6, 9), id.slice(9)];
+  const [A = '', B = '', C = '', D = ''] = blocos(ID);
+  // [caso, arquivo, conteúdo, o que vem depois do arquivo na saída]: acusam.
+  const ACUSADOS: Array<[string, string, string | Buffer, string]> = [
+    // Espaços repetidos e o espaço só em alguns blocos.
+    [
+      'dois espaços entre cada dígito',
+      'conteudo/dois-espacos.md',
+      ID.split('').join('  '),
+      ':1: cpf',
+    ],
+    [
+      'dois espaços entre os blocos',
+      'conteudo/dois-espacos-blocos.md',
+      formatarComSeparadores(ID, ['  ', '  ', '  ']),
+      ':1: cpf',
+    ],
+    [
+      'espaços repetidos em volta do ponto e do traço',
+      'conteudo/espacos-em-volta.md',
+      formatarComSeparadores(ID, ['  .  ', ' .   ', '  -  ']),
+      ':1: cpf',
+    ],
+    [
+      'quatro espaços antes dos dois últimos dígitos',
+      'conteudo/quatro-espacos.md',
+      formatarComSeparadores(ID, ['.', '.', '    ']),
+      ':1: cpf',
+    ],
+    [
+      'o espaço entre os dígitos só no primeiro bloco',
+      'conteudo/so-no-primeiro.md',
+      `${espacarDigitos(A)} ${B} ${C} ${D}`,
+      ':1: cpf',
+    ],
+    [
+      'o espaço entre os dígitos só no segundo bloco, com pontos e traço',
+      'conteudo/so-no-segundo.md',
+      `${A}.${espacarDigitos(B)}.${C}-${D}`,
+      ':1: cpf',
+    ],
+    [
+      'dois tabs entre os blocos',
+      'conteudo/dois-tabs.md',
+      formatarComSeparadores(ID, ['\t\t', '\t\t', '\t\t']),
+      ':1: cpf',
+    ],
+    // Quebrado em duas linhas.
+    [
+      'quebrado em duas linhas com CRLF',
+      'conteudo/crlf.md',
+      `${A}.${B}.\r\n${C}-${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'só de dígitos, quebrado em duas linhas com CRLF',
+      'conteudo/crlf-digitos.md',
+      `Documento ${A}${B}\r\n${C}${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado em duas linhas com espaço no fim',
+      'conteudo/espaco-no-fim.md',
+      `${A}.${B}. \n${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    [
+      'quebrado em duas linhas com recuo',
+      'conteudo/recuo.md',
+      `- ${A}.${B}.\n    ${C}-${D}\n`,
+      ':1: cpf',
+    ],
+    // Entidades HTML de espaço e de menos num arquivo de texto.
+    ['thinsp e minus', 'conteudo/thinsp.md', `${A}&thinsp;${B}&thinsp;${C}&minus;${D}`, ':1: cpf'],
+    ['ensp, emsp e ndash', 'conteudo/ensp.md', `${A}&ensp;${B}&emsp;${C}&ndash;${D}`, ':1: cpf'],
+    [
+      'hairsp, numsp e mdash',
+      'conteudo/hairsp.md',
+      `${A}&hairsp;${B}&numsp;${C}&mdash;${D}`,
+      ':1: cpf',
+    ],
+    [
+      'ThinSpace, MediumSpace e puncsp',
+      'conteudo/thinspace.md',
+      `${A}&ThinSpace;${B}&MediumSpace;${C}&puncsp;${D}`,
+      ':1: cpf',
+    ],
+    [
+      'dois nbsp entre os blocos',
+      'conteudo/dois-nbsp.md',
+      `${A}&nbsp;&nbsp;${B}&nbsp;&nbsp;${C}&nbsp;&nbsp;${D}`,
+      ':1: cpf',
+    ],
+    ['pontos e um horbar', 'conteudo/horbar.md', `${A}.${B}.${C}&horbar;${D}`, ':1: cpf'],
+    [
+      'um ZeroWidthSpace entre cada dígito',
+      'conteudo/zero-width.md',
+      ID.split('').join('&ZeroWidthSpace;'),
+      ':1: cpf',
+    ],
+    [
+      'num .ts, com thinsp e minus',
+      'src/thinsp.ts',
+      `export const documento = '${A}&thinsp;${B}&thinsp;${C}&minus;${D}';`,
+      ':1: cpf',
+    ],
+    // Outros rótulos colados.
+    ['CPF nº colado', 'conteudo/cpf-no.md', `CPF nº${ID}`, ':1: cpf'],
+    ['CPF Nº colado, em maiúsculas', 'conteudo/cpf-no-maiusculo.md', `CPF Nº${ID}`, ':1: cpf'],
+    ['CPF/MF colado', 'conteudo/cpf-mf.md', `CPF/MF${ID}`, ':1: cpf'],
+    ['C.P.F colado', 'conteudo/c-p-f.md', `C.P.F${ID}`, ':1: cpf'],
+    ['CPF/MF nº colado', 'conteudo/cpf-mf-no.md', `CPF/MF nº${ID}`, ':1: cpf'],
+    [
+      'o rótulo na linha e letras coladas depois dos onze dígitos',
+      'conteudo/rotulo-letras-depois.md',
+      `CPF: ${ID}abc`,
+      ':1: cpf',
+    ],
+    ['CPF/MF colado, numa página', 'dist/cpf-mf/index.html', pagina(`<p>CPF/MF${ID}</p>`), ': cpf'],
+    [
+      'num PDF, CPF/MF colado',
+      'public/cpf-mf.pdf',
+      pdfComLinhas(`CPF/MF${ID}`),
+      ' (página 1): cpf',
+    ],
+    [
+      'num PDF com espaço entre as letras (Tc), C.P.F colado',
+      'public/tc-c-p-f.pdf',
+      criarPdf({ paginas: [['Ivy Gabriel', `C.P.F${ID}`]], espacamento: 1.5 }),
+      ' (página 1): cpf',
+    ],
+    // O formatado colado a letras (issue #120).
+    [
+      'o formatado com uma letra depois',
+      'conteudo/formatado-letra-depois.md',
+      `${formatarComoCpf(ID)}x`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado com letras antes',
+      'conteudo/formatado-letras-antes.md',
+      `id${formatarComoCpf(ID)}`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado com letras antes e depois, com o verificador errado (o formatado acusa sempre)',
+      'conteudo/formatado-errado-colado.md',
+      `ref${formatarComoCpf(ERRADO)}abc`,
+      ':1: cpf',
+    ],
+    [
+      'separadores misturados com letras antes',
+      'conteudo/misturado-letras-antes.md',
+      `abc${formatarComSeparadores(ID, ['.', ' ', '-'])}`,
+      ':1: cpf',
+    ],
+    [
+      'o formatado colado a letras, numa página',
+      'dist/formatado-colado/index.html',
+      pagina(`<p>Doc${formatarComoCpf(ID)}x</p>`),
+      ': cpf',
+    ],
+  ];
+  // [caso, arquivo, conteúdo]: passam. Cada forma nova, com o verificador errado.
+  const LIMPOS: Array<[string, string, string]> = [
+    [
+      'dois espaços entre cada dígito, com o verificador errado',
+      'conteudo/dois-espacos-errado.md',
+      ERRADO.split('').join('  '),
+    ],
+    [
+      'o espaço só no primeiro bloco, com o verificador errado',
+      'conteudo/so-no-primeiro-errado.md',
+      `${espacarDigitos(ERRADO.slice(0, 3))} ${ERRADO.slice(3, 6)} ${ERRADO.slice(6, 9)} ${ERRADO.slice(9)}`,
+    ],
+    [
+      'quebrado em duas linhas com CRLF, com o verificador errado',
+      'conteudo/crlf-errado.md',
+      `${ERRADO.slice(0, 3)} ${ERRADO.slice(3, 6)}\r\n  ${ERRADO.slice(6, 9)} ${ERRADO.slice(9)}\r`,
+    ],
+    [
+      'thinsp e minus, com o verificador errado',
+      'conteudo/thinsp-errado.md',
+      `${ERRADO.slice(0, 3)}&thinsp;${ERRADO.slice(3, 6)}&thinsp;${ERRADO.slice(6, 9)}&minus;${ERRADO.slice(9)}`,
+    ],
+    ['CPF nº colado, com o verificador errado', 'conteudo/cpf-no-errado.md', `CPF nº${ERRADO}`],
+    ['CPF/MF colado, com o verificador errado', 'conteudo/cpf-mf-errado.md', `CPF/MF${ERRADO}`],
+    [
+      'separadores misturados com letras antes, com o verificador errado',
+      'conteudo/misturado-letras-errado.md',
+      `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
+    ],
+    // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    [
+      'os dígitos espaçados colados a uma letra, sem rótulo',
+      'conteudo/espacado-letra.md',
+      `x${espacarDigitos(ID)}`,
+    ],
+    // Um parágrafo (linha em branco) separa as linhas: o par não é lido junto.
+    [
+      'as duas metades separadas por uma linha em branco',
+      'conteudo/paragrafo.md',
+      `${A}.${B}.\r\n\r\n${C}-${D}\r`,
+    ],
+  ];
+
+  const acusados = rodarAntes(() =>
+    Object.fromEntries(ACUSADOS.map(([, arquivo, conteudo]) => [arquivo, conteudo])),
+  );
+  const limpos = rodarAntes(() =>
+    Object.fromEntries(LIMPOS.map(([, arquivo, conteudo]) => [arquivo, `${conteudo}\n`])),
+  );
+
+  it('sai com o código de achado, sem mostrar os dígitos', () => {
+    const { codigo, saida } = acusados();
+    expect(codigo, saida).toBe(1);
+    expect(saida).not.toContain(ID);
+  });
+
+  it.each(ACUSADOS.map(([caso, arquivo, , depois]) => [caso, `${arquivo}${depois}`] as const))(
+    'acusa %s',
+    (_caso, esperado) => {
+      expect(acusados().saida).toContain(esperado);
+    },
+  );
+
+  it('os controles saem com zero', () => {
+    expect(limpos().codigo, limpos().saida).toBe(0);
+  });
+
+  it.each(LIMPOS)('passa %s', (_caso, arquivo) => {
+    expect(limpos().saida).not.toContain(arquivo);
+  });
+});
