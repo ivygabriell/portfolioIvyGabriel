@@ -1,11 +1,10 @@
 // A peça Tela (design-system.md, "Peças do sistema"): o formulário em miniatura, o rótulo React
 // e as duas portas. O topo a usa ligada, com nome (R4); a 404, desligada, como enfeite, com o
-// cabo solto e o selo ✕ 404 que ela mesma desenha.
+// cabo solto e o selo ✕ 404 que ela mesma desenha. O data-estado, gancho de teste do estado,
+// entra com o movimento das peças (R-36): sem JavaScript, a página não tem nenhum.
 import type { ReactNode } from 'react';
 
 interface Propriedades {
-  /** O gancho de teste do design-system.md: o estado sai no HTML, sem depender do desenho. */
-  estado: 'ligada' | 'desligada';
   /** Até que largura da tela a peça fica pequena, sem o rótulo, que não caberia. */
   pequenaAte: 767 | 1023;
   /** Com nome, a peça é uma imagem para o leitor de tela; sem ele, quem a usa a esconde. */
@@ -15,12 +14,11 @@ interface Propriedades {
   frente?: ReactNode;
 }
 
-export function PecaTela({ estado, pequenaAte, nome, atras, frente }: Propriedades) {
+export function PecaTela({ pequenaAte, nome, atras, frente }: Propriedades) {
   return (
     <svg
       className={`peca-tela peca-tela-pequena-ate-${pequenaAte}`}
       viewBox="0 0 170 170"
-      data-estado={estado}
       role={nome ? 'img' : undefined}
       aria-labelledby={nome?.id}
     >

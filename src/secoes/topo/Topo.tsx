@@ -145,11 +145,7 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
             </ul>
           )}
           <div className="topo-peca">
-            <PecaTela
-              estado="ligada"
-              pequenaAte={1023}
-              nome={{ id: 'topo-peca-tela', texto: textos.pecas.tela }}
-            />
+            <PecaTela pequenaAte={1023} nome={{ id: 'topo-peca-tela', texto: textos.pecas.tela }} />
           </div>
         </div>
       </div>

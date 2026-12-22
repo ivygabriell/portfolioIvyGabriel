@@ -133,14 +133,14 @@
   position: relative;
   height: var(--traco-forte);
   flex: 1 0 0;
-  margin: 0 calc(-1 * var(--ate-o-trilho)) 0.16em 0.06em;
+  margin: 0 calc(-1 * var(--ate-o-trilho)) 0.16em 0;
   background: var(--destaque-linha-ligada);
 }
 
 .topo-porta::before {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: 0.06em;
   width: 24px;
   height: 24px;
   box-sizing: border-box;
@@ -249,12 +249,22 @@
     padding-top: calc(var(--avatar) * 0.78);
   }
 
+  /* Numa linha só, sempre: no teto da regra (1290 px), o nome real deixa 1 px de folga, e a
+     letra em caixas perde parte do ajuste entre elas. Uma sobra assim cai na margem antes do
+     trilho, sem quebrar o nome em duas linhas. */
+  .topo-nome {
+    flex-wrap: nowrap;
+  }
+
   .topo-linha:first-child {
     flex-basis: auto;
   }
 
-  .topo-linha + .topo-linha {
-    margin-left: 0.25em;
+  /* O espaço entre as palavras é o da própria letra: o do texto fica fora da linha. */
+  .topo-linha + .topo-linha::before {
+    content: ' ';
+    content: ' ' / '';
+    white-space: pre;
   }
 
   .topo-titulo {

@@ -249,14 +249,13 @@ describe('desenhos', () => {
   it.each([
     ['pt', 'Tela em React: formulário do pagamento fictício'],
     ['en', 'Screen in React: the form of the sample payment'],
-  ] as const)('em %s, a peça Tela, ligada, tem nome (R4)', async (idioma, nome) => {
+  ] as const)('em %s, a peça Tela tem nome (R4)', async (idioma, nome) => {
     const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
 
     const peca = pagina.querySelector('svg[role="img"]');
     const titulo = peca?.querySelector('title');
     expect(titulo?.textContent).toBe(nome);
     expect(peca?.getAttribute('aria-labelledby')).toBe(titulo?.id);
-    expect(peca?.getAttribute('data-estado')).toBe('ligada');
     expect(peca?.closest('[aria-hidden="true"]')).toBeNull();
   });
 

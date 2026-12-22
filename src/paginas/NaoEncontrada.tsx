@@ -27,7 +27,6 @@ export function NaoEncontrada({ idioma, nome, temProjetos }: Propriedades) {
         </p>
         <div className="nao-encontrada-peca" aria-hidden="true">
           <PecaTela
-            estado="desligada"
             pequenaAte={767}
             atras={<path className="nao-encontrada-cabo" d="M172 88 200 122" />}
             frente={
