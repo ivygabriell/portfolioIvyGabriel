@@ -75,25 +75,40 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
 }
 
 // Desce uma tela por vez, esperando cada quadro, até o fim da página. Falha se a página
-// parar de rolar antes do fim.
+// parar de rolar antes do fim: duas tentativas seguidas sem sair do lugar, e a contagem zera
+// quando ela anda. Numa página aberta com âncora, o navegador volta à âncora uma vez quando
+// refaz a página, e desfaz uma só rolagem por script (PR #133).
 async function percorrer(pagina: Page): Promise<void> {
   const fim = await pagina.evaluate(async () => {
     const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
+    const medidas = () => ({
+      scrollY: window.scrollY,
+      innerHeight: window.innerHeight,
+      scrollHeight: document.documentElement.scrollHeight,
+    });
     const noFim = () =>
       Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    let paradas = 0;
     while (!noFim()) {
       const antes = window.scrollY;
       // Na hora: a rolagem do site é suave, e dois quadros não bastariam para ela andar.
       window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
       await quadro();
       await quadro();
-      if (window.scrollY === antes) return { noFim: false, scrollY: antes };
+      paradas = window.scrollY === antes ? paradas + 1 : 0;
+      if (paradas === 2) return { noFim: false, ...medidas() };
     }
-    return { noFim: true, scrollY: window.scrollY };
+    return { noFim: true, ...medidas() };
   });
-  expect(fim, 'a página parou de rolar antes do fim').toEqual({
+  const { scrollY, innerHeight, scrollHeight } = fim;
+  expect(
+    fim,
+    `a página parou de rolar antes do fim (scrollY ${scrollY}, innerHeight ${innerHeight}, scrollHeight ${scrollHeight})`,
+  ).toEqual({
     noFim: true,
     scrollY: expect.any(Number),
+    innerHeight: expect.any(Number),
+    scrollHeight: expect.any(Number),
   });
 }
 
@@ -337,6 +352,34 @@ test.describe('controle positivo', () => {
     });
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
+  });
+
+  // O outro lado do limite: o navegador que volta à âncora uma vez desfaz só a primeira
+  // rolagem, e o percurso segue até o fim.
+  test('não acusa a página que desfaz só a primeira rolagem, e chega ao fim', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      const alto = document.createElement('div');
+      alto.style.height = '5000px';
+      document.body.append(alto);
+      window.addEventListener('scroll', () => window.scrollTo({ top: 0, behavior: 'instant' }), {
+        once: true,
+      });
+    });
+
+    await percorrer(page);
+
+    expect(
+      await page.evaluate(
+        () =>
+          Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight,
+      ),
+    ).toBe(true);
   });
 
   test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {
