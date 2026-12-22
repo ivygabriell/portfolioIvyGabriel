@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CPF_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-de-dados-pessoais.mjs';
+import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
   EMAIL_DO_GIT_DE_TESTE,
@@ -863,7 +864,7 @@ describe('o que passa', () => {
     [
       'um link de certificado no PDF',
       'public/curriculo/certificado.pdf',
-      criarPdf({ link: `https://certificados.test/verify/${CAMINHOS_COM_NUMERO[0]?.slice(8)}` }),
+      criarPdf({ link: `https://certificados.test/verify/${TELEFONE_SO_DIGITOS}` }),
     ],
     ...(
       [
@@ -2340,4 +2341,61 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
     expect(achados).toHaveLength(1);
     expect(achados[0]).toContain('src/a.txt:7: cpf');
   }, 120_000);
+});
+
+// Issue #122: a exceção do telefone em link de certificado usa a definição de link da regra
+// do CPF (scripts/link-de-certificado.mjs). Num host fora de HOSTS_DE_CERTIFICADO, o telefone
+// acusa, e a regra diz que o host precisa entrar na lista; a exceção do CPF não muda.
+describe('telefone em link de certificado (issue #122)', () => {
+  const ID = TELEFONE_SO_DIGITOS;
+  // Um fixo de dez dígitos, montado por partes.
+  const ID_FIXO = ['20', '3456', '7890'].join('');
+  const resultado = rodarAntes(() => ({
+    'conteudo/telefone-outro-host.md': `Veja https://outro.test/verify/${ID}\n`,
+    'conteudo/telefone-subdominio.md': `https://www.certificados.test/verify/${ID}\n`,
+    'conteudo/telefone-host-da-lista.md': `Veja https://certificados.test/verify/${ID}\n`,
+    'conteudo/telefone-caminho-solto.md': `/verify/${ID}\n`,
+    'conteudo/telefone-fora-do-link.md': `Fone ${ID}\n`,
+    'conteudo/telefone-no-caminho.md': `Veja https://certificados.test/${ID}/verify/${ID_FIXO} ok\n`,
+    'dist/telefone/index.html': pagina(
+      `<p>Ivy</p><a href="https://outro.test/verify/${ID}">Certificado</a>`,
+    ),
+  }));
+
+  it.each(['conteudo/telefone-outro-host.md', 'conteudo/telefone-subdominio.md'])(
+    'acusa o id num link de host fora da lista em %s e diz que o host precisa entrar nela',
+    (arquivo) => {
+      const { codigo, saida } = resultado();
+      expect(codigo, saida).toBe(1);
+      expect(saida.split('\n')).toContain(`  ${arquivo}:1: ${TELEFONE_EM_HOST_FORA_DA_LISTA}`);
+    },
+  );
+
+  it('acusa o id num link de host fora da lista num atributo de uma página', () => {
+    expect(resultado().saida).toContain(
+      `dist/telefone/index.html: ${TELEFONE_EM_HOST_FORA_DA_LISTA}`,
+    );
+  });
+
+  it('aceita o id num link de um host da lista (controle)', () => {
+    expect(resultado().saida).not.toContain('conteudo/telefone-host-da-lista.md');
+  });
+
+  it('acusa o caminho solto, sem https:// (controle)', () => {
+    expect(resultado().saida.split('\n')).toContain(
+      '  conteudo/telefone-caminho-solto.md:1: telefone-br-certificado',
+    );
+  });
+
+  it('acusa um telefone no caminho de um link aceito', () => {
+    expect(resultado().saida.split('\n')).toContain(
+      '  conteudo/telefone-no-caminho.md:1: telefone-br',
+    );
+  });
+
+  it('acusa o telefone fora de link (controle)', () => {
+    expect(resultado().saida.split('\n')).toContain(
+      '  conteudo/telefone-fora-do-link.md:1: telefone-br',
+    );
+  });
 });
