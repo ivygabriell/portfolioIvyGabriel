@@ -12,6 +12,8 @@ export const en: Textos = {
   },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
+  topo: { avatarADefinir: 'avatar to come', curriculo: 'Résumé (PDF)' },
+  pecas: { tela: 'Screen in React: the form of the sample payment' },
   rodape: {
     focoEm: 'focused on',
     email: 'Email',

@@ -20,6 +20,16 @@ export interface Textos {
     /** O que o botão diz com o menu aberto. */
     readonly fechar: string;
   };
+  readonly topo: {
+    /** O botão do currículo em PDF do idioma (R-12). */
+    readonly curriculo: string;
+    /** O marcador no lugar da foto, até o conteúdo real (T18). É enfeite, fora do leitor de tela. */
+    readonly avatarADefinir: string;
+  };
+  /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema" e R4). */
+  readonly pecas: {
+    readonly tela: string;
+  };
   readonly rodape: {
     /** Vem antes do foco do conteúdo, como em "foco em sistemas financeiros". */
     readonly focoEm: string;
