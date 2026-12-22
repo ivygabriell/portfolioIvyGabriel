@@ -52,10 +52,10 @@ const ACEITOS: Array<[string, string]> = [
   ['entre parênteses num texto', `Veja (${LINK}${ID})`],
   ['num link do Markdown com um endereço no texto', `[https://outro.test/p](${LINK}${ID})`],
   ['depois de mais de 2.000 caracteres e de um espaço', `${'a'.repeat(2100)} ${LINK}${ID}`],
-  // O id a exatamente 2.000 caracteres do https://, o tamanho da janela (revisão do PR #138).
   // Um esquema começa com uma letra: um : depois de só dígitos não é um endereço (revisão do
   // PR #138).
   ['depois de um : que segue só dígitos e sinais', `1+.-1:(${LINK}${ID}`],
+  // O id a exatamente 2.000 caracteres do https://, o tamanho da janela (revisão do PR #138).
   ['o id no limite da janela', `https://certificados.test/${'a'.repeat(1966)}/verify/${ID}`],
 ];
 
@@ -203,43 +203,56 @@ describe('telefone em link de certificado (issue #122)', () => {
 
   // Achado do security-auditor no PR #138: conferir se o trecho antes do link tem um esquema
   // (OUTRO_ENDERECO) custava o quadrado do trecho, até 2.000 caracteres, a cada link aceito.
-  // Cada teste compara com a mesma linha com um trecho de pontos, que não custa nada em
-  // nenhuma forma, e a carga da máquina se anula na comparação. Com 1.000 links, a forma
-  // quadrática leva cerca de 4 s nas letras e cerca de 30 ms nos pontos; a linear, o mesmo nos
-  // dois.
-  it('confere um trecho de letras antes de muitos links no tempo de um trecho de pontos', () => {
-    const pontos = `${'.'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+  // Cada teste compara com a mesma linha com um trecho de sublinhados, que não estão em
+  // nenhuma classe da expressão e não custam nada em nenhuma forma: a carga da máquina se anula
+  // na comparação. Com 1.000 links, a forma quadrática leva segundos no trecho de letras e
+  // alguns milissegundos no de sublinhados; a linear, o mesmo nos dois.
+  it('confere um trecho de letras antes de muitos links no tempo de um trecho neutro', () => {
+    const neutro = `${'_'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
     const letras = `${'a'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
-    const inicioDosPontos = performance.now();
-    expect(contatoNaLinha(ARQUIVO, pontos)).toEqual([]);
-    const tempoDosPontos = performance.now() - inicioDosPontos;
+    const inicioDoNeutro = performance.now();
+    expect(contatoNaLinha(ARQUIVO, neutro)).toEqual([]);
+    const tempoDoNeutro = performance.now() - inicioDoNeutro;
     const inicio = performance.now();
     expect(contatoNaLinha(ARQUIVO, letras)).toEqual([]);
-    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDoNeutro + 200);
   });
 
   // O w começa o www.: era o pior caso da forma quadrática (revisão adversária do PR #138).
-  it('confere um trecho de w antes de muitos links no tempo de um trecho de pontos', () => {
-    const pontos = `${'.'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+  it('confere um trecho de w antes de muitos links no tempo de um trecho neutro', () => {
+    const neutro = `${'_'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
     const letras = `${'w'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
-    const inicioDosPontos = performance.now();
-    expect(contatoNaLinha(ARQUIVO, pontos)).toEqual([]);
-    const tempoDosPontos = performance.now() - inicioDosPontos;
+    const inicioDoNeutro = performance.now();
+    expect(contatoNaLinha(ARQUIVO, neutro)).toEqual([]);
+    const tempoDoNeutro = performance.now() - inicioDoNeutro;
     const inicio = performance.now();
     expect(contatoNaLinha(ARQUIVO, letras)).toEqual([]);
-    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDoNeutro + 200);
+  });
+
+  // Dígitos e sinais estão na classe que a expressão percorre depois da letra: uma forma que
+  // os relesse a partir de cada posição seria quadrática neles (revisão do PR #138).
+  it('confere um trecho de dígitos e sinais antes de muitos links no tempo de um trecho neutro', () => {
+    const neutro = `${'_'.repeat(1990)}(${LINK}${ID} `.repeat(1000);
+    const sinais = `${'1+.-'.repeat(497)}1:(${LINK}${ID} `.repeat(1000);
+    const inicioDoNeutro = performance.now();
+    expect(contatoNaLinha(ARQUIVO, neutro)).toEqual([]);
+    const tempoDoNeutro = performance.now() - inicioDoNeutro;
+    const inicio = performance.now();
+    expect(contatoNaLinha(ARQUIVO, sinais)).toEqual([]);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDoNeutro + 200);
   });
 
   // O CPF passa pela mesma função, duas vezes por link, nos dados pessoais (revisão do PR #138).
-  it('confere o trecho antes de muitos links com um CPF no tempo de um trecho de pontos', () => {
-    const pontos = `${'.'.repeat(1990)}(${LINK}${CPF_SO_DIGITOS} `.repeat(1000);
+  it('confere o trecho antes de muitos links com um CPF no tempo de um trecho neutro', () => {
+    const neutro = `${'_'.repeat(1990)}(${LINK}${CPF_SO_DIGITOS} `.repeat(1000);
     const letras = `${'a'.repeat(1990)}(${LINK}${CPF_SO_DIGITOS} `.repeat(1000);
-    const inicioDosPontos = performance.now();
-    expect(dadosNaLinha(ARQUIVO, pontos, { certificado: true })).toEqual([]);
-    const tempoDosPontos = performance.now() - inicioDosPontos;
+    const inicioDoNeutro = performance.now();
+    expect(dadosNaLinha(ARQUIVO, neutro, { certificado: true })).toEqual([]);
+    const tempoDoNeutro = performance.now() - inicioDoNeutro;
     const inicio = performance.now();
     expect(dadosNaLinha(ARQUIVO, letras, { certificado: true })).toEqual([]);
-    expect(performance.now() - inicio).toBeLessThan(10 * tempoDosPontos + 200);
+    expect(performance.now() - inicio).toBeLessThan(10 * tempoDoNeutro + 200);
   });
 
   // O mesmo trecho antes do link num CPF, dentro de outro endereço: acusa.
