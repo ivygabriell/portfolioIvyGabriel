@@ -11,8 +11,9 @@
 //   - celular-sem-ddd e fixo-sem-ddd não valem em tests/fixtures/, que guarda de propósito
 //     números assim. As outras regras valem lá também.
 // - As regras:
-//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços, hífens ou só dígitos, quando os
-//     dígitos verificadores conferem, menos os onze dígitos juntos no id de um link de
+//   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços (também entre cada dígito),
+//     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
+//     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO (classificarLinkDeCertificado, só com a
 //     opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
 //     lida (num atributo de uma página e num link de PDF, o valor inteiro é o endereço, e o
