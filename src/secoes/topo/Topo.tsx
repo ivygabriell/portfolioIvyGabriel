@@ -60,13 +60,35 @@ function Letras({ texto }: { texto: string }) {
   ));
 }
 
+/**
+ * A frase do topo. O foco que aparece nela ganha o destaque ali mesmo, na primeira vez; o que
+ * não aparece vai numa linha curta depois, como a do rodapé ("foco em ...").
+ */
+function FraseEFoco({ frase, foco, focoEm }: { frase: string; foco: string; focoEm: string }) {
+  const destaque = <strong className="topo-foco">{foco}</strong>;
+  const onde = frase.indexOf(foco);
+  if (onde < 0)
+    return (
+      <>
+        <p className="topo-frase">{frase}</p>
+        <p className="topo-foco-em">
+          {focoEm} {destaque}
+        </p>
+      </>
+    );
+  return (
+    <p className="topo-frase">
+      {frase.slice(0, onde)}
+      {destaque}
+      {frase.slice(onde + foco.length)}
+    </p>
+  );
+}
+
 export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
   const textos = TEXTOS[idioma];
   const { celular, desktop } = escalaDoNome(topo.nome);
   const [primeira, resto] = linhasDoNome(topo.nome);
-  const frase = topo.frase[idioma];
-  const foco = topo.foco[idioma];
-  const onde = frase.indexOf(foco);
   const links = [
     ['GitHub', contato.github],
     ['LinkedIn', contato.linkedin],
@@ -104,22 +126,11 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
         <p className="topo-nivel">
           {topo.nivel[idioma]} · {topo.modalidade[idioma]}
         </p>
-        <p className="topo-frase">
-          {onde < 0 ? (
-            frase
-          ) : (
-            <>
-              {frase.slice(0, onde)}
-              <strong className="topo-foco">{foco}</strong>
-              {frase.slice(onde + foco.length)}
-            </>
-          )}
-        </p>
-        {onde < 0 && (
-          <p className="topo-foco-em">
-            {textos.rodape.focoEm} <strong className="topo-foco">{foco}</strong>
-          </p>
-        )}
+        <FraseEFoco
+          frase={topo.frase[idioma]}
+          foco={topo.foco[idioma]}
+          focoEm={textos.rodape.focoEm}
+        />
       </div>
       <div className="topo-atalhos">
         <div className="topo-acoes">
