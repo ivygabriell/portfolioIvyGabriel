@@ -1,0 +1,110 @@
+/* Os links das seções. Sem JavaScript, ou a partir de 1024 px, ficam no cabeçalho, nas linhas
+   de que precisam: nenhum fica escondido. Com a ilha montada, até 1023 px, o botão abre a
+   lista por baixo dele. */
+.menu-botao {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--espaco-2);
+  padding: 0 var(--espaco-4) 0 var(--espaco-3);
+  border: var(--traco-medio) solid var(--acao-secundaria-borda);
+  border-radius: 0;
+  background: var(--superficie-pagina);
+  color: var(--acao-secundaria-texto);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--peso-negrito);
+}
+
+.menu-botao[aria-expanded='true'] {
+  background: var(--superficie-escura);
+  color: var(--texto-inverso);
+}
+
+.menu-icone {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+}
+
+.menu-lista {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--espaco-3);
+}
+
+/* O vertical-align tira a sobra de linha embaixo do link, que deixaria o cabeçalho mais alto. */
+.menu-link {
+  display: inline-flex;
+  vertical-align: top;
+  min-height: 24px;
+  align-items: center;
+  font-size: var(--tamanho-1);
+  font-weight: var(--peso-negrito);
+  text-decoration: none;
+}
+
+@media (width < 1024px) {
+  .menu[data-estado='fechado'] .menu-lista {
+    display: none;
+  }
+
+  /* O cabeçalho fixo é a referência: 100% é a altura dele, e a lista vai até o fim da tela. */
+  .menu[data-estado='aberto'] .menu-lista {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: block;
+    box-sizing: border-box;
+    height: calc(100vh - 100%);
+    height: calc(100dvh - 100%);
+    padding: var(--espaco-4) var(--margem);
+    border-top: var(--traco-medio) solid var(--borda-forte);
+    background: var(--superficie-pagina);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Numa tela baixa, a lista rola: o link focado para com lugar para o anel de 3 + 3 px. */
+    scroll-padding-block: 8px;
+  }
+
+  .menu[data-estado='aberto'] .menu-link {
+    display: flex;
+    min-height: var(--espaco-8);
+    box-sizing: border-box;
+    justify-content: space-between;
+    border-bottom: var(--traco-fino) solid var(--borda-linha);
+    font-family: var(--fonte-nome);
+    font-size: var(--tamanho-5);
+    hyphens: auto;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .menu[data-estado='aberto'] .menu-link::after {
+    padding-right: var(--espaco-2);
+    content: '↓';
+    content: '↓' / '';
+    font-family: var(--fonte-texto);
+    font-size: var(--tamanho-3);
+  }
+}
+
+@media (width >= 768px) {
+  .menu-link {
+    font-size: var(--tamanho-2);
+  }
+}
+
+@media (width >= 1024px) {
+  .menu-botao {
+    display: none;
+  }
+
+  .menu-lista {
+    column-gap: var(--espaco-6);
+  }
+}

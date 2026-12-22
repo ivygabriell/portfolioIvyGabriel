@@ -165,6 +165,24 @@ describe('tokensDoCodigo', () => {
     expect(() => tokensDoCodigo(desenho)).toThrow('xis');
   });
 
+  // Nomes que todo objeto já tem no protótipo: sem olhar só o que é do grupo, o token sumia
+  // da saída (constructor como grupo) ou era recusado com o motivo errado (toString no fim).
+  it('aceita um token e um grupo com nomes que existem no protótipo do objeto', () => {
+    const desenho = {
+      primitivos: {
+        constructor: { a: { $type: 'number', $value: 1 } },
+        toString: { $type: 'number', $value: 2 },
+      },
+    };
+
+    const codigo = tokensDoCodigo(desenho);
+
+    expect(Object.entries(codigo)).toEqual([
+      ['constructor', { a: { $type: 'number', $value: 1 } }],
+      ['toString', { $type: 'number', $value: 2 }],
+    ]);
+  });
+
   it('recusa um registro que não é objeto', () => {
     expect(() => tokensDoCodigo(null)).toThrow('o registro do desenho precisa ser um objeto');
   });

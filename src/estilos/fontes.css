@@ -1,0 +1,29 @@
+/* As duas famílias do catálogo, servidas pelo próprio site, cada uma com a licença em
+   public/fontes/. Com swap, o texto aparece na hora com a fonte do sistema. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fontes/bricolage-grotesque/700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fontes/bricolage-grotesque/800.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fontes/atkinson-hyperlegible-next/400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fontes/atkinson-hyperlegible-next/700.woff2') format('woff2');
+}

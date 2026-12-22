@@ -60,6 +60,12 @@ describe('npm run build: o que sai', () => {
       'assets/ilhas-HASH.js',
       'en/404.html',
       'en/index.html',
+      'fontes/atkinson-hyperlegible-next/400.woff2',
+      'fontes/atkinson-hyperlegible-next/700.woff2',
+      'fontes/atkinson-hyperlegible-next/OFL.txt',
+      'fontes/bricolage-grotesque/700.woff2',
+      'fontes/bricolage-grotesque/800.woff2',
+      'fontes/bricolage-grotesque/OFL.txt',
       'index.html',
       'pt/index.html',
     ]);

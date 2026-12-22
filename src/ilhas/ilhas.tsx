@@ -1,7 +1,19 @@
 // Ponto de entrada do navegador: hidrata só as ilhas, e não a página inteira.
 // https://react.dev/reference/react-dom/client/hydrateRoot
 import { hydrateRoot } from 'react-dom/client';
-import { IlhaDeProva } from './IlhaDeProva';
+import { Menu, type PropriedadesDoMenu } from './Menu';
 
-for (const lugar of document.querySelectorAll('[data-ilha="prova"]'))
-  hydrateRoot(lugar, <IlhaDeProva />);
+// As propriedades vêm do HTML gerado (LugarDoMenu.tsx): a hidratação pede as mesmas do build.
+for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="menu"]')) {
+  const menu = JSON.parse(lugar.dataset.propriedades ?? '') as PropriedadesDoMenu;
+  hydrateRoot(
+    lugar,
+    <Menu rotulo={menu.rotulo} abrir={menu.abrir} fechar={menu.fechar} itens={menu.itens} />,
+  );
+}
+
+// Só depois da carga a rolagem fica suave (base.css): quem chega por um link com âncora já
+// encontra a página na seção, em vez de ver tudo passar.
+addEventListener('load', () => {
+  document.documentElement.dataset.carregada = '';
+});

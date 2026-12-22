@@ -1,0 +1,22 @@
+.raiz {
+  padding: var(--espaco-8) var(--margem);
+}
+
+.raiz-titulo {
+  margin-top: var(--espaco-3);
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.2;
+}
+
+.raiz-idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-5);
+  gap: var(--espaco-4);
+}
+
+.raiz-botao {
+  min-width: 200px;
+}

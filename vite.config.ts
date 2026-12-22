@@ -16,7 +16,7 @@ export default defineConfig({
       input: {
         ilhas: 'src/ilhas/ilhas.tsx',
         idioma: 'src/idiomas/navegador.ts',
-        estilos: 'src/estilos/tokens.css',
+        estilos: 'src/estilos/site.css',
       },
     },
   },

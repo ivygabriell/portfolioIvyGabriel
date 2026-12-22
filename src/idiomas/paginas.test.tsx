@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
 import { gerarPaginas } from '../gerar';
-import { NOME_DO_IDIOMA, TEXTOS } from './textos';
+import { MENU, NOME_DO_IDIOMA, SIGLA, TEXTOS } from './textos';
 import type { Idioma } from './tipos';
 
 const ARQUIVOS = {
@@ -86,6 +86,11 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
     expect(semTraducao(TEXTOS.pt, en)).toEqual([['Idioma', 'Idioma']]);
   });
 
+  // A palavra é a mesma nos dois, e por isso fica fora do dicionário, que o teste acima confere.
+  it('o botão do menu é "Menu" nos dois idiomas', () => {
+    expect(MENU).toBe('Menu');
+  });
+
   it('controle: há textos que mudam de um idioma para o outro, do dicionário e do conteúdo', async () => {
     const lista = await pares();
 
@@ -134,7 +139,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 });
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
-// campos do conteúdo que não se traduzem (como o nome), o nome do próprio idioma e o "404".
+// campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
+// nomes dos dois serviços do contato e o "404".
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -152,6 +158,9 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ...textosDoConteudo(interfaceSemLang, idioma),
     ...textosDoConteudo(conteudo.valor, idioma),
     NOME_DO_IDIOMA[idioma],
+    SIGLA[idioma],
+    'LinkedIn',
+    'GitHub',
     '404',
   ]);
 }
@@ -246,7 +255,7 @@ describe('início de cada idioma (R-02)', () => {
 
   it('as âncoras das seções são as mesmas nos dois idiomas, na mesma ordem', async () => {
     const ancoras = async (arquivo: string) =>
-      [...(await abrir(arquivo)).querySelectorAll('section[id]')].map((secao) => secao.id);
+      [...(await abrir(arquivo)).querySelectorAll('section > h2[id]')].map((titulo) => titulo.id);
 
     expect(await ancoras('pt/index.html')).toEqual([
       'projetos',
@@ -261,14 +270,23 @@ describe('início de cada idioma (R-02)', () => {
   it('cada seção tem o título do idioma da página', async () => {
     const pagina = await abrir('en/index.html');
 
-    expect(pagina.querySelector('#projetos h2')?.textContent).toBe('Projects');
+    expect(pagina.querySelector('h2#projetos')?.textContent).toBe('Projects');
+  });
+
+  // A âncora é o próprio h2: o navegador leva a rolagem e o foco até ele, com e sem JavaScript.
+  it('o h2 de cada seção aceita o foco sem entrar na ordem do Tab', async () => {
+    const titulos = [...(await abrir('pt/index.html')).querySelectorAll('section > h2')];
+
+    expect(titulos.map((titulo) => titulo.getAttribute('tabindex'))).toEqual(
+      Array.from({ length: 5 }, () => '-1'),
+    );
   });
 
   it('cada seção leva o nome do próprio h2, para o leitor de tela', async () => {
     const pagina = await abrir('en/index.html');
     const nomes = [...pagina.querySelectorAll('section')].map((secao) => {
       const titulo = pagina.getElementById(secao.getAttribute('aria-labelledby') ?? '');
-      return [secao.id, titulo?.tagName, titulo?.textContent];
+      return [titulo?.id, titulo?.tagName, titulo?.textContent];
     });
 
     expect(nomes).toEqual([
@@ -287,12 +305,13 @@ describe('início de cada idioma (R-02)', () => {
     expect(pagina.body.textContent).toContain('financial systems');
   });
 
+  // Só o outro idioma tem o data-trocar-idioma, que faz o link levar à mesma seção.
   it.each([
-    ['pt/index.html', '/en/', 'en', 'English'],
-    ['en/index.html', '/pt/', 'pt-BR', 'Português'],
-  ])(
-    '%s leva ao outro idioma no cabeçalho e no rodapé, sem precisar de JavaScript',
-    async (arquivo, destino, lang, nome) => {
+    ['pt/index.html', 'pt', 'en'],
+    ['en/index.html', 'en', 'pt'],
+  ] as const)(
+    '%s mostra PT e EN no cabeçalho e no rodapé, com o atual marcado, sem precisar de JavaScript',
+    async (arquivo, atual, outro) => {
       const pagina = await abrir(arquivo);
       const links = [...pagina.querySelectorAll('header a[hreflang], footer a[hreflang]')].map(
         (link) => ({
@@ -301,14 +320,24 @@ describe('início de cada idioma (R-02)', () => {
           lang: link.getAttribute('lang'),
           hreflang: link.getAttribute('hreflang'),
           texto: link.textContent,
+          atual: link.getAttribute('aria-current'),
           trocar: link.hasAttribute('data-trocar-idioma'),
         }),
       );
-      const esperado = { href: destino, lang, hreflang: lang, texto: nome, trocar: true };
+      const pt = { href: '/pt/', lang: 'pt-BR', hreflang: 'pt-BR', texto: 'PT Português' };
+      const en = { href: '/en/', lang: 'en', hreflang: 'en', texto: 'EN English' };
+      const estados = {
+        [atual]: { atual: 'page', trocar: false },
+        [outro]: { atual: null, trocar: true },
+      };
+      const esperado = [
+        { ...pt, ...estados.pt },
+        { ...en, ...estados.en },
+      ];
 
       expect(links).toEqual([
-        { lugar: 'HEADER', ...esperado },
-        { lugar: 'FOOTER', ...esperado },
+        ...esperado.map((link) => ({ lugar: 'HEADER', ...link })),
+        ...esperado.map((link) => ({ lugar: 'FOOTER', ...link })),
       ]);
     },
   );
@@ -322,8 +351,6 @@ describe('início de cada idioma (R-02)', () => {
   });
 
   it.each([
-    ['pt/index.html', '/pt/'],
-    ['en/index.html', '/en/'],
     ['404.html', '/pt/'],
     ['en/404.html', '/en/'],
   ])('em %s, o nome no cabeçalho leva ao início do mesmo idioma', async (arquivo, inicio) => {
@@ -336,8 +363,78 @@ describe('início de cada idioma (R-02)', () => {
     expect(links).toEqual([{ href: inicio, texto: 'Pessoa Fictícia' }]);
   });
 
+  it.each([
+    ['pt/index.html', ['Projetos', 'Habilidades', 'Experiência', 'Sobre mim', 'Contato']],
+    ['en/index.html', ['Projects', 'Skills', 'Experience', 'About me', 'Contact']],
+  ])(
+    'em %s, o cabeçalho leva a cada seção, sem precisar de JavaScript (R-01)',
+    async (arquivo, nomes) => {
+      const pagina = await abrir(arquivo);
+      const links = [...pagina.querySelectorAll('header a:not([hreflang])')];
+
+      expect(links.map((link) => link.textContent)).toEqual(nomes);
+      expect(
+        links.map((link) => pagina.querySelector(link.getAttribute('href') ?? '')?.textContent),
+      ).toEqual(nomes);
+    },
+  );
+
+  it.each([
+    ['pt/index.html', 'Seções', 'Idioma'],
+    ['en/index.html', 'Sections', 'Language'],
+  ])('%s tem duas navegações, com nomes diferentes', async (arquivo, secoes, idioma) => {
+    const navegacoes = [...(await abrir(arquivo)).querySelectorAll('nav')];
+
+    expect(navegacoes.map((nav) => nav.getAttribute('aria-label'))).toEqual([secoes, idioma]);
+  });
+
+  // "Full Stack Developer" é inglês também em /pt/: sem o lang, o leitor de tela o lê com a
+  // pronúncia do português (WCAG 3.1.2).
+  it.each([
+    ['pt/index.html', 'no topo e no rodapé', ['en', 'en']],
+    ['index.html', 'embaixo do nome', ['en']],
+  ])('em %s, o título em inglês leva lang="en" %s', async (arquivo, _onde, esperados) => {
+    const pagina = await abrir(arquivo);
+    const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
+    const langs = [];
+    for (let no = caminhante.nextNode(); no; no = caminhante.nextNode())
+      if (no.textContent === 'Full Stack Developer')
+        langs.push(no.parentElement?.closest('[lang]')?.getAttribute('lang'));
+
+    expect(langs).toEqual(esperados);
+  });
+
   it.each(['pt/index.html', 'en/index.html'])('%s entra nos buscadores', async (arquivo) => {
     expect((await abrir(arquivo)).querySelector('meta[name="robots"]')).toBeNull();
+  });
+});
+
+describe('rodapé (R-06)', () => {
+  it.each([
+    ['pt/index.html', 'Full Stack Developer · foco em sistemas financeiros'],
+    ['en/index.html', 'Full Stack Developer · focused on financial systems'],
+  ])('%s diz de quem é o site: o nome, o título e o foco', async (arquivo, titulo) => {
+    const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
+      (paragrafo) => paragrafo.textContent,
+    );
+
+    expect(textos.slice(0, 2)).toEqual(['Pessoa Fictícia', titulo]);
+  });
+
+  it.each([
+    ['pt/index.html', 'E-mail', 'Voltar ao topo'],
+    ['en/index.html', 'Email', 'Back to top'],
+  ])('%s tem o contato rápido e a volta ao topo', async (arquivo, email, voltar) => {
+    const links = [...(await abrir(arquivo)).querySelectorAll('footer a:not([hreflang])')].map(
+      (link) => [link.textContent, link.getAttribute('href')],
+    );
+
+    expect(links).toEqual([
+      [email, 'mailto:contato@exemplo.test'],
+      ['LinkedIn', 'https://exemplo.test/linkedin'],
+      ['GitHub', 'https://exemplo.test/github'],
+      [voltar, '#topo'],
+    ]);
   });
 });
 
@@ -363,27 +460,44 @@ describe('raiz (R-02)', () => {
 });
 
 describe('scripts de cada página', () => {
-  it.each(['index.html', 'pt/index.html', 'en/index.html', '404.html', 'en/404.html'])(
-    '%s carrega o script das ilhas e o do idioma, e nenhum outro',
-    async (arquivo) => {
-      const scripts = [...(await abrir(arquivo)).querySelectorAll('script[src]')].map((script) =>
-        script.getAttribute('src'),
-      );
+  // Só o início tem uma ilha, o menu. As outras não pedem o React à toa.
+  it.each([
+    ['index.html', ['/assets/idioma-abc.js'], 0],
+    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 1],
+    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 1],
+    ['404.html', ['/assets/idioma-abc.js'], 0],
+    ['en/404.html', ['/assets/idioma-abc.js'], 0],
+  ])('%s carrega %j, e nenhum outro, com %i ilha', async (arquivo, esperados, ilhas) => {
+    const pagina = await abrir(arquivo);
+    const scripts = [...pagina.querySelectorAll('script[src]')].map((script) =>
+      script.getAttribute('src'),
+    );
 
-      expect(scripts).toEqual(['/assets/ilhas-abc.js', '/assets/idioma-abc.js']);
-    },
-  );
+    expect(scripts).toEqual(esperados);
+    expect(pagina.querySelectorAll('[data-ilha]')).toHaveLength(ilhas);
+  });
 });
 
 describe('página não encontrada (R-30)', () => {
   it.each([
-    ['404.html', 'pt-BR', 'Esta página não existe.'],
-    ['en/404.html', 'en', 'This page does not exist.'],
-  ])('%s fica no idioma %s, com a mensagem curta no h1', async (arquivo, lang, mensagem) => {
+    [
+      '404.html',
+      'pt-BR',
+      'Esta página não existe.',
+      'O endereço pode ter mudado. O resto do site está no ar.',
+    ],
+    [
+      'en/404.html',
+      'en',
+      'This page does not exist.',
+      'The address may have changed. The rest of the site is up.',
+    ],
+  ])('%s fica no idioma %s, com a mensagem curta', async (arquivo, lang, mensagem, explicacao) => {
     const pagina = await abrir(arquivo);
 
     expect(pagina.documentElement.lang).toBe(lang);
     expect(pagina.querySelector('h1')?.textContent).toBe(mensagem);
+    expect(pagina.querySelector('h1 + p')?.textContent).toBe(explicacao);
   });
 
   it.each([
@@ -402,12 +516,15 @@ describe('página não encontrada (R-30)', () => {
   });
 
   it.each([
-    ['404.html', '/en/', 'English'],
-    ['en/404.html', '/pt/', 'Português'],
-  ])('%s tem o link para a outra língua', async (arquivo, destino, nome) => {
-    const link = (await abrir(arquivo)).querySelector('header a[hreflang]');
+    ['404.html', '/en/', 'EN English'],
+    ['en/404.html', '/pt/', 'PT Português'],
+  ])('%s tem só o link para a outra língua', async (arquivo, destino, nome) => {
+    const links = [...(await abrir(arquivo)).querySelectorAll('a[hreflang]')].map((link) => [
+      link.getAttribute('href'),
+      link.textContent,
+    ]);
 
-    expect([link?.getAttribute('href'), link?.textContent]).toEqual([destino, nome]);
+    expect(links).toEqual([[destino, nome]]);
   });
 
   it.each(['404.html', 'en/404.html'])('%s não entra nos buscadores', async (arquivo) => {

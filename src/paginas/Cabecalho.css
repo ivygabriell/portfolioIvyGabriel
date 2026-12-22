@@ -1,0 +1,50 @@
+.cabecalho {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--espaco-8);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-4);
+  padding: var(--espaco-2) var(--margem);
+  background: var(--superficie-pagina);
+}
+
+/* Sem a ilha do menu, até 1023 px, os links das seções ficam no cabeçalho. Com a letra do
+   navegador (16 px), cabem na altura do botão que a ilha traz, e montar a ilha não mexe a
+   página. Com a letra maior, ocupam mais linhas, e um cabeçalho fixo cobriria a tela: ali ele
+   rola com a página.
+
+   O seletor: o lugar do menu ([data-ilha='menu']) cujo filho ainda não tem data-estado, que o
+   Menu.tsx só põe depois de montar.
+
+   O top: 16px - 1rem vale 0 com a letra de 16 px e fica negativo com ela maior. Um top
+   negativo de N px só gruda o cabeçalho depois de N px de rolagem, já fora da tela. Vezes
+   100000, cada px a mais de letra dá 100 mil px, mais que qualquer página do site: na prática,
+   nunca gruda. O min() segura em 0 quem usa letra menor que 16 px; sem ele, o top ficaria
+   positivo e empurraria o cabeçalho para baixo. */
+@media (width < 1024px) {
+  .cabecalho:has([data-ilha='menu'] > :not([data-estado])) {
+    top: min(0px, (16px - 1rem) * 100000);
+  }
+}
+
+/* Quando o cabeçalho rola com a página, o link dele que recebe o foco para a 6 px da borda da
+   tela: é o lugar do anel de foco (3 px de traço, afastado 3 px). Na lista do menu aberto, a
+   margem soma com o scroll-padding dela (Menu.css): o link para a 14 px da borda da lista. */
+.cabecalho :is(a, button) {
+  scroll-margin-block: calc(var(--traco-forte) + 3px);
+}
+
+.cabecalho-nome {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.2;
+  text-decoration: none;
+}

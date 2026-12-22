@@ -64,9 +64,10 @@ describe('páginas geradas', () => {
     );
   });
 
-  it('deixa o lugar da ilha vazio, porque ela só aparece depois de carregar', async () => {
-    const pagina = await abrir('pt/index.html', PREVIA);
-    expect(pagina.querySelector('[data-ilha="prova"]')?.childNodes).toHaveLength(0);
+  it('o lugar do menu já traz os links, e o botão só vem com a ilha', async () => {
+    const lugar = (await abrir('pt/index.html', PREVIA)).querySelector('[data-ilha="menu"]');
+    expect(lugar?.querySelectorAll('a')).toHaveLength(5);
+    expect(lugar?.querySelector('button')).toBeNull();
   });
 });
 
@@ -166,6 +167,45 @@ describe('conteúdo', () => {
     await expect(gerarPaginas(PREVIA, ARQUIVOS, '../fora')).rejects.toThrow(
       'CONTEUDO precisa ser uma pasta dentro do repositório',
     );
+  });
+});
+
+describe('site sem projetos (R-01)', () => {
+  let raiz: string;
+
+  beforeEach(() => {
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'sem-projetos-')));
+    cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
+    rmSync(join(raiz, 'conteudo/projetos'), { recursive: true });
+    mkdirSync(join(raiz, 'conteudo/projetos'));
+    vi.spyOn(process, 'cwd').mockReturnValue(raiz);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it('nenhuma página aponta para a seção que não existe', async () => {
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, 'conteudo');
+
+    const comLink = [...paginas].filter(([, html]) => html.includes('#projetos'));
+    expect(comLink.map(([arquivo]) => arquivo)).toEqual([]);
+  });
+
+  it('com um projeto só, o início e a não encontrada dos dois idiomas apontam', async () => {
+    const umProjeto = 'projetos/projeto-ficticio.ts';
+    cpSync(join(FIXTURES, umProjeto), join(raiz, 'conteudo', umProjeto));
+
+    const paginas = await gerarPaginas(PREVIA, ARQUIVOS, 'conteudo');
+
+    const comLink = [...paginas].filter(([, html]) => html.includes('#projetos'));
+    expect(comLink.map(([arquivo]) => arquivo)).toEqual([
+      'pt/index.html',
+      'en/index.html',
+      '404.html',
+      'en/404.html',
+    ]);
   });
 });
 

@@ -11,6 +11,12 @@ export const en: Textos = {
     contato: 'Contact',
   },
   idioma: { rotulo: 'Language' },
+  menu: { rotulo: 'Sections', fechar: 'Close' },
+  rodape: {
+    focoEm: 'focused on',
+    email: 'Email',
+    voltarAoTopo: 'Back to top',
+  },
   naoEncontrada: {
     titulo: 'Page not found',
     mensagem: 'This page does not exist.',

@@ -11,8 +11,20 @@ export interface Textos {
   readonly lang: 'pt-BR' | 'en';
   readonly secoes: Readonly<Record<Secao, string>>;
   readonly idioma: {
-    /** O rótulo da navegação que leva ao outro idioma. */
+    /** O nome da escolha do idioma, no cabeçalho e no rodapé. */
     readonly rotulo: string;
+  };
+  readonly menu: {
+    /** O nome da navegação das seções. */
+    readonly rotulo: string;
+    /** O que o botão diz com o menu aberto. */
+    readonly fechar: string;
+  };
+  readonly rodape: {
+    /** Vem antes do foco do conteúdo, como em "foco em sistemas financeiros". */
+    readonly focoEm: string;
+    readonly email: string;
+    readonly voltarAoTopo: string;
   };
   readonly naoEncontrada: {
     readonly titulo: string;

@@ -1,0 +1,56 @@
+.nao-encontrada {
+  display: grid;
+  padding: var(--espaco-6) var(--margem) var(--espaco-9);
+  gap: var(--espaco-5);
+}
+
+.nao-encontrada-numero {
+  font-family: var(--fonte-nome);
+  font-size: clamp(72px, 24.5vw, 152px);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.nao-encontrada-mensagem {
+  font-size: var(--tamanho-5);
+}
+
+.nao-encontrada-explicacao {
+  margin-top: var(--espaco-5);
+}
+
+.nao-encontrada-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--espaco-5);
+  gap: var(--espaco-6);
+}
+
+.nao-encontrada-voltar {
+  width: 100%;
+}
+
+@media (width >= 768px) {
+  .nao-encontrada {
+    padding-block: var(--espaco-8);
+    row-gap: var(--espaco-8);
+  }
+
+  .nao-encontrada-mensagem {
+    font-size: var(--tamanho-7);
+  }
+
+  .nao-encontrada-explicacao {
+    font-size: var(--tamanho-3);
+  }
+
+  .nao-encontrada-acoes {
+    margin-top: var(--espaco-6);
+  }
+
+  .nao-encontrada-voltar {
+    width: 240px;
+  }
+}

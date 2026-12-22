@@ -22,10 +22,10 @@ async function semJavaScript(pagina: Page): Promise<string[]> {
   return bloqueados;
 }
 
-const SCRIPTS_DA_PAGINA = [
-  expect.stringMatching(/^\/assets\/ilhas-[\w-]+\.js$/),
-  expect.stringMatching(/^\/assets\/idioma-[\w-]+\.js$/),
-];
+// Só o início tem uma ilha, o menu: a raiz e as 404 pedem só o script do idioma.
+const SCRIPT_DO_IDIOMA = expect.stringMatching(/^\/assets\/idioma-[\w-]+\.js$/);
+const SO_O_DO_IDIOMA = [SCRIPT_DO_IDIOMA];
+const SCRIPTS_DO_INICIO = [expect.stringMatching(/^\/assets\/ilhas-[\w-]+\.js$/), SCRIPT_DO_IDIOMA];
 
 test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
   for (const [locale, destino] of [
@@ -65,7 +65,7 @@ test.describe('sem JavaScript', () => {
     const bloqueados = await semJavaScript(page);
     await page.goto(`${site()}/`, { waitUntil: 'load' });
 
-    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+    expect(bloqueados).toEqual(SO_O_DO_IDIOMA);
     await expect(page).toHaveURL(`${site()}/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
     await page.getByRole('link', { name: 'English' }).click();
@@ -76,7 +76,7 @@ test.describe('sem JavaScript', () => {
   test('o link do idioma leva ao início do outro idioma', async ({ page }) => {
     const bloqueados = await semJavaScript(page);
     await page.goto(`${site()}/pt/#projetos`, { waitUntil: 'load' });
-    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+    expect(bloqueados).toEqual(SCRIPTS_DO_INICIO);
 
     await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
 
@@ -87,16 +87,17 @@ test.describe('sem JavaScript', () => {
     const bloqueados = await semJavaScript(page);
     await page.goto(`${site()}/es`, { waitUntil: 'load' });
 
-    expect(bloqueados).toEqual(SCRIPTS_DA_PAGINA);
+    expect(bloqueados).toEqual(SCRIPTS_DO_INICIO);
     await expect(page).toHaveURL(`${site()}/pt/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   });
 });
 
-// A seção na tela: a âncora aponta para ela (:target) e a página rolou até ela. Numa janela
-// baixa, a página não cabe inteira, e o h1 do topo sai da tela.
+// A seção na tela: a âncora aponta para ela (:target), o foco está nela e a página rolou até
+// ela. Numa janela baixa, a página não cabe inteira, e o h1 do topo sai da tela.
 async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string): Promise<void> {
   await expect(pagina.locator(':target')).toHaveAttribute('id', ancora);
+  await expect(pagina.getByRole('heading', { name: titulo })).toBeFocused();
   await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
   await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
 }
@@ -156,7 +157,7 @@ test.describe('página não encontrada (R-30)', () => {
       });
       // Na própria 404, antes de seguir o link: a página seguinte pede os scripts de novo.
       const afirmarOsScripts = () =>
-        expect(bloqueados).toEqual(comJavaScript ? [] : SCRIPTS_DA_PAGINA);
+        expect(bloqueados).toEqual(comJavaScript ? [] : SO_O_DO_IDIOMA);
 
       test('/pt/nao-existe responde 404 em português e leva ao início', async ({
         page,
