@@ -104,11 +104,11 @@ function guardar(raiz: Record<string, unknown>, nome: string, token: Token): voi
   const ultima = partes.pop() ?? '';
   let grupo = raiz;
   for (const parte of partes) {
-    grupo[parte] ??= {};
+    if (!Object.hasOwn(grupo, parte)) grupo[parte] = {};
     if (ehToken(grupo[parte])) throw new Error(`${nome}: uma parte do nome já é um token.`);
     grupo = grupo[parte] as Record<string, unknown>;
   }
-  if (ultima in grupo) throw new Error(`${nome}: o nome já é um grupo de tokens.`);
+  if (Object.hasOwn(grupo, ultima)) throw new Error(`${nome}: o nome já é um grupo de tokens.`);
   grupo[ultima] = token;
 }
 
