@@ -354,8 +354,26 @@ test.describe('controle positivo', () => {
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
   });
 
-  // O outro lado do limite: o navegador que volta à âncora uma vez desfaz só a primeira
-  // rolagem, e o percurso segue até o fim.
+  // Os dois lados do limite de duas tentativas seguidas: o navegador que volta à âncora uma vez
+  // desfaz só a primeira rolagem, e o percurso segue até o fim; a página que desfaz as duas
+  // primeiras é acusada.
+  async function desfazerAsPrimeiras(pagina: Page, quantas: number): Promise<void> {
+    await pagina.evaluate((limite) => {
+      const alto = document.createElement('div');
+      alto.style.height = '5000px';
+      document.body.append(alto);
+      const registro = window as unknown as { desfeitas: number };
+      registro.desfeitas = 0;
+      window.addEventListener('scroll', () => {
+        if (window.scrollY === 0 || registro.desfeitas === limite) return;
+        registro.desfeitas += 1;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+    }, quantas);
+  }
+  const desfeitas = (pagina: Page) =>
+    pagina.evaluate(() => (window as unknown as { desfeitas: number }).desfeitas);
+
   test('não acusa a página que desfaz só a primeira rolagem, e chega ao fim', async ({
     page,
     context,
@@ -363,23 +381,30 @@ test.describe('controle positivo', () => {
   }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
-    await page.evaluate(() => {
-      const alto = document.createElement('div');
-      alto.style.height = '5000px';
-      document.body.append(alto);
-      window.addEventListener('scroll', () => window.scrollTo({ top: 0, behavior: 'instant' }), {
-        once: true,
-      });
-    });
+    await desfazerAsPrimeiras(page, 1);
 
     await percorrer(page);
 
+    expect(await desfeitas(page), 'a primeira rolagem foi desfeita').toBe(1);
     expect(
       await page.evaluate(
         () =>
           Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight,
       ),
     ).toBe(true);
+  });
+
+  test('acusa a página que desfaz as duas primeiras rolagens', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await desfazerAsPrimeiras(page, 2);
+
+    await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
+    expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
   });
 
   test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {
