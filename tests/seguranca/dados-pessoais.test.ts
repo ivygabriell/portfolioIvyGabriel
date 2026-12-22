@@ -2943,6 +2943,12 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       ':1: cpf',
     ],
     [
+      'quebrado em duas linhas com CRLF antes dos dois últimos dígitos',
+      'conteudo/crlf-fim.md',
+      `Documento ${A}${B}${C}\r\n${D}\r\n`,
+      ':1: cpf',
+    ],
+    [
       'quebrado em duas linhas com recuo',
       'conteudo/recuo.md',
       `- ${A}.${B}.\n    ${C}-${D}\n`,
@@ -2987,6 +2993,18 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
     ['CPF Nº colado, em maiúsculas', 'conteudo/cpf-no-maiusculo.md', `CPF Nº${ID}`, ':1: cpf'],
     ['CPF/MF colado', 'conteudo/cpf-mf.md', `CPF/MF${ID}`, ':1: cpf'],
     ['C.P.F colado', 'conteudo/c-p-f.md', `C.P.F${ID}`, ':1: cpf'],
+    [
+      'o rótulo depois dos dígitos espaçados colados a uma letra',
+      'conteudo/rotulo-depois.md',
+      `x${espacarDigitos(ID)} é o CPF`,
+      ':1: cpf',
+    ],
+    [
+      'o rótulo na linha de cima e os dígitos colados a uma letra na de baixo',
+      'conteudo/rotulo-em-cima.md',
+      `CPF:\nx${ID}\n`,
+      ':1: cpf',
+    ],
     ['CPF/MF nº colado', 'conteudo/cpf-mf-no.md', `CPF/MF nº${ID}`, ':1: cpf'],
     [
       'o rótulo na linha e letras coladas depois dos onze dígitos',
@@ -3002,7 +3020,7 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       ' (página 1): cpf',
     ],
     [
-      'num PDF com espaço entre as letras (Tc), C.P.F colado',
+      'num PDF com espaço entre as letras (Tc), C.P.F colado (já acusava na main: os dígitos saem espaçados)',
       'public/tc-c-p-f.pdf',
       criarPdf({ paginas: [['Ivy Gabriel', `C.P.F${ID}`]], espacamento: 1.5 }),
       ' (página 1): cpf',
@@ -3069,6 +3087,29 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `abc${formatarComSeparadores(ERRADO, ['.', ' ', '-'])}`,
     ],
     // Sem rótulo na linha, os dígitos colados a letras continuam fora (issue #120).
+    [
+      'espaços repetidos em volta do ponto e do traço, com o verificador errado',
+      'conteudo/espacos-em-volta-errado.md',
+      formatarComSeparadores(ERRADO, ['  .  ', ' .   ', '  -  ']),
+    ],
+    [
+      'o espaço só no segundo bloco, com pontos e traço e o verificador errado',
+      'conteudo/so-no-segundo-errado.md',
+      `${ERRADO.slice(0, 3)}.${espacarDigitos(ERRADO.slice(3, 6))}.${ERRADO.slice(6, 9)}-${ERRADO.slice(9)}`,
+    ],
+    // A letra colada de um lado e o espaço do outro, no meio da linha, e dos dois lados.
+    ['um id no meio da linha', 'conteudo/id-no-meio.md', `ref id${ID} ok`],
+    ['os dígitos colados a letras dos dois lados', 'conteudo/letras-dos-lados.md', `x${ID}y`],
+    [
+      'os dígitos espaçados colados a uma letra, no meio da linha',
+      'conteudo/espacado-letra-meio.md',
+      `x${espacarDigitos(ID)} fim`,
+    ],
+    [
+      'os dígitos com tabs colados a uma letra, sem rótulo',
+      'conteudo/tab-letra.md',
+      `x${ID.split('').join('\t')}`,
+    ],
     [
       'os dígitos espaçados colados a uma letra, sem rótulo',
       'conteudo/espacado-letra.md',

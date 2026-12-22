@@ -14,10 +14,24 @@ import { idsComFormaDeCpf } from '../fixtures/pessoais';
 const ARQUIVO = 'conteudo/curriculo.md';
 // Os começos de um CPF que param antes de cada tipo de separador: dentro de um bloco, entre
 // os blocos, depois de um ponto ou de um traço, antes dos dois últimos dígitos e depois da
-// barra; também colado a uma letra e depois do rótulo.
-const COMECOS = ['1', '12', '123', '123.', '123 -', '123456789', '123.456.789/', 'x1 2', 'CPF 1 2'];
+// barra; também colado a uma letra e depois do rótulo. Os dez dígitos espaçados são um
+// começo em cada dígito, e um deles chega ao trecho antes dos dois últimos dígitos e outro
+// depois do último: com um só começo por trecho, a forma quadrática ali ficava abaixo do
+// piso de 200 ms (test-engineer, PR #140).
+const COMECOS = [
+  '1',
+  '12',
+  '123',
+  '123.',
+  '123 -',
+  '123456789',
+  '123.456.789/',
+  'x1 2',
+  'CPF 1 2',
+  '1 2 3 4 5 6 7 8 9 0',
+];
 const REPETICOES = 60;
-const TRECHO = 1500;
+const TRECHO = 4000;
 
 function linhaCom(trecho: string): string {
   return COMECOS.map((comeco) => `${comeco}${trecho}x `)
@@ -78,5 +92,11 @@ describe('o custo do CPF com espaços repetidos (issues #132 e #120)', () => {
     const [ID = ''] = idsComFormaDeCpf(1, 132);
     const linha = `${linhaCom(' '.repeat(TRECHO))}${ID.split('').join('   ')}`;
     expect(dadosNaLinha(ARQUIVO, linha)).toEqual(['cpf']);
+  });
+
+  // "Quantos espaços forem": quarenta entre cada dígito acusam (test-engineer, PR #140).
+  it('acusa um CPF com quarenta espaços entre cada dígito', () => {
+    const [ID = ''] = idsComFormaDeCpf(1, 132);
+    expect(dadosNaLinha(ARQUIVO, ID.split('').join(' '.repeat(40)))).toEqual(['cpf']);
   });
 });
