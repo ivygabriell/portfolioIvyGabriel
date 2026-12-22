@@ -2173,6 +2173,25 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
       ':1: cpf',
     ],
     [
+      'três espaços antes dos dois últimos dígitos',
+      'conteudo/tres-espacos.md',
+      formatarComSeparadores(ID, ['.', '.', '   ']),
+      ':1: cpf',
+    ],
+    [
+      'travessão, ponto e sinal de menos',
+      'conteudo/travessao.md',
+      formatarComSeparadores(ID, ['\u2013', '.', '\u2212']),
+      ':1: cpf',
+    ],
+    ['um tab entre cada dígito', 'conteudo/tab.md', ID.split('').join('\t'), ':1: cpf'],
+    [
+      'um espaço entre cada dígito, num link de certificado de um host da lista',
+      'conteudo/certificado-espacado.md',
+      `https://certificados.test/verify/${espacarDigitos(ID)}`,
+      ':1: cpf',
+    ],
+    [
       'o rótulo e um espaço entre cada dígito',
       'conteudo/rotulo-espacado.md',
       `CPF: ${espacarDigitos(ID)}`,
@@ -2248,6 +2267,15 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
       'conteudo/rotulo-errado.md',
       `CPF${comVerificadorErrado(ID)}`,
     ],
+    [
+      'ponto, ponto e espaço, com o verificador errado',
+      'conteudo/ponto-ponto-espaco-errado.md',
+      formatarComSeparadores(comVerificadorErrado(ID), ['.', '.', ' ']),
+    ],
+    // As bordas: um número mais longo (um horário em milissegundos, um hash) não é um CPF.
+    ['um dígito colado antes dos onze', 'conteudo/doze-antes.md', `7${ID}`],
+    ['um dígito colado depois dos onze', 'conteudo/doze-depois.md', `${ID}7`],
+    ['uma letra colada depois dos onze', 'conteudo/letra-depois.md', `${ID}x`],
     // Só o rótulo do CPF, e não qualquer letra, abre a borda dos onze dígitos juntos.
     ['os onze dígitos colados a outras letras', 'conteudo/outras-letras.md', `id${ID}`],
     [
@@ -2285,18 +2313,29 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
     expect(limpos().saida).not.toContain(arquivo);
   });
 
-  it('sem retrocesso: uma linha longa de dígitos, espaços e separadores em poucos segundos', () => {
-    // Dez dígitos e uma letra, de novo e de novo: cada começo avança até o décimo dígito e
-    // falha. Com separadores ambíguos, o custo cresceria com a potência dos separadores.
+  it('sem retrocesso: linhas longas de dígitos, espaços e separadores dentro do prazo', () => {
+    // Um trecho longo de separadores é o que separa o custo linear do que cresce: com um
+    // separador ambíguo (\s*[.-]?\s*), a linha dos espaços passa do prazo. O CPF no fim da
+    // última linha é o controle positivo: as linhas longas foram lidas até o fim.
     const linhas = [
-      '1 2 3 4 5 6 7 8 9 0 x '.repeat(20_000),
+      `1 2 3${' '.repeat(100_000)}x`,
+      `123${' .'.repeat(50_000)}x`,
+      `1 2 3${' -'.repeat(50_000)}x`,
       '1 . 2 - 3 4 5 . 6 7 8 9 0 x '.repeat(20_000),
-      '1   . 2  -  3 4  5 6 7 8 9 0x'.repeat(20_000),
       '0 '.repeat(200_000),
+      `${'1 2 3 4 5 6 7 8 9 0 x '.repeat(20_000)}${espacarDigitos(ID)}`,
     ];
-    const inicio = performance.now();
-    const r = conferir({ 'src/a.txt': `${linhas.join('\n')}\n` });
-    expect(r.codigo, r.saida).toBe(0);
-    expect(performance.now() - inicio).toBeLessThan(5_000);
+    const raiz = repositorio({ 'src/a.txt': `${linhas.join('\n')}\n` });
+    // O prazo encerra o processo: uma regex travada falha aqui, em vez de prender a suíte.
+    const r = spawnSync(process.execPath, [SCRIPT], {
+      cwd: raiz,
+      encoding: 'utf8',
+      timeout: 20_000,
+    });
+    expect(r.signal, 'o script passou do prazo').toBeNull();
+    expect(r.status, r.stderr).toBe(1);
+    const achados = `${r.stdout}${r.stderr}`.split('\n').filter((l) => l.includes('src/a.txt'));
+    expect(achados).toHaveLength(1);
+    expect(achados[0]).toContain('src/a.txt:6: cpf');
   }, 120_000);
 });

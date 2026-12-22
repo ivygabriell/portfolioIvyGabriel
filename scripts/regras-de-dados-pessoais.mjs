@@ -41,6 +41,11 @@
 //   100, o fim múltiplo de 10 e maior); o telefone de outro país com espaços ou traços
 //   (+1 202 555 0100), que só acusa junto (E.164); os algarismos de outras escritas, como os
 //   arábico-índicos, que o NFKC não troca; e os dígitos de emoji e com marcas combinantes.
+// - Limites do CPF (PR #128): escapam dois ou mais espaços seguidos (menos antes dos dois
+//   últimos dígitos), o espaço só em alguns blocos e o número colado a letras que não são o
+//   rótulo cpf ("CPF nº" colado, issue #120); e acusa, sem ser um CPF, uma sequência de
+//   dígitos espaçados com onze seguidos que conferem, como três anos num PDF com espaço
+//   entre as letras.
 // - Limites da exceção do link de certificado (PR #119): o rótulo do CPF é uma defesa a
 //   mais (a proteção é a lista de hosts) e não desliga a exceção depois de uma linha em
 //   branco, em outro bloco da página, de um atributo para o link em outro atributo, nem
@@ -62,8 +67,9 @@ const HIFENS = '\\u2010-\\u2015\\u2212\\-';
 
 // Os onze dígitos de um CPF nos blocos 3, 3, 3 e 2 (issue #121):
 // - entre os dígitos de um bloco, nada ou um espaço, igual em todos os blocos (\2);
-// - entre os blocos, cada separador por si (misturados): espaço, ponto ou hífen, com espaço
-//   antes e depois; no último, também a barra e até três espaços.
+// - entre os blocos, cada separador por si (misturados): um espaço opcional e, se houver um
+//   ponto ou hífen, outro espaço opcional depois dele; no último, também a barra e até três
+//   espaços antes.
 // - antes, nem dígito nem letra, menos o rótulo cpf colado (o rótulo e, sem espaço, os
 //   dígitos); depois, nem dígito nem letra.
 // Sem retrocesso que cresça: cada separador casa um trecho de um só jeito (o espaço opcional
