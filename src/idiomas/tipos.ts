@@ -25,6 +25,8 @@ export interface Textos {
     readonly focoEm: string;
     readonly email: string;
     readonly voltarAoTopo: string;
+    /** A despedida dos bots na estação do rodapé: enfeite, fora do leitor de tela. */
+    readonly ateLogo: string;
   };
   readonly naoEncontrada: {
     readonly titulo: string;

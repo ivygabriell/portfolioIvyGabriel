@@ -438,6 +438,50 @@ describe('rodapé (R-06)', () => {
   });
 });
 
+// A estação do rodapé (design-system.md, 5A) parada, como sai do build e fica sem JavaScript.
+describe('estação do rodapé (5A)', () => {
+  it('todos os desenhos do rodapé ficam num bloco só, fora do leitor de tela', async () => {
+    const blocos = [...(await abrir('pt/index.html')).querySelectorAll('footer svg')].map(
+      (desenho) => desenho.closest('[aria-hidden="true"]'),
+    );
+
+    // O para-choque, os quatro bots e a vagoneta.
+    expect(blocos).toHaveLength(6);
+    expect(new Set(blocos).size).toBe(1);
+    expect(blocos[0]).not.toBeNull();
+  });
+
+  it('nada na estação recebe o foco nem se clica', async () => {
+    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao?.querySelectorAll('a, button, input, [tabindex], [onclick]')).toHaveLength(0);
+  });
+
+  it.each([
+    ['pt/index.html', 'Até logo!'],
+    ['en/index.html', 'See you!'],
+  ])('%s diz "Até logo!" em texto, no idioma da página', async (arquivo, despedida) => {
+    const estacao = (await abrir(arquivo)).querySelector('footer [aria-hidden="true"]');
+
+    expect(estacao?.textContent).toBe(despedida);
+  });
+
+  it('os quatro bots esperam na ordem do desenho, com o Lead por último', async () => {
+    const bots = [...(await abrir('pt/index.html')).querySelectorAll('footer [data-bot]')].map(
+      (bot) => bot.getAttribute('data-bot'),
+    );
+
+    expect(bots).toEqual(['revisao', 'builder', 'designer', 'lead']);
+  });
+
+  it('o trilho do início é enfeite e fica vazio', async () => {
+    const trilho = (await abrir('pt/index.html')).querySelector('main [data-trilho]');
+
+    expect(trilho?.getAttribute('aria-hidden')).toBe('true');
+    expect(trilho?.childNodes).toHaveLength(0);
+  });
+});
+
 describe('raiz (R-02)', () => {
   it('sem JavaScript, mostra os links dos dois idiomas, cada um no próprio idioma', async () => {
     const pagina = await abrir('index.html');

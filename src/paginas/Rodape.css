@@ -1,10 +1,10 @@
-/* "Fim da linha" (5A): o nome, o contato, o idioma e a volta ao topo. */
+/* "Fim da linha" (5A): a estação, o nome, o contato, o idioma e a volta ao topo. */
 .rodape {
   --anel-de-foco: var(--acao-foco-no-escuro);
   --sublinhado: var(--destaque-sinal-no-escuro);
 
   display: grid;
-  padding: var(--espaco-7) var(--margem);
+  padding: 0 var(--margem) var(--espaco-7);
   background: var(--superficie-escura);
   color: var(--texto-inverso);
   gap: var(--espaco-5);
@@ -54,10 +54,15 @@
     align-items: start;
     column-gap: var(--espaco-6);
     grid-template-areas:
+      'estacao estacao'
       'nome topo'
       'contato idioma';
     grid-template-columns: 1fr 202px;
     row-gap: var(--espaco-6);
+  }
+
+  .rodape-estacao {
+    grid-area: estacao;
   }
 
   .rodape-nome {
@@ -85,7 +90,9 @@
 @media (width >= 1200px) {
   .rodape {
     column-gap: var(--espaco-8);
-    grid-template-areas: 'nome contato idioma topo';
+    grid-template-areas:
+      'estacao estacao estacao estacao'
+      'nome contato idioma topo';
     grid-template-columns: 1fr auto auto 202px;
     row-gap: var(--espaco-7);
   }

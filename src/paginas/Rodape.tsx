@@ -1,8 +1,9 @@
-// O rodapé "Fim da linha" (design-system.md, 5A): o nome, o contato rápido (R-06), o idioma
+// O rodapé "Fim da linha" (design-system.md, 5A): a estação, o nome, o contato rápido (R-06), o idioma
 // (R-02) e a volta ao topo, que é uma âncora comum e funciona sem JavaScript.
 import type { Site } from '../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
+import { Estacao } from './Estacao';
 import { IDIOMAS, LinkDoIdioma } from './Idiomas';
 
 interface Propriedades {
@@ -15,6 +16,9 @@ export function Rodape({ idioma, topo, contato }: Propriedades) {
   const textos = TEXTOS[idioma];
   return (
     <footer className="rodape">
+      <div className="rodape-estacao">
+        <Estacao ateLogo={textos.rodape.ateLogo} />
+      </div>
       <div className="rodape-nome">
         <p className="rodape-pessoa">{topo.nome}</p>
         <p className="rodape-titulo">
