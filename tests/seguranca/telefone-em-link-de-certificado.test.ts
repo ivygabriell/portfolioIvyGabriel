@@ -167,6 +167,18 @@ describe('telefone em link de certificado (issue #122)', () => {
     expect(regras).toEqual(['telefone-br-certificado']);
   });
 
+  // Achado do security-auditor no PR #138: conferir se o trecho antes do link tem um esquema
+  // (OUTRO_ENDERECO) custava o quadrado do trecho, até 2.000 caracteres, a cada link aceito
+  // (0,6 s numa linha de 200 KB).
+  it('confere o trecho antes de muitos links aceitos em tempo linear', () => {
+    const link = `${'a'.repeat(1990)}(${LINK}${ID} `;
+    const linha = link.repeat(400);
+    const inicio = performance.now();
+    const regras = contatoNaLinha(ARQUIVO, linha);
+    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(regras).toEqual([]);
+  });
+
   it.each(HOSTS_FORA_DA_LISTA)(
     'acusa o id com %s e diz que o host precisa entrar na lista',
     (_caso, linha) => {

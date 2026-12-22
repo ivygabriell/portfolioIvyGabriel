@@ -15,13 +15,13 @@
 //     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
 //     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
 //     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
-//     (classificarLinkDeCertificado, só com a opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
-//     lida (num atributo de uma página e num link de PDF, o valor inteiro é o endereço, e o
-//     link precisa ser ele todo); num host fora da lista, a regra diz que o host precisa
-//     entrar nela. O rótulo de um
-//     CPF desliga essa exceção: na mesma linha, no par de linhas seguidas de um arquivo de
-//     texto (sem linha em branco no meio) e, numa página, no mesmo bloco, para o texto dele e
-//     para os atributos dos elementos dele;
+//     (classificarLinkDeCertificado, só com a opção certificado), escrito inteiro e fora de
+//     outro endereço na linha como veio e na lida (num atributo de uma página e num link de
+//     PDF, o valor inteiro é o endereço, e o link precisa ser ele todo); num host fora da
+//     lista, a regra diz que o host precisa entrar nela. O rótulo de um CPF desliga essa
+//     exceção: na mesma linha, no par de linhas seguidas de um arquivo de texto (sem linha em
+//     branco no meio) e, numa página, no mesmo bloco, para o texto dele e para os atributos
+//     dos elementos dele;
 //   - celular-sem-ddd: nove dígitos começando com 9, juntos ou como 9NNNN.NNNN, também
 //     colados depois de um ponto ou de uma vírgula que não seguem um dígito;
 //   - fixo-sem-ddd: NNNN-NNNN ou NNNN.NNNN começando com 2 a 5 (com espaço entre as metades

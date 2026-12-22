@@ -32,6 +32,19 @@ function listaDoGitleaks(descricao: string): string | undefined {
   return bloco?.match(/^regexes = \['''(.*)'''\]$/m)?.[1];
 }
 
+// As linhas de chave da lista permitida `descricao`, sem os comentários, até o próximo bloco.
+function linhasDaLista(descricao: string): string[] {
+  const bloco =
+    CONFIG.split('[[rules.allowlists]]').find((trecho) =>
+      trecho.includes(`description = "${descricao}"`),
+    ) ?? '';
+  return bloco
+    .split('\n[[')[0]!
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter((linha) => linha !== '' && !linha.startsWith('#'));
+}
+
 // As descrições das listas permitidas da regra `id`, como estão no .gitleaks.toml.
 function listasDaRegra(id: string): string[] {
   const bloco = CONFIG.split('[[rules]]').find((trecho) => trecho.includes(`id = "${id}"`)) ?? '';
@@ -82,6 +95,24 @@ describe('sincronia do .gitleaks.toml com as buscas do piso', () => {
 
   it('a lista permitida do número de certificado é a mesma nos dois', () => {
     expect(listaDoGitleaks('Número de certificado')).toBe(FONTE_DO_NUMERO_DE_CERTIFICADO);
+  });
+
+  // Revisão do PR #138: uma chave a mais na lista (stopwords, paths, condition) ou outro
+  // regexTarget afrouxaria o gitleaks sem mudar as buscas do piso.
+  it('a lista permitida do link de certificado não tem outras chaves no .gitleaks.toml', () => {
+    expect(linhasDaLista('Link de certificado de um host da lista')).toEqual([
+      'description = "Link de certificado de um host da lista"',
+      'regexTarget = "match"',
+      `regexes = ['''${FONTE_DO_CERTIFICADO}''']`,
+    ]);
+  });
+
+  it('a lista permitida do número de certificado não tem outras chaves no .gitleaks.toml', () => {
+    expect(linhasDaLista('Número de certificado')).toEqual([
+      'description = "Número de certificado"',
+      'regexTarget = "match"',
+      `regexes = ['''${FONTE_DO_NUMERO_DE_CERTIFICADO}''']`,
+    ]);
   });
 
   // Uma lista permitida a mais numa regra de telefone afrouxaria o gitleaks sem mudar as
