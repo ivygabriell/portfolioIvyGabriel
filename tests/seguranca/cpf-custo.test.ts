@@ -65,6 +65,8 @@ describe('o custo do CPF com espaços repetidos (issues #132 e #120)', () => {
   // As entidades de espaço viram espaços na linha decodificada. O trecho neutro aqui é de
   // &commat;, do mesmo tamanho e decodificado nos dois mapas, que vira @, fora de toda classe
   // da regra: a comparação isola a regex do custo da decodificação (code-reviewer, PR #140).
+  // Ele guarda o custo da decodificação e das variantes; a forma quadrática da regex nos
+  // separadores fica com os testes de espaços, de tabs e do par de linhas (test-engineer).
   it('confere trechos longos de entidades de espaço no tempo de um trecho neutro', () => {
     const neutro = linhaCom('&commat;'.repeat(TRECHO));
     const entidades = linhaCom('&thinsp;'.repeat(TRECHO));

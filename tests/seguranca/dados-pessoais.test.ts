@@ -2956,7 +2956,7 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       ':1: cpf',
     ],
     [
-      'quebrado em duas linhas com CRLF antes dos dois últimos dígitos',
+      'quebrado em duas linhas com CRLF antes dos dois últimos dígitos (já acusava na main)',
       'conteudo/crlf-fim.md',
       `Documento ${A}${B}${C}\r\n${D}\r\n`,
       ':1: cpf',
@@ -2978,6 +2978,26 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       'só de dígitos, quebrado no meio do terceiro bloco, com espaço no fim',
       'conteudo/meio-do-bloco-digitos.md',
       `Documento ${A}${B}${C.slice(0, 1)} \n${C.slice(1)}${D}\n`,
+      ':1: cpf',
+    ],
+    // O CPF espaçado quebrado dentro de um bloco: o par é lido também com um espaço só no
+    // lugar do fim e do recuo (test-engineer, PR #140).
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com CRLF',
+      'conteudo/espacado-crlf.md',
+      `${espacarDigitos(ID.slice(0, 5))}\r\n${espacarDigitos(ID.slice(5))}\r\n`,
+      ':1: cpf',
+    ],
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com espaço no fim',
+      'conteudo/espacado-espaco-no-fim.md',
+      `${espacarDigitos(ID.slice(0, 7))} \n${espacarDigitos(ID.slice(7))}\n`,
+      ':1: cpf',
+    ],
+    [
+      'com um espaço entre cada dígito, quebrado no meio de um bloco com recuo',
+      'conteudo/espacado-recuo.md',
+      `${espacarDigitos(ID.slice(0, 1))}\n    ${espacarDigitos(ID.slice(1))}\n`,
       ':1: cpf',
     ],
     [
