@@ -41,9 +41,9 @@
 //   telefone ou um e-mail; a regra cpf lê também uma variante com as de espaço, invisíveis
 //   e de traço (ENTIDADES_DO_CPF, issue #132).
 // - Um número quebrado em duas linhas seguidas é lido junto, com um espaço entre elas (o CPF
-//   também com CRLF, espaço no fim ou recuo, e sem eles, colado e com um espaço só, para a
-//   quebra no meio de um bloco); numa linha em branco (parágrafo) e entre blocos de uma
-//   página, não.
+//   também com CRLF, espaço no fim ou recuo, e sem eles, colado e com um espaço só, quando
+//   há um dígito dos dois lados da quebra, para a quebra no meio de um bloco); numa linha
+//   em branco (parágrafo) e entre blocos de uma página, não.
 // - Limites conhecidos (aceitos pela Lead no PR #88): o celular sem DDD com pontos
 //   (987.654.321), que é igual a um número com separador de milhar; o fixo sem DDD só com
 //   dígitos (oito dígitos); o fixo sem DDD com a forma de uma faixa (o começo múltiplo de
@@ -64,15 +64,16 @@
 //     o rótulo escrito com outras letras ou em outra língua; um espaço diferente em cada par
 //     de dígitos de um bloco ("1 23" ou dois espaços num par e um no outro), porque é a
 //     forma do traçado de um ícone SVG e de três anos num PDF com espaço entre as letras; e
-//     o número quebrado em três
-//     linhas ou com um prefixo em cada linha (citação "> ", comentário "// " ou " * ",
-//     tabela "| "), que as issues não pedem;
+//     o número quebrado em três linhas ou com um prefixo em cada linha (citação "> ",
+//     comentário "// " ou " * ", tabela "| "), que as issues não pedem;
 //   - acusa, sem ser um CPF, uma sequência de números separados só por espaços com onze
 //     dígitos seguidos que conferem, como antes: três anos num PDF com espaço entre as
 //     letras (cerca de 2,8% dos trios, com um espaço entre os anos), uma linha de tabela
 //     com números separados por espaços repetidos ou tabs (0,06%, antes 0,04%) e o resto de
 //     um hash colado a um traço (sha256-, 0,005% dos hashes de 64 caracteres
-//     hexadecimais); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
+//     hexadecimais); duas linhas seguidas, uma terminada e a outra começada por números,
+//     lidas coladas (0,10% a 0,12% dos pares de tabelas, contagens e código, antes 0,02% a
+//     0,04%); o rótulo de um CPF em qualquer lugar da linha também faz acusar onze
 //     dígitos colados a letras nela, e numa linha longa de base64 ou de código minificado o
 //     rótulo pode aparecer por acaso (c, p e f seguidos, também "c pf" entre palavras). A
 //     verificação barra o arquivo, e nada vaza.
