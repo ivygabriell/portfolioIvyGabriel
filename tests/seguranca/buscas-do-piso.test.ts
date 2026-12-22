@@ -235,11 +235,20 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
   });
 
+  // A regra telefone-br (o ";" fecha o id dela) acusa o telefone, e não o certificado.
   it('acha um telefone colado ao número de um certificado', () => {
     const linha = `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}`;
     const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
+  });
+
+  it('acha um telefone depois de um link de certificado aceito, de uma vírgula e de um espaço', () => {
+    const linha = `${CAMINHOS_COM_NUMERO[1]}, ${TELEFONE_SO_DIGITOS}`;
+    const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
+    expect(r.saida).not.toContain('telefone-br-certificado');
   });
 
   it('acha um telefone num .SVG em maiúsculas', () => {

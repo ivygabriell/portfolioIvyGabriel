@@ -55,18 +55,26 @@ const COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${H
 const EM_TRINCAS = String.raw`(?:${DDI}(?:${DDD_ENTRE_PARENTESES}|${DDD})${SEPARADOR}?9[0-9]{2}${SEPARADOR}[0-9]{3}${SEPARADOR}[0-9]{3}|9[0-9]{2}(?:${ESPACOS}|[${HIFENS}])[0-9]{3}(?:${ESPACOS}|[${HIFENS}])[0-9]{3})`;
 // 9NNNN-NNNN, 9 NNNN-NNNN, 9-NNNN-NNNN
 const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS})[0-9]{4}`;
-// DD9NNNNNNNN, DDNNNNNNNN
-const SO_DIGITOS = String.raw`(?:^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
-// O mesmo número como id de um link de certificado (link-de-certificado.mjs), de qualquer
-// host: o link inteiro, com o que vem antes dele e o fim do caminho, entra no achado para o
-// CERTIFICADO conferir o host. O gitleaks lê o arquivo inteiro, e não linha a linha: a
-// quebra de linha antes do link vale como o começo do texto.
+// DD9NNNNNNNN, DDNNNNNNNN. O "/verify/" entra no achado para o NUMERO_DE_CERTIFICADO o
+// liberar; a regra telefone-br-certificado confere o link inteiro.
+const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+
+// O telefone como id de um link de certificado (link-de-certificado.mjs, issue #122), numa
+// regra própria: telefone-br continua igual, e o que esta regra põe no achado (o link
+// inteiro, com o caminho) não esconde de telefone-br um número no caminho nem logo depois do
+// link; cada regra do gitleaks varre o arquivo sozinha. O achado é o link de qualquer host,
+// com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. Depois do
+// número: o fim do caminho; senão, uma pontuação com o caractere seguinte (".pdf" não é o fim
+// de uma frase, e a lista permitida não confunde os dois); senão, um caractere que não é
+// letra nem dígito. O gitleaks lê o arquivo inteiro, e não linha a linha: a quebra de linha
+// antes do link vale como o começo do texto.
 const ABRE_NO_ARQUIVO = String.raw`(?:[\r\n]|${ABRE_O_LINK})`;
-const NO_LINK_DE_CERTIFICADO = `(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}(?:55)?${DDD}(?:${CELULAR}|${FIXO})${FIM_DO_CAMINHO}`;
+const TELEFONE_BR_CERTIFICADO = String.raw`(?:(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}|/verify/)(?:55)?${DDD}(?:${CELULAR}|${FIXO})(?:${FIM_DO_CAMINHO}|[.,;:!]\S|[^0-9A-Za-z])`;
 
-const TELEFONE_BR = `(?:(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)|${NO_LINK_DE_CERTIFICADO})`;
-
-// As duas exceções espelham as listas permitidas da regra telefone-br no .gitleaks.toml.
+// As exceções espelham as listas permitidas das regras telefone-br e telefone-br-certificado
+// no .gitleaks.toml, e um teste compara o texto delas.
 // Mês e anos, como "10.2023-2024" ou "10/2023-2024" num currículo: só de 10 a 12, os meses
 // que parecem um DDD, e dois anos de 1950 a 2039. Aqui, além da forma, o fim vem no mesmo ano
 // ou até 40 anos depois do início (ehPeriodo); o gitleaks só confere a forma.
@@ -74,18 +82,27 @@ const TELEFONE_BR = `(?:(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO
 const PERIODO = new RegExp(
   String.raw`^[^0-9A-Za-z]?1[0-2][./](?:19[5-9][0-9]${HIFEN_COM_ESPACOS}(?:19[5-9]|20[0-3])|20[0-3][0-9]${HIFEN_COM_ESPACOS}20[0-3])[0-9][^0-9A-Za-z]?$`,
 );
-// O número de um certificado no link de um host de HOSTS_DE_CERTIFICADO, com qualquer DDD
+// Na regra telefone-br, o número de um certificado depois de "/verify/", com qualquer DDD
 // (os ids de 10 e 11 dígitos têm a forma de um telefone, e um em cada quatro começaria por um
-// DDD que existe). É a lista permitida "Número de certificado" do .gitleaks.toml, e um teste
-// compara as duas. Com um rótulo colado, fora do link ou num host fora da lista, o mesmo
-// número acusa. O gitleaks só confere a forma do achado; aqui, o link passa também por
-// linkDeCertificadoEm, como no CPF: fora de outro endereço, até 2.000 caracteres antes do id
-// e a pontuação do fim seguida de espaço ou do fim da linha.
+// DDD que existe). Com um rótulo, ou fora do endereço, o mesmo número acusa. O link inteiro e
+// o host são da regra telefone-br-certificado, que acusa o que esta exceção deixa passar.
+export const FONTE_DO_NUMERO_DE_CERTIFICADO = '^/verify/[0-9]+[^0-9A-Za-z]?$';
+const NUMERO_DE_CERTIFICADO = new RegExp(FONTE_DO_NUMERO_DE_CERTIFICADO);
+// Na regra telefone-br-certificado, o link de um host de HOSTS_DE_CERTIFICADO. Com um rótulo
+// colado, fora do link ou num host fora da lista, o número acusa. O gitleaks só confere a
+// forma do achado; aqui, o link passa também por linkDeCertificadoEm, como no CPF: fora de
+// outro endereço, até 2.000 caracteres antes do id e a pontuação do fim seguida de espaço ou
+// do fim da linha.
 export const FONTE_DO_CERTIFICADO = `^${ABRE_NO_ARQUIVO}?https://${HOSTS_DA_LISTA}(?:/${SEGMENTO})*/verify/[0-9]+${FIM_DO_CAMINHO}$`;
 const CERTIFICADO = new RegExp(FONTE_DO_CERTIFICADO);
 
 export const TELEFONE_EM_HOST_FORA_DA_LISTA =
-  'telefone-br (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/link-de-certificado.mjs, e só entra com a aprovação da pessoa; se o número pode ser um telefone, tire o link)';
+  'telefone-br-certificado (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/link-de-certificado.mjs, e só entra com a aprovação da pessoa; se o número pode ser um telefone, tire o link)';
+
+/** @param {string | undefined} caractere */
+function ehDigito(caractere) {
+  return caractere !== undefined && caractere >= '0' && caractere <= '9';
+}
 
 /**
  * O que fazer com um achado de telefone que pode ser o id de um link de certificado: true,
@@ -97,10 +114,15 @@ export const TELEFONE_EM_HOST_FORA_DA_LISTA =
  * @returns {boolean | string}
  */
 function certificadoPermitido(valor, linha, indice) {
-  // O id são os últimos dígitos do achado; linkDeCertificadoEm confere o link antes dele.
-  const id = /([0-9]+)[^0-9]*$/.exec(valor);
-  if (!id) return false;
-  const link = linkDeCertificadoEm(linha, indice + id.index, id[1]?.length ?? 0, false);
+  // O id são os últimos dígitos do achado, procurados do fim, sem regex: o achado tem o
+  // tamanho do link, e uma regex sem âncora no começo custaria o quadrado dele.
+  let fim = valor.length;
+  while (fim > 0 && !ehDigito(valor[fim - 1])) fim -= 1;
+  let inicio = fim;
+  while (inicio > 0 && ehDigito(valor[inicio - 1])) inicio -= 1;
+  if (inicio === fim) return false;
+  // linkDeCertificadoEm confere o link antes do id, na linha.
+  const link = linkDeCertificadoEm(linha, indice + inicio, fim - inicio, false);
   if (!link) return false;
   if (!hostDaLista(link.host)) return TELEFONE_EM_HOST_FORA_DA_LISTA;
   // A mesma forma que o .gitleaks.toml aceita.
@@ -158,8 +180,13 @@ const REGRAS = [
   {
     id: 'telefone-br',
     fonte: TELEFONE_BR,
-    permitido: (valor, _caminho, linha, indice) =>
-      periodoPermitido(valor) || certificadoPermitido(valor, linha, indice),
+    permitido: (valor) => periodoPermitido(valor) || NUMERO_DE_CERTIFICADO.test(valor),
+  },
+  {
+    id: 'telefone-br-certificado',
+    fonte: TELEFONE_BR_CERTIFICADO,
+    marca: '/verify/',
+    permitido: (valor, _caminho, linha, indice) => certificadoPermitido(valor, linha, indice),
   },
   {
     id: 'telefone-e164',

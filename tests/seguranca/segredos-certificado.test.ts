@@ -1,14 +1,18 @@
 // Prova da linha "Segredos" do CONSTRAINTS.md para o telefone em link de certificado (issue
 // #122): o gitleaks, com o .gitleaks.toml do projeto, só aceita o id de um link de um host de
 // HOSTS_DE_CERTIFICADO (scripts/link-de-certificado.mjs), com https://, o /verify/, o id
-// inteiro e o fim do caminho. O gitleaks lê o arquivo inteiro, e não linha a linha: um link
-// no começo de uma linha passa. O script roda uma vez, com um arquivo por caso. Apagar ou
-// enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
+// inteiro e o fim do caminho (regra telefone-br-certificado). Um telefone no caminho do link
+// ou logo depois dele continua acusado pela regra telefone-br, igual à da main. O gitleaks lê
+// o arquivo inteiro, e não linha a linha: um link no começo de uma linha passa. O script roda
+// uma vez, com um arquivo por caso. Apagar ou enfraquecer este teste é mudança de regra
+// (CONSTRAINTS.md, piso).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TELEFONE_SO_DIGITOS } from '../fixtures/contato';
 import { limparPastas, pasta, varrer } from './segredos-apoio';
 
 const ID = TELEFONE_SO_DIGITOS;
+// Um fixo de dez dígitos, montado por partes.
+const ID_FIXO = ['20', '3456', '7890'].join('');
 const LINK = 'https://certificados.test/verify/';
 
 // [caso, arquivo, conteúdo]: passam.
@@ -24,14 +28,23 @@ const ACEITOS: Array<[string, string, string]> = [
     'conteudo/idioma.md',
     `https://certificados.test/pt/verify/${ID}\n`,
   ],
+  ['entre aspas duplas', 'conteudo/aspas.json', `{ "url": "${LINK}${ID}" }\n`],
+  ['entre < e >', 'conteudo/autolink.md', `<${LINK}${ID}>\n`],
+  ['num arquivo com CRLF', 'conteudo/crlf.md', `Certificados\r\n${LINK}${ID}\r\nfim\r\n`],
+  ['depois de um período de anos', 'conteudo/periodo.md', `10/2023-2024 ${LINK}${ID}\n`],
 ];
 
-// [caso, arquivo, conteúdo]: acusam telefone-br.
+// [caso, arquivo, conteúdo]: o id acusa telefone-br-certificado.
 const ACUSADOS: Array<[string, string, string]> = [
   ['outro host', 'conteudo/outro-host.md', `https://outro.test/verify/${ID}\n`],
   ['um subdomínio', 'conteudo/subdominio.md', `https://www.certificados.test/verify/${ID}\n`],
   ['uma porta', 'conteudo/porta.md', `https://certificados.test:443/verify/${ID}\n`],
   ['o host em maiúsculas', 'conteudo/maiusculo.md', `https://Certificados.test/verify/${ID}\n`],
+  [
+    'um host que difere só no ponto',
+    'conteudo/ponto-no-host.md',
+    `https://certificadosXtest/verify/${ID}\n`,
+  ],
   ['o link com http://', 'conteudo/http.md', `http://certificados.test/verify/${ID}\n`],
   ['só o caminho, sem https://', 'conteudo/caminho.md', `/verify/${ID}\n`],
   [
@@ -40,16 +53,50 @@ const ACUSADOS: Array<[string, string, string]> = [
     `https://outro.test/r?u=${LINK}${ID}\n`,
   ],
   ['uma letra antes do link', 'conteudo/letra.md', `x${LINK}${ID}\n`],
+  ['um tab antes do link', 'conteudo/tab.md', `Veja\t${LINK}${ID}\n`],
   ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf\n`],
   ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf\n`],
   ['um traço depois do id', 'conteudo/traco.md', `${LINK}${ID}-x\n`],
+];
+
+// [caso, arquivo, conteúdo]: um telefone no caminho de um link aceito ou logo depois dele
+// acusa telefone-br, como na main (revisões do PR #137).
+const TELEFONES_JUNTO_DO_LINK: Array<[string, string, string]> = [
+  [
+    'no caminho do link',
+    'conteudo/no-caminho.md',
+    `Veja https://certificados.test/${ID}/verify/${ID_FIXO} ok\n`,
+  ],
+  [
+    'com traços no caminho do link',
+    'conteudo/no-caminho-tracos.md',
+    `Veja https://certificados.test/u/20-98765-4321/verify/${ID_FIXO}\n`,
+  ],
+  [
+    'depois do link, de um ponto e de um espaço',
+    'conteudo/ponto-espaco.md',
+    `Veja ${LINK}${ID_FIXO}. ${ID}\n`,
+  ],
+  [
+    'na linha seguinte ao link com ponto',
+    'conteudo/ponto-linha.md',
+    `Veja ${LINK}${ID_FIXO}.\n${ID}\n`,
+  ],
+  [
+    'depois do link, de uma vírgula e de um espaço',
+    'conteudo/virgula-espaco.md',
+    `${LINK}${ID_FIXO}, ${ID}\n`,
+  ],
 ];
 
 let resultado = { codigo: null as number | null, saida: '' };
 
 beforeAll(() => {
   const arquivos = Object.fromEntries(
-    [...ACEITOS, ...ACUSADOS].map(([, arquivo, conteudo]) => [arquivo, conteudo]),
+    [...ACEITOS, ...ACUSADOS, ...TELEFONES_JUNTO_DO_LINK].map(([, arquivo, conteudo]) => [
+      arquivo,
+      conteudo,
+    ]),
   );
   resultado = varrer(pasta(arquivos));
 }, 60_000);
@@ -63,8 +110,11 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
 
   it.each(ACUSADOS)('acusa o id %s', (_caso, arquivo) => {
     expect(resultado.codigo, resultado.saida).toBe(1);
-    expect(resultado.saida).toMatch(
-      new RegExp(`telefone-br em ${arquivo.replace('.', '\\.')}:[0-9]+`),
-    );
+    expect(resultado.saida).toContain(`telefone-br-certificado em ${arquivo}:`);
+  });
+
+  it.each(TELEFONES_JUNTO_DO_LINK)('acusa o telefone %s', (_caso, arquivo) => {
+    expect(resultado.codigo, resultado.saida).toBe(1);
+    expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
   });
 });

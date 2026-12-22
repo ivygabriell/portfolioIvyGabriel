@@ -243,8 +243,8 @@ function linksNaLinhaComoVeio(linha, endereco) {
  * O link precisa estar inteiro, com o mesmo contexto antes e depois, na variante lida e na
  * linha como veio (linksNaLinhaComoVeio): um id que só fica inteiro depois de decodificar
  * acusa. Um id de 11 dígitos tem a forma de um CPF em cerca de 0,9% dos casos (issue #103).
- * A exceção do telefone (regras-do-piso.mjs) usa o mesmo link (link-de-certificado.mjs),
- * sem o rótulo, a linha como veio nem a opção certificado.
+ * A regra telefone-br-certificado (regras-do-piso.mjs) usa o mesmo link
+ * (link-de-certificado.mjs), sem o rótulo, a linha como veio nem a opção certificado.
  * Limite conhecido: a linha como veio é conferida sem a posição; o mesmo link escrito de
  * novo de outra forma (codificado) na mesma linha passa, porque o id já está nela em claro.
  * @param {string} texto A variante lida: a linha normalizada, e talvez decodificada.

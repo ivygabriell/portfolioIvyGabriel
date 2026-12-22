@@ -2348,12 +2348,15 @@ describe('CPF com espaço entre os dígitos, separadores misturados e rótulo (i
 // acusa, e a regra diz que o host precisa entrar na lista; a exceção do CPF não muda.
 describe('telefone em link de certificado (issue #122)', () => {
   const ID = TELEFONE_SO_DIGITOS;
+  // Um fixo de dez dígitos, montado por partes.
+  const ID_FIXO = ['20', '3456', '7890'].join('');
   const resultado = rodarAntes(() => ({
     'conteudo/telefone-outro-host.md': `Veja https://outro.test/verify/${ID}\n`,
     'conteudo/telefone-subdominio.md': `https://www.certificados.test/verify/${ID}\n`,
     'conteudo/telefone-host-da-lista.md': `Veja https://certificados.test/verify/${ID}\n`,
     'conteudo/telefone-caminho-solto.md': `/verify/${ID}\n`,
     'conteudo/telefone-fora-do-link.md': `Fone ${ID}\n`,
+    'conteudo/telefone-no-caminho.md': `Veja https://certificados.test/${ID}/verify/${ID_FIXO} ok\n`,
     'dist/telefone/index.html': pagina(
       `<p>Ivy</p><a href="https://outro.test/verify/${ID}">Certificado</a>`,
     ),
@@ -2380,7 +2383,13 @@ describe('telefone em link de certificado (issue #122)', () => {
 
   it('acusa o caminho solto, sem https:// (controle)', () => {
     expect(resultado().saida.split('\n')).toContain(
-      '  conteudo/telefone-caminho-solto.md:1: telefone-br',
+      '  conteudo/telefone-caminho-solto.md:1: telefone-br-certificado',
+    );
+  });
+
+  it('acusa um telefone no caminho de um link aceito', () => {
+    expect(resultado().saida.split('\n')).toContain(
+      '  conteudo/telefone-no-caminho.md:1: telefone-br',
     );
   });
 
