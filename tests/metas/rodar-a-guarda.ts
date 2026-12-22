@@ -3,9 +3,10 @@
 // para o Vitest rodá-los em paralelo: juntos, num arquivo só, os casos passavam o tempo do
 // check:tarefa (CONSTRAINTS.md). O Playwright filho tem prazo, menor que o tempo do caso: se
 // travar, é encerrado com o que abriu, e o caso falha dizendo qual travou (issue #135).
-import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   closeSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -14,12 +15,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { TestRunner } from 'vitest';
-import { encerrarArvore } from '../apoio/processos';
+import type { Vigia } from '../apoio/processos';
 
 const CLI = resolve('node_modules/@playwright/test/cli.js');
-// O que fica do tempo do caso depois do prazo do Playwright filho: encerrar o que ele abriu
-// (até 2 s), apagar a pasta e conferir a saída.
+// O que fica do tempo do caso depois do prazo do Playwright filho: o vigia encerrar o que ele
+// abriu (até 2 s), apagar a pasta e conferir a saída.
 const MARGEM = 3_000;
 const pastas: string[] = [];
 
@@ -89,58 +91,72 @@ export default {
 };
 `,
   );
-  const { caso, prazo } = prazoDoCaso();
+  const { caso, inicio, prazo } = prazoDoCaso();
+  const marca = join(pasta, 'prazo-vencido.json');
+  const vigia: Vigia = {
+    comando: process.execPath,
+    argumentos: [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
+    prazo,
+    marca,
+  };
   // A saída em arquivos: com pipes, o spawnSync esperaria um processo que sobrou segurando a
-  // saída, mesmo depois do prazo.
+  // saída.
   const saida = openSync(join(pasta, 'saida.txt'), 'w');
   const erros = openSync(join(pasta, 'erros.txt'), 'w');
-  // O detached do spawnSync não está nos tipos nem na documentação, mas o Node o lê (o
-  // normalizeSpawnArguments e o SyncProcessRunner::ParseOptions, em src/spawn_sync.cc); o
-  // rodar-a-guarda.test.ts falha se ele deixar de valer.
-  const opcoes: SpawnSyncOptions & { detached: boolean } = {
-    env: {
-      ...process.env,
-      CI: '1',
-      FORCE_COLOR: '0',
-      TELA_ENDERECO_PREVIA: 'http://site.test',
-      ...variaveis,
-    },
-    stdio: ['ignore', saida, erros],
-    // Um grupo próprio, para o encerrarArvore achar o trabalhador e o que ele abriu.
-    detached: true,
-    timeout: prazo,
-    killSignal: 'SIGKILL',
-  };
-  const r = spawnSync(
-    process.execPath,
-    [CLI, 'test', '-c', join(pasta, 'playwright.config.ts'), ...argumentos],
-    opcoes,
-  );
-  closeSync(saida);
-  closeSync(erros);
+  let r;
+  try {
+    r = spawnSync(process.execPath, ['--input-type=module', '-e', VIGIA, JSON.stringify(vigia)], {
+      env: {
+        ...process.env,
+        CI: '1',
+        FORCE_COLOR: '0',
+        TELA_ENDERECO_PREVIA: 'http://site.test',
+        ...variaveis,
+      },
+      stdio: ['ignore', saida, erros],
+      // Só se o próprio vigia travar: ele encerra o Playwright no prazo e leva até 2 s.
+      timeout: prazo === null ? undefined : prazo + 2_500,
+      killSignal: 'SIGKILL',
+    });
+  } finally {
+    closeSync(saida);
+    closeSync(erros);
+  }
   const texto = `${readFileSync(join(pasta, 'saida.txt'), 'utf8')}${readFileSync(join(pasta, 'erros.txt'), 'utf8')}`;
-  if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') {
-    const vivos = encerrarArvore(r.pid);
+  if (prazo !== null && existsSync(marca)) {
+    const { vivos } = JSON.parse(readFileSync(marca, 'utf8')) as { vivos: number[] };
     const sobra = vivos.length > 0 ? ` Ainda vivos: ${vivos.join(', ')}.` : '';
     throw new Error(
-      `rodar-a-guarda: o caso "${caso}" travou: o Playwright filho passou de ${segundos(prazo)} s e foi encerrado, com o que ele abriu.${sobra}\n${texto}`,
+      `rodar-a-guarda: o caso "${caso}" travou: rodou ${segundos(Date.now() - inicio)} s, e o Playwright filho passou do prazo de ${segundos(prazo)} s e foi encerrado, com o que ele abriu.${sobra}\n${texto}`,
     );
   }
-  if (r.error) throw r.error;
+  if (r.error)
+    throw new Error(
+      `rodar-a-guarda: o vigia do caso "${caso}" falhou (${r.error.message}).\n${texto}`,
+    );
   return { codigo: r.status, saida: texto };
 }
 
+// O vigia roda num processo próprio (tests/apoio/processos.ts): abre o Playwright num grupo
+// próprio e, no prazo, encerra a árvore dele enquanto ele ainda vive. O spawnSync encerraria só
+// o filho, e o que ele abriu ficaria sem dono.
+const VIGIA = `import { vigiar } from ${JSON.stringify(pathToFileURL(resolve('tests/apoio/processos.ts')).href)};
+vigiar(JSON.parse(process.argv[1]));`;
+
 // O prazo do Playwright filho é o que resta do tempo do caso, menos a MARGEM (issue #135): o
-// Vitest só confere o tempo do caso quando o spawnSync volta.
-function prazoDoCaso(): { caso: string; prazo: number } {
+// Vitest só confere o tempo do caso quando o spawnSync volta. Um caso sem tempo (0 ou
+// Infinity, como no --testTimeout=0) dá um Playwright sem prazo (null).
+function prazoDoCaso(): { caso: string; inicio: number; prazo: number | null } {
   const teste = TestRunner.getCurrentTest();
   const inicio = teste?.result?.startTime;
   if (teste === undefined || inicio === undefined)
     throw new Error('rodar-a-guarda: o rodar() só roda dentro de um caso do Vitest.');
+  if (!(teste.timeout > 0) || !Number.isFinite(teste.timeout))
+    return { caso: teste.fullName, inicio, prazo: null };
   const prazo = inicio + teste.timeout - Date.now() - MARGEM;
   if (prazo < 1_000)
     throw new Error(`rodar-a-guarda: o caso "${teste.fullName}" não tem tempo para o Playwright.`);
-  return { caso: teste.fullName, prazo };
+  return { caso: teste.fullName, inicio, prazo };
 }
 
 function segundos(ms: number): string {

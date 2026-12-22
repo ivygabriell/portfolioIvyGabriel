@@ -69,7 +69,7 @@ it(
         variaveis: { PIDS_DA_PROVA: pids },
       }),
     ).toThrow(
-      /o caso ".*encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso" travou: o Playwright filho passou de \d+(,\d)? s e foi encerrado/,
+      /o caso ".*encerra o Playwright filho que trava, e o que ele abriu, antes do tempo do caso" travou: rodou \d+,\d s, e o Playwright filho passou do prazo de \d+,\d s e foi encerrado, com o que ele abriu\.\n/,
     );
     expect(Date.now() - inicio).toBeLessThan(TEMPO_DO_CASO);
 
