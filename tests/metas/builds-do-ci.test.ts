@@ -3,6 +3,7 @@
 // fim da tarefa faz o mesmo com a prévia.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ci, job } from './ler-o-ci';
 
 const PREVIA = { AMBIENTE: 'previa' };
 const PRODUCAO = {
@@ -13,11 +14,12 @@ const PRODUCAO = {
 // Os builds "com as fixtures" leem o conteúdo limpo; o do repositório, conteudo/ (T06).
 const FIXTURES = { CONTEUDO: 'tests/fixtures/conteudo' };
 
-const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+// O job das verificações e dos builds; a tela e o job final estão em jobs-do-ci.test.ts.
+const verificar = job('verificar');
 
-// Cada passo do CI que roda o comando, com o env dele, na ordem do arquivo.
+// Cada passo das verificações que roda o comando, com o env dele, na ordem do arquivo.
 function variaveisDosPassos(comando: string): Array<Record<string, string>> {
-  return ci
+  return verificar
     .split(/\n {6}- /)
     .filter((passo) => passo.includes(`run: ${comando}\n`))
     .map((passo) =>
@@ -33,6 +35,15 @@ function desligados(texto: string): string[] {
     .filter((linha) => !linha.trimStart().startsWith('#'))
     .filter((linha) => /(?:^|[\s{,"'-])(?:continue-on-error|if)["']?\s*:|\|\|\s*true\b/.test(linha))
     .map((linha) => linha.trim());
+}
+
+// A única exceção: o job final, que leva o nome do check obrigatório, roda sempre, para
+// conferir o resultado de cada job. Um check obrigatório pulado contaria como sucesso.
+// https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
+const EXCECAO = '\n    if: always()\n';
+function semAExcecao(texto: string): string {
+  const final = job('resultado', texto);
+  return texto.replace(final, final.replace(EXCECAO, '\n'));
 }
 
 const COMANDO_EXATO =
@@ -61,8 +72,20 @@ describe('passos do CI', () => {
     },
   );
 
-  it('nenhum é condicional nem tem a falha ignorada', () => {
-    expect(desligados(ci)).toEqual([]);
+  it('nenhum é condicional nem tem a falha ignorada, fora o if: always() do job final', () => {
+    expect(job('resultado')).toContain(EXCECAO);
+    expect(desligados(semAExcecao(ci))).toEqual([]);
+  });
+
+  it.each([
+    ['um segundo if: always() no job final', 'resultado', '    if: always()'],
+    ['o if: always() num passo do job final', 'resultado', '        if: always()'],
+    ['o if: always() em outro job', 'tela', '    if: always()'],
+    ['outro if no job final', 'resultado', '    if: ${{ always() }}'],
+  ])('controle: acusa %s', (_caso, id, linha) => {
+    const texto = job(id);
+    const trocado = ci.replace(texto, `${linha}\n${texto}`);
+    expect(desligados(semAExcecao(trocado))).toEqual([linha.trim()]);
   });
 
   it.each([
@@ -77,12 +100,14 @@ describe('passos do CI', () => {
   ])('controle: acusa "%s"', (linha) => {
     const comando = '        run: npm run check:lint\n';
     expect(ci).toContain(comando);
-    expect(desligados(ci.replace(comando, `${comando}${linha}\n`))).toEqual([linha.trim()]);
+    expect(desligados(semAExcecao(ci.replace(comando, `${comando}${linha}\n`)))).toEqual([
+      linha.trim(),
+    ]);
   });
 });
 
 const CONFERIR_NODE_MODULES = 'run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir\n';
-const todosOsPassos = ci.split(/\n {6}- /);
+const todosOsPassos = verificar.split(/\n {6}- /);
 
 // O env de um passo, pelas linhas do bloco env dele.
 const envDe = (passo: string) =>
@@ -126,6 +151,7 @@ describe('builds do CI', () => {
 
   it('a CONTEUDO não vem do env do job nem de um comando, que valeriam para todos os builds', () => {
     expect(ci.match(/^\s+CONTEUDO:/gm)).toHaveLength(2);
+    expect(verificar.match(/^\s+CONTEUDO:/gm)).toHaveLength(2);
     expect(ci).not.toContain('CONTEUDO=');
   });
 
@@ -138,26 +164,24 @@ describe('builds do CI', () => {
     ]);
   });
 
-  it('os testes de tela servem a prévia e a produção que o conferir-build aprovou', () => {
+  // O envio aos jobs de tela e a conferência da soma lá estão em jobs-do-ci.test.ts.
+  it('guarda para os testes de tela a prévia e a produção que o conferir-build aprovou', () => {
     const conferencias = indices(CONFERIR_BUILD);
 
     const [, previa = -2, producao = -2] = conferencias;
 
-    // A cópia vem logo depois da conferência do build que ela guarda.
+    // A cópia vem logo depois da conferência do build que ela guarda, e a soma logo depois.
     expect(conferencias).toHaveLength(3);
     expect(indice('cp -R dist "$RUNNER_TEMP/dist-previa"')).toBe(previa + 1);
+    expect(indice('id: soma-previa')).toBe(previa + 2);
     expect(indice('cp -R dist "$RUNNER_TEMP/dist-producao"')).toBe(producao + 1);
-    expect(variaveisDosPassos('npm run check:tela')).toEqual([
-      {
-        TELA_DIST_PREVIA: '${{ runner.temp }}/dist-previa',
-        TELA_DIST_PRODUCAO: '${{ runner.temp }}/dist-producao',
-      },
-    ]);
+    expect(indice('id: soma-producao')).toBe(producao + 2);
+    expect(verificar).not.toContain('check:tela');
   });
 
   it('confere os dados pessoais na prévia do repositório e na produção, depois de guardá-la', () => {
     const [repositorio = -2, , producao = -2] = indices(CONFERIR_BUILD);
-    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 2]);
+    expect(indices(`${DADOS_PESSOAIS}\n`)).toEqual([repositorio + 1, producao + 3]);
   });
 
   it('na produção, os dados pessoais sabem o endereço do site, para os PDFs citados por ele', () => {
@@ -175,8 +199,8 @@ describe('builds do CI', () => {
 
   it('mede com o Lighthouse a prévia das fixtures e a produção, depois de guardá-las', () => {
     expect(indices(LIGHTHOUSE_PELA_COPIA)).toEqual([
-      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 1,
-      indice('cp -R dist "$RUNNER_TEMP/dist-producao"') + 2,
+      indice('cp -R dist "$RUNNER_TEMP/dist-previa"') + 2,
+      indice('cp -R dist "$RUNNER_TEMP/dist-producao"') + 3,
     ]);
     expect(indices(LIGHTHOUSE_PELA_COPIA).map((i) => envDe(passos[i] ?? ''))).toEqual([
       PREVIA,
@@ -220,9 +244,9 @@ describe('builds do CI', () => {
         ? [i]
         : [],
     );
-    // Os três conferir-build, os três dados pessoais, os testes pulados, a cobertura e os
-    // dois Lighthouse.
-    expect(pelaCopia).toHaveLength(10);
+    // Os três conferir-build, os três dados pessoais, os testes pulados, a cobertura, os
+    // dois Lighthouse e as duas somas dos dist/ guardados.
+    expect(pelaCopia).toHaveLength(12);
     for (const i of pelaCopia) {
       const anterior = todosOsPassos[i - 1] ?? '';
       expect(anterior, todosOsPassos[i]).toContain(CONFERIR_NODE_MODULES);
@@ -232,8 +256,32 @@ describe('builds do CI', () => {
     }
   });
 
-  it('desliga a telemetria do wrangler no job inteiro', () => {
-    expect(ci).toMatch(/^ {6}WRANGLER_SEND_METRICS: 'false'$/m);
+  it('desliga a telemetria do wrangler e os refs/replace no workflow inteiro', () => {
+    const [, envDoWorkflow = ''] = /^env:\n((?: {2}.*\n)+)/m.exec(ci) ?? [];
+    expect(envDoWorkflow).toMatch(/^ {2}GIT_NO_REPLACE_OBJECTS: '1'$/m);
+    expect(envDoWorkflow).toMatch(/^ {2}WRANGLER_SEND_METRICS: 'false'$/m);
+    expect(ci.match(/WRANGLER_SEND_METRICS|GIT_NO_REPLACE_OBJECTS/g)).toHaveLength(2);
+  });
+});
+
+// A mesma regra nos jobs de tela, que só conferem pela cópia as somas dos dist/ baixados.
+describe('tela do CI', () => {
+  it('confere o node_modules logo antes de cada passo pela cópia', () => {
+    const passosDaTela = job('tela').split(/\n {6}- /);
+    const pelaCopia = passosDaTela.flatMap((passo, i) =>
+      /\$RUNNER_TEMP\/verificadores\/(?!node-modules)[\w-]+\.mjs/.test(passo) &&
+      !passo.includes('cp -R scripts')
+        ? [i]
+        : [],
+    );
+    expect(pelaCopia).toHaveLength(2);
+    for (const i of pelaCopia) {
+      const anterior = passosDaTela[i - 1] ?? '';
+      expect(anterior, passosDaTela[i]).toContain(CONFERIR_NODE_MODULES);
+      expect(envDe(anterior)).toEqual({
+        SOMA_DO_NODE_MODULES: '${{ steps.node-modules.outputs.soma }}',
+      });
+    }
   });
 });
 
