@@ -59,9 +59,10 @@
     row-gap: var(--espaco-8);
   }
 
+  /* A margem deixa lugar para o cabo solto, que sai da peça pela direita. */
   .nao-encontrada-peca {
     width: 170px;
-    margin-right: 84px;
+    margin-right: var(--espaco-9);
   }
 
   .nao-encontrada-mensagem {

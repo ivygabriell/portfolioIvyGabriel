@@ -23,7 +23,7 @@
 }
 
 .peca-tela-cabo {
-  stroke: var(--texto-secundario);
+  stroke: var(--destaque-linha-solta);
   stroke-dasharray: 12 14;
   stroke-width: 3;
 }
@@ -56,5 +56,12 @@
 
   .peca-tela-selo {
     transform: translate(154px, -4px);
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .peca-tela {
+    stroke: CanvasText;
   }
 }

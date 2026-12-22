@@ -1,5 +1,5 @@
-// O rodapé "Fim da linha" (design-system.md, 5A): a estação, o nome, o contato rápido (R-06), o idioma
-// (R-02) e a volta ao topo, que é uma âncora comum e funciona sem JavaScript.
+// O rodapé "Fim da linha" (design-system.md, 5A): a estação, o nome, o contato rápido
+// (R-06), o idioma (R-02) e a volta ao topo, que é uma âncora comum e funciona sem JavaScript.
 import type { Site } from '../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';

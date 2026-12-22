@@ -48,12 +48,13 @@ const DESENHOS: Readonly<Record<NomeDoBot, Desenho>> = {
   },
 };
 
-export function Bot({ nome }: { nome: NomeDoBot }) {
+/** `className` é o lugar do bot em quem o usa, como `estacao-bot` na estação do rodapé. */
+export function Bot({ nome, className }: { nome: NomeDoBot; className: string }) {
   const { largura, visor, corpo, acessorio } = DESENHOS[nome];
   const [altura, larguraDoVisor] = visor;
   const meio = largura / 2;
   return (
-    <svg className="estacao-bot bot" viewBox={`0 0 ${largura} 148`} data-bot={nome}>
+    <svg className={`${className} bot`} viewBox={`0 0 ${largura} 148`} data-bot={nome}>
       <path
         className="bot-perna"
         d={`M${meio - 11} 124V144H${meio - 17}M${meio + 11} 124V144H${meio + 17}`}

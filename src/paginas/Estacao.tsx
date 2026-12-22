@@ -11,7 +11,7 @@ export function Estacao({ ateLogo }: { ateLogo: string }) {
       <div className="estacao-plataforma">
         <ParaChoque />
         {FILA.map((nome) => (
-          <Bot key={nome} nome={nome} />
+          <Bot key={nome} nome={nome} className="estacao-bot" />
         ))}
         <span className="estacao-balao">{ateLogo}</span>
       </div>

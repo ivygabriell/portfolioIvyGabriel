@@ -44,3 +44,10 @@
   stroke-linejoin: round;
   stroke-width: 6;
 }
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .bot {
+    stroke: CanvasText;
+  }
+}
