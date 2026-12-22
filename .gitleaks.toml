@@ -42,11 +42,37 @@ regexTarget = "match"
 regexes = ['''^[^0-9A-Za-z]?1[0-2][./](?:19[5-9][0-9]\s*[‐-―−-]\s*(?:19[5-9]|20[0-3])|20[0-3][0-9]\s*[‐-―−-]\s*20[0-3])[0-9][^0-9A-Za-z]?$''']
 
 # O número de um certificado no caminho do endereço: só depois de "/verify/", com qualquer
-# DDD. Com um rótulo, ou fora do endereço, o mesmo número acusa.
+# DDD. Com um rótulo, ou fora do endereço, o mesmo número acusa. O link inteiro e o host são
+# da regra telefone-br-certificado, abaixo, que acusa o que esta lista deixa passar.
 [[rules.allowlists]]
 description = "Número de certificado"
 regexTarget = "match"
 regexes = ['''^/verify/[0-9]+[^0-9A-Za-z]?$''']
+
+# O telefone como id de um link de certificado (issue #122), numa regra própria, para a
+# telefone-br continuar igual e o link inteiro no achado desta não esconder dela um número no
+# caminho ou logo depois do link. Acusa o número depois de /verify/, com o link de qualquer
+# host antes (https://<host>/<caminho>/verify/) ou só o /verify/, menos no link de um host de
+# HOSTS_DE_CERTIFICADO (scripts/link-de-certificado.mjs), na lista abaixo. Depois do número
+# vem o fim do caminho; uma pontuação colada a outro caractere (".pdf") entra no achado e
+# acusa. A mesma expressão está em scripts/regras-do-piso.mjs, e um teste compara as duas.
+[[rules]]
+id = "telefone-br-certificado"
+description = "Telefone em link de certificado"
+regex = '''(?:(?:^|(?:[\r\n]|[ "'\x60(\[<>]))https://[^/\s?#"'<>\x60)\]]+(?:/[^/\s?#"'<>\x60)\]]+)*/verify/|/verify/)(?:55)?0?[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})(?:(?:$|[\s?#"'\x60<>)\]]|[.,;:!](?:\s|$))|[.,;:!]\S|[^0-9A-Za-z])'''
+keywords = ["/verify/"]
+
+# O link de um host de HOSTS_DE_CERTIFICADO: https://<host>/<caminho>/verify/, o id e o fim do
+# caminho, com o começo do arquivo, uma quebra de linha ou o que abre um endereço num texto
+# antes. A expressão é a FONTE_DO_CERTIFICADO de scripts/regras-do-piso.mjs, e um teste compara
+# as duas. O gitleaks só confere a forma do achado; as buscas do piso e os dados pessoais
+# conferem também se o link está dentro de outro endereço, o tamanho dele e o que vem depois
+# da pontuação do fim. O \s do Go não tem os espaços Unicode (NBSP e outros), e o do
+# JavaScript tem: com um deles no link, o gitleaks pode aceitar o que o JavaScript acusa.
+[[rules.allowlists]]
+description = "Link de certificado de um host da lista"
+regexTarget = "match"
+regexes = ['''^(?:[\r\n]|[ "'\x60(\[<>])?https://(?:certificados\.test)(?:/[^/\s?#"'<>\x60)\]]+)*/verify/[0-9]+(?:$|[\s?#"'\x60<>)\]]|[.,;:!](?:\s|$))$''']
 
 # Telefone no formato E.164, de qualquer país.
 [[rules]]

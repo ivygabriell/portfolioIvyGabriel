@@ -14,8 +14,8 @@
 //   - cpf: formatado (NNN.NNN.NNN-NN) sempre; com espaços (também entre cada dígito),
 //     pontos e hífens misturados ou só dígitos, e colado ao rótulo cpf, quando os
 //     dígitos verificadores conferem (issue #121), menos os onze dígitos juntos no id de um link de
-//     certificado de um host de HOSTS_DE_CERTIFICADO (classificarLinkDeCertificado, só com a
-//     opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
+//     certificado de um host de HOSTS_DE_CERTIFICADO, em link-de-certificado.mjs
+//     (classificarLinkDeCertificado, só com a opção certificado), escrito inteiro e fora de outro endereço na linha como veio e na
 //     lida (num atributo de uma página e num link de PDF, o valor inteiro é o endereço, e o
 //     link precisa ser ele todo); num host fora da lista, a regra diz que o host precisa
 //     entrar nela. O rótulo de um
@@ -57,6 +57,7 @@
 //   (https://outro.test/p'https://...), porque o JSON e o código minificados põem um
 //   endereço logo depois do outro; e o mesmo link, escrito de novo de forma codificada na
 //   mesma linha, passa.
+import { hostDaLista, linkDeCertificadoEm } from './link-de-certificado.mjs';
 import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
 
 // Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
@@ -212,78 +213,12 @@ function cpfValido(digitos) {
   });
 }
 
-// Os hosts dos links de certificado em que um id de 11 dígitos com a forma de um CPF passa
-// (issue #103). Lista fechada, comparada exata: o host em minúsculas como veio, sem
-// subdomínio, porta, usuário nem senha. Cada host real entra aqui, um por um, com a
-// aprovação da pessoa (é a área "regras"), e só de plataforma que sorteia o id, nunca de uma
-// que usa o CPF do titular no endereço. Congelada, para não crescer em tempo de execução.
-const HOSTS_DE_CERTIFICADO = Object.freeze(['certificados.test']);
-
-// O começo de um link de certificado, logo antes do id: https://, o host (o que vier até a
-// barra, para comparar com a lista), qualquer caminho e /verify/.
-const SEGMENTO = String.raw`[^/\s?#"'<>\x60)\]]+`;
-const LINK_ANTES_DO_ID = new RegExp(String.raw`https://(${SEGMENTO})(?:/${SEGMENTO})*/verify/$`);
-// O que pode vir logo antes do https://: o começo do texto, um espaço comum ou o que abre um
-// endereço num texto (aspas, crase, (, [, < e o > de uma etiqueta). Um tab não (o navegador
-// o tira de um endereço), nem um = ou uma barra: o link estaria dentro de outro endereço
-// (?u=https://..., /go/https://...), cujo host é outro.
-const ANTES_DO_LINK = /[ "'`([<>]/;
-// Num texto, o trecho logo antes do link, até o espaço, as aspas, a crase ou o < mais
-// próximos, é o que um endereço anterior poderia continuar. Se ele tem um esquema (https:,
-// http:, mailto:), duas barras (//, \\) ou um www., o link está dentro de outro endereço
-// (https://outro.test/p(https://...); menos no link do Markdown, [texto](https://...), em
-// que o texto entre colchetes não é o endereço. Num atributo e na URI de um link de PDF, o
-// valor inteiro é o endereço, e o link precisa ser ele todo (a opção endereco).
-const FECHA_O_TRECHO = ' "\'`<';
-const OUTRO_ENDERECO = /[a-z][a-z0-9+.-]*:|\/\/|\\\\|www\./i;
-const LINK_DO_MARKDOWN = /^\[[^\]]*\]\($/;
-// Quantos caracteres antes do id se procura o link. Um link mais longo acusa.
-const JANELA = 2000;
-// O fim do caminho de um endereço: o fim do texto, um espaço, o começo do parâmetro (?) ou
-// da âncora (#), o que fecha o endereço num texto (aspas, crase, <, >, ), ]) ou uma
-// pontuação de fim de frase seguida de espaço ou do fim do texto. A barra, o ponto de uma
-// extensão e qualquer outro caractere não são.
-const FIM_DO_CAMINHO = /^(?:$|[\s?#"'`<>)\]]|[.,;:!](?:\s|$))/;
 // O rótulo de um CPF em qualquer lugar da linha, mesmo dentro de uma palavra (titularCpf):
 // com ele, a exceção não vale.
 const ROTULO_DE_CPF = /c\.?\s?p\.?\s?f|cadastro\s+de\s+pessoas?\s+f[ií]sicas?/i;
 
 export const CPF_EM_HOST_FORA_DA_LISTA =
-  'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/regras-de-dados-pessoais.mjs, e só entra com a aprovação da pessoa; se o número pode ser um CPF, tire o link)';
-
-/**
- * O link de certificado cujo id começa na posição `indice` de `texto`, ou null. O link é
- * https://<host>/<caminho>/verify/ seguido dos onze dígitos juntos e do fim do caminho, com
- * ANTES_DO_LINK antes dele e fora de outro endereço (o trecho antes dele; ou, com
- * `endereco`, só espaços antes dele).
- * @param {string} texto
- * @param {number} indice
- * @param {boolean} endereco Se o texto inteiro é um endereço (um atributo, a URI de um link).
- * @returns {{ link: string, host: string } | null} O link inteiro, com o id, e o host.
- */
-function linkDeCertificadoEm(texto, indice, endereco) {
-  const id = texto.slice(indice, indice + 11);
-  if (!/^[0-9]{11}$/.test(id) || !FIM_DO_CAMINHO.test(texto.slice(indice + 11))) return null;
-  const inicio = Math.max(0, indice - JANELA);
-  const link = LINK_ANTES_DO_ID.exec(texto.slice(inicio, indice));
-  if (!link) return null;
-  const comeco = inicio + link.index;
-  if (endereco) {
-    // Só o que o navegador tira do começo de um endereço: tab, quebra de linha e espaço.
-    if (!/^[\t\n\f\r ]*$/.test(texto.slice(0, comeco))) return null;
-  } else {
-    if (comeco > 0 && !ANTES_DO_LINK.test(texto[comeco - 1] ?? '')) return null;
-    // Um laço, e não uma regex sem âncora no começo, que custaria o quadrado da janela.
-    const limite = Math.max(0, comeco - JANELA);
-    let i = comeco;
-    while (i > limite && !FECHA_O_TRECHO.includes(texto[i - 1] ?? ' ')) i -= 1;
-    // Um trecho do tamanho da janela pode continuar antes dela: não dá para saber, acusa.
-    if (comeco - i === JANELA) return null;
-    const trecho = texto.slice(i, comeco);
-    if (OUTRO_ENDERECO.test(trecho) && !LINK_DO_MARKDOWN.test(trecho)) return null;
-  }
-  return { link: `${link[0]}${id}`, host: link[1] ?? '' };
-}
+  'cpf (num link de certificado: o host precisa estar em HOSTS_DE_CERTIFICADO, em scripts/link-de-certificado.mjs, e só entra com a aprovação da pessoa; se o número pode ser um CPF, tire o link)';
 
 /**
  * Os links de certificado escritos assim na linha como veio, sem passar por %XX, entidades,
@@ -295,7 +230,7 @@ function linkDeCertificadoEm(texto, indice, endereco) {
 function linksNaLinhaComoVeio(linha, endereco) {
   const links = new Set();
   for (let i = linha.indexOf('/verify/'); i >= 0; i = linha.indexOf('/verify/', i + 1)) {
-    const link = linkDeCertificadoEm(linha, i + '/verify/'.length, endereco);
+    const link = linkDeCertificadoEm(linha, i + '/verify/'.length, 11, endereco);
     if (link) links.add(link.link);
   }
   return links;
@@ -308,8 +243,8 @@ function linksNaLinhaComoVeio(linha, endereco) {
  * O link precisa estar inteiro, com o mesmo contexto antes e depois, na variante lida e na
  * linha como veio (linksNaLinhaComoVeio): um id que só fica inteiro depois de decodificar
  * acusa. Um id de 11 dígitos tem a forma de um CPF em cerca de 0,9% dos casos (issue #103).
- * A exceção do telefone (CERTIFICADO, em regras-do-piso.mjs) é outra: aceita qualquer
- * quantidade de dígitos, sem host.
+ * A regra telefone-br-certificado (regras-do-piso.mjs) usa o mesmo link
+ * (link-de-certificado.mjs), sem o rótulo, a linha como veio nem a opção certificado.
  * Limite conhecido: a linha como veio é conferida sem a posição; o mesmo link escrito de
  * novo de outra forma (codificado) na mesma linha passa, porque o id já está nela em claro.
  * @param {string} texto A variante lida: a linha normalizada, e talvez decodificada.
@@ -321,9 +256,9 @@ function linksNaLinhaComoVeio(linha, endereco) {
  */
 function classificarLinkDeCertificado(texto, cpf, indice, comoVeio, endereco) {
   if (!/^[0-9]{11}$/.test(cpf)) return null;
-  const link = linkDeCertificadoEm(texto, indice, endereco);
+  const link = linkDeCertificadoEm(texto, indice, 11, endereco);
   if (!link || !comoVeio().has(link.link)) return null;
-  return HOSTS_DE_CERTIFICADO.includes(link.host) ? 'aceito' : 'host-fora-da-lista';
+  return hostDaLista(link.host) ? 'aceito' : 'host-fora-da-lista';
 }
 
 /**
