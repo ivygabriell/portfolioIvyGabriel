@@ -45,9 +45,18 @@ async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
   }, raiz);
 }
 
-// A largura do projeto e a de 320 px, a menor do aceite.
-function larguras(pagina: Page): number[] {
-  return [320, pagina.viewportSize()?.width ?? 0];
+// Cada projeto confere larguras diferentes, como em tests/tela/estrutura.spec.ts: a do
+// projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
+const LARGURAS = {
+  celular: [320, 360, 767],
+  tablet: [768, 1023],
+  desktop: [1024, 1280, 1920],
+} as const;
+function larguras(): readonly number[] {
+  const tamanho = test.info().project.name.split('-')[1];
+  if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
+    throw new Error(`projeto sem caso: ${test.info().project.name}`);
+  return LARGURAS[tamanho];
 }
 
 /** Os pares de caixas que se cruzam, com `folga` px a mais em volta das de `b`. */
@@ -136,7 +145,7 @@ test.describe('estação do rodapé (5A)', () => {
     await page.goto(`${site()}/pt/`);
     for (const raiz of LETRAS) {
       await mudarALetra(page, raiz);
-      for (const width of larguras(page)) {
+      for (const width of larguras()) {
         await page.setViewportSize({ width, height: 720 });
         const { balao, bots, outros } = await desenhosDaEstacao(page);
 
@@ -150,7 +159,7 @@ test.describe('estação do rodapé (5A)', () => {
     page,
   }) => {
     await page.goto(`${site()}/pt/`);
-    for (const width of [360, 767, 768, 1280]) {
+    for (const width of larguras()) {
       await page.setViewportSize({ width, height: 720 });
       const { balao, bots } = await desenhosDaEstacao(page);
       const lead = bots.find(({ nome }) => nome === 'bot lead');
@@ -175,7 +184,7 @@ test.describe('estação do rodapé (5A)', () => {
     await page.goto(`${site()}/pt/`);
     for (const raiz of LETRAS) {
       await mudarALetra(page, raiz);
-      for (const width of larguras(page)) {
+      for (const width of larguras()) {
         await page.setViewportSize({ width, height: 720 });
         const desenhos = await areaDosDesenhos(page);
 
@@ -187,7 +196,7 @@ test.describe('estação do rodapé (5A)', () => {
 
   test('o trilho é uma linha só, do início até a curva do rodapé', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    for (const width of larguras(page)) {
+    for (const width of larguras()) {
       await page.setViewportSize({ width, height: 720 });
       const [doInicio, doRodape] = await page.locator('[data-trilho]').evaluateAll((trilhos) =>
         trilhos.map((trilho) => {
@@ -289,7 +298,7 @@ test.describe('peça da 404', () => {
     guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
     for (const raiz of LETRAS) {
       await mudarALetra(page, raiz);
-      for (const width of larguras(page)) {
+      for (const width of larguras()) {
         await page.setViewportSize({ width, height: 720 });
         const pecas = await caixaDaPeca(page);
 

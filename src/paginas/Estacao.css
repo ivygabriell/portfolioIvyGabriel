@@ -19,10 +19,10 @@
   width: fit-content;
   max-width: calc(100% - var(--vaga-da-vagoneta));
   align-items: end;
-  padding: var(--espaco-4) var(--espaco-3) var(--chao) 6px;
+  padding: var(--espaco-4) var(--espaco-3) var(--chao) var(--espaco-1);
   border-radius: var(--raio-1);
   background: var(--superficie-peca);
-  gap: var(--espaco-4) 6px;
+  gap: var(--espaco-4) var(--espaco-1);
   grid-template-columns: repeat(5, auto);
 }
 
@@ -87,7 +87,7 @@
 
 .estacao-vagoneta {
   position: absolute;
-  right: 11px;
+  right: var(--espaco-3);
   bottom: var(--chao);
   height: 31px;
 }
@@ -108,7 +108,7 @@
   .estacao {
     --altura-do-bot: 104px;
     --chao: 16px;
-    /* A vagoneta fica a 64 px da curva, no meio da coluna de "Voltar ao topo". */
+    /* A vagoneta fica a espaco-8 da curva, no meio da coluna de "Voltar ao topo". */
     --vaga-da-vagoneta: 144px;
 
     padding-top: var(--espaco-6);
@@ -140,14 +140,15 @@
 
   /* No meio da coluna de "Voltar ao topo", com o fio até ele. */
   .estacao-vagoneta {
-    right: 64px;
+    right: var(--espaco-8);
     height: 38px;
   }
 
   .estacao::after {
     position: absolute;
     top: 100%;
-    right: 100px;
+    /* O meio da vagoneta, que tem 72 px de largura. */
+    right: calc(var(--espaco-8) + 36px);
     height: var(--espaco-5);
     border-left: var(--traco-medio) dashed var(--borda-linha);
     content: '';
@@ -159,12 +160,12 @@
     --altura-do-bot: 124px;
     --chao: 18px;
 
-    padding-top: 40px;
+    padding-top: var(--espaco-6);
   }
 
   .estacao-plataforma {
     min-height: 192px;
-    gap: 40px;
+    gap: var(--espaco-6);
   }
 
   .estacao-balao {
