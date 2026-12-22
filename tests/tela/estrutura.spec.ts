@@ -1,0 +1,360 @@
+// O cabeçalho, o menu, o rodapé e as âncoras no navegador, nos nove projetos (T09): os
+// critérios [auto] do menu no R-01, o foco e os alvos de "Componentes" no design-system.md.
+// O HTML de cada página é conferido em src/idiomas/paginas.test.tsx, e a ilha do menu, fora do
+// navegador, em src/ilhas/ilhas.test.tsx.
+import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
+import { enderecoDe } from '../apoio/servidores-da-tela';
+import { expect, test } from '../apoio/tela';
+
+const site = () => enderecoDe('previa');
+const SECOES = [
+  ['projetos', 'Projetos'],
+  ['habilidades', 'Habilidades'],
+  ['experiencia', 'Experiência'],
+  ['sobre-mim', 'Sobre mim'],
+  ['contato', 'Contato'],
+] as const;
+// O anel de foco: 3 px de traço, afastado 3 px.
+const ANEL = 6;
+
+// Os scripts do site chegam vazios, como em tests/tela/idiomas.spec.ts.
+async function semJavaScript(pagina: Page): Promise<void> {
+  await pagina.route(`${site()}/**`, (rota) =>
+    rota.request().resourceType() === 'script'
+      ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
+      : rota.fallback(),
+  );
+}
+
+const menu = (pagina: Page) => pagina.getByRole('navigation', { name: 'Seções' });
+const botaoDoMenu = (pagina: Page) => menu(pagina).getByRole('button');
+
+async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`);
+  await expect(pagina.locator('nav[data-estado="fechado"]'), 'a ilha do menu montou').toHaveCount(
+    1,
+  );
+}
+
+// O elemento, com o anel de foco, está na tela e abaixo do cabeçalho fixo (WCAG 2.4.11).
+async function afirmarForaDoCabecalho(pagina: Page, elemento: Locator): Promise<void> {
+  await expect(async () => {
+    const cabecalho = await pagina.getByRole('banner').boundingBox();
+    const caixa = await elemento.boundingBox();
+    const altura = pagina.viewportSize()?.height ?? 0;
+    expect(cabecalho?.y, 'o cabeçalho continua no alto da tela').toBe(0);
+    expect(caixa?.y ?? 0).toBeGreaterThanOrEqual((cabecalho?.height ?? altura) + ANEL);
+    expect(caixa?.y ?? altura).toBeLessThan(altura);
+  }).toPass({ timeout: 5000 });
+}
+
+for (const comJavaScript of [true, false]) {
+  test.describe(comJavaScript ? 'com JavaScript' : 'sem JavaScript', () => {
+    test.beforeEach(async ({ page }) => {
+      if (comJavaScript) return abrirComAIlha(page);
+      await semJavaScript(page);
+      await page.goto(`${site()}/pt/`);
+    });
+
+    test('cada link das seções leva a rolagem e o foco ao título dela (R-01)', async ({ page }) => {
+      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1024;
+      await expect(botaoDoMenu(page).filter({ visible: true })).toHaveCount(comBotao ? 1 : 0);
+
+      for (const [ancora, nome] of SECOES) {
+        if (comBotao) await botaoDoMenu(page).click();
+        await menu(page).getByRole('link', { name: nome }).click();
+
+        await expect(page).toHaveURL(`${site()}/pt/#${ancora}`);
+        const titulo = page.getByRole('heading', { level: 2, name: nome });
+        await expect(titulo).toBeFocused();
+        await afirmarForaDoCabecalho(page, titulo);
+        if (comBotao) await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'false');
+      }
+    });
+
+    test('"Voltar ao topo" leva a rolagem e o foco ao h1', async ({ page }) => {
+      const voltar = page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' });
+      await voltar.scrollIntoViewIfNeeded();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+
+      await voltar.click();
+
+      const nome = page.getByRole('heading', { level: 1 });
+      await expect(nome).toBeFocused();
+      await afirmarForaDoCabecalho(page, nome);
+      // O h1 fica perto do alto: a página para no começo, e não no meio do caminho.
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(80);
+    });
+
+    test('o cabeçalho tem 64 px, com e sem a ilha, e a página não se mexe', async ({ page }) => {
+      expect((await page.getByRole('banner').boundingBox())?.height).toBeCloseTo(64, 0);
+    });
+  });
+}
+
+test.describe('menu aberto, até 1023 px', () => {
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 768, height: 1024 },
+    { width: 1023, height: 720 },
+  ]) {
+    test(`em ${viewport.width} px, cobre a página, e Esc fecha e devolve o foco`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await abrirComAIlha(page);
+      const lista = menu(page).getByRole('list');
+      await expect(lista).toBeHidden();
+      await botaoDoMenu(page).focus();
+
+      await page.keyboard.press('Enter');
+
+      await expect(botaoDoMenu(page)).toHaveText('Fechar');
+      const caixa = await lista.boundingBox();
+      expect(caixa).toMatchObject({ x: 0, width: viewport.width });
+      expect((caixa?.y ?? 0) + (caixa?.height ?? 0)).toBeCloseTo(viewport.height, 0);
+      // O idioma continua à vista, no cabeçalho.
+      await expect(
+        page.getByRole('banner').getByRole('link', { name: 'EN English' }),
+      ).toBeVisible();
+      await menu(page).getByRole('link', { name: 'Contato' }).focus();
+
+      await page.keyboard.press('Escape');
+
+      await expect(lista).toBeHidden();
+      await expect(botaoDoMenu(page)).toBeFocused();
+      await expect(botaoDoMenu(page)).toHaveText('Menu');
+    });
+  }
+
+  test('numa tela baixa, a lista rola até o último link', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 300 });
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+    const ultimo = menu(page).getByRole('link', { name: 'Contato' });
+    await expect(ultimo).not.toBeInViewport();
+
+    await ultimo.focus();
+
+    await expect(ultimo).toBeInViewport({ ratio: 1 });
+  });
+
+  test('a partir de 1024 px, os links ficam à vista e não há botão', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await abrirComAIlha(page);
+
+    await expect(botaoDoMenu(page)).toHaveCount(0);
+    for (const [, nome] of SECOES)
+      await expect(menu(page).getByRole('link', { name: nome })).toBeVisible();
+  });
+});
+
+test.describe('foco', () => {
+  const anelDe = (elemento: Locator) =>
+    elemento.evaluate((alvo) => {
+      const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(alvo);
+      return [outlineStyle, outlineWidth, outlineOffset, outlineColor];
+    });
+
+  test('com o teclado, o anel tem 3 px, e a cor muda no rodapé escuro', async ({ page }) => {
+    await abrirComAIlha(page);
+    // Uma tecla antes: o foco que vem depois conta como de teclado (:focus-visible).
+    await page.keyboard.press('Shift');
+    const noClaro = page.getByRole('banner').getByRole('link', { name: 'EN English' });
+    const noEscuro = page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' });
+
+    await noClaro.focus();
+    expect(await anelDe(noClaro)).toEqual(['solid', '3px', '3px', 'rgb(27, 22, 19)']);
+
+    await noEscuro.focus();
+    expect(await anelDe(noEscuro)).toEqual(['solid', '3px', '3px', 'rgb(255, 154, 120)']);
+  });
+
+  test('de baixo para cima, o cabeçalho nunca cobre quem recebe o foco', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 300 });
+    await abrirComAIlha(page);
+    const focaveis = await page
+      .locator('main :is(a, [tabindex]), footer :is(a, [tabindex])')
+      .filter({ visible: true })
+      .all();
+    expect(focaveis.length).toBeGreaterThan(10);
+
+    for (const elemento of focaveis.reverse()) {
+      await elemento.focus();
+      await afirmarForaDoCabecalho(page, elemento);
+    }
+  });
+});
+
+interface Alvo {
+  nome: string;
+  largura: number;
+  altura: number;
+  minimo: number;
+}
+
+// Botões e controles têm 44 × 44 px, e links, 24 × 24 (design-system.md, "Alvo de toque").
+async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos: Alvo[] }> {
+  const alvos = await pagina.locator('a:visible, button:visible').evaluateAll((elementos) =>
+    elementos.map((elemento): Alvo => {
+      const { width, height } = elemento.getBoundingClientRect();
+      const controle = elemento.matches('button, .botao, footer [hreflang]');
+      return {
+        nome: elemento.textContent,
+        largura: width,
+        altura: height,
+        minimo: controle ? 44 : 24,
+      };
+    }),
+  );
+  return {
+    medidos: alvos.length,
+    // Meio centésimo de folga, para a fração de px que cada motor arredonda de um jeito.
+    pequenos: alvos.filter(
+      ({ largura, altura, minimo }) => Math.min(largura, altura) < minimo - 0.005,
+    ),
+  };
+}
+
+test.describe('alvos de toque (WCAG 2.5.8)', () => {
+  test('no início, com o menu fechado e aberto', async ({ page }) => {
+    await abrirComAIlha(page);
+    const fechado = await alvosPequenos(page);
+    expect(fechado.pequenos).toEqual([]);
+    expect(fechado.medidos).toBeGreaterThanOrEqual(8);
+
+    await page.setViewportSize({ width: 360, height: 640 });
+    await botaoDoMenu(page).click();
+
+    expect((await alvosPequenos(page)).pequenos).toEqual([]);
+  });
+
+  test('sem JavaScript, no início e na raiz', async ({ page }) => {
+    await semJavaScript(page);
+    for (const [caminho, minimo] of [
+      ['/pt/', 12],
+      ['/', 2],
+    ] as const) {
+      await page.goto(`${site()}${caminho}`);
+      const { medidos, pequenos } = await alvosPequenos(page);
+      expect(pequenos).toEqual([]);
+      expect(medidos).toBeGreaterThanOrEqual(minimo);
+    }
+  });
+
+  test('na página não encontrada', async ({ page, guarda }) => {
+    guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
+
+    expect(await alvosPequenos(page)).toEqual({ medidos: 4, pequenos: [] });
+  });
+
+  test('controle: acusa um botão de 40 px e um link de 20 px', async ({ page }) => {
+    await abrirComAIlha(page);
+    await page.evaluate(() => {
+      for (const [tipo, altura] of [
+        ['button', '40px'],
+        ['a', '20px'],
+      ] as const) {
+        const alvo = document.createElement(tipo);
+        alvo.textContent = tipo;
+        Object.assign(alvo.style, { display: 'block', width: '60px', height: altura, padding: 0 });
+        document.querySelector('main')?.append(alvo);
+      }
+    });
+
+    expect((await alvosPequenos(page)).pequenos.map(({ nome }) => nome)).toEqual(['button', 'a']);
+  });
+});
+
+test.describe('largura da página', () => {
+  const sobra = (pagina: Page) =>
+    pagina.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  const LARGURAS = [320, 360, 768, 1024, 1200, 1280, 1440, 1920];
+
+  for (const raiz of ['16px', '20px', '32px'])
+    test(`nada transborda de 320 a 1920 px, com a letra do navegador em ${raiz}`, async ({
+      page,
+      guarda,
+    }) => {
+      await semJavaScript(page);
+      for (const caminho of ['/', '/pt/', '/en/', '/nao-existe']) {
+        const resposta = await page.goto(`${site()}${caminho}`);
+        if (caminho === '/nao-existe') guarda.paginaNaoEncontrada(resposta);
+        await page.evaluate(async (tamanho) => {
+          document.documentElement.style.fontSize = tamanho;
+          await document.fonts.ready;
+        }, raiz);
+        for (const width of LARGURAS) {
+          await page.setViewportSize({ width, height: 720 });
+          expect(await sobra(page), `${caminho} em ${width} px`).toBe(0);
+        }
+      }
+    });
+
+  test('controle: acusa um elemento mais largo que a tela', async ({ page }) => {
+    await abrirComAIlha(page);
+    await page.evaluate(() => {
+      const largo = document.createElement('div');
+      Object.assign(largo.style, { width: '3000px', height: '1px' });
+      document.querySelector('main')?.append(largo);
+    });
+
+    expect(await sobra(page)).toBeGreaterThan(0);
+  });
+});
+
+test.describe('nomes das regiões', () => {
+  // A regra é de boas práticas, fora das tags da meta: por isso é pedida pelo nome.
+  const repetidas = async (pagina: Page) =>
+    (await new AxeBuilder({ page: pagina }).withRules(['landmark-unique']).analyze()).violations;
+
+  for (const caminho of ['/pt/', '/en/'])
+    test(`em ${caminho}, nenhuma região repete o nome de outra`, async ({ page }) => {
+      await abrirComAIlha(page, caminho);
+
+      expect(await repetidas(page)).toEqual([]);
+    });
+
+  test('controle: acusa duas navegações com o mesmo nome', async ({ page }) => {
+    await abrirComAIlha(page);
+    await page.evaluate(() => {
+      for (const nav of document.querySelectorAll('nav')) nav.setAttribute('aria-label', 'Igual');
+    });
+
+    expect((await repetidas(page)).map(({ id }) => id)).toEqual(['landmark-unique']);
+  });
+});
+
+test('as letras são as do site, nos pesos do catálogo', async ({ page }) => {
+  await abrirComAIlha(page);
+
+  const carregadas = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter((fonte) => fonte.status === 'loaded')
+      .map((fonte) => `${fonte.family.replaceAll('"', '')} ${fonte.weight}`)
+      .sort();
+  });
+
+  expect(carregadas).toEqual([
+    'Atkinson Hyperlegible Next 400',
+    'Atkinson Hyperlegible Next 700',
+    'Bricolage Grotesque 700',
+    'Bricolage Grotesque 800',
+  ]);
+});
+
+test('a rolagem só é suave para quem não pediu menos movimento', async ({ page }) => {
+  await page.goto(`${site()}/pt/`);
+  const rolagem = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await rolagem()).toBe('smooth');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await rolagem()).toBe('auto');
+});
