@@ -20,11 +20,31 @@ const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 // Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
 // precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
 const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
-  prova: async (ilha) => {
-    await ilha.getByRole('button', { name: 'Ilha de prova' }).click();
-    await expect(ilha.getByRole('status')).toHaveText('Cliques: 1');
+  // Até 1023 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
+  // confere o foco no título dela; depois volta ao topo, para o percurso seguinte ver a página
+  // inteira.
+  menu: async (ilha) => {
+    const pagina = ilha.page();
+    const links = ilha.getByRole('link');
+    await expect(ilha.locator('[data-estado="fechado"]'), 'o menu montou').toBeVisible();
+    if ((pagina.viewportSize()?.width ?? 0) < 1024) {
+      await expect(links).toHaveCount(0);
+      await ilha.getByRole('button', { name: 'Menu' }).click();
+      await expect(ilha.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+    }
+    await links.first().click();
+    await expect(pagina.getByRole('heading', { level: 2 }).first()).toBeFocused();
+    await expect(ilha.locator('[data-estado="fechado"]'), 'o menu fechou').toBeVisible();
+    await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
+    await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
 };
+
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu, e a raiz e as
+// não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu'];
+const ilhasEsperadas = (pagina: Page) =>
+  /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 
 interface Rede {
   requisicoes: string[];
@@ -63,7 +83,8 @@ async function percorrer(pagina: Page): Promise<void> {
       Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
     while (!noFim()) {
       const antes = window.scrollY;
-      window.scrollBy(0, window.innerHeight);
+      // Na hora: a rolagem do site é suave, e dois quadros não bastariam para ela andar.
+      window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
       await quadro();
       await quadro();
       if (window.scrollY === antes) return { noFim: false, scrollY: antes };
@@ -76,18 +97,18 @@ async function percorrer(pagina: Page): Promise<void> {
   });
 }
 
-// Usa cada [data-ilha] da página; falha se a página não tiver nenhuma (todas têm, por
-// enquanto) ou se alguma não tiver interação em USAR_ILHA.
+// Usa cada [data-ilha] da página; falha se alguma não tiver interação em USAR_ILHA ou se as
+// ilhas não forem exatamente as esperadas naquele endereço.
 async function usarCadaIlha(pagina: Page): Promise<void> {
   const ilhas = pagina.locator('[data-ilha]');
   const nomes = await ilhas.evaluateAll((lugares) =>
     lugares.map((lugar) => lugar.getAttribute('data-ilha') ?? ''),
   );
-  expect(nomes, 'ilhas na página').not.toEqual([]);
   expect(
     nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
     'ilhas sem interação definida no teste',
   ).toEqual([]);
+  expect(nomes, 'ilhas na página').toEqual(ilhasEsperadas(pagina));
   let usadas = 0;
   for (const [indice, nome] of nomes.entries()) {
     const usar = USAR_ILHA[nome];
@@ -160,7 +181,7 @@ async function semIdiomaNoNavegador(pagina: Page): Promise<void> {
   });
 }
 
-// A raiz parada: percorre, usa a ilha dela e escolhe o inglês pelo link da raiz, e faz o
+// A raiz parada, que não tem ilha: percorre, confere isso e escolhe o inglês pelo link da raiz, e faz o
 // mesmo na página escolhida.
 async function usarARaizEEscolherOIdioma(pagina: Page, site: string): Promise<void> {
   await expect(pagina, 'a raiz ficou parada').toHaveURL(`${site}/`);
@@ -312,7 +333,7 @@ test.describe('controle positivo', () => {
       const alto = document.createElement('div');
       alto.style.height = '5000px';
       document.body.append(alto);
-      window.addEventListener('scroll', () => window.scrollTo(0, 0));
+      window.addEventListener('scroll', () => window.scrollTo({ top: 0, behavior: 'instant' }));
     });
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
@@ -372,6 +393,22 @@ test.describe('controle positivo', () => {
     await page.goto(`${site}/`);
 
     await expect(usarARaizEEscolherOIdioma(page, site)).rejects.toThrow('a raiz ficou parada');
+  });
+
+  test('acusa uma ilha conhecida numa página que não deveria ter nenhuma', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/nao-existe');
+    await page.evaluate(() => {
+      const lugar = document.createElement('div');
+      lugar.dataset.ilha = 'menu';
+      document.body.append(lugar);
+    });
+
+    await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
   });
 
   test('acusa uma página sem o link de idioma', async ({ page, context, guarda }) => {

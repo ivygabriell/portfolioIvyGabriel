@@ -20,7 +20,8 @@ function inserirScriptEmLinha(texto: string): void {
 
 test.beforeEach(async ({ page }) => {
   await page.goto(`${enderecoDe('previa')}/pt/`);
-  await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
+  // A ilha do menu montou: o JavaScript do site rodou antes do teste.
+  await expect(page.locator('[data-ilha="menu"] [data-estado]')).toBeVisible();
 });
 
 test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({ page, guarda }) => {

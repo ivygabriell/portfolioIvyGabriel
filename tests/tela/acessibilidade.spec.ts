@@ -2,8 +2,9 @@
 // nas tags da meta, em cada endereço, nos três tamanhos, no Chromium (o playwright.config.ts
 // tira este arquivo dos outros motores) e com movimento reduzido. Em / e sem JavaScript, os
 // scripts do site chegam vazios, porque o axe não roda com o JavaScript desligado. Antes de
-// cada análise, o teste afirma que a página está na tela. Os estados das seções (menu
-// aberto, sem projetos, e-mail copiado e os outros) entram com as tarefas delas.
+// cada análise, o teste afirma que a página está na tela. O menu aberto é analisado em 360 e
+// 768. Os estados das seções (sem projetos, e-mail copiado e os outros) entram com as tarefas
+// delas.
 // Nenhuma regra fica desligada: sem disableRules(), exclude() nem include().
 // https://playwright.dev/docs/accessibility-testing
 import AxeBuilder from '@axe-core/playwright';
@@ -37,6 +38,11 @@ async function bloquearScriptsDoSite(pagina: Page, site: string): Promise<string
   return bloqueados;
 }
 
+// O script das ilhas rodou: só ele põe o data-estado no menu.
+async function afirmarOMenuMontado(pagina: Page): Promise<void> {
+  await expect(pagina.locator('[data-ilha="menu"] [data-estado="fechado"]')).toBeVisible();
+}
+
 test.describe('com JavaScript', () => {
   // O h1 do início é o nome, que vem do conteúdo das fixtures (R-02): o mesmo nos dois
   // idiomas. O lang e o h2 da primeira seção dizem qual página está na tela.
@@ -49,11 +55,35 @@ test.describe('com JavaScript', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(secao);
-      await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
+      await afirmarOMenuMontado(page);
 
       expect((await analisar(page)).violations).toEqual([]);
     });
   }
+
+  // Com o menu aberto, o botão diz "Fechar", e os links estão à vista.
+  for (const [caminho, fechar, primeira] of [
+    ['/pt/', 'Fechar', 'Projetos'],
+    ['/en/', 'Close', 'Projects'],
+  ] as const)
+    for (const viewport of [
+      { width: 360, height: 640 },
+      { width: 768, height: 1024 },
+    ])
+      test(`${caminho} com o menu aberto em ${viewport.width} não tem violação do axe`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await page.goto(`${enderecoDe('previa')}${caminho}`);
+        await page.getByRole('button', { name: 'Menu' }).click();
+        await expect(page.getByRole('button', { name: fechar })).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
+        await expect(page.getByRole('link', { name: primeira })).toBeVisible();
+
+        expect((await analisar(page)).violations).toEqual([]);
+      });
 
   for (const [caminho, titulo, lang] of [
     ['/nao-existe', 'Esta página não existe.', 'pt-BR'],
@@ -63,7 +93,8 @@ test.describe('com JavaScript', () => {
       guarda.paginaNaoEncontrada(await page.goto(`${enderecoDe('previa')}${caminho}`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
-      await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
+      // Sem ilha: a página é a mesma com e sem JavaScript.
+      await expect(page.locator('[data-ilha]')).toHaveCount(0);
 
       expect((await analisar(page)).violations).toEqual([]);
     });
@@ -73,10 +104,13 @@ test.describe('com JavaScript', () => {
 test.describe('sem JavaScript', () => {
   // O h1 é o nome nas três. O título da aba separa a raiz do início, e o lang separa os
   // dois idiomas.
-  for (const [caminho, titulo, lang, aba] of [
-    ['/', 'Pessoa Fictícia', 'pt-BR', 'Pessoa Fictícia'],
-    ['/pt/', 'Pessoa Fictícia', 'pt-BR', 'Pessoa Fictícia · Full Stack Developer'],
-    ['/en/', 'Pessoa Fictícia', 'en', 'Pessoa Fictícia · Full Stack Developer'],
+  const IDIOMA = expect.stringMatching(/\/assets\/idioma-[\w-]+\.js$/);
+  const ILHAS = expect.stringMatching(/\/assets\/ilhas-[\w-]+\.js$/);
+  const ABA_DO_INICIO = 'Pessoa Fictícia · Full Stack Developer';
+  for (const [caminho, titulo, lang, aba, scripts] of [
+    ['/', 'Pessoa Fictícia', 'pt-BR', 'Pessoa Fictícia', [IDIOMA]],
+    ['/pt/', 'Pessoa Fictícia', 'pt-BR', ABA_DO_INICIO, [ILHAS, IDIOMA]],
+    ['/en/', 'Pessoa Fictícia', 'en', ABA_DO_INICIO, [ILHAS, IDIOMA]],
   ] as const) {
     test(`${caminho} não tem violação do axe`, async ({ page }) => {
       const bloqueados = await bloquearScriptsDoSite(page, enderecoDe('previa'));
@@ -86,13 +120,11 @@ test.describe('sem JavaScript', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(page).toHaveTitle(aba);
-      // A página pediu o script das ilhas e o do idioma (R-02), que chegaram vazios: a ilha,
-      // que só o JavaScript monta, não está.
-      expect(bloqueados).toEqual([
-        expect.stringMatching(/\/assets\/ilhas-[\w-]+\.js$/),
-        expect.stringMatching(/\/assets\/idioma-[\w-]+\.js$/),
-      ]);
-      await expect(page.getByRole('button', { name: 'Ilha de prova' })).toHaveCount(0);
+      // A página pediu o script do idioma (R-02) e, no início, o das ilhas, que chegaram
+      // vazios: o botão do menu, que só o JavaScript monta, não está.
+      expect(bloqueados).toEqual(scripts);
+      await expect(page.locator('[data-estado]')).toHaveCount(0);
+      await expect(page.getByRole('button')).toHaveCount(0);
 
       expect((await analisar(page)).violations).toEqual([]);
     });
@@ -106,12 +138,12 @@ test.describe('controle positivo', () => {
 
     await expect(page).toHaveURL(`${enderecoDe('previa')}/pt/`);
 
-    await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
+    await afirmarOMenuMontado(page);
   });
 
   test('acusa um botão sem nome posto de propósito', async ({ page }) => {
     await page.goto(`${enderecoDe('previa')}/pt/`);
-    await expect(page.getByRole('button', { name: 'Ilha de prova' })).toBeVisible();
+    await afirmarOMenuMontado(page);
     await page.evaluate(() => document.body.append(document.createElement('button')));
 
     const regras = (await analisar(page)).violations.map((violacao) => violacao.id);

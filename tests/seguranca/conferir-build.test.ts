@@ -353,8 +353,8 @@ describe('check:build: quando não dá para medir, falha', () => {
 
 it('o verificador não deixa passar o código do site que o lint não vê', () => {
   projeto.escrever(
-    'src/ilhas/IlhaDeProva.tsx',
-    'export function IlhaDeProva() {\n  return <script>{"alert(1)"}</script>;\n}\n',
+    'src/ilhas/Menu.tsx',
+    'export function Menu() {\n  return <script>{"alert(1)"}</script>;\n}\n',
   );
   const build = projeto.npmRun('build', PREVIA);
   expect(build.codigo, build.saida).toBe(0);
