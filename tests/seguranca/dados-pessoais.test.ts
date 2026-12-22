@@ -3020,6 +3020,15 @@ describe('CPF com espaços repetidos, em duas linhas, em entidades e com outros 
       `export const documento = '${A}&thinsp;${B}&thinsp;${C}&minus;${D}';`,
       ':1: cpf',
     ],
+    // Uma entidade do CPF no caminho de um link de certificado de um host da lista: a
+    // variante da regra cpf lê o link de outro jeito, e a exceção não vale (code-reviewer,
+    // PR #140), como já não valia com &nbsp; ou &hyphen;.
+    [
+      'o id num link de certificado com shy no caminho',
+      'conteudo/certificado-shy.md',
+      `https://certificados.test/cursos&shy;java/verify/${ID}`,
+      ':1: cpf',
+    ],
     // Outros rótulos colados.
     ['CPF nº colado', 'conteudo/cpf-no.md', `CPF nº${ID}`, ':1: cpf'],
     ['CPF Nº colado, em maiúsculas', 'conteudo/cpf-no-maiusculo.md', `CPF Nº${ID}`, ':1: cpf'],
