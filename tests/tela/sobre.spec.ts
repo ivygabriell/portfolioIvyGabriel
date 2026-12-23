@@ -274,6 +274,19 @@ async function cordoes(pagina: Page): Promise<string[]> {
   });
 }
 
+// Quanto falta para a fita encostar em cima na argola e embaixo no disco: zero ou menos é presa.
+async function vaosDaFita(pagina: Page): Promise<number[]> {
+  return pagina.locator('.sobre-medalha').evaluateAll((medalhas) =>
+    medalhas.flatMap((medalha) => {
+      const [argola, fita, disco] = ['.sobre-argola', '.sobre-fita', '.sobre-disco'].map(
+        (seletor) => medalha.querySelector(seletor)?.getBoundingClientRect(),
+      );
+      if (!argola || !fita || !disco) throw new Error('falta uma parte da medalha');
+      return [fita.top - argola.bottom, disco.top - fita.bottom];
+    }),
+  );
+}
+
 // Os textos, com o anel de foco em quem o recebe, que um cordão, a argola, a fita, o disco ou a peça
 // cobrem. Só as letras contam: a caixa do título vai até a peça, e o cordão passa pelo vazio dela.
 async function textosCobertos(pagina: Page): Promise<string[]> {
@@ -299,6 +312,9 @@ async function textosCobertos(pagina: Page): Promise<string[]> {
       if (!pai || pai.closest('svg, .so-leitor') || pai.getBoundingClientRect().width <= 1)
         continue;
       const folga = pai.closest('a, h2') ? anel : 0;
+      // A caixa das letras do título é mais alta que a linha dele (1,05), e o anel fica em volta da
+      // linha.
+      const linha = pai.closest('h2')?.getBoundingClientRect();
       const trecho = document.createRange();
       trecho.selectNodeContents(nos.currentNode);
       for (const letras of trecho.getClientRects())
@@ -307,8 +323,8 @@ async function textosCobertos(pagina: Page): Promise<string[]> {
             (d) =>
               d.x < letras.right + folga &&
               letras.x - folga < d.right &&
-              d.y < letras.bottom + folga &&
-              letras.y - folga < d.bottom,
+              d.y < Math.min(letras.bottom, linha?.bottom ?? Infinity) + folga &&
+              Math.max(letras.y, linha?.y ?? -Infinity) - folga < d.bottom,
           )
         )
           cobertos.add(nos.currentNode.textContent ?? '?');
@@ -404,7 +420,7 @@ test.describe('cordões (R-36)', () => {
 
   // Com a letra em 32 px no celular, a peça sobe para a linha de cima, e o cordão sai do trilho.
   test('com a letra grande no celular, o cordão da peça sai do trilho', async ({ page }) => {
-    await abrirNaLargura(page, { celular: 360, tablet: 320, desktop: 390 }, 'pt');
+    await abrirNaLargura(page, { celular: 360, tablet: 320, desktop: 340 });
     await mudarALetra(page, '32px');
 
     expect(await cordoes(page)).toEqual(['peca: trilho → visor', 'trilho: trilho → argola']);
@@ -428,6 +444,9 @@ test.describe('nada transborda nem se cobre', () => {
           const pontas = await cordoes(page);
           expect(pontas.length, caso).toBeGreaterThan(0);
           expect(pontas.join('; '), caso).not.toContain('solta');
+          const vaos = await vaosDaFita(page);
+          expect(vaos, caso).toHaveLength(falta === 'sem prêmio' ? 0 : 2);
+          for (const vao of vaos) expect(vao, caso).toBeLessThanOrEqual(0);
         }
       }
     });
@@ -447,6 +466,13 @@ test.describe('nada transborda nem se cobre', () => {
     expect(await textosCobertos(page)).toEqual([]);
   });
 
+  test('controle: acusa a fita solta do disco', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    await acrescentarRegra(page, '.sobre-disco { margin-top: 40px !important }');
+
+    expect((await vaosDaFita(page))[1]).toBeGreaterThan(0);
+  });
+
   test('controle: acusa o texto que passa do crachá', async ({ page }) => {
     await abrirNaLargura(page, DO_DESENHO);
     await acrescentarRegra(page, '.sobre-texto { white-space: nowrap }');
@@ -462,7 +488,7 @@ test.describe('nada transborda nem se cobre', () => {
   });
 
   test('controle: acusa o cordão que passa pelo título', async ({ page }) => {
-    await abrirNaLargura(page, { celular: 768, tablet: 1280, desktop: 1024 });
+    await abrirNaLargura(page, { celular: 768, tablet: 800, desktop: 1024 });
     await acrescentarRegra(page, '.sobre { --sobre-argola: -84px !important }');
 
     expect(await textosCobertos(page)).toContain('Sobre mim');

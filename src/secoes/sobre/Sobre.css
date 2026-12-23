@@ -388,7 +388,8 @@
   }
 
   .sobre-cordao[data-cordao='cracha'],
-  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-na-argola, .sobre-cordao-no-cracha) {
+  .sobre-cordao[data-cordao='peca']
+    :is(.sobre-cordao-na-argola, .sobre-cordao-no-cracha, .sobre-cordao-sob-o-titulo) {
     display: none;
   }
 
@@ -479,7 +480,9 @@
     column-gap: var(--espaco-6);
   }
 
+  /* No alto, onde a fita termina: com o texto mais alto que o disco, no meio ele se soltaria dela. */
   .sobre-medalha {
+    align-self: start;
     margin-left: var(--sobre-recuo);
   }
 
@@ -506,7 +509,9 @@
   }
 
   .sobre-cordao[data-cordao='trilho'],
-  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-descendo, .sobre-cordao-no-cracha) {
+  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-descendo, .sobre-cordao-no-cracha),
+  .sobre-varal:not(.sobre-varal-sem-cracha) .sobre-cordao-sob-o-titulo,
+  .sobre-varal-sem-cracha .sobre-cordao-na-argola {
     display: none;
   }
 

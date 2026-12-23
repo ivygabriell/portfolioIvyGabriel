@@ -17,6 +17,8 @@ export function Chave() {
 const CAMINHOS = {
   descendo: 'M100 0C100 70 0 20 0 100',
   ateAArgola: 'M100 0C70 100 25 100 0 100',
+  // Sem o crachá, a argola fica embaixo do título: o cordão desce antes de chegar a ele.
+  sobOTitulo: 'M100 0C97 0 98 100 95 100H0',
   ateOCracha: 'M100 0C40 0 0 10 0 100',
 };
 
@@ -34,6 +36,7 @@ export function Cordao({ de }: { de: 'peca' | 'cracha' | 'trilho' }) {
       aria-hidden="true"
     >
       {de === 'peca' && <path className="sobre-cordao-descendo" d={CAMINHOS.descendo} />}
+      {de === 'peca' && <path className="sobre-cordao-sob-o-titulo" d={CAMINHOS.sobOTitulo} />}
       {de !== 'cracha' && <path className="sobre-cordao-na-argola" d={CAMINHOS.ateAArgola} />}
       {de !== 'trilho' && <path className="sobre-cordao-no-cracha" d={CAMINHOS.ateOCracha} />}
     </svg>
