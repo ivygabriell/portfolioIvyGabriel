@@ -5,8 +5,8 @@
 //
 // Uma exceção (decisão da pessoa em 2026-12-23, issue #166): um celular com o DDD, só no texto
 // das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Ele só vale
-// em quatro formas (trocarTelefones, em regras-de-dados-pessoais.mjs), sai do texto antes das
-// regras, e o resto passa pelas mesmas regras de todo arquivo, sem exceção perto dele. Precisa
+// em quatro formas (trocarTelefones, em regras-de-dados-pessoais.mjs) e sai do texto antes das
+// regras de telefone; as outras leem também o texto inteiro, sem exceção perto dele. Precisa
 // ser um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do
 // PDF (links, metadados, comentários, formulários, objetos) acusa como antes. O número não está
 // escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
@@ -51,7 +51,7 @@
 //   não passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
 //   no texto: é a prova de que o texto extraído é o que se lê na página;
 // - public/ inteiro, também o que o .gitignore esconde: um PDF fora de public/curriculo/ (pela
-//   extensão ou pelo conteúdo) é acusado (issue #159);
+//   extensão ou pelo conteúdo) ou um link simbólico é acusado (issue #159);
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
@@ -68,13 +68,15 @@
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
 // Limites da exceção do telefone:
 // - no currículo acusam, e o jeito é reescrever: o número em outra forma (só com dígitos, com o
-//   +55 dentro dos parênteses, quebrado em duas linhas), e "Tel:" e "WhatsApp:", que têm a forma
-//   de um link;
+//   +55 dentro dos parênteses, quebrado em duas linhas) ou com outro dígito perto, separado só
+//   por um espaço, um ponto, um hífen ou uma barra ("2024 (DD) ..."), porque ele pode ser parte
+//   de outro dado; e "Tel:" e "WhatsApp:", que têm a forma de um link;
 // - o que as regras não acusam em lugar nenhum também passa ao lado do número: um fixo sem o
 //   DDD escrito "NNNN NNNN" ou "NNNNNNNN", só o fim de um número ("ou NNNN") e um número de
 //   outro país com espaços. A pessoa confere o texto do PDF antes do envio (R-12);
 // - no histórico, os segredos (segredos.mjs) acusam um PDF com o texto sem compressão, que os
-//   programas comuns não exportam.
+//   programas comuns não exportam. A caixa da fonte, que fica sem compressão, eles não leem
+//   como telefone nesses dois arquivos: um número escrito dentro dos quatro valores dela passa.
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
 // endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;

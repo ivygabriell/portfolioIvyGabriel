@@ -61,10 +61,11 @@ public/curriculo/
 O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira os dados dele.
 
 - **O telefone pode aparecer** no texto da página, e precisa ser o mesmo número nos dois PDFs. Escreva numa destas formas, numa linha só: `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN`. Só com dígitos, ou com o `+55` dentro dos parênteses, falha.
+- **Deixe o número longe de outros números**: numa linha só dele ou separado por `|`. Com um ano, um CEP ou outro dígito logo antes ou depois (`2024 (DD) 9NNNN-NNNN`), falha.
 - **Antes do número**, escreva `Telefone:` ou nada: `Tel:` e `WhatsApp:` são lidos como o começo de um link e falham.
 - **O telefone não pode ser um link** (de ligar ou do WhatsApp) nem estar no título, nos comentários ou num campo de formulário do PDF.
 - **Endereço e documento não entram.** A verificação acusa o CPF e o e-mail fora da lista, mas não reconhece um endereço, um telefone escrito pela metade ou o que está dentro de uma imagem: isso só você confere.
-- **O PDF fica só nesta pasta.** Em outro lugar de `public/`, o build falha.
+- **O PDF fica só nesta pasta.** Um PDF ou um atalho (link simbólico) em outro lugar de `public/` faz o build falhar.
 
 O `npm run check:dados-pessoais` lê os PDFs inteiros e acusa o que achar, sem mostrar o número.
 

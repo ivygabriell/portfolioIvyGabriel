@@ -44,6 +44,20 @@ export const TELEFONES_EM_FORMA_RECUSADA = [
   `+54 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
   `+54 9 ${DDD} ${PRIMEIRA}-${SEGUNDA}`,
   `(${DDD}) ${PRIMEIRA}-${SEGUNDA}/22`,
+  `(${DDD}) ${PRIMEIRA}-${SEGUNDA}-22`,
+  `(${DDD}) ${PRIMEIRA}-${SEGUNDA},22`,
+  // Um fixo, e um DDD com zero na frente.
+  `(${DDD}) 3456-7890`,
+  `(05) ${PRIMEIRA}-${SEGUNDA}`,
+  // O código de outro país, também longe do número, e um dígito, um "+" ou uma letra antes.
+  `0054 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+1 234 567 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+(${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `5(${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `5${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `1.${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `x${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `_${DDD} ${PRIMEIRA}-${SEGUNDA}`,
 ];
 export const OUTRO_TELEFONE = `(${DDD}) ${PRIMEIRA}-4322`;
 /** De outro país (+1), com onze dígitos que, sem o "+", teriam a forma de um celular daqui. */

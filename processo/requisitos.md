@@ -209,13 +209,13 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - Um botão no topo e outro no contato baixam o PDF do idioma da página.
   - O PDF pode trazer **um** número de telefone, o mesmo no `pt.pdf` e no `en.pdf`, escrito com o DDD no texto da página, como `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN` (decisão da pessoa em 2026-12-23, depois de avisada de que o repositório é público, que o histórico não se apaga e que robôs copiam esse dado). O número não vai em link (`tel:`, `wa.me`), metadado, comentário nem campo de formulário.
   - O PDF não traz endereço nem documento, porque fica público.
-  - O PDF fica só em `public/curriculo/`. Em outra pasta de `public/`, o build falha.
+  - O PDF fica só em `public/curriculo/`. Um PDF ou um link simbólico em outro lugar de `public/` faz o build falhar.
 - **Casos de erro:** PDF de um idioma ausente: o botão não aparece nesse idioma.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O botão baixa o PDF do idioma certo; sem o arquivo, não aparece.
   - [ ] `[auto]` No texto extraído dos dois PDFs há no máximo um número de telefone, o mesmo nos dois; dois números diferentes falham. O telefone em outra parte do PDF, em outro PDF, no site ou no repositório falha.
   - [ ] `[auto]` CPF, e-mail fora da lista e link de telefone no PDF falham.
-  - [ ] `[auto]` Um PDF em `public/` fora de `curriculo/` faz o build e a verificação falharem.
+  - [ ] `[auto]` Um PDF ou um link simbólico em `public/` fora de `curriculo/` faz o build e a verificação falharem.
   - [ ] `[manual: pessoa]` Ela conferiu o texto e os dados do PDF antes da publicação.
 - **Dependências:** R-02.
 - **Peso:** valor alto (faz parte da candidatura); esforço P; risco médio (dado pessoal dentro do PDF).

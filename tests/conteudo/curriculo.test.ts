@@ -179,7 +179,12 @@ describe('os arquivos da pasta', () => {
     ['com a extensão em maiúsculas', 'public/midia/cv.PDF', PDF],
     ['escondido', 'public/.cv.pdf', PDF],
     ['com outra extensão', 'public/midia/cv.txt', `texto antes\n${PDF}`],
-    ['só com a extensão', 'public/cv.pdf', 'texto'],
+    ['só com a extensão, em maiúsculas', 'public/cv.PDF', 'texto'],
+    [
+      'com o cabeçalho perto do fim do primeiro quilobyte',
+      'public/a.bin',
+      `${' '.repeat(1000)}${PDF}`,
+    ],
   ])('um PDF %s falha, dizendo o arquivo', (_caso, arquivo, conteudo) => {
     escrever(arquivo, conteudo);
 
@@ -421,7 +426,11 @@ describe('npm run build com o currículo', () => {
     ];
 
     expect(conferencias.filter(({ codigo }) => codigo !== 0)).toEqual([]);
-  });
+    // Os dois de public/, os dois do dist/ e o das fixtures.
+    expect(conferencias[1]?.saida).toContain('5 PDF(s)');
+    expect(conferencias[2]?.saida).toContain('2 PDF(s)');
+    expect(readFileSync(noDist('curriculo/en.pdf'))).toEqual(COM_TELEFONE);
+  }, 60_000);
 
   it('controle: com o PDF limpo das fixtures, a verificação passa e o leu', () => {
     construir(PREVIA);

@@ -328,15 +328,65 @@ describe('o telefone no texto do pt.pdf e do en.pdf', () => {
       'partido em três itens',
       [
         { texto: TELEFONE_FORMATADO.slice(0, 10), x: 0 },
-        { texto: '-', x: 58 },
-        { texto: TELEFONE_FORMATADO.slice(11), x: 62 },
+        { texto: '-', x: 50 },
+        { texto: TELEFONE_FORMATADO.slice(11), x: 52 },
       ],
     ],
-    ['com espaço entre as letras', TELEFONE_FORMATADO.split('').join(' ')],
   ])('passa %s', (_caso, linha) => {
     const r = conferir({ [PT]: criarPdf({ paginas: [['Ivy Gabriel', linha]] }) });
 
     expect(r.codigo, r.saida).toBe(0);
+  });
+
+  // Cada dado ao lado do número aceito, lido no PDF de verdade: em cada página e em cada uma das
+  // três leituras (os itens juntos, separados e as letras juntadas).
+  it.each<[string, Parameters<typeof criarPdf>[0], string]>([
+    ['um CPF', { paginas: [['Ivy Gabriel', TELEFONE_FORMATADO, CPF_FORMATADO]] }, 'cpf'],
+    [
+      'um CPF na segunda página',
+      { paginas: [['Ivy Gabriel', TELEFONE_FORMATADO], [CPF_FORMATADO]] },
+      'cpf',
+    ],
+    [
+      'um e-mail',
+      { paginas: [['Ivy Gabriel', TELEFONE_FORMATADO, EMAIL_FORA_DA_LISTA]] },
+      'email-fora-da-lista',
+    ],
+    [
+      'um fixo quebrado em duas linhas',
+      {
+        paginas: [
+          ['Ivy Gabriel', TELEFONE_FORMATADO, `Recado: (${DDD})`, FIXO_SEM_DDD.replace('-', ' ')],
+        ],
+      },
+      'telefone-br',
+    ],
+    [
+      'um fixo encostado, em outro item',
+      {
+        paginas: [
+          [
+            'Ivy Gabriel',
+            [
+              { texto: TELEFONE_FORMATADO, x: 0 },
+              { texto: FIXO_SEM_DDD, x: 70 },
+            ],
+          ],
+        ],
+      },
+      'telefone-br',
+    ],
+    [
+      'um segundo telefone com espaço entre as letras',
+      { paginas: [['Ivy Gabriel', TELEFONE_FORMATADO, OUTRO_TELEFONE.split('').join(' ')]] },
+      DIFERENTES,
+    ],
+  ])('acusa %s', (_caso, opcoes, esperado) => {
+    const r = conferir({ [PT]: criarPdf(opcoes) });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(esperado);
+    semOsNumeros(r.saida);
   });
 
   it('acusa outra forma do número, e diz quais valem sem mostrar o número', () => {
@@ -435,6 +485,11 @@ describe('o telefone no texto do pt.pdf e do en.pdf', () => {
       { abertura: { uri: `tel:${TELEFONE_E164}` } },
       '(objetos): link-de-telefone',
     ],
+    [
+      'num endereço aberto por uma ação, sem link de telefone',
+      { abertura: { uri: `https://contato.test/${TELEFONE_FORMATADO}` } },
+      '(objetos): telefone-br',
+    ],
   ])('acusa o mesmo número fora do texto: %s', (_caso, opcoes, esperado) => {
     const r = conferir({ [PT]: criarPdf({ ...comTelefone, ...opcoes }) });
 
@@ -519,6 +574,8 @@ describe('o telefone do currículo no histórico do PR', () => {
     expect(r.saida).not.toContain(PT);
   });
 
+  // Na árvore, o gitleaks pula todo .pdf: ali quem o lê é o dados-pessoais.mjs. A medida é a do
+  // histórico, com o controle abaixo.
   it('os segredos passam com o PDF comprimido, na árvore e no histórico', () => {
     const raiz = repositorio();
     commitar(raiz, { [PT]: curriculo(TELEFONE_FORMATADO) });
@@ -629,6 +686,17 @@ describe('um PDF em public/ fora de curriculo/ (issue #159)', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('public/***: PDF fora de public/curriculo/');
     semOsNumeros(r.saida);
+  });
+
+  it('acusa um link simbólico para um arquivo, que o .gitignore esconde', () => {
+    const raiz = repositorio({ '.gitignore': 'node_modules\ndist/\n*.txt\n' });
+    mkdirSync(join(raiz, 'public'));
+    symlinkSync(join(raiz, 'dist/index.html'), join(raiz, 'public/leia.txt'));
+
+    const r = rodar(raiz, 'dados-pessoais');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('public/leia.txt: PDF fora de public/curriculo/, ou link simbólico');
   });
 
   it('não mostra o número colado a uma letra no nome do arquivo', () => {
