@@ -136,10 +136,14 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
 
 // Troca de idioma pelo primeiro link de idioma (o do cabeçalho) e espera a página do outro
 // idioma acabar de carregar. Falha se a página não tiver o link ou se o idioma não mudar.
-// O load importa no WebKit: a página aberta com âncora (/en/#topo) volta à âncora até duas vezes
-// seguidas enquanto carrega, logo depois de pôr o foco no alvo, e o percurso que começa antes
-// disso vê as duas e acusa uma página que rola (PR #147). A tolerância do percorrer() não
-// muda, e a rede é vigiada desde antes da troca: o que a página pede durante a espera é visto.
+// Numa página aberta com âncora (/en/#topo), o load não basta: o WebKit põe o foco no alvo e rola
+// até ele, às vezes só depois do load, e a renderização seguinte volta à âncora mais uma vez. O
+// percurso que começa antes do foco vê as duas voltas e acusa uma página que rola (PR #147, issue
+// #155). Depois do foco resta no máximo uma, que a tolerância do percorrer() já aceita: a
+// primeira rolagem do percurso solta a âncora.
+// https://github.com/WebKit/WebKit/blob/main/Source/WebCore/page/LocalFrameView.cpp
+// (maintainScrollPositionAtAnchor e scheduleScrollToAnchorAndTextFragment)
+// A rede é vigiada desde antes da troca: o que a página pede durante as esperas é visto.
 async function trocarDeIdioma(pagina: Page): Promise<void> {
   const links = pagina.locator('a[data-trocar-idioma]');
   await expect(links, 'links de idioma na página').not.toHaveCount(0);
@@ -149,6 +153,8 @@ async function trocarDeIdioma(pagina: Page): Promise<void> {
 
   await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
   await pagina.waitForLoadState('load');
+  if (new URL(pagina.url()).hash !== '')
+    await expect(pagina.locator(':target'), 'foco no alvo da âncora').toBeFocused();
 }
 
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
@@ -166,7 +172,8 @@ function literal(texto: string): string {
 
 // A raiz salta para o idioma do navegador (R-02). O goto pode voltar antes do salto (o WebKit
 // do CI volta), e o percurso rodaria no meio da navegação: espera o destino, que é exatamente
-// /pt/ ou /en/. O primeiro pedido da página é o da raiz, e a resposta não veio de um
+// /pt/ ou /en/, e o load dele. Só com o endereço, a troca de idioma podia sair da página antes de
+// o script da medição chegar, e o navegador o cancelava (issue #152). O primeiro pedido da página é o da raiz, e a resposta não veio de um
 // redirecionamento do servidor: a raiz foi mesmo vista, e quem saltou foi o script.
 async function afirmarOSaltoDaRaiz(
   pagina: Page,
@@ -179,6 +186,7 @@ async function afirmarOSaltoDaRaiz(
   await expect(pagina, 'a raiz saltou para o idioma').toHaveURL(
     new RegExp(`^${literal(site)}/(pt|en)/$`),
   );
+  await pagina.waitForLoadState('load');
 }
 
 async function abrir(pagina: Page, guarda: Guarda, build: Build, caminho: string): Promise<void> {
@@ -201,14 +209,19 @@ async function semIdiomaNoNavegador(pagina: Page): Promise<void> {
   });
 }
 
+async function escolherOInglesNaRaiz(pagina: Page, site: string): Promise<void> {
+  await pagina.locator('[data-escolher-idioma]').getByRole('link', { name: 'English' }).click();
+  await expect(pagina, 'o idioma escolhido na raiz').toHaveURL(`${site}/en/`);
+  await pagina.waitForLoadState('load');
+}
+
 // A raiz parada, que não tem ilha: percorre, confere isso e escolhe o inglês pelo link da
 // raiz, e faz o mesmo na página escolhida.
 async function usarARaizEEscolherOIdioma(pagina: Page, site: string): Promise<void> {
   await expect(pagina, 'a raiz ficou parada').toHaveURL(`${site}/`);
   await percorrer(pagina);
   await usarCadaIlha(pagina);
-  await pagina.locator('[data-escolher-idioma]').getByRole('link', { name: 'English' }).click();
-  await expect(pagina, 'o idioma escolhido na raiz').toHaveURL(`${site}/en/`);
+  await escolherOInglesNaRaiz(pagina, site);
   await percorrer(pagina);
   await usarCadaIlha(pagina);
 }
@@ -284,6 +297,125 @@ test.describe('na produção', () => {
       SEM_RASTRO,
     );
     expect(rede.bloqueadas).toEqual([]);
+  });
+});
+
+// As esperas entre uma página e outra, com cada demora provocada de propósito: o percurso só
+// começa numa página que terminou de chegar. Sem elas, os testes acima falham de vez em quando
+// sem defeito nenhum (issues #152 e #155).
+test.describe('a chegada em cada página', () => {
+  // Segura um pedido, ou a chegada à âncora, até o teste soltar.
+  function criarTrava(): { solta: Promise<void>; soltar: () => void } {
+    let soltar = () => {};
+    const solta = new Promise<void>((pronto) => {
+      soltar = pronto;
+    });
+    return { solta, soltar };
+  }
+
+  // Sem a espera, o passo termina logo depois de o endereço mudar. Com ela, o prazo não muda o
+  // resultado: o passo só termina depois de o teste soltar.
+  const PRESO = 'o passo segue preso';
+  const terminouOuPreso = (passo: Promise<string>) =>
+    Promise.race([passo, new Promise((pronto) => setTimeout(pronto, 1500, PRESO))]);
+
+  // A troca de idioma leva a âncora (/en/#topo). Aqui, o alvo chega sem o id: a página carrega
+  // inteira, e o navegador só o acha, põe o foco nele e rola até ele quando o teste manda.
+  test('a troca de idioma só termina depois do foco no alvo da âncora, mesmo depois do load', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await page.addInitScript(() => {
+      if (location.pathname !== '/en/') return;
+      new MutationObserver((_mudancas, observador) => {
+        const alvo = document.getElementById('topo');
+        if (!alvo) return;
+        observador.disconnect();
+        alvo.removeAttribute('id');
+        window.addEventListener('chegar-a-ancora', () => {
+          alvo.id = 'topo';
+          location.replace(location.href);
+        });
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+    await usarCadaIlha(page);
+
+    const troca = trocarDeIdioma(page).then(() => 'a troca terminou');
+    await expect(page).toHaveURL(/\/en\/#topo$/);
+    await page.waitForLoadState('load');
+    expect(await terminouOuPreso(troca)).toBe(PRESO);
+    await page.evaluate(() => window.dispatchEvent(new Event('chegar-a-ancora')));
+
+    expect(await troca).toBe('a troca terminou');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await percorrer(page);
+  });
+
+  test('acusa a âncora que não existe na página do outro idioma', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]'))
+        link.setAttribute('href', '/en/#nao-existe');
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('foco no alvo da âncora');
+  });
+
+  // O script da medição demora na página a que a raiz levou. A troca de idioma que viesse antes
+  // dele o cancelaria, e a medição pareceria não ter carregado.
+  test('a abertura da raiz só termina depois do load da página do idioma', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const rede = await vigiarRede(context, enderecoDe('producao'));
+    const { solta, soltar } = criarTrava();
+    await page.route(SCRIPT_DA_MEDICAO, async (rota) => {
+      await solta;
+      await rota.fallback();
+    });
+    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+
+    const abertura = abrir(page, guarda, 'producao', '/').then(() => 'a raiz abriu');
+    await carga;
+    expect(await terminouOuPreso(abertura)).toBe(PRESO);
+    soltar();
+
+    expect(await abertura).toBe('a raiz abriu');
+    await percorrerEUsarAsIlhas(page);
+    await afirmarQueAMedicaoRodou(carga, rede.envios);
+  });
+
+  test('a escolha do idioma na raiz só termina depois do load da página escolhida', async ({
+    page,
+    context,
+  }) => {
+    const site = enderecoDe('producao');
+    const rede = await vigiarRede(context, site);
+    const { solta, soltar } = criarTrava();
+    await page.route(SCRIPT_DA_MEDICAO, async (rota) => {
+      await solta;
+      await rota.fallback();
+    });
+    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    await semIdiomaNoNavegador(page);
+    await page.goto(`${site}/`);
+
+    const escolha = escolherOInglesNaRaiz(page, site).then(() => 'o idioma foi escolhido');
+    await carga;
+    expect(await terminouOuPreso(escolha)).toBe(PRESO);
+    soltar();
+
+    expect(await escolha).toBe('o idioma foi escolhido');
+    await afirmarQueAMedicaoRodou(carga, rede.envios);
   });
 });
 

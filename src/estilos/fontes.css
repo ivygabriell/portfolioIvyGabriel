@@ -27,3 +27,13 @@
   font-display: swap;
   src: url('/fontes/atkinson-hyperlegible-next/700.woff2') format('woff2');
 }
+
+/* Com JavaScript, a raiz quase sempre salta para o idioma, e o salto cancelaria as fontes que ela
+   pedisse. Ela espera a decisão (src/idiomas/navegador.ts) com a letra do sistema, e só a que fica
+   usa as do site. Sem JavaScript, usa as do site desde o começo. */
+@media (scripting: enabled) {
+  html:not([data-parada]) body:has([data-escolher-idioma]) {
+    --fonte-nome: system-ui, sans-serif;
+    --fonte-texto: system-ui, sans-serif;
+  }
+}

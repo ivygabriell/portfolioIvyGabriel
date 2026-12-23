@@ -58,6 +58,63 @@ test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
   });
 });
 
+// A raiz que vai saltar não pede as fontes: o salto cancelaria os pedidos, e o Firefox escreve um
+// erro no console para cada fonte cancelada (issue #153). A raiz que fica as usa.
+test.describe('as fontes na raiz', () => {
+  const FONTES = /\/fontes\/.+\.woff2$/;
+
+  // As fontes que cada página pediu, pelo caminho da página.
+  function anotarFontes(pagina: Page): string[] {
+    const pedidas: string[] = [];
+    pagina.on('request', (pedido) => {
+      if (FONTES.test(pedido.url())) pedidas.push(new URL(pedido.frame().url()).pathname);
+    });
+    return pedidas;
+  }
+
+  // O script do idioma espera a raiz aparecer na tela, com as fontes atrasadas: é a ordem em que
+  // o salto cancelava os pedidos. A guarda acusa o erro do Firefox no fim.
+  test('a raiz que salta não pede nenhuma, mesmo com o salto atrasado', async ({ page }) => {
+    const pedidas = anotarFontes(page);
+    let soltar = () => {};
+    const solto = new Promise<void>((pronto) => {
+      soltar = pronto;
+    });
+    await page.route(/\/assets\/idioma-[\w-]+\.js$/, async (rota) => {
+      await solto;
+      await rota.fallback();
+    });
+    await page.route(FONTES, async (rota) => {
+      await solto;
+      await rota.fallback();
+    });
+
+    await page.goto(`${site()}/`, { waitUntil: 'commit' });
+    await expect(page.getByRole('link', { name: 'English' })).toBeVisible();
+    expect(pedidas).toEqual([]);
+    soltar();
+
+    await expect(page).toHaveURL(/\/(pt|en)\/$/);
+    await expect.poll(() => pedidas.length, 'fontes da página do idioma').toBeGreaterThan(0);
+    expect(pedidas).not.toContain('/');
+  });
+
+  test('a raiz sem idioma no navegador fica, e pede as dela', async ({ page }) => {
+    const pedidas = anotarFontes(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'languages', { get: () => [] });
+    });
+
+    await page.goto(`${site()}/`);
+
+    await expect.poll(() => [...new Set(pedidas)], 'páginas que pediram fontes').toEqual(['/']);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS(
+      'font-family',
+      /Bricolage Grotesque/,
+    );
+  });
+});
+
 test.describe('sem JavaScript', () => {
   test.use({ locale: 'en-US' });
 

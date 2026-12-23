@@ -43,6 +43,7 @@ function link(pai: HTMLElement, href: string, atributos: Record<string, string> 
 
 afterEach(() => {
   document.body.replaceChildren();
+  delete document.documentElement.dataset.parada;
 });
 
 describe('na raiz', () => {
@@ -92,6 +93,23 @@ describe('na raiz', () => {
     iniciar(document, j);
 
     expect(j.destinos).toEqual([]);
+  });
+
+  // O fontes.css só pede as fontes do site na raiz marcada como parada.
+  it('sem idioma do navegador, marca a raiz como parada', () => {
+    raiz();
+
+    iniciar(document, janela([]));
+
+    expect(document.documentElement.dataset.parada).toBe('');
+  });
+
+  it('quando salta, não marca a raiz como parada', () => {
+    raiz();
+
+    iniciar(document, janela(['pt-BR']));
+
+    expect(document.documentElement.dataset.parada).toBeUndefined();
   });
 });
 
