@@ -293,6 +293,12 @@ const FORMAS_COLADAS: Array<[string, string]> = [
   ['DD / 9NNNN.NNNN', `20 / ${['98765', '4321'].join('.')}`],
   ['55DD/7NNNNNNN', `5520/${['7654', '3210'].join('')}`],
   ['0DD/7NNNNNNN', `020/${['7654', '3210'].join('')}`],
+  ['DD/9NNNN.NNNN', `20/${['98765', '4321'].join('.')}`],
+  ['DD / 9NNNNNNNN', `20 / ${['98765', '4321'].join('')}`],
+  ['13/NNNN-NNNN', `13/${FIXO_EM_METADES}`],
+  ['0DD/NNNN-NNNN', `020/${FIXO_EM_METADES}`],
+  ['DD 9NN.NNN.NNN', `20 ${['987', '654', '321'].join('.')}`],
+  ['(DD) 9NN.NNN.NNN', `(20) ${['987', '654', '321'].join('.')}`],
   ['0DDNNNNNNNN', ['020', FIXO_A, FIXO_B].join('')],
 ];
 const TELEFONES_NAS_FORMAS = FORMAS_COLADAS.map(
