@@ -416,15 +416,16 @@ describe('o telefone no texto do pt.pdf e do en.pdf', () => {
 
   // O número já aceito numa linha não abre a exceção para outra forma dele em outra linha.
   it.each([
-    ['numa linha só dele', TELEFONE_SO_DIGITOS],
+    ['só com dígitos', TELEFONE_SO_DIGITOS],
+    ['com espaços em volta do hífen', TELEFONE_FORMATADO.replace('-', ' - ')],
     [
-      'com o rótulo colado, em outro item',
+      'só com dígitos e com o rótulo colado, em outro item',
       [
         { texto: 'Fone', x: 0 },
         { texto: TELEFONE_SO_DIGITOS, x: 23 },
       ],
     ],
-  ])('acusa o mesmo número só com dígitos %s, ao lado do aceito', (_caso, linha) => {
+  ])('acusa o mesmo número em outra forma, %s, ao lado do aceito', (_caso, linha) => {
     const r = conferir({
       [PT]: criarPdf({ paginas: [['Ivy Gabriel', TELEFONE_FORMATADO, linha]] }),
     });
