@@ -175,9 +175,10 @@ async function celulasVazias(pagina: Page): Promise<string[]> {
 
 // Outros arranjos da bancada, com o lugar de cada módulo como o build o calcula: se a rede é o
 // módulo, data-duas e data-tres. Uma cópia deles, em src/secoes/habilidades/bancada.test.ts,
-// confere que são o que o montarBancada devolve. Cobrem o que as fixtures não mostram: a rede em primeiro (que só o preenchimento
-// denso põe ao lado do vizinho), em último, sozinha na largura toda, o vizinho que se estica
-// pelas duas linhas dela e o último módulo que fecha a linha.
+// confere que são o que o montarBancada devolve. Cobrem o que as fixtures não mostram: a rede
+// em primeiro (que só o preenchimento denso põe ao lado do vizinho), em último, sozinha na
+// largura toda, o vizinho que se estica pelas duas linhas dela e o último módulo que fecha a
+// linha.
 const ARRANJOS: Readonly<Record<string, readonly (readonly [boolean, string, string])[]>> = {
   'rede em primeiro': [
     [true, 'largura-2 desce-ultima', 'largura-2 altura-2 coluna-2'],
@@ -233,6 +234,43 @@ async function outraBancada(
   }, arranjo);
 }
 
+// Os textos cujas letras passam da própria caixa, ou cuja caixa passa da do módulo: um nome ou
+// um item que transborda sem passar da largura da página. As ligações, pseudo-elementos, saem do
+// módulo de propósito e não contam.
+async function modulosQueTransbordam(pagina: Page): Promise<string[]> {
+  return pagina.locator('.habilidades-modulo').evaluateAll((modulos) =>
+    modulos.flatMap((modulo) => {
+      const caixa = modulo.getBoundingClientRect();
+      return [...modulo.querySelectorAll('h3, p, li')]
+        .filter((texto) => {
+          // A caixa das letras, sem os pseudo-elementos (o Range não os conta).
+          const trecho = document.createRange();
+          trecho.selectNodeContents(texto);
+          const letras = trecho.getBoundingClientRect();
+          const dele = texto.getBoundingClientRect();
+          return (
+            letras.right > dele.right + 0.5 ||
+            dele.left < caixa.left - 0.5 ||
+            dele.right > caixa.right + 0.5
+          );
+        })
+        .map((texto) => texto.textContent ?? '?');
+    }),
+  );
+}
+
+// Em três colunas, a rede fica nas colunas 2 e 3, à direita dos vizinhos: devolve se ela começa
+// na coluna 1 sem estar sozinha na largura toda.
+async function redeNaColuna1(pagina: Page): Promise<boolean> {
+  return pagina.locator('.habilidades-bancada').evaluate((bancada) => {
+    const rede = bancada.querySelector('[data-rede]')?.getBoundingClientRect();
+    const caixa = bancada.getBoundingClientRect();
+    if (!rede) return false;
+    const sozinha = Math.abs(rede.width - caixa.width) < 1;
+    return !sozinha && Math.abs(rede.left - caixa.left) < 1;
+  });
+}
+
 const caixaDe = (pagina: Page, seletor: string) =>
   pagina.locator(seletor).evaluate((elemento) => elemento.getBoundingClientRect().toJSON());
 
@@ -247,6 +285,7 @@ test.describe('grade da bancada (2A)', () => {
         await page.setViewportSize({ width, height: 720 });
 
         expect(await celulasVazias(page), `${width} px, letra ${raiz}`).toEqual([]);
+        expect(await modulosQueTransbordam(page), `${width} px, letra ${raiz}`).toEqual([]);
       }
     }
   });
@@ -261,7 +300,34 @@ test.describe('grade da bancada (2A)', () => {
       await outraBancada(page, arranjo);
 
       expect(await celulasVazias(page), nome).toEqual([]);
+      expect(await redeNaColuna1(page), `${nome}: a rede à direita dos vizinhos`).toBe(false);
     }
+  });
+
+  test('controle: acusa o texto que passa da caixa do módulo', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 360, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.habilidades-cabeca h3 { white-space: nowrap; font-size: 5rem }');
+
+    expect(await modulosQueTransbordam(page)).not.toEqual([]);
+  });
+
+  test('controle: acusa a rede que vai para a coluna 1', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1920, tablet: 1024, desktop: 1280 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await outraBancada(page, ARRANJOS['rede em primeiro'] ?? []);
+    await acrescentarRegra(
+      page,
+      ".habilidades-modulo[data-tres~='coluna-2'] { grid-column: span 2 !important }",
+    );
+
+    expect(await redeNaColuna1(page)).toBe(true);
   });
 
   test('controle: com a rede em primeiro, acusa o buraco da grade sem o preenchimento denso', async ({
@@ -357,6 +423,27 @@ async function portasCobertas(pagina: Page): Promise<string[]> {
   );
 }
 
+// A porta da primeira ligação horizontal, rolada até a altura do cabeçalho fixo: devolve se o
+// cabeçalho fica por cima dela, como fica por cima do resto da página.
+async function cabecalhoSobreAPorta(pagina: Page): Promise<boolean> {
+  return pagina.locator('.habilidades-modulo:not([data-rede])').evaluateAll((modulos) => {
+    const origem = modulos.find(
+      (modulo) => getComputedStyle(modulo, '::before').content !== 'none',
+    );
+    const cabecalho = document.querySelector('.cabecalho')?.getBoundingClientRect();
+    if (!origem || !cabecalho) throw new Error('sem ligação ou sem cabeçalho');
+    const porta = getComputedStyle(origem, '::before');
+    const tamanho = parseFloat(porta.height);
+    const meioDoCabecalho = cabecalho.top + cabecalho.height / 2;
+    const caixa = origem.getBoundingClientRect();
+    const y = caixa.top + parseFloat(porta.top) + tamanho / 2;
+    window.scrollBy({ top: y - meioDoCabecalho, behavior: 'instant' });
+    const depois = origem.getBoundingClientRect();
+    const x = depois.left + origem.clientLeft + parseFloat(porta.left) + tamanho / 2;
+    return document.elementFromPoint(x, meioDoCabecalho)?.closest('.cabecalho') !== null;
+  });
+}
+
 test.describe('ligações da bancada (2A)', () => {
   test('as duas portas de cada ligação horizontal ficam inteiras, por cima dos módulos', async ({
     page,
@@ -377,6 +464,25 @@ test.describe('ligações da bancada (2A)', () => {
 
     expect(ligacoes, 'há ligações para conferir').toBeGreaterThan(2);
     expect(await portasCobertas(page)).toEqual([]);
+  });
+
+  test('o cabeçalho fixo passa por cima das portas, ao rolar a página', async ({ page }) => {
+    const width = doProjeto({ celular: 768, tablet: 1023, desktop: 1280 });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+
+    expect(await cabecalhoSobreAPorta(page)).toBe(true);
+  });
+
+  test('controle: acusa a porta por cima do cabeçalho', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 768, desktop: 1023 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.habilidades-bancada { isolation: auto }');
+
+    expect(await cabecalhoSobreAPorta(page)).toBe(false);
   });
 
   test('controle: acusa a porta que o vizinho cobre', async ({ page }) => {
@@ -552,8 +658,9 @@ test.describe('fim da rede (2A)', () => {
   });
 });
 
-// No alto contraste, cada item e cada módulo, também os da rede, ficam com as cores do sistema:
-// o texto diferente do fundo do módulo e o contorno sólido. Devolve os que falham.
+// No alto contraste, cada item e cada módulo, também os da rede, ficam com as cores do sistema
+// (nenhum sai do modo com forced-color-adjust: none), o texto diferente do fundo atrás dele e o
+// contorno sólido. Devolve os que falham.
 async function semContrasteForcado(pagina: Page): Promise<string[]> {
   return pagina.locator('.habilidades-modulo').evaluateAll((modulos) =>
     modulos.flatMap((modulo) => {
@@ -561,9 +668,17 @@ async function semContrasteForcado(pagina: Page): Promise<string[]> {
       const fundo = doModulo.backgroundColor;
       const nome = modulo.querySelector('h3')?.textContent ?? '?';
       const achados = doModulo.borderTopStyle === 'solid' ? [] : [`${nome}: contorno`];
+      if (doModulo.forcedColorAdjust === 'none') achados.push(`${nome}: fora do sistema`);
       for (const item of modulo.querySelectorAll('.habilidades-item')) {
         const estilo = getComputedStyle(item);
-        if (estilo.color === fundo || estilo.borderTopStyle !== 'solid')
+        // O texto se lê sobre o fundo do próprio item; sem fundo, sobre o do módulo.
+        const transparente = estilo.backgroundColor === 'rgba(0, 0, 0, 0)';
+        const atras = transparente ? fundo : estilo.backgroundColor;
+        if (
+          estilo.forcedColorAdjust === 'none' ||
+          estilo.color === atras ||
+          estilo.borderTopStyle !== 'solid'
+        )
           achados.push(`${nome} × ${item.textContent}`);
       }
       return achados;
@@ -587,10 +702,8 @@ test.describe('acessibilidade da seção', () => {
     expect(await semContrasteForcado(page)).toEqual([]);
   });
 
-  test('controle: no alto contraste, acusa o item da rede que perde a cor do sistema', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ forcedColors: 'active' });
+  // Fora do alto contraste, a cor que a página escolhe vale: prova a comparação de cor.
+  test('controle: acusa o item da rede com o texto da cor do fundo', async ({ page }) => {
     await page.setViewportSize({
       width: doProjeto({ celular: 1280, tablet: 360, desktop: 768 }),
       height: 720,
@@ -598,8 +711,27 @@ test.describe('acessibilidade da seção', () => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
       page,
-      '.habilidades-modulo[data-rede] .habilidades-item { forced-color-adjust: none; color: rgb(0, 0, 0); border-style: none; }',
+      '.habilidades-modulo[data-rede] .habilidades-item { color: var(--superficie-escura) }',
     );
+
+    expect(await semContrasteForcado(page)).not.toEqual([]);
+  });
+
+  test('controle: no alto contraste, acusa o item que sai das cores do sistema', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 768, tablet: 1280, desktop: 360 }),
+      height: 720,
+    });
+    await page.goto(`${site()}/pt/`);
+    // O WebKit não tem forced-color-adjust e não força as cores: só responde à consulta de mídia.
+    // Ali, o item fora das cores do sistema aparece como texto da cor do fundo.
+    const regra = test.info().project.name.startsWith('webkit')
+      ? '.habilidades-item { color: var(--superficie-pagina) }'
+      : '.habilidades-item { forced-color-adjust: none }';
+    await acrescentarRegra(page, regra);
 
     expect(await semContrasteForcado(page)).not.toEqual([]);
   });
