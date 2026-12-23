@@ -51,9 +51,26 @@ function simularALargura() {
 }
 let mudarALargura: (larga: boolean) => void;
 
+// Nem ResizeObserver. Este avisa da mudança de altura quando o teste pede.
+function simularAAltura() {
+  let avisar = () => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(aoMudar: () => void) {
+        avisar = aoMudar;
+      }
+      observe = vi.fn();
+    },
+  );
+  return () => avisar();
+}
+let mudarAAltura: () => void;
+
 beforeEach(() => {
   vi.resetModules();
   mudarALargura = simularALargura();
+  mudarAAltura = simularAAltura();
 });
 
 afterEach(() => {
@@ -74,6 +91,63 @@ it('a página só é marcada como carregada depois da carga', async () => {
 
   expect(document.documentElement.dataset.carregada).toBe('');
   delete document.documentElement.dataset.carregada;
+});
+
+// O jsdom não mede nem rola: o teste diz onde a seção está. No navegador, o caso está em
+// tests/tela/idiomas.spec.ts.
+describe('a seção da âncora quando a página muda de altura (#168)', () => {
+  const rolar = vi.fn();
+  let topo: number;
+  const rolarAte = (y: number) => {
+    vi.stubGlobal('scrollY', y);
+    window.dispatchEvent(new Event('scroll'));
+  };
+
+  beforeEach(async () => {
+    vi.stubGlobal('getComputedStyle', () => ({
+      scrollMarginTop: '32px',
+      scrollPaddingTop: '64px',
+    }));
+    const secao = document.createElement('h2');
+    secao.id = 'contato';
+    secao.getBoundingClientRect = () => ({ top: topo }) as DOMRect;
+    secao.scrollIntoView = rolar;
+    document.body.append(secao);
+    // Só depois da seção: o jsdom não marca como alvo quem chega mais tarde.
+    location.hash = '#contato';
+    topo = 300;
+    await import('./ilhas');
+    topo = 96;
+    rolarAte(500);
+  });
+
+  afterEach(() => {
+    rolar.mockReset();
+    location.hash = '';
+  });
+
+  it('volta à seção se a página está onde a chegada a deixou', () => {
+    topo = -85;
+    mudarAAltura();
+
+    expect(rolar).toHaveBeenCalledExactlyOnceWith({ behavior: 'instant' });
+  });
+
+  it('não se mexe se alguém já rolou', () => {
+    topo = -200;
+    rolarAte(796);
+    mudarAAltura();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
+  it('não se mexe sem âncora', () => {
+    location.hash = '';
+    rolarAte(501);
+    mudarAAltura();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
 });
 
 describe('ilha do menu', () => {
