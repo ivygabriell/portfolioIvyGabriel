@@ -59,19 +59,30 @@ const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPAC
 // liberar; a regra telefone-br-certificado confere o link inteiro.
 const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
 
-const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+// O fim do número: depois dele não vem letra nem dígito. O \b confere isso sem pôr o separador
+// no achado: o gitleaks não sobrepõe achados, e um telefone logo depois de um achado aceito
+// ficava sem o caractere que precisa vir antes dele (issue #139). O \b não vê o sublinhado,
+// que vai por extenso. A barra continua no achado: sem ela, o "/verify/" depois de um período
+// no caminho de um link passaria a valer como começo do número de um certificado.
+const FIM_DO_NUMERO = String.raw`(?:[_/]|\b)`;
+
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_NUMERO}`;
 
 // O telefone como id de um link de certificado (link-de-certificado.mjs, issue #122), numa
 // regra própria: telefone-br continua igual, e o que esta regra põe no achado (o link
 // inteiro, com o caminho) não esconde de telefone-br um número no caminho nem logo depois do
 // link; cada regra do gitleaks varre o arquivo sozinha. O achado é o link de qualquer host,
-// com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. Depois do
-// número: o fim do caminho; senão, uma pontuação com o caractere seguinte (".pdf" não é o fim
-// de uma frase, e a lista permitida não confunde os dois); senão, um caractere que não é
-// letra nem dígito. O gitleaks lê o arquivo inteiro, e não linha a linha: a quebra de linha
-// antes do link vale como o começo do texto.
+// com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. O gitleaks lê
+// o arquivo inteiro, e não linha a linha: a quebra de linha antes do link vale como o começo do
+// texto.
 const ABRE_NO_ARQUIVO = String.raw`(?:[\r\n]|${ABRE_O_LINK})`;
-const TELEFONE_BR_CERTIFICADO = String.raw`(?:(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}|/verify/)(?:55)?${DDD}(?:${CELULAR}|${FIXO})(?:${FIM_DO_CAMINHO}|[.,;:!]\S|[^0-9A-Za-z])`;
+// O que entra no achado depois do número, para a lista permitida conferir o fim do caminho:
+// uma pontuação com o caractere seguinte (".pdf" não é o fim de uma frase); senão, um caractere
+// que não é letra, dígito nem espaço. O espaço e a quebra de linha ficam fora do achado (\b),
+// para abrir o link seguinte: links aceitos um por linha passam (issue #139). O CR entra: num
+// CRLF, o LF abre o link; sozinho, ele não abre um link nas buscas do piso.
+const DEPOIS_DO_ID = String.raw`(?:[.,;:!][\S\r]|[^\s0-9A-Za-z]|\r|\b)`;
+const TELEFONE_BR_CERTIFICADO = String.raw`(?:(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}|/verify/)(?:55)?${DDD}(?:${CELULAR}|${FIXO})${DEPOIS_DO_ID}`;
 
 // As exceções espelham as listas permitidas das regras telefone-br e telefone-br-certificado
 // no .gitleaks.toml, e um teste compara o texto delas.

@@ -7,7 +7,7 @@
 // uma vez, com um arquivo por caso. Apagar ou enfraquecer este teste é mudança de regra
 // (CONSTRAINTS.md, piso).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TELEFONE_SO_DIGITOS } from '../fixtures/contato';
+import { PERIODOS_FORA_DE_ORDEM, TELEFONE_SO_DIGITOS } from '../fixtures/contato';
 import { limparPastas, pasta, varrer } from './segredos-apoio';
 
 const ID = TELEFONE_SO_DIGITOS;
@@ -100,23 +100,97 @@ const ACUSADOS: Array<[string, string, string]> = [
   ],
 ];
 
-// [caso, arquivo, conteúdo]: limite conhecido, só no gitleaks (segunda rodada do PR #137). O
-// gitleaks não sobrepõe achados: o primeiro link consome o espaço ou a quebra de linha do fim,
-// e o segundo link, sem o que o abre, só casa pelo /verify/, que a lista não aceita. Acusa sem
-// haver telefone (falha fechada); as buscas do piso e os dados pessoais aceitam. Com aspas,
-// parênteses, "- " ou CRLF antes de cada link, passa.
-const LINKS_COLADOS: Array<[string, string, string]> = [
+// [caso, arquivo, conteúdo]: links aceitos em sequência passam (issue #139). O gitleaks não
+// sobrepõe achados: enquanto a regra punha no achado o espaço ou a quebra de linha do fim, o
+// link seguinte ficava sem o que o abre e acusava.
+const LINKS_EM_SEQUENCIA: Array<[string, string, string]> = [
   [
-    'dois links separados por uma quebra de linha',
+    'um por linha',
     'conteudo/links-linhas.md',
-    `${LINK}${ID}\n${LINK}${ID_FIXO}\n`,
+    `${LINK}${ID}\n${LINK}${ID_FIXO}\n${LINK}${ID_COM_55}\n`,
   ],
   [
-    'dois links separados por um espaço',
+    'separados por um espaço',
     'conteudo/links-espaco.md',
-    `${LINK}${ID} ${LINK}${ID_FIXO}\n`,
+    `${LINK}${ID} ${LINK}${ID_FIXO} ${LINK}${ID_COM_55}\n`,
+  ],
+  [
+    'um por linha, com CRLF',
+    'conteudo/links-crlf.md',
+    `${LINK}${ID}\r\n${LINK}${ID_FIXO}\r\n${LINK}${ID_COM_55}\r\n`,
+  ],
+  [
+    'separados por uma vírgula e um espaço',
+    'conteudo/links-virgula.md',
+    `${LINK}${ID}, ${LINK}${ID_FIXO}, ${LINK}${ID_COM_55}.\n`,
   ],
 ];
+
+// [caso, arquivo, conteúdo]: o segundo link acusa, como na main: o que vem antes dele não abre
+// um endereço, ou o link não é de um host da lista (issue #139).
+const SEGUNDO_LINK_ACUSADO: Array<[string, string, string]> = [
+  [
+    'de outro host, na linha seguinte',
+    'conteudo/segundo-outro-host.md',
+    `${LINK}${ID}\nhttps://outro.test/verify/${ID_FIXO}\n`,
+  ],
+  [
+    'de outro host, depois de um espaço',
+    'conteudo/segundo-outro-host-espaco.md',
+    `${LINK}${ID} https://outro.test/verify/${ID_FIXO}\n`,
+  ],
+  ['com uma extensão', 'conteudo/segundo-extensao.md', `${LINK}${ID}\n${LINK}${ID_FIXO}.pdf\n`],
+  ['depois de um tab', 'conteudo/segundo-tab.md', `${LINK}${ID}\t${LINK}${ID_FIXO}\n`],
+  ['depois de um ?', 'conteudo/segundo-interrogacao.md', `${LINK}${ID}?${LINK}${ID_FIXO}\n`],
+  ['depois de um #', 'conteudo/segundo-cerquilha.md', `${LINK}${ID}#${LINK}${ID_FIXO}\n`],
+  ['depois de um CR sozinho', 'conteudo/segundo-cr.md', `${LINK}${ID}\r${LINK}${ID_FIXO}\n`],
+  [
+    'depois de uma vírgula e de um CR sozinho',
+    'conteudo/segundo-virgula-cr.md',
+    `${LINK}${ID},\r${LINK}${ID_FIXO}\n`,
+  ],
+];
+
+// [caso, arquivo, conteúdo]: um telefone depois de um link aceito, com um só separador entre os
+// dois, acusa telefone-br (issue #139). O separador ficava no achado do link, e o telefone
+// ficava sem o caractere que precisa vir antes dele.
+const TELEFONES_COLADOS: Array<[string, string, string]> = [
+  ['uma quebra de linha', 'conteudo/colado-lf.md', `${LINK}${ID_FIXO}\n${ID}\n`],
+  ['um CR sozinho', 'conteudo/colado-cr.md', `${LINK}${ID_FIXO}\r${ID}\n`],
+  ['um espaço', 'conteudo/colado-espaco.md', `${LINK}${ID_FIXO} ${ID}\n`],
+  ['um tab', 'conteudo/colado-tab.md', `${LINK}${ID_FIXO}\t${ID}\n`],
+  ['aspas duplas', 'conteudo/colado-aspas.md', `${LINK}${ID_FIXO}"${ID}\n`],
+  ['aspas simples', 'conteudo/colado-aspas-simples.md', `${LINK}${ID_FIXO}'${ID}\n`],
+  ['uma crase', 'conteudo/colado-crase.md', `${LINK}${ID_FIXO}\`${ID}\n`],
+  ['um )', 'conteudo/colado-parentese.md', `[Certificado](${LINK}${ID_FIXO})${ID}\n`],
+  ['um ]', 'conteudo/colado-colchete.md', `[${LINK}${ID_FIXO}]${ID}\n`],
+  ['um >', 'conteudo/colado-maior.md', `<${LINK}${ID_FIXO}>${ID}\n`],
+  ['um <', 'conteudo/colado-menor.md', `${LINK}${ID_FIXO}<${ID}\n`],
+  ['um ?', 'conteudo/colado-interrogacao.md', `${LINK}${ID_FIXO}?${ID}\n`],
+  ['um #', 'conteudo/colado-cerquilha.md', `${LINK}${ID_FIXO}#${ID}\n`],
+  [
+    'uma quebra de linha, com o telefone com traços',
+    'conteudo/colado-tracos.md',
+    `${LINK}${ID_FIXO}\n${COM_TRACOS}\n`,
+  ],
+  [
+    'uma quebra de linha, depois de dois links',
+    'conteudo/colado-dois-links.md',
+    `${LINK}${ID_FIXO}\n${LINK}${ID_FIXO}\n${ID}\n`,
+  ],
+];
+
+// [caso, arquivo, conteúdo]: o mesmo defeito depois de um período de anos, que a regra
+// telefone-br também aceita (issue #139).
+const TELEFONES_DEPOIS_DE_PERIODO: Array<[string, string, string]> = [
+  ['uma quebra de linha', 'conteudo/periodo-lf.md', `10/2023-2024\n${ID}\n`],
+  ['um espaço', 'conteudo/periodo-espaco.md', `10/2023-2024 ${ID}\n`],
+];
+
+// Um período com o fim antes do início, no caminho do link. O gitleaks só confere a forma do
+// período e o aceita; quem acusa é o id, porque a barra fica no achado do período, como na main.
+const PERIODO_NO_CAMINHO = 'conteudo/periodo-no-caminho.md';
+const LINK_COM_PERIODO = `https://certificados.test/${PERIODOS_FORA_DE_ORDEM[1]}/verify/${ID}\n`;
 
 // [caso, arquivo, conteúdo]: um telefone no caminho de um link aceito ou logo depois dele
 // acusa telefone-br, como na main (revisões do PR #137).
@@ -152,9 +226,16 @@ let resultado = { codigo: null as number | null, saida: '' };
 
 beforeAll(() => {
   const arquivos = Object.fromEntries(
-    [...ACEITOS, ...ACUSADOS, ...TELEFONES_JUNTO_DO_LINK, ...LINKS_COLADOS].map(
-      ([, arquivo, conteudo]) => [arquivo, conteudo],
-    ),
+    [
+      ...ACEITOS,
+      ...ACUSADOS,
+      ...TELEFONES_JUNTO_DO_LINK,
+      ...LINKS_EM_SEQUENCIA,
+      ...SEGUNDO_LINK_ACUSADO,
+      ...TELEFONES_COLADOS,
+      ...TELEFONES_DEPOIS_DE_PERIODO,
+      ['', PERIODO_NO_CAMINHO, LINK_COM_PERIODO],
+    ].map(([, arquivo, conteudo]) => [arquivo, conteudo]),
   );
   resultado = varrer(pasta(arquivos));
 }, 60_000);
@@ -171,8 +252,30 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
     expect(resultado.saida).toContain(`telefone-br-certificado em ${arquivo}:`);
   });
 
-  it.each(LINKS_COLADOS)('acusa %s (limite conhecido do gitleaks)', (_caso, arquivo) => {
+  it.each(LINKS_EM_SEQUENCIA)('aceita links da lista %s (issue #139)', (_caso, arquivo) => {
+    expect(resultado.saida).not.toContain(`${arquivo}:`);
+  });
+
+  it.each(SEGUNDO_LINK_ACUSADO)('acusa o segundo link %s (issue #139)', (_caso, arquivo) => {
     expect(resultado.saida).toContain(`telefone-br-certificado em ${arquivo}:`);
+  });
+
+  it.each(TELEFONES_COLADOS)(
+    'acusa o telefone separado do link só por %s (issue #139)',
+    (_caso, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
+
+  it.each(TELEFONES_DEPOIS_DE_PERIODO)(
+    'acusa o telefone separado de um período só por %s (issue #139)',
+    (_caso, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
+
+  it('acusa o link com um período fora de ordem no caminho, como na main', () => {
+    expect(resultado.saida).toContain(`telefone-br em ${PERIODO_NO_CAMINHO}:`);
   });
 
   it.each(TELEFONES_JUNTO_DO_LINK)('acusa o telefone %s', (_caso, arquivo) => {
