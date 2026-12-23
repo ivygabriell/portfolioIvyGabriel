@@ -207,7 +207,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **História:** como recrutador, quero baixar o currículo no idioma da página, para anexar ao processo seletivo.
 - **Regras de negócio:**
   - Um botão no topo e outro no contato baixam o PDF do idioma da página.
-  - O PDF pode trazer **um** número de telefone, o mesmo no `pt.pdf` e no `en.pdf`, escrito com o DDD no texto da página (decisão da pessoa em 2026-12-23, depois de avisada de que o repositório é público, que o histórico não se apaga e que robôs copiam esse dado). O número não vai em link (`tel:`, `wa.me`), metadado, comentário nem campo de formulário.
+  - O PDF pode trazer **um** número de telefone, o mesmo no `pt.pdf` e no `en.pdf`, escrito com o DDD no texto da página, como `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN` (decisão da pessoa em 2026-12-23, depois de avisada de que o repositório é público, que o histórico não se apaga e que robôs copiam esse dado). O número não vai em link (`tel:`, `wa.me`), metadado, comentário nem campo de formulário.
   - O PDF não traz endereço nem documento, porque fica público.
   - O PDF fica só em `public/curriculo/`. Em outra pasta de `public/`, o build falha.
 - **Casos de erro:** PDF de um idioma ausente: o botão não aparece nesse idioma.
