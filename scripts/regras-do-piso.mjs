@@ -79,7 +79,7 @@ const FIM_DO_TELEFONE = `(?:(?:[^0-9A-Za-z](?:${COLADO_EM_METADES}|${COLADO_COM_
 const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_TELEFONE}`;
 
 // O telefone como id de um link de certificado (link-de-certificado.mjs, issue #122), numa
-// regra própria: telefone-br continua igual, e o que esta regra põe no achado (o link
+// regra própria: telefone-br não confere o link, e o que esta regra põe no achado (o link
 // inteiro, com o caminho) não esconde de telefone-br um número no caminho nem logo depois do
 // link; cada regra do gitleaks varre o arquivo sozinha. O achado é o link de qualquer host,
 // com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. O gitleaks lê

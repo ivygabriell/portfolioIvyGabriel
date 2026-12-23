@@ -2,9 +2,9 @@
 // #122): o gitleaks, com o .gitleaks.toml do projeto, só aceita o id de um link de um host de
 // HOSTS_DE_CERTIFICADO (scripts/link-de-certificado.mjs), com https://, o /verify/, o id
 // inteiro e o fim do caminho (regra telefone-br-certificado). Um telefone no caminho do link
-// ou logo depois dele continua acusado pela regra telefone-br, igual à da main. O gitleaks lê
-// o arquivo inteiro, e não linha a linha: um link no começo de uma linha passa. O script roda
-// uma vez, com um arquivo por caso. Apagar ou enfraquecer este teste é mudança de regra
+// ou logo depois dele, mesmo com um só separador entre os dois, acusa pela regra telefone-br, e
+// links aceitos em sequência passam (issue #139). O gitleaks lê o arquivo inteiro, e não linha
+// a linha: um link no começo de uma linha passa. O script roda uma vez, com um arquivo por caso. Apagar ou enfraquecer este teste é mudança de regra
 // (CONSTRAINTS.md, piso).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PERIODOS_FORA_DE_ORDEM, TELEFONE_SO_DIGITOS } from '../fixtures/contato';

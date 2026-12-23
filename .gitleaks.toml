@@ -52,9 +52,9 @@ description = "Número de certificado"
 regexTarget = "match"
 regexes = ['''^/verify/[0-9]+[^0-9A-Za-z]?$''']
 
-# O telefone como id de um link de certificado (issue #122), numa regra própria, para a
-# telefone-br continuar igual e o link inteiro no achado desta não esconder dela um número no
-# caminho ou logo depois do link. Acusa o número depois de /verify/, com o link de qualquer
+# O telefone como id de um link de certificado (issue #122), numa regra própria, para o
+# link inteiro no achado desta não esconder da telefone-br um número no caminho ou logo depois
+# do link. Acusa o número depois de /verify/, com o link de qualquer
 # host antes (https://<host>/<caminho>/verify/) ou só o /verify/, menos no link de um host de
 # HOSTS_DE_CERTIFICADO (scripts/link-de-certificado.mjs), na lista abaixo. O que vem depois do
 # número entra no achado, para a lista conferir o fim do caminho: uma pontuação colada a outro
