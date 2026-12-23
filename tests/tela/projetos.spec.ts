@@ -197,16 +197,21 @@ test.describe('botão "Detalhes"', () => {
     return pagina
       .locator(`${PROJETOS} summary`)
       .first()
-      .evaluate((botao: HTMLElement, anel) => {
+      .evaluate(async (botao: HTMLElement, anel) => {
         const pe = document.querySelector('header')?.getBoundingClientRect().bottom ?? NaN;
         const topo = () => botao.getBoundingClientRect().top;
-        const lugares = Array.from({ length: 40 }, (_, i) => pe - 48 + i * 2);
-        return lugares.flatMap((lugar) => {
+        // O WebKit só rola até quem recebeu o foco no quadro seguinte.
+        const doisQuadros = () =>
+          new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto)));
+        const cobertos: string[] = [];
+        for (let lugar = pe - 48; lugar < pe + 32; lugar += 2) {
           botao.blur();
           window.scrollBy({ top: topo() - lugar, behavior: 'instant' });
           botao.focus();
-          return topo() >= pe + anel ? [] : [`de ${lugar} px parou em ${topo()} px`];
-        });
+          await doisQuadros();
+          if (topo() < pe + anel) cobertos.push(`de ${lugar} px parou em ${topo()} px`);
+        }
+        return cobertos;
       }, ANEL);
   }
 
