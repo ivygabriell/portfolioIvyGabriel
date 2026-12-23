@@ -149,7 +149,7 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
 // percurso que começa antes do foco vê as duas voltas e acusa uma página que rola (PR #147, issue
 // #155). Depois do foco resta no máximo uma, que a tolerância do percorrer() já aceita: a
 // primeira rolagem do percurso solta a âncora.
-// https://github.com/WebKit/WebKit/blob/main/Source/WebCore/page/LocalFrameView.cpp
+// https://github.com/WebKit/WebKit/blob/86cf0b16776bad523f79e5c94adeb554a95151bd/Source/WebCore/page/LocalFrameView.cpp
 // (maintainScrollPositionAtAnchor e scheduleScrollToAnchorAndTextFragment)
 // A rede é vigiada desde antes da troca: o que a página pede durante as esperas é visto.
 async function trocarDeIdioma(pagina: Page): Promise<void> {
@@ -313,17 +313,18 @@ test.describe('na produção', () => {
 // começa numa página que terminou de chegar. Sem elas, os testes acima falham de vez em quando
 // sem defeito nenhum (issues #152 e #155).
 test.describe('a chegada em cada página', () => {
-  // Segura um pedido, ou a chegada à âncora, até o teste soltar.
-  function criarTrava(): { solta: Promise<void>; soltar: () => void } {
-    let soltar = () => {};
-    const solta = new Promise<void>((pronto) => {
-      soltar = pronto;
+  // Segura o script da medição, que segura o load, até o teste soltar.
+  async function segurarAMedicao(pagina: Page): Promise<() => void> {
+    const { promise: solto, resolve } = Promise.withResolvers<true>();
+    await pagina.route(SCRIPT_DA_MEDICAO, async (rota) => {
+      await solto;
+      await rota.fallback();
     });
-    return { solta, soltar };
+    return () => resolve(true);
   }
 
-  // Sem a espera, o passo termina logo depois de o endereço mudar. Com ela, o prazo não muda o
-  // resultado: o passo só termina depois de o teste soltar.
+  // Sem a espera, o passo termina logo depois de o endereço mudar. Com ela, só termina depois de o
+  // teste soltar: uma máquina lenta não faz o caso falhar.
   const PRESO = 'o passo segue preso';
   const terminouOuPreso = (passo: Promise<string>) =>
     Promise.race([passo, new Promise((pronto) => setTimeout(pronto, 1500, PRESO))]);
@@ -351,6 +352,11 @@ test.describe('a chegada em cada página', () => {
     });
     await abrir(page, guarda, 'previa', '/pt/');
     await usarCadaIlha(page);
+    // O hashchange chega numa tarefa à parte: espera o link levar a âncora.
+    await expect(page.locator('a[data-trocar-idioma]').first()).toHaveAttribute(
+      'href',
+      '/en/#topo',
+    );
 
     const troca = trocarDeIdioma(page).then(() => 'a troca terminou');
     await expect(page).toHaveURL(/\/en\/#topo$/);
@@ -378,27 +384,42 @@ test.describe('a chegada em cada página', () => {
     await expect(trocarDeIdioma(page)).rejects.toThrow('foco no alvo da âncora');
   });
 
+  test('acusa o alvo da âncora que não recebe o foco', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        document.getElementById('topo')?.removeAttribute('tabindex');
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      for (const link of document.querySelectorAll('a[data-trocar-idioma]'))
+        link.setAttribute('href', '/en/#topo');
+    });
+
+    await expect(trocarDeIdioma(page)).rejects.toThrow('foco no alvo da âncora');
+    await expect(page.locator(':target')).toHaveId('topo');
+  });
+
   // O script da medição demora na página a que a raiz levou. A troca de idioma que viesse antes
-  // dele o cancelaria, e a medição pareceria não ter carregado.
-  test('a abertura da raiz só termina depois do load da página do idioma', async ({
+  // dele o cancelaria, e a medição pareceria não ter carregado. O goto volta no commit: esperando
+  // o load, ele às vezes já segue o salto e espera no lugar da função que se testa.
+  test('a espera do salto da raiz só termina depois do load da página do idioma', async ({
     page,
     context,
-    guarda,
   }) => {
-    const rede = await vigiarRede(context, enderecoDe('producao'));
-    const { solta, soltar } = criarTrava();
-    await page.route(SCRIPT_DA_MEDICAO, async (rota) => {
-      await solta;
-      await rota.fallback();
-    });
+    const site = enderecoDe('producao');
+    const rede = await vigiarRede(context, site);
+    const soltar = await segurarAMedicao(page);
     const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
 
-    const abertura = abrir(page, guarda, 'producao', '/').then(() => 'a raiz abriu');
+    await page.goto(`${site}/`, { waitUntil: 'commit' });
+    const salto = afirmarOSaltoDaRaiz(page, site, [`${site}/`], null).then(() => 'a raiz saltou');
     await carga;
-    expect(await terminouOuPreso(abertura)).toBe(PRESO);
+    expect(await terminouOuPreso(salto)).toBe(PRESO);
     soltar();
 
-    expect(await abertura).toBe('a raiz abriu');
+    expect(await salto).toBe('a raiz saltou');
     await percorrerEUsarAsIlhas(page);
     await afirmarQueAMedicaoRodou(carga, rede.envios);
   });
@@ -409,11 +430,7 @@ test.describe('a chegada em cada página', () => {
   }) => {
     const site = enderecoDe('producao');
     const rede = await vigiarRede(context, site);
-    const { solta, soltar } = criarTrava();
-    await page.route(SCRIPT_DA_MEDICAO, async (rota) => {
-      await solta;
-      await rota.fallback();
-    });
+    const soltar = await segurarAMedicao(page);
     const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
     await semIdiomaNoNavegador(page);
     await page.goto(`${site}/`);

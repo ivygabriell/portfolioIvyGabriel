@@ -80,6 +80,8 @@ test('acusa uma fonte do site que não carrega na página que fica', async ({ pa
   await page.route(/\/fontes\/bricolage-grotesque\/800\.woff2$/, (rota) =>
     rota.fulfill({ status: 404, body: '' }),
   );
+  // As da primeira carga chegam antes: o reload cancelaria as que faltassem.
+  await page.evaluate(() => document.fonts.ready);
 
   await page.reload();
 

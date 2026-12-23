@@ -76,10 +76,7 @@ test.describe('as fontes na raiz', () => {
   // o salto cancelava os pedidos. A guarda acusa o erro do Firefox no fim.
   test('a raiz que salta não pede nenhuma, mesmo com o salto atrasado', async ({ page }) => {
     const pedidas = anotarFontes(page);
-    let soltar = () => {};
-    const solto = new Promise<void>((pronto) => {
-      soltar = pronto;
-    });
+    const { promise: solto, resolve: soltar } = Promise.withResolvers<true>();
     await page.route(/\/assets\/idioma-[\w-]+\.js$/, async (rota) => {
       await solto;
       await rota.fallback();
@@ -91,8 +88,10 @@ test.describe('as fontes na raiz', () => {
 
     await page.goto(`${site()}/`, { waitUntil: 'commit' });
     await expect(page.getByRole('link', { name: 'English' })).toBeVisible();
+    // A letra do sistema prova que o CSS já chegou: antes dele, nenhuma fonte seria pedida.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /^system-ui/);
     expect(pedidas).toEqual([]);
-    soltar();
+    soltar(true);
 
     await expect(page).toHaveURL(/\/(pt|en)\/$/);
     await expect.poll(() => pedidas.length, 'fontes da página do idioma').toBeGreaterThan(0);
@@ -111,6 +110,10 @@ test.describe('as fontes na raiz', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS(
       'font-family',
       /Bricolage Grotesque/,
+    );
+    await expect(page.getByRole('link', { name: 'English' })).toHaveCSS(
+      'font-family',
+      /Atkinson Hyperlegible Next/,
     );
   });
 });

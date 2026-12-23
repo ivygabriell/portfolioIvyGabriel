@@ -45,6 +45,21 @@ async function semJavaScript(pagina: Page): Promise<void> {
   );
 }
 
+// Os scripts vazios não desligam o JavaScript para o CSS: sem esta marca, a raiz ficaria com a
+// letra do sistema (fontes.css), e quem não tem JavaScript a vê com as do site.
+async function comAsLetrasDoSite(pagina: Page): Promise<void> {
+  await pagina.evaluate(async () => {
+    document.documentElement.dataset.parada = '';
+    // Mede já com o estilo novo, que é o que pede as fontes.
+    document.body.getBoundingClientRect();
+    await document.fonts.ready;
+  });
+  await expect(pagina.getByRole('heading', { level: 1 })).toHaveCSS(
+    'font-family',
+    /Bricolage Grotesque/,
+  );
+}
+
 const menu = (pagina: Page) => pagina.getByRole('navigation', { name: 'Seções' });
 const botaoDoMenu = (pagina: Page) => menu(pagina).getByRole('button');
 
@@ -1118,6 +1133,7 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
       ['/', 2],
     ] as const) {
       await page.goto(`${site()}${caminho}`);
+      await comAsLetrasDoSite(page);
       const { medidos, pequenos } = await alvosPequenos(page);
       expect(pequenos).toEqual([]);
       expect(medidos).toBeGreaterThanOrEqual(minimo);
@@ -1169,10 +1185,10 @@ test.describe('largura da página', () => {
     for (const caminho of ['/', '/pt/', '/en/', '/nao-existe']) {
       const resposta = await page.goto(`${site()}${caminho}`);
       if (caminho === '/nao-existe') guarda.paginaNaoEncontrada(resposta);
-      await page.evaluate(async (tamanho) => {
+      await page.evaluate((tamanho) => {
         document.documentElement.style.fontSize = tamanho;
-        await document.fonts.ready;
       }, raiz);
+      await comAsLetrasDoSite(page);
       for (const width of LARGURAS) {
         await page.setViewportSize({ width, height: 720 });
         expect(await sobra(page), `${caminho} em ${width} px`).toBe(0);
