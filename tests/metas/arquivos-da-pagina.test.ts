@@ -70,6 +70,11 @@ describe('a imagem de prévia do link (R-07)', () => {
     expect(conferir(html, TAMANHOS_COM_IMAGEM)).toHaveLength(1);
   });
 
+  it('acusa uma vez só a imagem que as duas etiquetas pedem', () => {
+    const html = `${comImagem('b.png')}<meta name="twitter:image" content="https://previa.test/midia/b.png">`;
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toEqual(['/midia/b.png não existe ou está vazio']);
+  });
+
   it('deixa o endereço inválido para a conferência dos endereços', () => {
     const html = comImagem('a.png').replace('https://previa.test', '');
     expect(conferir(html, TAMANHOS_COM_IMAGEM)).toEqual([]);

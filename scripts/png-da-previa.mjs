@@ -72,12 +72,15 @@ function criarBloco(tipo, dados) {
  * @param {string} textos
  */
 export function comTextos(png, textos) {
-  const [cabecalho, ...resto] = lerBlocos(png)
-    .filter(({ tipo }) => DO_DESENHO.includes(tipo))
-    .map(({ inteiro }) => inteiro);
-  if (!cabecalho) throw new Error('não tem o cabeçalho da imagem');
+  const [cabecalho, ...resto] = lerBlocos(png).filter(({ tipo }) => DO_DESENHO.includes(tipo));
+  if (cabecalho?.tipo !== 'IHDR') throw new Error('não tem o cabeçalho da imagem');
   const campo = criarBloco('iTXt', Buffer.concat([CAMPO, Buffer.from(textos, 'utf8')]));
-  return Buffer.concat([ASSINATURA, cabecalho, campo, ...resto]);
+  return Buffer.concat([
+    ASSINATURA,
+    cabecalho.inteiro,
+    campo,
+    ...resto.map(({ inteiro }) => inteiro),
+  ]);
 }
 
 /**

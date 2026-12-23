@@ -51,8 +51,16 @@ function criarPng({ largura = 1200, altura = 630, extras = [] as Buffer[] } = {}
   ]);
 }
 
-const CABECALHO = bloco('IHDR', Buffer.alloc(13));
 const FIM = bloco('IEND', Buffer.alloc(0));
+
+/** Um arquivo como o do comando, com os blocos dados entre a assinatura e o fim. */
+const montar = (...blocos: Buffer[]) =>
+  Buffer.concat([ASSINATURA, ...blocos, bloco('IDAT', Buffer.alloc(1)), FIM]);
+
+const CABECALHO = bloco('IHDR', Buffer.alloc(13));
+const CAMPO = bloco('iTXt', Buffer.from('Description\0\0\0\0\0a', 'latin1'));
+const OUTRO_CAMPO = bloco('iTXt', Buffer.from('Comment\0\0\0\0\0a', 'latin1'));
+const CABECALHO_CURTO = bloco('IHDR', Buffer.alloc(8));
 const SEM_DESENHO = comTextos(Buffer.concat([ASSINATURA, CABECALHO, FIM]), 'a');
 
 /** Troca um byte no meio do desenho, sem refazer a soma do bloco. */
@@ -95,9 +103,22 @@ describe('o campo de texto do PNG', () => {
     ['com algo depois do fim', Buffer.concat([comTextos(criarPng(), 'a'), DATA]), 'depois do fim'],
     ['com outro cabeçalho', juntar(comTextos(criarPng(), 'a'), CABECALHO), 'bloco IHDR'],
     ['sem o desenho', SEM_DESENHO, 'não tem o desenho'],
+    ['cortado no fim de um bloco', comTextos(criarPng(), 'a').subarray(0, -12), 'está cortado'],
+    ['com um segundo campo de texto', montar(CABECALHO, CAMPO, CAMPO), 'bloco iTXt'],
+    ['com outro campo de texto', montar(CABECALHO, OUTRO_CAMPO), 'não traz o campo de texto'],
+    ['que não começa pelo cabeçalho', montar(CAMPO, CAMPO), 'não tem o cabeçalho'],
+    ['com o cabeçalho curto', montar(CABECALHO_CURTO, CAMPO), 'não tem o cabeçalho'],
     ['com o desenho danificado', danificar(comTextos(criarPng(), 'a')), 'está danificado'],
   ])('ler recusa um arquivo %s', (_caso, bytes, motivo) => {
     expect(() => lerPng(bytes)).toThrow(motivo);
+  });
+
+  it('controle: aceita o arquivo montado com os blocos certos', () => {
+    expect(lerPng(montar(CABECALHO, CAMPO))).toEqual({ largura: 0, altura: 0, textos: 'a' });
+  });
+
+  it('gravar recusa uma imagem sem nenhum bloco do desenho', () => {
+    expect(() => comTextos(Buffer.concat([ASSINATURA, FIM]), 'a')).toThrow('não tem o cabeçalho');
   });
 });
 
@@ -132,6 +153,12 @@ describe('as imagens que o build acha', () => {
     expect(lerImagensDaPrevia(raiz)).toEqual({});
   });
 
+  it('recusa outra altura', () => {
+    gravar('previa-pt.png', comTextos(criarPng({ altura: 600 }), 'a'));
+
+    expect(() => lerImagensDaPrevia(raiz)).toThrow('mede 1200 × 600, e não 1200 × 630');
+  });
+
   it('recusa outra medida, dizendo o arquivo e o comando', () => {
     gravar('previa-pt.png', comTextos(criarPng({ largura: 1000 }), 'a'));
 
@@ -144,6 +171,20 @@ describe('as imagens que o build acha', () => {
     gravar('previa-pt.png', comTextos(criarPng(), 'a'.repeat(300 * 1024)));
 
     expect(() => lerImagensDaPrevia(raiz)).toThrow('passa de 300 KB');
+  });
+
+  it('aceita uma imagem de 300 KB exatos', () => {
+    const semTexto = comTextos(criarPng(), '').length;
+    gravar('previa-pt.png', comTextos(criarPng(), 'a'.repeat(300 * 1024 - semTexto)));
+
+    expect(lstatSync(join(raiz, 'public/midia/previa-pt.png')).size).toBe(300 * 1024);
+    expect(lerImagensDaPrevia(raiz).pt?.largura).toBe(1200);
+  });
+
+  it('recusa uma pasta no lugar da imagem', () => {
+    mkdirSync(join(raiz, 'public/midia/previa-pt.png'));
+
+    expect(() => lerImagensDaPrevia(raiz)).toThrow('não é um arquivo comum');
   });
 
   it('recusa um link simbólico', () => {

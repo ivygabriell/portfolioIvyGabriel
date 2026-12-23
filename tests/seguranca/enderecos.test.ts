@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   conferirEnderecos,
+  conferirMapa,
   conferirRobots,
   enderecosDoSite,
 } from '../../scripts/conferir-enderecos.mjs';
@@ -228,6 +229,11 @@ describe('endereços do próprio site', () => {
     expect(conferirEnderecos(xml, PREVIA, 'xml')).toHaveLength(2);
   });
 
+  it('aceita o endereço do mapa numa linha só dele', () => {
+    const xml = '<urlset><url><loc>\n  https://previa.test/pt/\n</loc></url></urlset>';
+    expect(conferirEnderecos(xml, PREVIA, 'xml')).toEqual([]);
+  });
+
   it('acusa o alternate de um mapa do site com prefixo, lido como XML', () => {
     const xml =
       '<urlset xmlns:x="http://www.w3.org/1999/xhtml"><x:link rel="alternate" href="https://outro.test/en/" /></urlset>';
@@ -246,6 +252,19 @@ describe('endereços do próprio site', () => {
       expect(enderecosDoSite(`<script type="application/ld+json">${dados}</script>`)).toEqual([]);
     },
   );
+});
+
+describe('o mapa do site', () => {
+  it('aceita o que tem uma página', () => {
+    expect(conferirMapa('<urlset><url><loc>https://previa.test/pt/</loc></url></urlset>')).toEqual(
+      [],
+    );
+  });
+
+  // Sem nenhum <loc>, a conferência dos endereços passaria sem medir nada.
+  it.each(['<urlset></urlset>', '<urlset><url></url></urlset>'])('acusa %s, sem página', (xml) => {
+    expect(conferirMapa(xml)).toEqual(['mapa sem nenhuma página']);
+  });
 });
 
 describe('o robots.txt', () => {
