@@ -36,13 +36,20 @@ describe('o ESLint dos casos', () => {
     expect(daRaiz).toContain('"no-restricted-syntax"');
   });
 
-  it('vê os tipos do projeto que o caso importa', async () => {
-    // Só com o tipo do comASecao, uma string, o eval implícito aparece.
+  // A regra acusa também o que não tem tipo. Por isso são dois casos: sem os tipos do projeto,
+  // o segundo, que passa uma função, também seria acusado.
+  it('acusa o texto que uma função do projeto devolve, passado ao setTimeout', async () => {
     const codigo =
       "import { comASecao } from './idiomas/escolher';\n\nsetTimeout(comASecao('/en/', '#topo'), 1);\n";
     expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([
       '@typescript-eslint/no-implied-eval',
     ]);
+  });
+
+  it('aceita uma função do projeto passada ao setTimeout, porque vê o tipo dela', async () => {
+    const codigo =
+      "import { comASecao } from './idiomas/escolher';\n\nsetTimeout(comASecao, 1, '/en/', '#topo');\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([]);
   });
 });
 
