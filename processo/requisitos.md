@@ -189,7 +189,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **História:** como recrutador, quero achar o contato em qualquer ponto da página, para convidar a pessoa para uma entrevista.
 - **Regras de negócio:**
   - A seção traz o e-mail profissional em texto, com link `mailto:` e "copiar e-mail", o LinkedIn e o GitHub.
-  - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece no site.
+  - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece nas páginas do site; ele existe só dentro do PDF do currículo (R-12; decisão da pessoa em 2026-12-23).
   - Não há formulário nem conversa: o site não recebe nem guarda dados de quem visita.
   - O rodapé traz o nome e o título, o contato rápido (e-mail, LinkedIn e GitHub), o seletor de idioma e "Voltar ao topo". Não diz como o site foi feito nem as tecnologias dele; isso fica no README.
 - **Casos de erro:** navegador sem permissão de copiar: o e-mail fica selecionável, com a mensagem "copie manualmente". Sem JavaScript, os links funcionam.
@@ -207,11 +207,15 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **História:** como recrutador, quero baixar o currículo no idioma da página, para anexar ao processo seletivo.
 - **Regras de negócio:**
   - Um botão no topo e outro no contato baixam o PDF do idioma da página.
-  - O PDF não traz telefone, endereço nem documento, porque fica público.
+  - O PDF pode trazer **um** número de telefone, o mesmo no `pt.pdf` e no `en.pdf`, escrito com o DDD no texto da página (decisão da pessoa em 2026-12-23, depois de avisada de que o repositório é público, que o histórico não se apaga e que robôs copiam esse dado). O número não vai em link (`tel:`, `wa.me`), metadado, comentário nem campo de formulário.
+  - O PDF não traz endereço nem documento, porque fica público.
+  - O PDF fica só em `public/curriculo/`. Em outra pasta de `public/`, o build falha.
 - **Casos de erro:** PDF de um idioma ausente: o botão não aparece nesse idioma.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O botão baixa o PDF do idioma certo; sem o arquivo, não aparece.
-  - [ ] `[auto]` Com `pdftotext` ou equivalente, o PDF não contém número de telefone.
+  - [ ] `[auto]` No texto extraído dos dois PDFs há no máximo um número de telefone, o mesmo nos dois; dois números diferentes falham. O telefone em outra parte do PDF, em outro PDF, no site ou no repositório falha.
+  - [ ] `[auto]` CPF, e-mail fora da lista e link de telefone no PDF falham.
+  - [ ] `[auto]` Um PDF em `public/` fora de `curriculo/` faz o build e a verificação falharem.
   - [ ] `[manual: pessoa]` Ela conferiu o texto e os dados do PDF antes da publicação.
 - **Dependências:** R-02.
 - **Peso:** valor alto (faz parte da candidatura); esforço P; risco médio (dado pessoal dentro do PDF).
@@ -472,9 +476,11 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - Entram no `CONSTRAINTS.md`: o tablet (768) nos testes de tela e os três motores de navegador (R-33).
 - Para o R-36 ao R-39, a spec decide como animar e gerar os sons sem biblioteca nova, se couber, e como dividir em ilhas. Nenhuma meta é afrouxada: se um efeito não couber, muda o efeito. O plano ganha as tarefas deles depois das seções prontas.
 - O `script` de dados estruturados (R-07) precisa conviver com a meta "Nada em linha" e com a CSP. A spec resolve isso sem afrouxar a regra para código executável; se não der, a decisão vai à pessoa.
-- As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
+- As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12), com a exceção do telefone no texto do currículo (decisão da pessoa em 2026-12-23).
 
 ## Decisões da pessoa
+
+**2026-12-23 (telefone no currículo):** o currículo em PDF é publicado com o telefone dela. A alternativa, um PDF sem o telefone, foi oferecida e recusada. A exceção é só essa: o texto do `pt.pdf` e do `en.pdf` (R-12), e continua barrado em todo o resto (R-06).
 
 **2026-12-20 (escolha das variações):** entre duas variações por ponto, ela escolheu:
 1. **Quem constrói:** linha de montagem, só com os bots interagindo e nada sobre o método (R-38). A lista visível de passos do pagamento sai (R-37).

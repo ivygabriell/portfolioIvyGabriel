@@ -58,7 +58,14 @@ public/curriculo/
 - **Quem baixa** recebe um arquivo com o seu nome, tirado do `topo.nome`: `ivy-gabriel-curriculo-pt.pdf` e `ivy-gabriel-resume-en.pdf`.
 - **O build falha**, dizendo o arquivo e o que fazer, se houver na pasta um arquivo com outro nome (também `PT.pdf`, com maiúsculas), uma subpasta, um atalho no lugar do arquivo ou algo que não seja um PDF.
 
-O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira se ele não traz telefone nem endereço. O `npm run check:dados-pessoais` lê o texto dos PDFs e acusa o que achar.
+O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira os dados dele.
+
+- **O telefone pode aparecer** no texto da página, com o DDD, e precisa ser o mesmo número nos dois PDFs. Escreva `Telefone:` ou só o número: `Tel:` e `WhatsApp:` são lidos como o começo de um link e falham.
+- **O telefone não pode ser um link** (de ligar ou do WhatsApp) nem estar no título, nos comentários ou num campo de formulário do PDF.
+- **Endereço e documento não entram.** A verificação acusa o CPF e o e-mail fora da lista, mas não reconhece um endereço nem o que está dentro de uma imagem: isso só você confere.
+- **O PDF fica só nesta pasta.** Em outro lugar de `public/`, o build falha.
+
+O `npm run check:dados-pessoais` lê os PDFs inteiros e acusa o que achar, sem mostrar o número.
 
 ## A ordem na página
 
