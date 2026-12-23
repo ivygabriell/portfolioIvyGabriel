@@ -196,15 +196,15 @@ describe('cordões (R-36)', () => {
   const semCracha = { texto: undefined, softSkills: [] };
 
   it('com o crachá e o prêmio, há o da peça, o do crachá e o que sai do trilho no celular', async () => {
-    expect(await cordoes(await com({}))).toEqual(['peca', 'cracha', 'trilho']);
+    expect(await cordoes(await com({}))).toEqual(['peca', 'reto', 'cracha', 'trilho']);
   });
 
   it('sem prêmio, o cordão da medalha some', async () => {
-    expect(await cordoes(await com({ premio: undefined }))).toEqual(['peca', 'cracha']);
+    expect(await cordoes(await com({ premio: undefined }))).toEqual(['peca', 'reto', 'cracha']);
   });
 
   it('sem crachá, a medalha pende direto do cordão da peça', async () => {
-    expect(await cordoes(await com(semCracha))).toEqual(['peca']);
+    expect(await cordoes(await com(semCracha))).toEqual(['peca', 'reto']);
   });
 
   it('só com as certificações, não sobra cordão', async () => {
@@ -230,10 +230,12 @@ describe('certificações (4B)', () => {
   );
 
   it.each([
-    [1, 'Escola A · 1 hora de cursos'],
-    [1200, 'Escola A · 1.200 horas de cursos'],
-  ])('com %s horas, a linha diz "%s"', async (horas, linha) => {
-    const pagina = await abrir('pt', await com({}, [curso('a', 'Escola A', horas, ['CSS'])]));
+    ['pt', 1, 'Escola A · 1 hora de cursos'],
+    ['pt', 1200, 'Escola A · 1.200 horas de cursos'],
+    ['en', 1, 'Escola A · 1 hour of courses'],
+    ['en', 1200, 'Escola A · 1,200 hours of courses'],
+  ] as const)('em %s com %s horas, a linha diz "%s"', async (idioma, horas, linha) => {
+    const pagina = await abrir(idioma, await com({}, [curso('a', 'Escola A', horas, ['CSS'])]));
 
     expect(nomeDaLista(pagina, pagina.querySelector(`${CARTAO} ul`))).toBe(linha);
   });

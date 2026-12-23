@@ -123,6 +123,7 @@ export function Sobre({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo
       {(comCracha || premio) && (
         <div className={`sobre-varal ${comCracha ? '' : 'sobre-varal-sem-cracha'}`.trim()}>
           <Cordao de="peca" />
+          <Cordao de="reto" />
           {comCracha && (
             <>
               <Cracha idioma={idioma} sobreMim={sobreMim} />

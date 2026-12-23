@@ -13,21 +13,21 @@ export function Chave() {
   );
 }
 
-// Os três cordões. O desenho estica até as pontas, que o CSS põe em cada largura; o traço não
+// Os cordões. O desenho estica até as pontas, que o CSS põe em cada largura; o traço não
 // estica com ele. O que chega à argola termina na horizontal, e o que chega ao crachá, de cima.
 const CAMINHOS = {
   descendo: 'M100 0C100 70 0 20 0 100',
   ateAArgola: 'M100 0C70 100 25 100 0 100',
-  // Sem o crachá, a argola fica embaixo do título: o cordão desce antes de chegar a ele.
-  sobOTitulo: 'M100 0C97 0 98 100 95 100H0',
+  reto: 'M100 50H0',
   ateOCracha: 'M100 0C40 0 0 10 0 100',
 };
 
 /**
- * Um cordão, com as pontas no lugar que o CSS dá pelo data-cordao: o da peça Autenticação, o que
- * segue da argola ao crachá e, no celular, o que leva do trilho à medalha.
+ * Um cordão, com as pontas no lugar que o CSS dá pelo data-cordao: o da peça Autenticação, o trecho
+ * reto que passa embaixo do título até a argola, o que segue da argola ao crachá e, no celular, o
+ * que leva do trilho à medalha.
  */
-export function Cordao({ de }: { de: 'peca' | 'cracha' | 'trilho' }) {
+export function Cordao({ de }: { de: 'peca' | 'reto' | 'cracha' | 'trilho' }) {
   return (
     <svg
       className="sobre-cordao"
@@ -37,9 +37,13 @@ export function Cordao({ de }: { de: 'peca' | 'cracha' | 'trilho' }) {
       aria-hidden="true"
     >
       {de === 'peca' && <path className="sobre-cordao-descendo" d={CAMINHOS.descendo} />}
-      {de === 'peca' && <path className="sobre-cordao-sob-o-titulo" d={CAMINHOS.sobOTitulo} />}
-      {de !== 'cracha' && <path className="sobre-cordao-na-argola" d={CAMINHOS.ateAArgola} />}
-      {de !== 'trilho' && <path className="sobre-cordao-no-cracha" d={CAMINHOS.ateOCracha} />}
+      {de === 'reto' && <path d={CAMINHOS.reto} />}
+      {(de === 'peca' || de === 'trilho') && (
+        <path className="sobre-cordao-na-argola" d={CAMINHOS.ateAArgola} />
+      )}
+      {(de === 'peca' || de === 'cracha') && (
+        <path className="sobre-cordao-no-cracha" d={CAMINHOS.ateOCracha} />
+      )}
     </svg>
   );
 }

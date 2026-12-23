@@ -435,9 +435,9 @@
     height: var(--espaco-2);
   }
 
+  .sobre-cordao[data-cordao='reto'],
   .sobre-cordao[data-cordao='cracha'],
-  .sobre-cordao[data-cordao='peca']
-    :is(.sobre-cordao-na-argola, .sobre-cordao-no-cracha, .sobre-cordao-sob-o-titulo) {
+  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-na-argola, .sobre-cordao-no-cracha) {
     display: none;
   }
 
@@ -540,13 +540,31 @@
     flex: 1 1 14rem;
   }
 
-  /* Da porta da peça à argola: passa por trás do título, no lugar vazio à direita dele. */
+  /* Da porta da peça à argola: passa por trás da caixa do título, no lugar vazio à direita das
+     letras. A curva só desce depois delas, e até a argola o cordão segue reto. O título mais
+     comprido tem 16,5 vezes a letra do navegador ("Sobre mim"), mais 8 px do anel de foco e do
+     traço; e ele sempre termina 32 px antes da peça, ou ela vai para a linha de baixo. */
+  .sobre-varal {
+    --sobre-curva: min(
+      100% - var(--sobre-peca) - var(--espaco-5),
+      max(var(--sobre-medalha-x), 16.5rem + 8px)
+    );
+  }
+
   .sobre-cordao[data-cordao='peca'] {
     top: calc(var(--sobre-peca) / -2);
+    left: var(--sobre-curva);
+    z-index: -1;
+    width: calc(100% - var(--sobre-peca) - var(--sobre-curva));
+    height: calc(var(--sobre-argola) + var(--sobre-peca) / 2);
+  }
+
+  .sobre-cordao[data-cordao='reto'] {
+    top: calc(var(--sobre-argola) - 1px);
     left: var(--sobre-medalha-x);
     z-index: -1;
-    width: calc(100% - var(--sobre-peca) - var(--sobre-medalha-x));
-    height: calc(var(--sobre-argola) + var(--sobre-peca) / 2);
+    width: calc(var(--sobre-curva) - var(--sobre-medalha-x));
+    height: 2px;
   }
 
   .sobre-cordao[data-cordao='cracha'] {
@@ -557,9 +575,7 @@
   }
 
   .sobre-cordao[data-cordao='trilho'],
-  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-descendo, .sobre-cordao-no-cracha),
-  .sobre-varal:not(.sobre-varal-sem-cracha) .sobre-cordao-sob-o-titulo,
-  .sobre-varal-sem-cracha .sobre-cordao-na-argola {
+  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-descendo, .sobre-cordao-no-cracha) {
     display: none;
   }
 

@@ -75,10 +75,11 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
   return casos[tamanho];
 }
 // A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px. Em 420 e 520,
-// com a letra em 32 px, a peça volta para o lado do título.
+// com a letra em 32 px, a peça volta para o lado do título; em 374, ela ainda não cabe ao lado de
+// "About". Em 792 e 800, o título em 32 px termina logo antes da peça.
 const LARGURAS = {
-  celular: [320, 360, 420, 520, 767],
-  tablet: [768, 1023],
+  celular: [320, 360, 374, 420, 520, 767],
+  tablet: [768, 792, 800, 1023],
   desktop: [1024, 1280, 1920],
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
@@ -249,8 +250,10 @@ async function cordoes(pagina: Page): Promise<string[]> {
     if (!peca || !trilho) throw new Error('a seção não tem a peça ou a página não tem o trilho');
     const pontas = [...secao.querySelectorAll<SVGSVGElement>('.sobre-cordao')].flatMap((cordao) =>
       [...cordao.querySelectorAll('path')]
-        .filter((traco) => traco.checkVisibility())
+        // O trecho reto não tem comprimento quando a argola já fica depois do título.
+        .filter((traco) => traco.checkVisibility() && cordao.getBoundingClientRect().width > 0.5)
         .map((traco) => {
+          if (getComputedStyle(traco).stroke === 'none') throw new Error('o cordão está sem cor');
           const matriz = traco.getScreenCTM();
           if (!matriz) throw new Error('o cordão não tem lugar na tela');
           const em = (distancia: number) => {
@@ -276,7 +279,8 @@ async function cordoes(pagina: Page): Promise<string[]> {
   });
 }
 
-// Quanto falta para a fita encostar em cima na argola e embaixo no disco: zero ou menos é presa.
+// Quanto falta para a fita encostar em cima na argola e embaixo no disco, e quanto o meio dela sai do
+// meio dos dois: zero ou menos é presa.
 async function vaosDaFita(pagina: Page): Promise<number[]> {
   return pagina.locator('.sobre-medalha').evaluateAll((medalhas) =>
     medalhas.flatMap((medalha) => {
@@ -284,20 +288,40 @@ async function vaosDaFita(pagina: Page): Promise<number[]> {
         (seletor) => medalha.querySelector(seletor)?.getBoundingClientRect(),
       );
       if (!argola || !fita || !disco) throw new Error('falta uma parte da medalha');
-      return [fita.top - argola.bottom, disco.top - fita.bottom];
+      const meio = ({ x, width }: DOMRect) => x + width / 2;
+      // 1 px de folga: a caixa da fita vai até a ponta mais larga dela.
+      const desvio = (outro: DOMRect) => Math.abs(meio(fita) - meio(outro)) - 1;
+      return [fita.top - argola.bottom, disco.top - fita.bottom, desvio(argola), desvio(disco)];
     }),
   );
 }
 
-// Os textos, com o anel de foco em quem o recebe, que um cordão, a argola, a fita, o disco ou a peça
-// cobrem. Só as letras contam: a caixa do título vai até a peça, e o cordão passa pelo vazio dela.
+// Os textos, com o anel de foco em quem o recebe, que um desenho cobre: os cordões, a medalha, a
+// peça, as chaves, os furos, a régua ou o corte do canto. Só as letras contam: a caixa do título vai até a peça, e o cordão passa pelo vazio dela.
 async function textosCobertos(pagina: Page): Promise<string[]> {
   return pagina.locator(SECAO).evaluate((secao, anel) => {
     type Caixa = { x: number; y: number; right: number; bottom: number };
     const desenhos: Caixa[] = [
-      ...secao.querySelectorAll('.sobre-argola, .sobre-fita, .sobre-disco, svg[role="img"]'),
+      ...secao.querySelectorAll(
+        '.sobre-argola, .sobre-fita, .sobre-disco, .sobre-chave, .sobre-regua, svg[role="img"]',
+      ),
     ].map((desenho) => desenho.getBoundingClientRect());
-    for (const traco of secao.querySelectorAll<SVGPathElement>('.sobre-cordao path')) {
+    // O furo de cada tema é um ::before, que só tem as medidas do estilo.
+    for (const tema of secao.querySelectorAll('.sobre-tema')) {
+      const furo = getComputedStyle(tema, '::before');
+      const [x, y] = [
+        tema.getBoundingClientRect().left + parseFloat(furo.left),
+        tema.getBoundingClientRect().top + parseFloat(furo.top),
+      ];
+      desenhos.push({
+        x,
+        y,
+        right: x + parseFloat(furo.width),
+        bottom: y + parseFloat(furo.height),
+      });
+    }
+    const tracos = secao.querySelectorAll<SVGPathElement>('.sobre-cordao path, .sobre-canto-corte');
+    for (const traco of tracos) {
       const matriz = traco.getScreenCTM();
       if (!traco.checkVisibility() || !matriz) continue;
       const tamanho = traco.getTotalLength();
@@ -394,7 +418,8 @@ test.describe('cordões (R-36)', () => {
       'dois emissores': inteiro,
       'sem texto e sem soft skills': {
         celular: ['peca: base → argola'],
-        maior: ['peca: porta → argola'],
+        // A argola fica embaixo do título: o trecho reto passa por ele, e a curva vem depois.
+        maior: ['peca: porta → emenda', 'reto: emenda → argola'],
       },
       'sem prêmio': {
         celular: ['peca: base → visor'],
@@ -436,28 +461,31 @@ test.describe('cordões (R-36)', () => {
 });
 
 test.describe('nada transborda nem se cobre', () => {
-  // Os três arranjos que mudam o lugar das coisas; cada idioma num projeto.
+  // Os três arranjos que mudam o lugar das coisas.
   for (const falta of ['completo', 'sem texto e sem soft skills', 'sem prêmio'] as const)
-    test(`${falta}: de 320 a 1920 px, com a letra em 16, 20 e 32 px`, async ({ page }) => {
-      await page.goto(`${site()}/${doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' })}/`);
-      await montar(page, falta);
-      for (const raiz of LETRAS) {
-        await mudarALetra(page, raiz);
-        for (const width of doProjeto<readonly number[]>(LARGURAS)) {
-          await page.setViewportSize({ width, height: 720 });
-          const caso = `${width} px, letra ${raiz}`;
+    for (const idioma of ['pt', 'en'])
+      test(`${falta}, em ${idioma}: de 320 a 1920 px, com a letra em 16, 20 e 32 px`, async ({
+        page,
+      }) => {
+        await page.goto(`${site()}/${idioma}/`);
+        await montar(page, falta);
+        for (const raiz of LETRAS) {
+          await mudarALetra(page, raiz);
+          for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+            await page.setViewportSize({ width, height: 720 });
+            const caso = `${width} px, letra ${raiz}`;
 
-          expect(await foraDoLugar(page), caso).toEqual([]);
-          expect(await textosCobertos(page), caso).toEqual([]);
-          const pontas = await cordoes(page);
-          expect(pontas.length, caso).toBeGreaterThan(0);
-          expect(pontas.join('; '), caso).not.toContain('solta');
-          const vaos = await vaosDaFita(page);
-          expect(vaos, caso).toHaveLength(falta === 'sem prêmio' ? 0 : 2);
-          for (const vao of vaos) expect(vao, caso).toBeLessThanOrEqual(0);
+            expect(await foraDoLugar(page), caso).toEqual([]);
+            expect(await textosCobertos(page), caso).toEqual([]);
+            const pontas = await cordoes(page);
+            expect(pontas.length, caso).toBeGreaterThan(0);
+            expect(pontas.join('; '), caso).not.toContain('solta');
+            const vaos = await vaosDaFita(page);
+            expect(vaos, caso).toHaveLength(falta === 'sem prêmio' ? 0 : 4);
+            for (const vao of vaos) expect(vao, caso).toBeLessThanOrEqual(0);
+          }
         }
-      }
-    });
+      });
 
   // Do que vem antes (o título, com o anel, e a peça) ao título das certificações.
   const respiro = (pagina: Page) =>
@@ -547,11 +575,30 @@ test.describe('nada transborda nem se cobre', () => {
     expect(await textosCobertos(page)).toEqual([]);
   });
 
-  test('controle: acusa a fita solta do disco', async ({ page }) => {
-    await abrirNaLargura(page, DO_DESENHO);
-    await acrescentarRegra(page, '.sobre-disco { margin-top: 40px !important }');
+  for (const [solta, regra, vao] of [
+    ['do disco', '.sobre-disco { margin-top: 40px !important }', 1],
+    ['da argola', '.sobre-argola { margin-top: -40px !important }', 0],
+    ['do meio da argola', '.sobre-fita { margin-left: 0 !important }', 2],
+  ] as const)
+    test(`controle: acusa a fita solta ${solta}`, async ({ page }) => {
+      await abrirNaLargura(page, DO_DESENHO);
+      await acrescentarRegra(page, regra);
 
-    expect((await vaosDaFita(page))[1]).toBeGreaterThan(0);
+      expect((await vaosDaFita(page))[vao]).toBeGreaterThan(0);
+    });
+
+  test('controle: acusa o furo em cima do tema', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    await acrescentarRegra(page, '.sobre-tema { padding-left: 0 !important }');
+
+    expect(await textosCobertos(page)).toContain('APIs REST');
+  });
+
+  test('controle: acusa um texto em cima do outro', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    await acrescentarRegra(page, '.sobre-frase { margin-top: -20px !important }');
+
+    expect((await foraDoLugar(page)).join()).toContain(' × 24 horas');
   });
 
   test('controle: acusa o texto que passa do crachá', async ({ page }) => {
@@ -581,11 +628,11 @@ async function sobrasAteOTrilho(pagina: Page): Promise<number[]> {
   return pagina.locator('.sobre-peca, .sobre-cartao').evaluateAll((elementos) => {
     const trilho = document.querySelector('main [data-trilho]')?.getBoundingClientRect();
     return elementos.map((elemento) => {
-      const { content, width } = getComputedStyle(elemento, '::after');
-      if (content === 'none') return NaN;
-      // A linha começa na borda de dentro do contorno.
+      const linha = getComputedStyle(elemento, '::after');
+      if (linha.content === 'none' || linha.backgroundColor === 'rgba(0, 0, 0, 0)') return NaN;
+      // O left conta da borda de dentro do contorno.
       const inicio = elemento.getBoundingClientRect().left + elemento.clientLeft;
-      return (trilho?.right ?? NaN) - (inicio + elemento.clientWidth + parseFloat(width));
+      return (trilho?.right ?? NaN) - (inicio + parseFloat(linha.left) + parseFloat(linha.width));
     });
   });
 }
@@ -662,7 +709,9 @@ test.describe('foco do link do prêmio', () => {
         window.scrollBy({ top: topo() - lugar, behavior: 'instant' });
         link.focus();
         await doisQuadros();
-        if (topo() < pe + anel) cobertos.push(`de ${lugar} px parou em ${topo()} px`);
+        const { top, bottom } = link.getBoundingClientRect();
+        if (top < pe + anel || bottom + anel > window.innerHeight)
+          cobertos.push(`de ${lugar} px parou de ${top} a ${bottom} px`);
       }
       return cobertos;
     }, ANEL);
@@ -672,6 +721,7 @@ test.describe('foco do link do prêmio', () => {
     await pagina.emulateMedia({ reducedMotion: 'reduce' });
     await pagina.setViewportSize({ width: doProjeto(DO_DESENHO), height: 300 });
     await pagina.goto(`${site()}/pt/`);
+    await pagina.evaluate(() => document.fonts.ready);
   }
 
   test('o link que recebe o foco perto do cabeçalho aparece inteiro, com o anel', async ({
@@ -717,7 +767,13 @@ async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
     ]
       .filter((desenho) => getComputedStyle(desenho).stroke !== doTexto)
       .map((desenho) => desenho.getAttribute('class') ?? '?');
+    const escritos = [
+      ...secao.querySelectorAll('.sobre-disco text, .sobre-regua text, .autenticacao-texto'),
+    ]
+      .filter((escrito) => getComputedStyle(escrito).fill !== doTexto)
+      .map((escrito) => `texto de ${escrito.closest('svg')?.getAttribute('class')}`);
     const fundos = [
+      ['.sobre-faixa', '::before'],
       ['.sobre-tema', '::before'],
       ['.sobre-peca', '::after'],
       ['.sobre-cartao', '::after'],
@@ -726,7 +782,7 @@ async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
       const fundo = elemento && getComputedStyle(elemento, pseudo).backgroundColor;
       return fundo === doTexto ? [] : [`${seletor}${pseudo}`];
     });
-    return [...tracos, ...corpos, ...fundos];
+    return [...tracos, ...corpos, ...escritos, ...fundos];
   });
 }
 
@@ -740,14 +796,20 @@ test.describe('acessibilidade da seção', () => {
     expect(await desenhosForaDoContraste(page)).toEqual([]);
   });
 
-  test('controle: fora do alto contraste, acusa os desenhos', async ({ page }) => {
+  test('controle: no alto contraste, acusa cada desenho com a cor da página', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
     await abrirNaLargura(page, DO_DESENHO);
-    const acusados = await desenhosForaDoContraste(page);
+    await acrescentarRegra(page, '.sobre-disco { stroke: #1b1512 !important }');
+    await acrescentarRegra(page, '.autenticacao-cadeado { fill: #f0b323 !important }');
+    await acrescentarRegra(page, '.sobre-disco-numero { fill: #1b1512 !important }');
+    await acrescentarRegra(page, '.sobre-tema::before { background: #1b1512 !important }');
 
-    expect(acusados).toContain('sobre-disco');
-    expect(acusados).toContain('sobre-cordao');
-    expect(acusados).toContain('autenticacao-cadeado');
-    expect(acusados).toContain('.sobre-tema::before');
+    expect(await desenhosForaDoContraste(page)).toEqual([
+      'sobre-disco',
+      'autenticacao-cadeado',
+      'texto de sobre-disco',
+      '.sobre-tema::before',
+    ]);
   });
 
   const analisar = (pagina: Page) =>
