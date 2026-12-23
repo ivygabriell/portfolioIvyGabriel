@@ -808,9 +808,10 @@ test.describe('fim da rede (2A)', () => {
     expect(vao, 'o vão que a sombra do item não tapa').toBeLessThanOrEqual(tapado + FOLGA);
   });
 
-  // A emulação da escala arredonda o contorno no WebKit (1,6 px), e é nele que este teste falha
-  // sem a sombra. No Chromium e no Firefox, a emulação deixa o contorno em 2 px; neles, o
-  // arredondamento de verdade foi conferido à mão, com a escala do próprio navegador.
+  // A emulação da escala só arredonda o contorno no WebKit (1,6 px): é nele que o vão existe neste
+  // teste. No Chromium e no Firefox, o contorno fica em 2 px, e o teste confere só a sombra e a
+  // posição da cobertura; neles, o arredondamento de verdade foi conferido à mão, com a escala do
+  // próprio navegador.
   test.describe('em escala de 125%', () => {
     test.use({ deviceScaleFactor: 1.25 });
 
