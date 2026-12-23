@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -262,6 +262,17 @@ describe('ilha do menu', () => {
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Projetos' }));
   });
 
+  it('quando a tela alarga com o foco no currículo, que some, o foco vai para o primeiro link', async () => {
+    abrirAPagina({ endereco: '/curriculo/pt.pdf', arquivo: 'nome-legivel' });
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+    act(() => screen.getByRole('link', { name: 'Currículo (PDF)' }).focus());
+
+    mudarALargura(true);
+
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Projetos' }));
+  });
+
   // O Chromium tira o foco do link escondido antes de avisar que a tela mudou: quando o aviso
   // chega, o foco já está no corpo da página. O jsdom não desenha nada, e todo elemento fica
   // sem caixa, como um escondido.
@@ -359,10 +370,13 @@ describe('ilha do copiar e-mail (R-06)', () => {
     if (link) link.textContent = 'outro@exemplo.test';
     const usuario = userEvent.setup();
     await import('./ilhas');
+    await botao('Copiar e-mail');
+    const regiao = screen.getByRole('status');
 
     await usuario.click(await botao('Copiar e-mail'));
 
-    expect(await screen.findByText(COPIADO)).toBe(screen.getByRole('status'));
+    // A mensagem entra na região que já estava na página: numa nova, o leitor de tela se calaria.
+    expect(await screen.findByText(COPIADO)).toBe(regiao);
     // O clipboard do user-event guarda o texto de verdade, em memória.
     expect(await navigator.clipboard.readText()).toBe('outro@exemplo.test');
     expect(getSelection()?.toString()).toBe('');
@@ -411,5 +425,42 @@ describe('ilha do copiar e-mail (R-06)', () => {
 
     terminar();
     expect(await screen.findByText(COPIADO)).toBeDefined();
+  });
+
+  it('sem clipboard, a segunda vez também esvazia a região antes de a mensagem voltar', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard);
+    await import('./ilhas');
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(NAO_COPIADO);
+    const textos: (string | null)[] = [];
+    const regiao = screen.getByRole('status');
+    const vigia = new MutationObserver(() => textos.push(regiao.textContent));
+    vigia.observe(regiao, { childList: true, characterData: true, subtree: true });
+
+    await usuario.click(await botao('Copiar e-mail'));
+
+    await waitFor(() => expect(textos).toEqual(['', NAO_COPIADO]));
+    vigia.disconnect();
+  });
+
+  it('a resposta atrasada de um clique antigo não troca a mensagem do novo', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    let recusarOPrimeiro: (motivo: Error) => void = () => {};
+    vi.spyOn(navigator.clipboard, 'writeText').mockReturnValueOnce(
+      new Promise((_pronto, recusar) => (recusarOPrimeiro = recusar)),
+    );
+    await import('./ilhas');
+    await usuario.click(await botao('Copiar e-mail'));
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(COPIADO);
+
+    recusarOPrimeiro(new DOMException('negado', 'NotAllowedError'));
+    await new Promise((pronto) => setTimeout(pronto, 20));
+
+    expect(screen.getByRole('status').textContent).toBe(COPIADO);
+    expect(getSelection()?.toString()).toBe('');
   });
 });

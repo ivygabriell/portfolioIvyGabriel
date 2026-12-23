@@ -36,7 +36,7 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
   const botao = useRef<HTMLButtonElement>(null);
 
   // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira); o
-  // botão some quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
+  // botão e o currículo somem quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
   // botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
   useEffect(() => {
     const lugar = menu.current;
@@ -46,7 +46,8 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
       (tela.matches ? lugar.querySelector('a') : botao.current)?.focus();
     const guardarOFoco = () => {
       const ativo = document.activeElement;
-      const sumiu = ativo === botao.current ? tela.matches : !tela.matches && lugar.contains(ativo);
+      const soNaEstreita = ativo === botao.current || ativo?.closest('.menu-curriculo');
+      const sumiu = soNaEstreita ? tela.matches : !tela.matches && lugar.contains(ativo);
       if (sumiu) levarAoQueFicou();
     };
     const aoMudarALargura = () => {
