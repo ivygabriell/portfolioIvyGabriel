@@ -1,7 +1,7 @@
 // A peça Tela (design-system.md, "Peças do sistema"): o formulário em miniatura, o rótulo React
 // e as duas portas. O topo a usa ligada, com nome (R4); a 404, desligada, como enfeite, com o
 // cabo solto e o selo ✕ 404 que ela mesma desenha. O data-estado, gancho de teste do estado,
-// entra com o movimento das peças (R-36): sem JavaScript, a página não tem nenhum.
+// ainda falta aqui, e já existe na CI e no Contêiner: entra com o movimento das peças (R-36).
 import type { ReactNode } from 'react';
 
 interface Propriedades {
