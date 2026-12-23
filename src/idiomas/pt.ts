@@ -1,6 +1,19 @@
 // Textos de interface em português. O texto do conteúdo fica em conteudo/.
 import type { Textos } from './tipos';
 
+// O número por extenso; de 11 em diante, em algarismos.
+const NUMEROS = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+
+/**
+ * A frase da abertura dos projetos (R-03). A lista "pagamento, risco e banco" só vale com os três
+ * projetos dela.
+ */
+function aberturaDosProjetos(quantos: number): string {
+  if (quantos === 1) return 'Um projeto de sistema financeiro.';
+  const areas = quantos === 3 ? ': pagamento, risco e banco' : '';
+  return `${NUMEROS[quantos - 1] ?? quantos} projetos que formam um sistema financeiro${areas}.`;
+}
+
 export const pt: Textos = {
   lang: 'pt-BR',
   secoes: {
@@ -13,6 +26,26 @@ export const pt: Textos = {
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
   topo: { avatarADefinir: 'avatar a definir', curriculo: 'Currículo (PDF)' },
+  projetos: {
+    abertura: aberturaDosProjetos,
+    estados: { 'em-construcao': 'Em construção', concluido: 'Concluído', arquivado: 'Arquivado' },
+    rotulos: {
+      financas: 'Problema de finanças',
+      problema: 'Problema',
+      oQueFiz: 'O que fiz',
+      decisao: 'Decisão técnica',
+      aprendizado: 'O que aprendi',
+    },
+    cliente: 'Cliente',
+    detalhes: 'Detalhes',
+    codigo: 'Código',
+    demonstracao: 'Demonstração',
+    semDemonstracao: 'Sem demonstração online',
+    doProjeto: (titulo) => `de ${titulo}`,
+    tecnologias: 'Tecnologias',
+    tecnologiasPlanejadas: 'Tecnologias planejadas',
+    planejada: 'planejada',
+  },
   habilidades: {
     abertura: 'As peças com que eu construo.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
@@ -20,6 +53,7 @@ export const pt: Textos = {
     redeCurta: 'em rede',
   },
   pecas: {
+    api: 'API em Java com Spring Boot: recebe e valida o pagamento',
     ci: 'CI: testa, gera o build e publica',
     conteiner: 'Contêiner Docker: onde a API roda',
     tela: 'Tela em React: formulário do pagamento fictício',

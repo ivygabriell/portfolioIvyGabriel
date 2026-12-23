@@ -115,6 +115,34 @@ describe('conteúdo de cada seção', () => {
     },
   );
 
+  it.each([
+    ['pt', 'Dois projetos que formam um sistema financeiro.'],
+    ['en', 'Two projects that form a financial system.'],
+  ] as const)(
+    'em %s, a abertura de projetos junta o h2, a frase e a peça API, antes dos projetos',
+    async (idioma, frase) => {
+      const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
+      const secao = pagina.querySelector('section[aria-labelledby="projetos"]');
+      const abertura = secao?.querySelector(':scope > .inicio-abertura');
+
+      expect(secao?.querySelector('h2, h3, p, svg, li')?.id).toBe('projetos');
+      expect(abertura?.querySelector('.inicio-frase')?.textContent).toBe(frase);
+      expect(abertura?.querySelectorAll('svg[role="img"]')).toHaveLength(1);
+      expect(secao?.querySelectorAll('article')).toHaveLength(4);
+    },
+  );
+
+  it('sem projeto de finanças, a frase da abertura some, sem parágrafo vazio', async () => {
+    const conteudo = await conteudoFicticio();
+    const projetos = conteudo.projetos.map((projeto) => ({ ...projeto, financas: undefined }));
+
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={{ ...conteudo, projetos }} />);
+    const secao = pagina.querySelector('section[aria-labelledby="projetos"]');
+
+    expect(secao?.querySelectorAll('article')).toHaveLength(4);
+    expect(secao?.querySelector('.inicio-frase')).toBeNull();
+  });
+
   it('a seção que ainda não tem componente fica só com o título', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
     const secao = pagina.querySelector('section[aria-labelledby="contato"]');
