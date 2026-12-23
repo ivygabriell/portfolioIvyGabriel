@@ -135,7 +135,11 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
 }
 
 // Troca de idioma pelo primeiro link de idioma (o do cabeçalho) e espera a página do outro
-// idioma. Falha se a página não tiver o link ou se o idioma não mudar.
+// idioma acabar de carregar. Falha se a página não tiver o link ou se o idioma não mudar.
+// O load importa no WebKit: a página aberta com âncora (/en/#topo) volta à âncora até duas vezes
+// seguidas enquanto carrega, logo depois de pôr o foco no alvo, e o percurso que começa antes
+// disso vê as duas e acusa uma página que rola (PR #147). A tolerância do percorrer() não
+// muda, e a rede é vigiada desde antes da troca: o que a página pede durante a espera é visto.
 async function trocarDeIdioma(pagina: Page): Promise<void> {
   const links = pagina.locator('a[data-trocar-idioma]');
   await expect(links, 'links de idioma na página').not.toHaveCount(0);
@@ -144,6 +148,7 @@ async function trocarDeIdioma(pagina: Page): Promise<void> {
   await links.first().click();
 
   await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
+  await pagina.waitForLoadState('load');
 }
 
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
@@ -498,6 +503,59 @@ test.describe('controle positivo', () => {
     });
 
     await expect(trocarDeIdioma(page)).rejects.toThrow('idioma depois da troca');
+  });
+
+  // A troca só termina com a página do outro idioma carregada: uma imagem lenta, pedida no
+  // começo de cada documento, segura o load, e o idioma já mudou muito antes dele.
+  test('a troca de idioma só termina depois do load da página nova', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    await page.route(`${site}/lenta.svg`, async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, 500));
+      await rota.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+      });
+    });
+    await page.addInitScript(() => {
+      new Image().src = '/lenta.svg';
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await trocarDeIdioma(page);
+
+    expect(await page.evaluate(() => document.readyState)).toBe('complete');
+  });
+
+  // Enquanto a troca espera o load, a rede continua vigiada: o pedido a outro domínio que a
+  // página nova faz no começo do documento, antes do load, é acusado como o da primeira página.
+  test('acusa o pedido a outro domínio que a página do outro idioma faz antes do load', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const rede = await vigiarRede(context, enderecoDe('previa'));
+    await page.addInitScript(() => {
+      // O WebKit roda o script também na página em branco do começo, que não é do site.
+      if (location.protocol === 'about:') return;
+      const pedido = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
+      void fetch(pedido, { mode: 'no-cors' });
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await trocarDeIdioma(page);
+
+    const pedidos = [
+      'https://rastro.test/pixel?pagina=/pt/&estado=loading',
+      'https://rastro.test/pixel?pagina=/en/&estado=loading',
+    ];
+    expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual(pedidos);
+    expect(rede.bloqueadas).toEqual(pedidos);
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {
