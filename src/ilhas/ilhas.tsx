@@ -37,21 +37,25 @@ addEventListener('load', () => {
 // seção sai do lugar. O navegador só corrige até a carga (#168). Se a página ainda está onde a
 // chegada a deixou, ela volta à seção; se alguém já rolou, não se mexe.
 let chegada: number | undefined;
-document.addEventListener('focusin', ({ target }) => {
-  if (!(target instanceof Element) || !target.matches(':target')) return;
-  // No WebKit, o foco vem antes da rolagem: no quadro seguinte, as duas já aconteceram.
-  requestAnimationFrame(() => {
-    chegada = scrollY;
-  });
-});
-// O jsdom dos testes não tem document.fonts.
-(document.fonts as FontFaceSet | undefined)?.addEventListener('loadingdone', () => {
-  requestAnimationFrame(() => {
-    if (scrollY !== chegada) return;
+function noLugarDaAncora(alvo: Element): boolean {
+  const folga =
+    parseFloat(getComputedStyle(alvo).scrollMarginTop) +
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  return Math.abs(alvo.getBoundingClientRect().top - folga) < 1;
+}
+function anotarAChegada(): void {
+  // Na mesma posição, quem se mexeu foi o texto: vale o que já estava anotado.
+  if (scrollY === chegada) return;
+  const alvo = document.querySelector(':target');
+  chegada = alvo && noLugarDaAncora(alvo) ? scrollY : undefined;
+}
+addEventListener('scroll', anotarAChegada, { passive: true });
+// Avisa quando a página muda de altura, antes de ela ser pintada, e uma vez ao começar.
+new ResizeObserver(() => {
+  if (scrollY === chegada)
     document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
-    chegada = scrollY;
-  });
-});
+  anotarAChegada();
+}).observe(document.documentElement);
 
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
 // linhas, com a letra grande, ficava com a de cima sob o cabeçalho (WCAG 2.4.11). Só rola quem está
