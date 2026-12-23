@@ -9,6 +9,7 @@ import type { Idioma } from '../../idiomas/tipos';
 import { Bot } from '../../paginas/Bot';
 import { PecaTela } from '../../pecas/PecaTela';
 import { Avatar } from './Avatar';
+import { escalaDoNome, linhasDoNome } from './escala';
 
 interface Propriedades {
   idioma: Idioma;
@@ -16,34 +17,6 @@ interface Propriedades {
   contato: Site['contato'];
   /** O endereço do PDF do currículo no idioma. Sem ele, o botão some (R-12). */
   curriculo?: string;
-}
-
-// A regra fluida do nome (design-system.md, "O nome é fluido") foi medida com o nome real: 7
-// letras na linha mais longa do celular e 11 caracteres numa linha só a partir de 768 px. Um
-// nome mais longo diminui na proporção, no passo de baixo mais próximo, para não transbordar.
-const PASSOS = [100, 85, 70, 55, 40, 25] as const;
-export type Escala = (typeof PASSOS)[number];
-const DO_DESENHO = { celular: 7, desktop: 11 };
-
-const caracteres = (texto: string) => [...texto].length;
-
-function passo(tamanho: number, doDesenho: number): Escala {
-  return PASSOS.find((escala) => escala * tamanho <= doDesenho * 100) ?? 25;
-}
-
-/** As duas linhas do nome no celular: a primeira palavra e o resto. */
-function linhasDoNome(nome: string): [string, string] {
-  const [primeira = '', ...resto] = nome.split(' ');
-  return [primeira, resto.join(' ')];
-}
-
-/** A escala do nome, em %, no celular e a partir de 768 px. */
-export function escalaDoNome(nome: string): { celular: Escala; desktop: Escala } {
-  const [primeira, resto] = linhasDoNome(nome);
-  return {
-    celular: passo(Math.max(caracteres(primeira), caracteres(resto)), DO_DESENHO.celular),
-    desktop: passo(caracteres(nome), DO_DESENHO.desktop),
-  };
 }
 
 /** Cada letra numa caixa, para subir sozinha; os espaços ficam como texto entre elas. */

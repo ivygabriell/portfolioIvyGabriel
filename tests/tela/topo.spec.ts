@@ -98,30 +98,51 @@ const FRASE_DO_DESENHO = {
   en: ['Focused on ', 'financial systems', ': payments, risk analysis and banking.'],
 } as const;
 
-// Um nome do tamanho do real (o "Ivy Gabriel" das telas, com as mesmas larguras de letra), na
-// escala do desenho, e a frase das telas, com o foco dentro dela, como o Topo.tsx os escreve.
-// Os builds dos testes só têm as fixtures: o conteúdo real não entra nos testes.
-async function comoONomeReal(pagina: Page, idioma: Idioma): Promise<void> {
+// Põe outro nome no topo, com uma caixa por letra, como o Topo.tsx o escreve. Os builds dos
+// testes só têm as fixtures, com um nome só. A escala de cada nome é a que o componente dá a
+// ele: o Topo.test.tsx confere os mesmos valores.
+async function porONome(
+  pagina: Page,
+  linhas: string[],
+  escala: { celular: number; desktop: number },
+): Promise<void> {
+  const nome = linhas.join(' ');
   await topoDe(pagina).evaluate(
-    (topo, frase) => {
-      topo.setAttribute('class', 'topo topo-escala-celular-100 topo-escala-desktop-100');
+    (topo, { nome, linhas, classe }) => {
+      topo.setAttribute('class', classe);
       const h1 = topo.querySelector('h1');
       const porta = h1?.querySelector('[aria-hidden="true"]');
       if (!h1 || !porta) throw new Error('sem o h1 ou a porta do topo');
-      h1.setAttribute('aria-label', 'Ivo Gabriel');
+      h1.setAttribute('aria-label', nome);
       h1.replaceChildren();
-      ['Ivo', 'Gabriel'].forEach((palavra, indice) => {
+      linhas.forEach((texto, indice) => {
         const linha = document.createElement('span');
         linha.className = 'topo-linha';
-        for (const letra of palavra) {
+        for (const letra of texto) {
           const caixa = document.createElement('span');
           caixa.className = 'topo-letra';
           caixa.textContent = letra;
-          linha.append(caixa);
+          linha.append(letra === ' ' ? ' ' : caixa);
         }
         h1.append(...(indice > 0 ? [' ', linha] : [linha]));
       });
       h1.append(porta);
+    },
+    {
+      nome,
+      linhas,
+      classe: `topo topo-escala-celular-${escala.celular} topo-escala-desktop-${escala.desktop}`,
+    },
+  );
+  await expect(topoDe(pagina).getByRole('heading', { level: 1 })).toHaveText(nome);
+}
+
+// Um nome do tamanho do real (o "Ivy Gabriel" das telas, com as mesmas larguras de letra) e a
+// frase das telas, com o foco dentro dela, como o Topo.tsx os escreve.
+async function comoONomeReal(pagina: Page, idioma: Idioma): Promise<void> {
+  await porONome(pagina, ['Ivo', 'Gabriel'], { celular: 100, desktop: 100 });
+  await topoDe(pagina).evaluate(
+    (topo, frase) => {
       const paragrafo = topo.querySelector('.topo-frase');
       const [antes = '', foco = '', depois = ''] = frase;
       const destaque = document.createElement('strong');
@@ -132,7 +153,6 @@ async function comoONomeReal(pagina: Page, idioma: Idioma): Promise<void> {
     },
     [...FRASE_DO_DESENHO[idioma]],
   );
-  await expect(topoDe(pagina).getByRole('heading', { level: 1 })).toHaveText('Ivo Gabriel');
 }
 
 // O texto do topo, pela caixa das letras (Range), e os atalhos pela caixa deles. As letras do
@@ -307,6 +327,13 @@ test.describe('o nome', () => {
     await page.goto(`${site()}/pt/`);
     await comoONomeReal(page, 'pt');
     await conferirONome(page, 'como o real');
+  });
+
+  // As letras largas (m, w, N) ocupam quase o dobro da média: a escala conta a largura delas.
+  test('um de letras largas não transborda, com a letra em 16 e 20 px', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await porONome(page, ['Nome', 'de Exemplo'], { celular: 55, desktop: 55 });
+    await conferirONome(page, 'letras largas');
   });
 
   test('controle: acusa um nome grande demais', async ({ page }) => {

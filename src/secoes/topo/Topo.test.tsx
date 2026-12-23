@@ -8,7 +8,8 @@ import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Site } from '../../conteudo/esquemas';
-import { escalaDoNome, Topo } from './Topo';
+import { escalaDoNome } from './escala';
+import { Topo } from './Topo';
 
 const NOS_DOIS = (texto: string) => ({ pt: texto, en: texto });
 
@@ -86,18 +87,32 @@ describe('nome', () => {
 });
 
 describe('escala do nome', () => {
-  // A regra fluida do design-system.md foi medida com o nome real: 7 letras na linha mais
-  // longa do celular e 11 caracteres numa linha só a partir de 768 px.
+  // As mesmas escalas estão no tests/tela/topo.spec.ts, que confere na tela que o nome cabe.
   it('um nome do tamanho do real fica na regra do desenho', () => {
-    expect(escalaDoNome('Eva Martins')).toEqual({ celular: 100, desktop: 100 });
+    expect(escalaDoNome('Ivo Gabriel')).toEqual({ celular: 100, desktop: 100 });
   });
 
-  it('o nome das fixtures diminui no passo que cabe', () => {
-    expect(escalaDoNome('Pessoa Fictícia')).toEqual({ celular: 85, desktop: 70 });
+  it('o nome das fixtures cabe inteiro no celular e diminui numa linha só', () => {
+    expect(escalaDoNome('Pessoa Fictícia')).toEqual({ celular: 100, desktop: 70 });
   });
 
-  it('no celular, conta a linha mais longa: a primeira palavra ou o resto', () => {
-    expect(escalaDoNome('Nome de Exemplo')).toEqual({ celular: 70, desktop: 70 });
+  it('um nome de letras largas diminui mais que um de letras estreitas', () => {
+    expect(escalaDoNome('Nome de Exemplo')).toEqual({ celular: 55, desktop: 55 });
+    expect(escalaDoNome('Pilili de Filiti')).toEqual({ celular: 100, desktop: 85 });
+  });
+
+  it('no celular, conta a linha mais larga, seja a primeira palavra ou o resto', () => {
+    expect(escalaDoNome('Mamma Ivo').celular).toBe(85);
+    expect(escalaDoNome('Ivo Mamma').celular).toBe(85);
+  });
+
+  it('o acento não muda a escala, escrito junto ou separado da letra', () => {
+    expect(escalaDoNome('Ívó Gábríêl')).toEqual({ celular: 100, desktop: 100 });
+    expect(escalaDoNome('Ívó Gábríêl'.normalize('NFD'))).toEqual({ celular: 100, desktop: 100 });
+  });
+
+  it('uma letra fora da tabela conta como a mais larga', () => {
+    expect(escalaDoNome('ЖЖЖЖ')).toEqual(escalaDoNome('WWWW'));
   });
 
   it('um nome curto não cresce além da regra', () => {
@@ -115,7 +130,7 @@ describe('escala do nome', () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
     expect(pagina.querySelector('h1')?.closest('.topo')?.className).toBe(
-      'topo topo-escala-celular-85 topo-escala-desktop-70',
+      'topo topo-escala-celular-100 topo-escala-desktop-70',
     );
   });
 });
