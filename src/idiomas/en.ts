@@ -2,7 +2,7 @@
 import type { Textos } from './tipos';
 
 // O número por extenso; de 11 em diante, em algarismos.
-const NUMEROS = 'One Two Three Four Five Six Seven Eight Nine Ten'.split(' ');
+const NUMEROS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 /** A frase da abertura dos projetos, com a mesma regra do português (pt.ts). */
 function aberturaDosProjetos(quantos: number): string {

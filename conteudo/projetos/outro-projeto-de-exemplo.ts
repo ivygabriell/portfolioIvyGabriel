@@ -9,6 +9,7 @@ export default {
   decisao: { pt: 'Uma decisão técnica que tomei.', en: 'A technical decision I made.' },
   aprendizado: { pt: 'O que aprendi.', en: 'What I learned.' },
   tecnologias: ['React', 'TypeScript'],
+  tecnologiasPlanejadas: ['Docker'],
   estado: 'em-construcao',
   inicio: '2025-09',
   repositorio: 'https://exemplo.test/outro-projeto-de-exemplo',

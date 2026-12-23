@@ -682,7 +682,9 @@ test.describe('focar o cabeçalho não mexe na página', () => {
       }
       await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
       expect(await posicao(page), 'abrir não rolou').toBe(500);
-      await page.keyboard.press('Tab');
+      // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
+      // sairia do menu, para o primeiro "Detalhes" dos projetos.
+      await menu(page).getByRole('link').first().focus();
       await page.keyboard.press('Escape');
 
       await expect(botaoDoMenu(page)).toBeFocused();
@@ -832,7 +834,7 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
   });
   const novos = await page
     .locator('main')
-    .locator('a[aria-label], button, input, select, summary')
+    .locator(':is(a, button, input, select, summary)[aria-label]')
     .all();
   expect(novos).toHaveLength(6);
 
@@ -917,18 +919,20 @@ interface Alvo {
 
 // Botões e controles têm 44 × 44 px, e links, 24 × 24 (design-system.md, "Alvo de toque").
 async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos: Alvo[] }> {
-  const alvos = await pagina.locator('a:visible, button:visible').evaluateAll((elementos) =>
-    elementos.map((elemento): Alvo => {
-      const { width, height } = elemento.getBoundingClientRect();
-      const controle = elemento.matches('button, .botao, footer [hreflang]');
-      return {
-        nome: elemento.textContent,
-        largura: width,
-        altura: height,
-        minimo: controle ? 44 : 24,
-      };
-    }),
-  );
+  const alvos = await pagina
+    .locator('a:visible, button:visible, summary:visible')
+    .evaluateAll((elementos) =>
+      elementos.map((elemento): Alvo => {
+        const { width, height } = elemento.getBoundingClientRect();
+        const controle = elemento.matches('button, .botao, footer [hreflang]');
+        return {
+          nome: elemento.textContent,
+          largura: width,
+          altura: height,
+          minimo: controle ? 44 : 24,
+        };
+      }),
+    );
   return {
     medidos: alvos.length,
     // Meio centésimo de folga, para a fração de px que cada motor arredonda de um jeito.
@@ -954,8 +958,8 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
 
     expect(aberto.pequenos).toEqual([]);
     // O botão, os cinco links do menu, o outro idioma, os três do topo (Contato, GitHub e
-    // LinkedIn) e os seis do rodapé.
-    expect(aberto.medidos).toBe(16);
+    // LinkedIn), os três "Detalhes" e os quatro links dos projetos e os seis do rodapé.
+    expect(aberto.medidos).toBe(23);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {

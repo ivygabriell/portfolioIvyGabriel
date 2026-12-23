@@ -2,7 +2,7 @@
 import type { Textos } from './tipos';
 
 // O número por extenso; de 11 em diante, em algarismos.
-const NUMEROS = 'Um Dois Três Quatro Cinco Seis Sete Oito Nove Dez'.split(' ');
+const NUMEROS = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
 
 /**
  * A frase da abertura dos projetos (R-03). A lista "pagamento, risco e banco" só vale com os três
