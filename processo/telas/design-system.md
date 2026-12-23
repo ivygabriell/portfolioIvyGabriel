@@ -22,7 +22,7 @@ O catálogo da identidade que a pessoa aprovou em 2026-12-19, na sessão da Lead
 
 **Ajustes da revisão do PR #81 (code-reviewer):**
 - O fluxo do pagamento ganhou o passo em que a API valida e o rolo de Logs ligado ao fluxo, com uma entrada por passo (R-37).
-- O `aria-hidden` cobre só o decorativo; peças e bots ficam fora dele.
+- No fluxo dos projetos, o `aria-hidden` cobre só o decorativo; peças e bots ficam fora dele. Na estação do rodapé (5A), os bots são enfeite e ficam dentro.
 - O nome gigante tem regra fluida, e o topo em 360 × 640 tem limite de altura para a sessão das telas.
 - Novas regras: o nome sobre a foto real, os fundos proibidos para linhas e portas, a vaga do estado de cada projeto e os olhos quando o bot trabalha.
 - O botão desativado ganhou um rótulo neutro ("Ação"), e o primitivo `peso.medio`, que nada usava, saiu.
@@ -186,7 +186,7 @@ O foco é um anel de tinta de 3 px, afastado 3 px (sinal.300 no fundo escuro), s
 | Revisão | cúpula | lupa | `bot.revisao` |
 
 - **Estados:** parado, andando, carregando uma peça e falando.
-- **Tamanho:** 104 px de altura no desktop e 80 px no celular. A esclera tem sempre 16 px e a pupila 7 px.
+- **Tamanho:** 104 px de altura no desktop e 80 px no celular. A esclera tem sempre 16 px e a pupila 7 px. Exceção: na estação do rodapé (5A), os bots seguem as telas, com 124, 104 e 66 px (1280, 768 e 360), e os olhos acompanham a escala.
 - **Balão:** até 120 caracteres.
   - Abre ao escolher o bot (clique, toque, Enter ou Espaço) e fecha com Esc, com um clique fora ou ao escolher o bot de novo.
   - O bot é um `<button aria-expanded>` ([Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)), e o balão fica numa região `role="status"`, sem `aria-live` junto (o `status` já é educado).
