@@ -400,12 +400,20 @@ test.describe('o nome', () => {
     );
   }
 
-  // Quanto a página rola de lado, e as letras do nome que passam da tela, em cada largura. A 430 e
-  // 440 px, a última letra termina rente à margem, e a porta fica sem lugar depois dela.
-  async function passaDaTela(pagina: Page): Promise<string[]> {
+  // Com esse espaçamento, a última letra termina rente à margem, e a porta fica sem lugar depois
+  // dela.
+  const SEM_LUGAR_PARA_A_PORTA = [430, 440];
+
+  // Quanto a página rola de lado, e as letras do nome que passam da tela, em cada largura.
+  async function passaDaTela(
+    pagina: Page,
+    emLarguras = [
+      ...larguras(),
+      ...doProjeto({ celular: SEM_LUGAR_PARA_A_PORTA, tablet: [], desktop: [] }),
+    ],
+  ): Promise<string[]> {
     const achados: string[] = [];
-    const semLugarParaAPorta = doProjeto({ celular: [430, 440], tablet: [], desktop: [] });
-    for (const width of [...larguras(), ...semLugarParaAPorta]) {
+    for (const width of emLarguras) {
       await pagina.setViewportSize({ width, height: 720 });
       const { sobra, letras } = await topoDe(pagina).evaluate((topo) => {
         const tela = document.documentElement.clientWidth;
@@ -439,6 +447,81 @@ test.describe('o nome', () => {
     await comoONomeReal(page, 'pt');
     expect(await passaDaTela(page), 'com um nome do tamanho do real').toEqual([]);
   });
+
+  test('controle: acusa a bolinha da porta que passa da tela', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await espacarOTexto(page);
+    await acrescentarRegra(page, '.topo-porta::before { left: 0.06em !important }');
+
+    expect(await passaDaTela(page, SEM_LUGAR_PARA_A_PORTA)).not.toEqual([]);
+  });
+
+  // As palavras do nome que se partem em mais de uma linha, a partir de 768 px.
+  async function palavrasPartidas(pagina: Page): Promise<string[]> {
+    const achados: string[] = [];
+    for (const width of [768, 1024, 1280]) {
+      await pagina.setViewportSize({ width, height: 720 });
+      const partidas = await topoDe(pagina).evaluate((topo) =>
+        [...topo.querySelectorAll('.topo-linha')]
+          .filter((palavra) => {
+            const letras = [...palavra.querySelectorAll('.topo-letra')];
+            return new Set(letras.map((l) => Math.round(l.getBoundingClientRect().top))).size !== 1;
+          })
+          .map((palavra) => palavra.textContent),
+      );
+      achados.push(...partidas.map((palavra) => `${width} px: ${palavra}`));
+    }
+    return achados;
+  }
+
+  test('com o espaçamento da WCAG 1.4.12, a partir de 768 px nenhuma palavra se parte', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await espacarOTexto(page);
+    await comoONomeReal(page, 'pt');
+
+    expect(await palavrasPartidas(page)).toEqual([]);
+  });
+
+  test('controle: acusa a palavra que se parte quando as linhas não quebram', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await espacarOTexto(page);
+    await comoONomeReal(page, 'pt');
+    await acrescentarRegra(page, '.topo-nome { flex-wrap: nowrap !important }');
+
+    expect(await palavrasPartidas(page)).not.toEqual([]);
+  });
+
+  // O vão entre as duas palavras na mesma linha, em relação ao tamanho da letra.
+  async function vaoEntreAsPalavras(pagina: Page): Promise<number> {
+    await pagina.setViewportSize({ width: 1280, height: 720 });
+    return topoDe(pagina).evaluate((topo) => {
+      const [primeira, segunda] = topo.querySelectorAll('.topo-linha');
+      const fim = [...(primeira?.querySelectorAll('.topo-letra') ?? [])].at(-1);
+      const comeco = segunda?.querySelector('.topo-letra');
+      if (!fim || !comeco) throw new Error('sem as duas palavras');
+      const vao = comeco.getBoundingClientRect().left - fim.getBoundingClientRect().right;
+      return vao / parseFloat(getComputedStyle(fim).fontSize);
+    });
+  }
+
+  test('na linha única, as palavras ficam separadas', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+
+    expect(await vaoEntreAsPalavras(page)).toBeGreaterThan(0.1);
+  });
+
+  for (const [caso, regra] of [
+    ['sem o espaço', '.topo-linha::after { content: none !important }'],
+    ['com a margem da última', '.topo-linha { margin-right: -24px !important }'],
+  ] as const)
+    test(`controle: acusa as palavras coladas, ${caso}`, async ({ page }) => {
+      await page.goto(`${site()}/pt/`);
+      await acrescentarRegra(page, regra);
+
+      expect(await vaoEntreAsPalavras(page)).toBeLessThan(0.1);
+    });
 
   test('controle: acusa a porta em cima da última letra', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
