@@ -62,7 +62,7 @@ O repositório é público, e o histórico não se apaga: antes de pôr o PDF, c
 
 ## A ordem na página
 
-Nas habilidades e nos projetos, a ordem não depende do nome dos arquivos. Nas certificações, depende.
+Nas habilidades, nos projetos e nas experiências, a ordem não depende do nome dos arquivos. Nas certificações, depende.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
 - **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. O projeto sem `inicio` vem depois dos que têm. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
