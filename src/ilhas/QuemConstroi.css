@@ -948,10 +948,28 @@
   }
 }
 
-/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+/* As cores forçadas não chegam ao SVG: o contorno, a tinta e o nome da peça vão à cor do texto do
+   sistema, e os corpos, à do fundo. As portas guardam o laranja. */
 @media (forced-colors: active) {
   .quem-constroi-peca,
-  .quem-constroi-selo circle {
+  .quem-constroi-nervuras,
+  .quem-constroi-registro,
+  .quem-constroi-selo circle,
+  .quem-constroi-ponta,
+  .quem-constroi-ponta-longa {
     stroke: CanvasText;
+  }
+
+  .quem-constroi-fundo,
+  .quem-constroi-azul,
+  .quem-constroi-papel,
+  .quem-constroi-ponta,
+  .quem-constroi-ponta-longa {
+    fill: Canvas;
+  }
+
+  .quem-constroi-tinta,
+  .quem-constroi-nome-da-peca {
+    fill: CanvasText;
   }
 }

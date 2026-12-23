@@ -16,6 +16,11 @@ const BOTS = ['Builder', 'Designer', 'Revisão', 'Lead'] as const;
 // O laço tem 6 s, e cada peça leva três laços para atravessar a linha.
 const LACO = 6000;
 const CICLO = 3 * LACO;
+// No Mac, o Tab do WebKit pula os botões, como no Safari sem o ajuste do sistema: com Option, não.
+const tab = () =>
+  test.info().project.name.startsWith('webkit') && process.platform === 'darwin'
+    ? 'Alt+Tab'
+    : 'Tab';
 const ARQUIVO_DA_ILHA = /\/assets\/QuemConstroi-[\w-]+\.js$/;
 
 const LARGURAS = {
@@ -345,6 +350,9 @@ test.describe('a carga da ilha', () => {
       pedido = pronto;
     });
     await page.route(ARQUIVO_DA_ILHA, () => pedido());
+    // Numa tela alta, a faixa já está perto na abertura, e o WebKit espera o arquivo para dar a página
+    // por carregada.
+    await page.setViewportSize({ width: larguras()[0] ?? NaN, height: 500 });
     await page.goto(`${site()}/pt/`);
     await irAFaixa(page);
     await pedida;
@@ -443,8 +451,8 @@ test.describe('o balão', () => {
   test('abre e fecha com o teclado, e o foco fica no bot, com o anel à vista', async ({ page }) => {
     await abrirAFaixa(page);
     await bot(page, 'Builder').focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(`Shift+${tab()}`);
+    await page.keyboard.press(tab());
     await expect(bot(page, 'Builder')).toBeFocused();
     expect(
       await bot(page, 'Builder').evaluate((botao) => getComputedStyle(botao).outlineStyle),
@@ -485,10 +493,11 @@ test.describe('no toque', () => {
     await faixa(page).getByRole('heading').tap();
     await expect(balao(page)).toBeEmpty();
 
-    // O título fica à esquerda e acima do Lead. Em 1 s, o Lead não está trabalhando.
+    // O título fica à esquerda e acima do Lead. Em 1 s, o Lead não está trabalhando. O toque na
+    // Revisão, na mesma linha, já deixa o olhar à esquerda: é a altura que diz qual foi o último.
     await noInstante(page, 1000);
-    await expect.poll(async () => (await olhar(page, 'lead')).x).toBeLessThan(-1);
-    expect((await olhar(page, 'lead')).y).toBeLessThan(0);
+    await expect.poll(async () => (await olhar(page, 'lead')).y).toBeLessThan(-0.2);
+    expect((await olhar(page, 'lead')).x).toBeLessThan(-1);
   });
 });
 
@@ -637,7 +646,7 @@ test.describe('os olhos', () => {
     await abrirAFaixa(page);
     await noInstante(page, 1000);
     await bot(page, 'Designer').focus();
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(`Shift+${tab()}`);
     await expect(bot(page, 'Builder')).toBeFocused();
 
     await expect.poll(async () => (await olhar(page, 'lead')).x).toBeLessThan(-3);
@@ -731,29 +740,51 @@ test.describe('acessibilidade da faixa', () => {
     expect((await analisar(page)).map(({ id }) => id)).toEqual(['button-name']);
   });
 
-  // Com as cores forçadas, o que desenha a faixa é o contorno: ele não pode ficar da cor do fundo.
-  const semContorno = (pagina: Page) =>
+  // As cores forçadas não chegam ao SVG: o contorno, a tinta e o nome da peça precisam ir à cor do
+  // texto do sistema, e os corpos, à do fundo. O balão aberto entra com a ponta que estiver à vista.
+  const foraDoContraste = (pagina: Page) =>
     faixa(pagina).evaluate((figura) => {
-      const fundo = getComputedStyle(document.body).backgroundColor;
-      return [
-        ...figura.querySelectorAll('.quem-constroi-bot, .quem-constroi-peca, .quem-constroi-ponta'),
-      ]
-        .filter((desenho) => getComputedStyle(desenho).stroke === fundo)
-        .map((desenho) => desenho.getAttribute('class'));
+      const cor = (nome: string) => {
+        const amostra = document.createElement('i');
+        amostra.style.color = nome;
+        document.body.append(amostra);
+        const valor = getComputedStyle(amostra).color;
+        amostra.remove();
+        return valor;
+      };
+      const [fundo, texto] = [cor('Canvas'), cor('CanvasText')];
+      const partes = [
+        ['.quem-constroi-bot, .quem-constroi-peca', 'stroke', texto],
+        ['.quem-constroi-ponta, .quem-constroi-ponta-longa', 'stroke', texto],
+        ['.quem-constroi-ponta, .quem-constroi-ponta-longa', 'fill', fundo],
+        ['.quem-constroi-fundo, .quem-constroi-azul, .quem-constroi-papel', 'fill', fundo],
+        ['.quem-constroi-nervuras, .quem-constroi-registro', 'stroke', texto],
+        ['.quem-constroi-tinta, .quem-constroi-nome-da-peca', 'fill', texto],
+      ] as const;
+      return partes.flatMap(([seletor, propriedade, esperada]) => {
+        const desenhos = [...figura.querySelectorAll(seletor)];
+        if (desenhos.length === 0) return [`nada em ${seletor}`];
+        return desenhos
+          .filter((desenho) => getComputedStyle(desenho)[propriedade] !== esperada)
+          .map((desenho) => `${propriedade} de ${desenho.getAttribute('class')}`);
+      });
     });
 
   test('no alto contraste, os bots, as peças e o balão continuam à vista', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await abrirAFaixa(page);
-    await bot(page, 'Lead').click();
-    await expect(balao(page)).toContainText('Liga!');
-
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
-    expect(await faixa(page).locator('.quem-constroi-ponta').count()).toBeGreaterThan(0);
-    expect(await semContorno(page)).toEqual([]);
+    for (const nome of ['Lead', 'Builder']) {
+      await bot(page, nome).click();
+      await expect(balao(page)).toContainText(nome);
+
+      expect(await foraDoContraste(page), nome).toEqual([]);
+    }
 
     // Controle: um contorno da cor do fundo é acusado.
     await acrescentarRegra(page, '.quem-constroi .quem-constroi-bot { stroke: Canvas !important }');
-    expect(await semContorno(page)).toHaveLength(4);
+    expect(await foraDoContraste(page)).toHaveLength(4);
+    await acrescentarRegra(page, '.quem-constroi .quem-constroi-ponta { fill: red !important }');
+    expect(await foraDoContraste(page)).toContain('fill de quem-constroi-ponta');
   });
 });
