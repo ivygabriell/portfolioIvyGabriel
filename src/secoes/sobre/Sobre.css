@@ -120,7 +120,7 @@
   overflow-wrap: anywhere;
 }
 
-.sobre-acesso {
+.sobre-acesso-linha {
   display: flex;
   align-items: center;
   gap: var(--espaco-3);
@@ -358,7 +358,7 @@
    das duas larguras são as mesmas: mude as duas juntas. */
 @media (width >= 768px) {
   @container (width < calc(72px + 14.5rem)) {
-    .sobre-acesso {
+    .sobre-acesso-linha {
       flex-wrap: wrap;
       row-gap: var(--espaco-1);
     }
@@ -380,7 +380,7 @@
 
 @media (width < 768px) {
   @container (width < calc(72px + 10rem)) {
-    .sobre-acesso {
+    .sobre-acesso-linha {
       flex-wrap: wrap;
       row-gap: var(--espaco-1);
     }

@@ -1218,8 +1218,9 @@ test.describe('nomes das regiões', () => {
 
 // O WebKit tira da árvore de acessibilidade a lista em que nenhum item tem marcador, e o VoiceOver
 // deixa de dizer "lista, N itens". Marcador, ali, é o item continuar list-item com um
-// list-style-type que não seja none; o texto vazio conta e não desenha nada (determineListRole, em
-// AccessibilityNodeObject.cpp do WebKit). O leitor de tela de verdade é da T17 (#68).
+// list-style-type que não seja none; o texto vazio conta e não desenha nada
+// (determineListRoleWithCleanChildren, em AccessibilityNodeObject.cpp do WebKit). O leitor de tela
+// de verdade é da T17 (#68).
 test.describe('listas no Safari', () => {
   // Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
   const acrescentarRegra = (pagina: Page, regra: string) =>
