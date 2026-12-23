@@ -464,6 +464,9 @@ const DE_TELEFONE = REGRAS_DE_CONTATO.filter(({ id }) =>
 const CELULARES_SEM_DDD = new RegExp(CELULAR_SEM_DDD, 'g');
 // O código de outro país logo antes do número: "+1 (DD) ...".
 const OUTRO_PAIS_ANTES = /\+\s*(?!55(?![0-9]))[0-9]{1,3}[\s).-]*$/;
+// Quanto do texto se lê antes do número à procura dele: a linha inteira, a cada número, seria
+// quadrático.
+const ANTES_DO_NUMERO = 40;
 // O fim de um segundo número logo depois do primeiro ("(DD) 9NNNN-NNNN/NN", "... ou NNNN"): não
 // tem a forma de um telefone, e a contagem não o veria.
 const OUTRO_FIM_DEPOIS =
@@ -512,7 +515,10 @@ function telefonesQueAcusam(caminho, texto, telefones) {
       // O achado pode levar junto o separador colado no fim dele: o número acaba no último dígito.
       const fim = inicio + escrito.replace(/[^0-9]+$/, '').length;
       const numero = numeroComDdd(escrito);
-      if (OUTRO_PAIS_ANTES.test(texto.slice(0, inicio)) || OUTRO_FIM_DEPOIS.test(texto.slice(fim)))
+      if (
+        OUTRO_PAIS_ANTES.test(texto.slice(Math.max(0, inicio - ANTES_DO_NUMERO), inicio)) ||
+        OUTRO_FIM_DEPOIS.test(texto.slice(fim))
+      )
         regras.push(id);
       else if (numero) telefones.add(numero);
       else semDdd.push({ id, escrito });
