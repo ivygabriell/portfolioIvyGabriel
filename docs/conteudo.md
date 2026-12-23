@@ -24,7 +24,7 @@ conteudo/
 
 1. Copie um arquivo de `conteudo/projetos/` e dê ao novo o nome do projeto, por exemplo `conteudo/projetos/meu-projeto.ts`.
 2. Troque os textos. Os campos estão na tabela abaixo.
-3. Apague a linha `exemplo: true`, se ela existir.
+3. Apague a linha `exemplo: true` quando o texto estiver pronto. Enquanto for rascunho, deixe-a: a produção recusa o arquivo.
 4. Rode `AMBIENTE=previa npm run build`. Se algo estiver errado, a mensagem diz o arquivo e o campo:
 
    ```

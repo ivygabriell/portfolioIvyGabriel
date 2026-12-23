@@ -856,7 +856,7 @@ describe('campos opcionais do projeto (R-03)', () => {
 
   it('recusa o projeto sem o problema e sem o que fiz, e diz o que escrever', () => {
     expect(comErros(SEM_OS_DOIS)).toEqual([
-      'conteudo/projetos/loja.ts: escreva pelo menos um destes: problema ou oQueFiz',
+      'conteudo/projetos/loja.ts: problema: escreva este campo ou o oQueFiz, pelo menos um dos dois',
     ]);
   });
 

@@ -137,7 +137,8 @@ function problemaOuOQueFiz(
   if (projeto.problema === undefined && projeto.oQueFiz === undefined)
     ctx.addIssue({
       code: 'custom',
-      message: 'escreva pelo menos um destes: problema ou oQueFiz',
+      path: ['problema'],
+      message: 'escreva este campo ou o oQueFiz, pelo menos um dos dois',
     });
 }
 
