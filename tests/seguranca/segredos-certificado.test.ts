@@ -191,6 +191,8 @@ const TELEFONES_DEPOIS_DE_PERIODO: Array<[string, string, string]> = [
 // período e o aceita; quem acusa é o id, porque a barra fica no achado do período, como na main.
 const PERIODO_NO_CAMINHO = 'conteudo/periodo-no-caminho.md';
 const LINK_COM_PERIODO = `https://certificados.test/${PERIODOS_FORA_DE_ORDEM[1]}/verify/${ID}\n`;
+// O sublinhado depois do número, que o \b da regra não vê e que está nela por extenso.
+const COM_SUBLINHADO = 'conteudo/sublinhado.md';
 
 // [caso, arquivo, conteúdo]: um telefone no caminho de um link aceito ou logo depois dele
 // acusa telefone-br, como na main (revisões do PR #137).
@@ -235,6 +237,7 @@ beforeAll(() => {
       ...TELEFONES_COLADOS,
       ...TELEFONES_DEPOIS_DE_PERIODO,
       ['', PERIODO_NO_CAMINHO, LINK_COM_PERIODO],
+      ['', COM_SUBLINHADO, `Fone ${ID}_casa\n`],
     ].map(([, arquivo, conteudo]) => [arquivo, conteudo]),
   );
   resultado = varrer(pasta(arquivos));
@@ -276,6 +279,10 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
 
   it('acusa o link com um período fora de ordem no caminho, como na main', () => {
     expect(resultado.saida).toContain(`telefone-br em ${PERIODO_NO_CAMINHO}:`);
+  });
+
+  it('acusa o telefone com um sublinhado depois, como na main', () => {
+    expect(resultado.saida).toContain(`telefone-br em ${COM_SUBLINHADO}:`);
   });
 
   it.each(TELEFONES_JUNTO_DO_LINK)('acusa o telefone %s', (_caso, arquivo) => {
