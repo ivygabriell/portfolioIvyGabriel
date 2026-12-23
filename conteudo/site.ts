@@ -24,6 +24,15 @@ export default {
       { pt: 'Comunicação', en: 'Communication' },
       { pt: 'Diagnóstico de problemas', en: 'Troubleshooting' },
     ],
+    // O título junta a colocação e o evento: "2º lugar no Evento de Exemplo".
+    premio: {
+      colocacao: 2,
+      evento: { pt: 'no Evento de Exemplo', en: 'at the Sample Event' },
+      duracao: { pt: '24 horas', en: '24 hours' },
+      valor: { pt: 'Prêmio de exemplo', en: 'Sample prize' },
+      frase: { pt: 'o que foi feito, numa frase.', en: 'what was done, in one sentence.' },
+      link: 'https://exemplo.test/publicacao',
+    },
   },
   contato: {
     email: 'contato@exemplo.test',

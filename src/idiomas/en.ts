@@ -11,6 +11,23 @@ function aberturaDosProjetos(quantos: number): string {
   return `${NUMEROS[quantos - 1] ?? quantos} projects that form a financial system${areas}.`;
 }
 
+// O sufixo de cada ordinal: 1st, 2nd, 3rd, 4th, 11th.
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules
+const SUFIXOS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
+  zero: 'th',
+  one: 'st',
+  two: 'nd',
+  few: 'rd',
+  many: 'th',
+  other: 'th',
+};
+
+// O PluralRules nasce aqui dentro, e não ao carregar o módulo: assim ele não entra no idioma.js.
+function ordinal(colocacao: number): string {
+  const regra = new Intl.PluralRules('en', { type: 'ordinal' }).select(colocacao);
+  return `${colocacao}${SUFIXOS[regra]}`;
+}
+
 export const en: Textos = {
   lang: 'en',
   secoes: {
@@ -49,6 +66,18 @@ export const en: Textos = {
     rede: 'linked in a network',
     redeCurta: 'networked',
   },
+  sobre: {
+    cracha: 'Access · about me',
+    acessos: 'Access granted',
+    liberado: 'granted',
+    ordinal,
+    lugar: 'place',
+    verPost: 'See the post',
+    sobreOPremio: 'about the award',
+    certificacoes: 'Certifications',
+    horas: (quantas) =>
+      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
+  },
   contato: {
     abertura: 'Shall we talk about a role?',
     completo: 'System complete',
@@ -58,6 +87,7 @@ export const en: Textos = {
   },
   pecas: {
     api: 'API in Java with Spring Boot: receives and validates the payment',
+    autenticacao: 'Authentication with a JWT token: allows or blocks the request',
     ci: 'CI: tests, builds and publishes',
     conteiner: 'Docker container: where the API runs',
     requisicao: 'HTTP request: the payment travels and comes back with the status',
