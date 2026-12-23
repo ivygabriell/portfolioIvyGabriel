@@ -348,8 +348,9 @@ describe('buscas do piso: o que passa', () => {
   };
   const resultado = buscarAntes(LIMPOS);
   // Todos os arquivos do repositório, com o leia.txt: se o de um caso não for lido, a conta não
-  // fecha, e nenhum caso do grupo passa.
-  const TUDO_LIDO = `nada achado, ${Object.keys(LIMPOS).length + 1} arquivo(s) lido(s)`;
+  // fecha, e nenhum caso do grupo passa. A conta sai também quando há achados: um texto acusado
+  // derruba só o seu caso. O código 0 é dos casos com repositório próprio, logo abaixo.
+  const TUDO_LIDO = ` ${Object.keys(LIMPOS).length + 1} arquivo(s) lido(s)`;
 
   it('aceita um componente e um módulo comuns', () => {
     const r = buscar(
@@ -368,7 +369,6 @@ describe('buscas do piso: o que passa', () => {
       const r = resultado();
       expect(achadosDe(r.saida, `public/email-${i}.svg`)).toEqual([]);
       expect(r.saida).toContain(TUDO_LIDO);
-      expect(r.codigo, r.saida).toBe(0);
     },
   );
 
@@ -378,7 +378,6 @@ describe('buscas do piso: o que passa', () => {
       const r = resultado();
       expect(achadosDe(r.saida, `conteudo/item-${i}.ts`)).toEqual([]);
       expect(r.saida).toContain(TUDO_LIDO);
-      expect(r.codigo, r.saida).toBe(0);
     },
   );
 
