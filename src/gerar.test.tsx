@@ -64,11 +64,12 @@ describe('páginas geradas', () => {
     );
   });
 
-  // A fonte dos títulos chega com a folha de estilo, e não depois dela: no WebKit, a troca
-  // da fonte devolve a página aberta com âncora (#topo) à âncora, desfazendo a rolagem de quem
-  // já rolou (PR #147). Todas as páginas têm um h1 ou h2 nessa fonte.
+  // As fontes chegam com a folha de estilo, e não depois dela: no WebKit, cada troca de fonte
+  // devolve a página aberta com âncora (#topo) à âncora, desfazendo a rolagem de quem já rolou
+  // (PR #147). Logo depois da troca de idioma, as fontes sem preload chegavam a falhar e eram
+  // pedidas de novo no meio da rolagem; a pré-carregada, nunca.
   it.each(['index.html', 'pt/index.html', 'en/index.html', '404.html', 'en/404.html'])(
-    '%s pré-carrega a fonte dos títulos',
+    '%s pré-carrega as quatro fontes do site',
     async (arquivo) => {
       const pagina = await abrir(arquivo, PREVIA);
       const links = [...pagina.querySelectorAll('link[rel="preload"]')].map((link) => ({
@@ -77,14 +78,14 @@ describe('páginas geradas', () => {
         type: link.getAttribute('type'),
         crossorigin: link.getAttribute('crossorigin'),
       }));
-      expect(links).toEqual([
-        {
-          href: '/fontes/bricolage-grotesque/800.woff2',
-          as: 'font',
-          type: 'font/woff2',
-          crossorigin: '',
-        },
-      ]);
+      expect(links).toEqual(
+        [
+          '/fontes/bricolage-grotesque/800.woff2',
+          '/fontes/bricolage-grotesque/700.woff2',
+          '/fontes/atkinson-hyperlegible-next/400.woff2',
+          '/fontes/atkinson-hyperlegible-next/700.woff2',
+        ].map((href) => ({ href, as: 'font', type: 'font/woff2', crossorigin: '' })),
+      );
     },
   );
 
