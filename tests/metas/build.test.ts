@@ -58,6 +58,7 @@ describe('npm run build: o que sai', () => {
       'assets/estilos-HASH.css',
       'assets/idioma-HASH.js',
       'assets/ilhas-HASH.js',
+      'curriculo/pt.pdf',
       'en/404.html',
       'en/index.html',
       'fontes/atkinson-hyperlegible-next/400.woff2',

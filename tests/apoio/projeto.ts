@@ -17,6 +17,7 @@ const DO_PROJETO = [
   'scripts',
   // O conteúdo que os builds das cópias leem, como os builds "com as fixtures" do CI.
   'tests/fixtures/conteudo',
+  'tests/fixtures/curriculo',
 ];
 
 // As variáveis do build que quem roda os testes tenha no ambiente não entram nos casos.

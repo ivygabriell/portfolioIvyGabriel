@@ -38,11 +38,19 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
+  // Copia o e-mail. Cada motor decide se deixa: vale a mensagem de copiado ou a alternativa.
+  'copiar-email': async (ilha) => {
+    await ilha.getByRole('button').click();
+    await expect(ilha.getByRole('status'), 'a ilha respondeu').toHaveAttribute(
+      'data-resultado',
+      /^(nao-)?copiado$/,
+    );
+  },
 };
 
-// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu, e a raiz e as
-// não encontradas não têm nenhuma.
-const ILHAS_DO_INICIO = ['menu'];
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e o copiar
+// e-mail, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu', 'copiar-email'];
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
+import type { Curriculo } from '../conteudo/curriculo';
+import { carregarConteudo } from '../conteudo/ler';
 import { LugarDoMenu } from '../paginas/LugarDoMenu';
+import { Contato } from '../secoes/contato/Contato';
 
 // O HTML do build é lido em outro documento (lerHtml): cada elemento é refeito neste, sem
 // nada do React, como o navegador faz com o arquivo.
@@ -19,8 +22,10 @@ function copiar(original: Node): Node {
 }
 
 // A página como o build a gera: o cabeçalho com o lugar do menu e, depois dele, um link.
-function abrirAPagina(): void {
-  const html = renderToString(<LugarDoMenu idioma="pt" secoes={['projetos', 'contato']} />);
+function abrirAPagina(curriculo?: Curriculo): void {
+  const html = renderToString(
+    <LugarDoMenu idioma="pt" secoes={['projetos', 'contato']} curriculo={curriculo} />,
+  );
   const cabecalho = document.createElement('header');
   const depois = document.createElement('a');
   depois.href = '/en/';
@@ -200,6 +205,33 @@ describe('ilha do menu', () => {
     expect(estado()).toBe('fechado');
   });
 
+  it('com o PDF, o currículo é o último item, e a ilha monta por cima do mesmo HTML', async () => {
+    const erros = vi.spyOn(console, 'error');
+    abrirAPagina({ endereco: '/curriculo/pt.pdf', arquivo: 'nome-legivel' });
+
+    await import('./ilhas');
+    await botao('Menu');
+
+    const links = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(links).toEqual(['Projetos', 'Contato', 'Currículo (PDF)', 'EN']);
+    const curriculo = screen.getByRole('link', { name: 'Currículo (PDF)' });
+    expect(curriculo.getAttribute('href')).toBe('/curriculo/pt.pdf');
+    expect(curriculo.getAttribute('download')).toBe('nome-legivel');
+    expect(erros).not.toHaveBeenCalled();
+    erros.mockRestore();
+  });
+
+  it('baixar o currículo fecha o menu e devolve o foco ao botão', async () => {
+    abrirAPagina({ endereco: '#arquivo', arquivo: 'nome-legivel' });
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+
+    await userEvent.click(screen.getByRole('link', { name: 'Currículo (PDF)' }));
+
+    expect(estado()).toBe('fechado');
+    expect(document.activeElement).toBe(await botao('Menu'));
+  });
+
   it('quando a lista some com o foco num link, o foco vai para o botão', async () => {
     abrirAPagina();
     const link = screen.getByRole('link', { name: 'Contato' });
@@ -224,6 +256,17 @@ describe('ilha do menu', () => {
     await import('./ilhas');
     const menu = await botao('Menu');
     menu.focus();
+
+    mudarALargura(true);
+
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Projetos' }));
+  });
+
+  it('quando a tela alarga com o foco no currículo, que some, o foco vai para o primeiro link', async () => {
+    abrirAPagina({ endereco: '/curriculo/pt.pdf', arquivo: 'nome-legivel' });
+    await import('./ilhas');
+    await userEvent.click(await botao('Menu'));
+    act(() => screen.getByRole('link', { name: 'Currículo (PDF)' }).focus());
 
     mudarALargura(true);
 
@@ -287,5 +330,137 @@ describe('ilha do menu', () => {
     await botao('Menu');
 
     expect(document.activeElement).toBe(depois);
+  });
+});
+
+describe('ilha do copiar e-mail (R-06)', () => {
+  const COPIADO = 'E-mail copiado.';
+  const NAO_COPIADO = 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.';
+
+  async function abrirOContato(): Promise<HTMLElement> {
+    const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
+    if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+    const html = renderToString(<Contato idioma="pt" conteudo={conteudo.valor} />);
+    document.body.append(...[...lerHtml(html).body.childNodes].map(copiar));
+    const lugar = document.querySelector<HTMLElement>('[data-ilha="copiar-email"]');
+    if (!lugar) throw new Error('a seção não tem o lugar da ilha');
+    return lugar;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    getSelection()?.removeAllRanges();
+  });
+
+  it('no HTML do build não há botão nem mensagem; com a ilha, o botão aparece, e a região vazia', async () => {
+    const lugar = await abrirOContato();
+    expect(lugar.childNodes).toHaveLength(0);
+    // O e-mail não vai junto com os textos da ilha: ela o lê do link.
+    expect(lugar.dataset.propriedades).not.toContain('@');
+
+    await import('./ilhas');
+
+    expect(await botao('Copiar e-mail')).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('copia o e-mail que está no link da página e avisa', async () => {
+    await abrirOContato();
+    const link = document.querySelector('a[href^="mailto:"]');
+    if (link) link.textContent = 'outro@exemplo.test';
+    const usuario = userEvent.setup();
+    await import('./ilhas');
+    await botao('Copiar e-mail');
+    const regiao = screen.getByRole('status');
+
+    await usuario.click(await botao('Copiar e-mail'));
+
+    // A mensagem entra na região que já estava na página: numa nova, o leitor de tela se calaria.
+    expect(await screen.findByText(COPIADO)).toBe(regiao);
+    // O clipboard do user-event guarda o texto de verdade, em memória.
+    expect(await navigator.clipboard.readText()).toBe('outro@exemplo.test');
+    expect(getSelection()?.toString()).toBe('');
+  });
+
+  it('sem permissão, seleciona o e-mail e diz como copiar', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+      new DOMException('negado', 'NotAllowedError'),
+    );
+    await import('./ilhas');
+
+    await usuario.click(await botao('Copiar e-mail'));
+
+    expect(await screen.findByText(NAO_COPIADO)).toBe(screen.getByRole('status'));
+    expect(getSelection()?.toString()).toBe('contato@exemplo.test');
+  });
+
+  it('num navegador sem clipboard, a alternativa é a mesma', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard);
+    await import('./ilhas');
+
+    await usuario.click(await botao('Copiar e-mail'));
+
+    expect(await screen.findByText(NAO_COPIADO)).toBeDefined();
+    expect(getSelection()?.toString()).toBe('contato@exemplo.test');
+  });
+
+  // Sem isso, o leitor de tela não anunciaria de novo: a região não teria mudado.
+  it('na segunda vez, a mensagem antiga sai antes de a nova entrar', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    await import('./ilhas');
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(COPIADO);
+    let terminar = () => {};
+    vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(
+      new Promise((pronto) => (terminar = pronto)),
+    );
+
+    await usuario.click(await botao('Copiar e-mail'));
+    expect(screen.getByRole('status').textContent).toBe('');
+
+    terminar();
+    expect(await screen.findByText(COPIADO)).toBeDefined();
+  });
+
+  it('sem clipboard, a segunda vez também esvazia a região antes de a mensagem voltar', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard);
+    await import('./ilhas');
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(NAO_COPIADO);
+    const textos: (string | null)[] = [];
+    const regiao = screen.getByRole('status');
+    const vigia = new MutationObserver(() => textos.push(regiao.textContent));
+    vigia.observe(regiao, { childList: true, characterData: true, subtree: true });
+
+    await usuario.click(await botao('Copiar e-mail'));
+
+    await waitFor(() => expect(textos).toEqual(['', NAO_COPIADO]));
+    vigia.disconnect();
+  });
+
+  it('a resposta atrasada de um clique antigo não troca a mensagem do novo', async () => {
+    await abrirOContato();
+    const usuario = userEvent.setup();
+    let recusarOPrimeiro: (motivo: Error) => void = () => {};
+    vi.spyOn(navigator.clipboard, 'writeText').mockReturnValueOnce(
+      new Promise((_pronto, recusar) => (recusarOPrimeiro = recusar)),
+    );
+    await import('./ilhas');
+    await usuario.click(await botao('Copiar e-mail'));
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(COPIADO);
+
+    recusarOPrimeiro(new DOMException('negado', 'NotAllowedError'));
+    await new Promise((pronto) => setTimeout(pronto, 20));
+
+    expect(screen.getByRole('status').textContent).toBe(COPIADO);
+    expect(getSelection()?.toString()).toBe('');
   });
 });

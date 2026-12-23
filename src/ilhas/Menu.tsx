@@ -2,6 +2,8 @@
 // ilha montada, até 1023 px, eles ficam atrás de um botão. Padrão Disclosure do APG:
 // https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Curriculo } from '../conteudo/curriculo';
+import { LinkDoCurriculo } from '../paginas/LinkDoCurriculo';
 
 export interface PropriedadesDoMenu {
   /** O nome da navegação, para o leitor de tela. */
@@ -9,6 +11,8 @@ export interface PropriedadesDoMenu {
   readonly abrir: string;
   readonly fechar: string;
   readonly itens: readonly { readonly ancora: string; readonly texto: string }[];
+  /** O PDF do idioma, só com o menu aberto: fechado, ele está no topo e no contato (R-12). */
+  readonly curriculo?: Curriculo & { readonly texto: string };
 }
 
 const LISTA = 'menu-lista';
@@ -18,7 +22,7 @@ const TELA_LARGA = '(width >= 1024px)';
 // Não há nada para acompanhar: o valor muda uma vez só, do HTML gerado para o navegador.
 const semAssinatura = () => () => {};
 
-export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
+export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDoMenu) {
   // No build e na hidratação vale o terceiro argumento (false); logo depois, o segundo.
   // Um useEffect que chamasse setMontada(true) faria o mesmo, mas o lint do React o recusa.
   // https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering
@@ -32,7 +36,7 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
   const botao = useRef<HTMLButtonElement>(null);
 
   // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira); o
-  // botão some quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
+  // botão e o currículo somem quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
   // botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
   useEffect(() => {
     const lugar = menu.current;
@@ -42,7 +46,8 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
       (tela.matches ? lugar.querySelector('a') : botao.current)?.focus();
     const guardarOFoco = () => {
       const ativo = document.activeElement;
-      const sumiu = ativo === botao.current ? tela.matches : !tela.matches && lugar.contains(ativo);
+      const soNaEstreita = ativo === botao.current || ativo?.closest('.menu-curriculo');
+      const sumiu = soNaEstreita ? tela.matches : !tela.matches && lugar.contains(ativo);
       if (sumiu) levarAoQueFicou();
     };
     const aoMudarALargura = () => {
@@ -117,6 +122,20 @@ export function Menu({ rotulo, abrir, fechar, itens }: PropriedadesDoMenu) {
             </a>
           </li>
         ))}
+        {curriculo && (
+          <li className="menu-curriculo">
+            {/* Baixar não leva a outro lugar da página: o menu fecha, e o foco volta ao botão. */}
+            <LinkDoCurriculo
+              curriculo={curriculo}
+              texto={curriculo.texto}
+              className="botao botao-principal"
+              aoEscolher={() => {
+                setAberto(false);
+                botao.current?.focus();
+              }}
+            />
+          </li>
+        )}
       </ul>
     </nav>
   );

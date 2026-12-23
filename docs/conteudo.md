@@ -43,6 +43,23 @@ conteudo/
 
 Uma categoria sem nenhuma habilidade não aparece na página; sem nenhuma habilidade, a seção e o item do menu somem.
 
+## O currículo em PDF
+
+O currículo não fica na pasta `conteudo/`: são dois arquivos em `public/curriculo/`, um por idioma, sempre com estes nomes:
+
+```
+public/curriculo/
+  pt.pdf   o currículo em português
+  en.pdf   o currículo em inglês
+```
+
+- **Trocar o currículo** é trocar o arquivo pelo novo, com o mesmo nome. O botão, no topo, no menu e no contato, já leva a ele.
+- **Sem um deles**, o botão some só naquele idioma, nos três lugares, e Contato vira o botão principal do topo. Sem os dois, ou sem a pasta, o site vai ao ar sem o botão.
+- **Quem baixa** recebe um arquivo com o seu nome, tirado do `topo.nome`: `ivy-gabriel-curriculo-pt.pdf` e `ivy-gabriel-resume-en.pdf`.
+- **O build falha**, dizendo o arquivo e o que fazer, se houver na pasta um arquivo com outro nome (também `PT.pdf`, com maiúsculas), uma subpasta, um atalho no lugar do arquivo ou algo que não seja um PDF.
+
+O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira se ele não traz telefone nem endereço. O `npm run check:dados-pessoais` lê o texto dos PDFs e acusa o que achar.
+
 ## A ordem na página
 
 A ordem não depende do nome dos arquivos.

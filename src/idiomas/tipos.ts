@@ -76,12 +76,23 @@ export interface Textos {
     /** O total de um emissor: "60 horas de cursos". */
     readonly horas: (quantas: number) => string;
   };
+  readonly contato: {
+    /** A frase embaixo do título da seção. */
+    readonly abertura: string;
+    /** Embaixo da peça que fecha o trilho; o ✓ é desenho, do CSS. */
+    readonly completo: string;
+    /** O botão de copiar o e-mail e as duas mensagens dele (R-06). */
+    readonly copiar: string;
+    readonly copiado: string;
+    readonly naoCopiado: string;
+  };
   /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema" e R4). */
   readonly pecas: {
     readonly api: string;
     readonly autenticacao: string;
     readonly ci: string;
     readonly conteiner: string;
+    readonly requisicao: string;
     readonly tela: string;
   };
   readonly rodape: {
