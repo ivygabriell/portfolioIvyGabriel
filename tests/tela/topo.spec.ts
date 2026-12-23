@@ -285,7 +285,7 @@ test.describe('dobra (R-01)', () => {
 
 test.describe('o nome', () => {
   // As letras fora da caixa do h1, que vai de uma margem à outra; as linhas que as letras
-  // ocupam; e se a porta ficou na linha da última letra, sem descer para outra. No teto da regra
+  // ocupam; e se a porta ficou na linha da última letra, depois dela. No teto da regra
   // (1290 px), o nome real deixa 1 px de folga pela conta do desenho, e as letras em caixas
   // perdem parte do ajuste entre elas: até 3 px passam da caixa, na margem antes do trilho, que
   // fica a pelo menos 12 px (o anel de foco do h1 e o trilho têm os testes deles).
@@ -305,6 +305,7 @@ test.describe('o nome', () => {
         ).length,
         linhas: new Set(caixas.map(({ top }) => Math.round(top))).size,
         portaNaLinha: !!ultima && porta.top >= ultima.top && porta.bottom <= ultima.bottom,
+        portaDepoisDaLetra: !!ultima && porta.left >= ultima.right - 1,
       };
     });
   }
@@ -323,6 +324,7 @@ test.describe('o nome', () => {
           fora: 0,
           linhas: linhasDoDesenho(width),
           portaNaLinha: true,
+          portaDepoisDaLetra: true,
         });
       }
     }
@@ -348,6 +350,12 @@ test.describe('o nome', () => {
     await page.goto(`${site()}/pt/`);
     await porONome(page, ['Nome', 'de Exemplo'], { celular: 55, desktop: 55 });
     await conferirONome(page, 'letras largas');
+  });
+
+  test('uma segunda palavra muito curta não sobe para a linha da primeira', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await porONome(page, ['Ana', 'I'], { celular: 100, desktop: 100 });
+    await conferirONome(page, 'segunda palavra curta');
   });
 
   test('cada passo da escala diminui o nome na proporção dele', async ({ page }) => {
@@ -392,10 +400,12 @@ test.describe('o nome', () => {
     );
   }
 
-  // Quanto a página rola de lado, e as letras do nome que passam da tela, em cada largura.
+  // Quanto a página rola de lado, e as letras do nome que passam da tela, em cada largura. A 430 e
+  // 440 px, a última letra termina rente à margem, e a porta fica sem lugar depois dela.
   async function passaDaTela(pagina: Page): Promise<string[]> {
     const achados: string[] = [];
-    for (const width of larguras()) {
+    const semLugarParaAPorta = doProjeto({ celular: [430, 440], tablet: [], desktop: [] });
+    for (const width of [...larguras(), ...semLugarParaAPorta]) {
       await pagina.setViewportSize({ width, height: 720 });
       const { sobra, letras } = await topoDe(pagina).evaluate((topo) => {
         const tela = document.documentElement.clientWidth;
@@ -430,6 +440,14 @@ test.describe('o nome', () => {
     expect(await passaDaTela(page), 'com um nome do tamanho do real').toEqual([]);
   });
 
+  test('controle: acusa a porta em cima da última letra', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await comoONomeReal(page, 'pt');
+    await acrescentarRegra(page, '.topo-porta { margin-left: 0 !important }');
+
+    expect((await medirONome(page)).portaDepoisDaLetra).toBe(false);
+  });
+
   test('controle: acusa o nome que não quebra de linha', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await comoONomeReal(page, 'pt');
@@ -451,7 +469,12 @@ test.describe('o nome', () => {
       segunda?.remove();
     });
 
-    expect(await medirONome(page)).toEqual({ fora: 0, linhas: 1, portaNaLinha: true });
+    expect(await medirONome(page)).toEqual({
+      fora: 0,
+      linhas: 1,
+      portaNaLinha: true,
+      portaDepoisDaLetra: true,
+    });
   });
 
   test('controle: acusa a porta numa linha só dela', async ({ page }) => {

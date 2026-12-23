@@ -128,9 +128,10 @@
 }
 
 /* A primeira palavra ocupa a linha só quando há outra depois: um nome de uma palavra fica com a
-   porta ao lado. */
+   porta ao lado. A largura soma a folga que a margem tira: sem ela, uma segunda palavra muito
+   curta caberia ao lado. */
 .topo-linha:has(+ .topo-linha) {
-  flex-basis: 100%;
+  flex-basis: calc(100% + var(--ate-o-trilho));
 }
 
 /* Em caixa, para o movimento: um elemento em linha não se move com transform. */
@@ -149,10 +150,11 @@
   background: var(--destaque-linha-ligada);
 }
 
+/* Quando a última letra termina rente à margem, a bolinha recua para não passar da tela. */
 .topo-porta::before {
   position: absolute;
   top: 50%;
-  left: 0.06em;
+  left: min(0.06em, 100% + var(--margem) - var(--ate-o-trilho) - 24px);
   width: 24px;
   height: 24px;
   box-sizing: border-box;

@@ -1248,7 +1248,9 @@ test.describe('listas no Safari', () => {
       ]);
 
   for (const caminho of ['/pt/', '/en/'])
-    test(`em ${caminho}, toda lista continua lista, sem marcador desenhado`, async ({ page }) => {
+    test(`em ${caminho}, toda lista tem o marcador que o Safari exige, sem desenho`, async ({
+      page,
+    }) => {
       await page.goto(`${site()}${caminho}`);
 
       expect(await page.locator('ul').count()).toBeGreaterThan(10);

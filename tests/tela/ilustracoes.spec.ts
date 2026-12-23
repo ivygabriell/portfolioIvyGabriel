@@ -368,9 +368,9 @@ test.describe('estação do rodapé (5A)', () => {
 // sistema sobre o corpo claro do site apagaria o desenho: o fundo e o que está escrito passam
 // também às cores do sistema. Vale para toda peça da página, também as que ainda vierem.
 test.describe('peças no alto contraste', () => {
-  // As partes de cada peça fora das cores do sistema: o fundo (os retângulos) em Canvas, o texto
-  // em CanvasText, e o resto numa das duas. Ficam de fora as portas e o botão laranja, que o traço
-  // contorna, e o cabo e o selo vermelho da 404, que se leem nos dois temas.
+  // As partes de cada peça que somem ou guardam a cor do site: todo desenho tem o traço em
+  // CanvasText, e o fundo em Canvas; o texto, CanvasText. As portas e o botão guardam o laranja,
+  // dentro do traço. Ficam de fora o cabo e o selo vermelho da 404, que se leem nos dois temas.
   async function foraDoSistema(pagina: Page): Promise<string[]> {
     return pagina.locator('main').evaluate((main) => {
       const amostra = document.createElement('span');
@@ -387,16 +387,18 @@ test.describe('peças no alto contraste', () => {
         [...peca.querySelectorAll('rect, circle, path, text')]
           .filter(
             (parte) =>
-              !parte.matches('[class*="-porta"], .peca-tela-sinal, .nao-encontrada-cabo') &&
-              !parte.closest('.nao-encontrada-selo'),
+              !parte.matches('.nao-encontrada-cabo') && !parte.closest('.nao-encontrada-selo'),
           )
           .filter((parte) => {
-            const { fill, stroke } = getComputedStyle(parte);
-            const cores = parte.matches('rect') ? [fundo] : [fundo, tinta];
-            const doPreenchimento = parte.matches('text') ? [tinta] : cores;
-            return (
-              !['none', ...doPreenchimento].includes(fill) || !['none', tinta].includes(stroke)
-            );
+            const { fill, stroke, strokeWidth } = getComputedStyle(parte);
+            if (parte.matches('text')) return fill !== tinta;
+            // Sem traço, a parte some no fundo do sistema.
+            if (stroke !== tinta || parseFloat(strokeWidth) === 0) return true;
+            if (parte.matches('[class*="-porta"], .peca-tela-sinal')) return false;
+            // Só estes dois são cheios de tinta: outro fundo assim apagaria o que está nele.
+            return parte.matches('.autenticacao-fechadura, .conteiner-cantos')
+              ? fill !== tinta
+              : !['none', fundo].includes(fill);
           })
           .map((parte) => parte.getAttribute('class') ?? parte.tagName),
       );
@@ -437,6 +439,22 @@ test.describe('peças no alto contraste', () => {
       'api-corpo',
       'ci-marca',
       'conteiner-texto',
+    ]);
+  });
+
+  test('controle: acusa o traço que some e o fundo da cor do que está escrito nele', async ({
+    page,
+  }) => {
+    await alternarOTema(page);
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.conteiner-nervuras { stroke: none !important }');
+    await acrescentarRegra(page, '.requisicao-selo { fill: CanvasText !important }');
+    await acrescentarRegra(page, '.api-texto { fill: none !important }');
+
+    expect((await foraDoSistema(page)).sort()).toEqual([
+      'api-texto',
+      'conteiner-nervuras',
+      'requisicao-selo',
     ]);
   });
 });
