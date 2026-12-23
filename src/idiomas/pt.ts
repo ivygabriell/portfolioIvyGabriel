@@ -59,6 +59,18 @@ export const pt: Textos = {
     atual: 'atual',
     depoisDoInicio: (temFim) => (temFim ? ' a ' : ' – atual'),
   },
+  sobre: {
+    cracha: 'Acesso · sobre mim',
+    acessos: 'Acessos liberados',
+    liberado: 'liberado',
+    ordinal: (colocacao) => `${colocacao}º`,
+    lugar: 'lugar',
+    verPost: 'Ver o post',
+    sobreOPremio: 'sobre o prêmio',
+    certificacoes: 'Certificações',
+    horas: (quantas) =>
+      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
+  },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',
     completo: 'Sistema completo',
@@ -68,6 +80,7 @@ export const pt: Textos = {
   },
   pecas: {
     api: 'API em Java com Spring Boot: recebe e valida o pagamento',
+    autenticacao: 'Autenticação com token JWT: libera ou barra a requisição',
     ci: 'CI: testa, gera o build e publica',
     conteiner: 'Contêiner Docker: onde a API roda',
     requisicao: 'Requisição HTTP: o pagamento viaja e volta com o status',

@@ -945,6 +945,7 @@ test('a peça ou o bot sozinho fica ao lado do título, e as duas das habilidade
     'Projetos: ao lado',
     `Habilidades: ${doProjeto({ celular: 'em cima', tablet: 'ao lado', desktop: 'ao lado' })}`,
     'Experiência: ao lado',
+    'Sobre mim: ao lado',
     'Contato: ao lado',
   ]);
 });
@@ -1108,8 +1109,9 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     expect(aberto.pequenos).toEqual([]);
     // O botão, os cinco links do menu e o currículo, o outro idioma, os quatro do topo
     // (Currículo, Contato, GitHub e LinkedIn), os três "Detalhes" e os quatro links dos projetos,
-    // os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do rodapé.
-    expect(aberto.medidos).toBe(30);
+    // o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do
+    // rodapé.
+    expect(aberto.medidos).toBe(31);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {

@@ -9,6 +9,7 @@ import { BotDeExperiencia, Experiencia } from '../secoes/experiencia/Experiencia
 import { secoesExistentes } from '../secoes/existentes';
 import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
 import { fraseDosProjetos, PecasDeProjetos, Projetos } from '../secoes/projetos/Projetos';
+import { PecasDoSobre, Sobre } from '../secoes/sobre/Sobre';
 import { Topo } from '../secoes/topo/Topo';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
@@ -48,6 +49,7 @@ const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
     Pecas: BotDeExperiencia,
     Corpo: Experiencia,
   },
+  'sobre-mim': { Pecas: PecasDoSobre, Corpo: Sobre },
   contato: {
     frase: (idioma) => TEXTOS[idioma].contato.abertura,
     Pecas: PecaDeContato,

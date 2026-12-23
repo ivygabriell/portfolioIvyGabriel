@@ -150,7 +150,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 // nomes dos dois serviços do contato, o "404", os nomes curtos de tecnologia e o código 201 nas
 // peças do sistema, que não se traduzem, e, no idioma da página, a contagem de itens das
 // habilidades, a frase da abertura dos projetos, o fim do nome dos links deles e os períodos da
-// experiência.
+// experiência. No sobre mim, a colocação do prêmio, as horas somadas do emissor, os dois-pontos
+// depois da duração e a régua do cartão.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -170,6 +171,8 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
   // O lang é código, e não texto.
   const interfaceSemLang = { ...TEXTOS[idioma], lang: undefined };
+  const { sobre } = TEXTOS[idioma];
+  const { premio } = conteudo.valor.site.sobreMim;
   return new Set([
     ...textosDoConteudo(interfaceSemLang, idioma),
     ...textosDoConteudo(conteudo.valor, idioma),
@@ -185,8 +188,20 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ]),
     ...PERIODOS[idioma],
     FREELANCE,
+    // O teste separa as partes no " · ".
+    ...sobre.cracha.split(' · '),
+    ...(premio
+      ? [
+          sobre.ordinal(premio.colocacao),
+          `${sobre.ordinal(premio.colocacao)} ${sobre.lugar} ${premio.evento[idioma]}`,
+        ]
+      : []),
+    sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
+    ':',
+    '0123456789',
     'CI',
     'Docker',
+    'JWT',
     'HTTP',
     'Logs',
     '201',
