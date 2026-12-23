@@ -1,0 +1,333 @@
+/* A faixa "Quem constrói" (design-system.md, 1A). O celular vem primeiro: as peças passam por cima
+   da fila, e o balão abre embaixo da esteira. De 768 px para cima, as peças andam na esteira, por
+   trás dos bots, e o balão abre por cima da fila.
+
+   Toda medida do desenho é um múltiplo de --u, a unidade da tela de 1280 px, em que o bot tem 148.
+   As posições são frações da largura da faixa (cqw). */
+.quem-constroi {
+  --u: min(0.71px, (100vw - 2 * var(--espaco-5)) * 0.00227);
+  --x-builder: 13.5cqw;
+  --x-designer: 41cqw;
+  --x-revisao: 65.4cqw;
+  --x-lead: 88.5cqw;
+  /* Onde a peça encaixa, onde ela fica pronta e a altura dela sobre a esteira. */
+  --x-encaixe: 50cqw;
+  --x-pronta: calc(100cqw - 62 * var(--u));
+  --altura: calc(152 * var(--u));
+  --altura-da-fila: calc(276 * var(--u));
+  /* Da esteira ao balão: a ponta tem 16 px. */
+  --ate-o-balao: calc(var(--espaco-4) + var(--espaco-2));
+
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  margin: var(--espaco-7) 0 0;
+  grid-template-columns: 100%;
+  isolation: isolate;
+}
+
+.quem-constroi-titulo {
+  margin: 0 0 var(--espaco-4);
+}
+
+.quem-constroi-fila {
+  position: relative;
+  height: var(--altura-da-fila);
+  grid-area: 2 / 1;
+}
+
+/* Da borda esquerda da tela até o trilho. O que passa para a esquerda não cria rolagem. */
+.quem-constroi-esteira {
+  position: absolute;
+  top: 100%;
+  right: calc(var(--traco-forte) - var(--ate-o-trilho));
+  left: -100vw;
+  border-top: var(--traco-forte) solid var(--borda-forte);
+}
+
+.quem-constroi-lugar {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--x) - var(--largura) / 2);
+  display: block;
+  width: var(--largura);
+  height: calc(148 * var(--u));
+}
+
+.quem-constroi-builder {
+  --x: var(--x-builder);
+  --largura: calc(108 * var(--u));
+}
+
+.quem-constroi-designer {
+  --x: var(--x-designer);
+  --largura: calc(96 * var(--u));
+}
+
+.quem-constroi-revisao {
+  --x: var(--x-revisao);
+  --largura: calc(88 * var(--u));
+}
+
+.quem-constroi-lead {
+  --x: var(--x-lead);
+  --largura: calc(76 * var(--u));
+}
+
+.quem-constroi-bot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* As linhas de sinal, na altura das portas das peças. */
+.quem-constroi-linha {
+  position: absolute;
+  bottom: calc(var(--altura) + 59 * var(--u) - var(--traco-forte) / 2);
+  left: calc(var(--x-encaixe) + 59 * var(--u));
+  width: calc(var(--x-pronta) - var(--x-encaixe) - 118 * var(--u));
+  border-top: var(--traco-forte) solid var(--destaque-linha-ligada);
+  transform-origin: left;
+}
+
+.quem-constroi-linha-tracejada {
+  border-top-style: dashed;
+  opacity: 0;
+}
+
+.quem-constroi-linha-do-trilho {
+  left: calc(var(--x-pronta) + 59 * var(--u));
+  width: calc(
+    100cqw - var(--x-pronta) - 59 * var(--u) + var(--ate-o-trilho) - var(--traco-forte) / 2
+  );
+}
+
+.quem-constroi-peca {
+  position: absolute;
+  bottom: 0;
+  left: calc(-59 * var(--u));
+  width: calc(118 * var(--u));
+  height: calc(118 * var(--u));
+  overflow: visible;
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 3;
+}
+
+/* Parada, a faixa mostra o sistema ligado: a peça do encaixe e a pronta. */
+.quem-constroi-peca-api {
+  opacity: 0;
+}
+
+.quem-constroi-peca-banco {
+  translate: var(--x-encaixe) calc(-1 * var(--altura));
+}
+
+.quem-constroi-peca-docker {
+  translate: var(--x-pronta) calc(-1 * var(--altura));
+}
+
+.quem-constroi-fundo {
+  fill: var(--superficie-peca);
+  stroke: none;
+}
+
+.quem-constroi-azul {
+  fill: var(--estado-info);
+}
+
+.quem-constroi-papel {
+  fill: var(--superficie-pagina);
+}
+
+.quem-constroi-tinta {
+  fill: var(--borda-forte);
+  stroke: none;
+}
+
+.quem-constroi-nervuras {
+  stroke: var(--texto-inverso);
+}
+
+.quem-constroi-registro {
+  stroke: var(--borda-suave);
+  stroke-width: 7;
+}
+
+.quem-constroi-registro-novo {
+  stroke: var(--destaque-sinal);
+  stroke-width: 7;
+}
+
+/* Na forma pequena, o rótulo não se leria: sai, como nas peças que abrem as seções. */
+.quem-constroi-rotulo {
+  display: none;
+}
+
+.quem-constroi-nome-da-peca {
+  fill: var(--texto-principal);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+/* As três camadas do estado da peça (design-system.md, "Peças do sistema"). */
+.quem-constroi-solta {
+  opacity: 0;
+  stroke: var(--borda-suave);
+  stroke-dasharray: 20 12;
+}
+
+.quem-constroi-solta circle {
+  fill: var(--superficie-pagina);
+  stroke-dasharray: none;
+}
+
+.quem-constroi-firme circle {
+  fill: var(--superficie-pagina);
+  stroke: var(--destaque-linha-ligada);
+}
+
+.quem-constroi-ligada {
+  fill: var(--destaque-sinal);
+}
+
+.quem-constroi-selo {
+  position: absolute;
+  bottom: calc(var(--altura) + 96 * var(--u));
+  left: calc(var(--x-encaixe) + 28 * var(--u));
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  fill: none;
+  opacity: 0;
+  stroke: var(--texto-inverso);
+  stroke-width: 3;
+}
+
+.quem-constroi-selo circle {
+  fill: var(--estado-ok);
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+/* O lugar do balão, com as medidas dele e sem nada à vista. No celular, ele guarda também o lugar
+   da dica, que fica embaixo do balão. */
+.quem-constroi-reserva {
+  padding-top: var(--ate-o-balao);
+  grid-area: 3 / 1;
+  visibility: hidden;
+}
+
+.quem-constroi-reserva::before {
+  display: block;
+  box-sizing: border-box;
+  padding: calc(var(--espaco-3) + 1.5rem + var(--espaco-2)) var(--espaco-3) var(--espaco-3);
+  border: var(--traco-medio) solid;
+  margin-bottom: var(--espaco-4);
+  content: attr(data-fala);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.quem-constroi-reserva::after {
+  display: block;
+  content: attr(data-dica);
+}
+
+.quem-constroi-dica {
+  margin-top: var(--ate-o-balao);
+  color: var(--texto-secundario);
+  grid-area: 3 / 1;
+  visibility: hidden;
+}
+
+.quem-constroi-falas {
+  display: grid;
+  align-content: start;
+  margin-top: var(--ate-o-balao);
+  gap: var(--espaco-3) var(--espaco-5);
+  grid-area: 3 / 1;
+  overflow-wrap: anywhere;
+}
+
+.quem-constroi-falas strong {
+  display: block;
+}
+
+@media (width >= 768px) {
+  .quem-constroi {
+    --u: 0.84px;
+    --x-builder: 7.4cqw;
+    --x-designer: 24.4cqw;
+    --x-encaixe: 39.7cqw;
+    --x-revisao: 57.4cqw;
+    --x-lead: 74.4cqw;
+    --x-pronta: 91.8cqw;
+    --altura: 0px;
+    --altura-da-fila: calc(232 * var(--u));
+    /* O balão tem a largura da tela, que cresce com a letra. */
+    --largura-do-balao: min(100cqw, 21.25rem);
+    --acima-dos-bots: calc(160 * var(--u) + var(--espaco-4));
+  }
+
+  .quem-constroi-titulo {
+    margin-bottom: var(--espaco-7);
+  }
+
+  .quem-constroi-rotulo {
+    display: inline;
+  }
+
+  .quem-constroi-fila {
+    align-self: end;
+  }
+
+  .quem-constroi-selo {
+    bottom: calc(126 * var(--u));
+    left: calc(var(--x-encaixe) - 18 * var(--u));
+    width: calc(36 * var(--u));
+    height: calc(36 * var(--u));
+  }
+
+  .quem-constroi-reserva {
+    width: var(--largura-do-balao);
+    align-self: end;
+    padding: 0 0 var(--acima-dos-bots);
+    grid-area: 2 / 1;
+  }
+
+  .quem-constroi-reserva::before {
+    margin: 0;
+  }
+
+  .quem-constroi-reserva::after {
+    display: none;
+  }
+
+  .quem-constroi-falas {
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+  }
+}
+
+@media (width >= 1024px) {
+  .quem-constroi {
+    --u: 1px;
+    --x-builder: 14.4cqw;
+    --x-designer: 32.6cqw;
+    --x-encaixe: 46.9cqw;
+    --x-revisao: 61.3cqw;
+    --x-lead: 76.9cqw;
+    --x-pronta: 92.4cqw;
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .quem-constroi-peca,
+  .quem-constroi-selo circle {
+    stroke: CanvasText;
+  }
+}

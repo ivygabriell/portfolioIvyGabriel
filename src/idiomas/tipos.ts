@@ -50,6 +50,18 @@ export interface Textos {
     /** A palavra à vista depois das tecnologias planejadas. */
     readonly planejada: string;
   };
+  /** A faixa dos bots, no fim da seção de projetos (R-38). */
+  readonly quemConstroi: {
+    readonly titulo: string;
+    /** O bot que muda de nome com o idioma; os outros ficam em textos.ts (NOME_DO_BOT). */
+    readonly revisao: string;
+    /** O nome do botão de cada bot, para o leitor de tela: "Bot Lead". */
+    readonly nomeDoBotao: (bot: string) => string;
+    /** Embaixo da esteira, com a ilha montada. */
+    readonly dica: string;
+    /** No canto do balão, antes da tecla Esc. */
+    readonly fechar: string;
+  };
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;

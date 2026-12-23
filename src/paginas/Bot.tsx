@@ -59,7 +59,8 @@ export function Bot({ nome, className }: { nome: NomeDoBot; className: string })
         className="bot-perna"
         d={`M${meio - 11} 124V144H${meio - 17}M${meio + 11} 124V144H${meio + 17}`}
       />
-      {acessorio}
+      {/* As partes que se movem na faixa "Quem constrói" (QuemConstroi.css): o acessório e a pupila. */}
+      <g data-parte="acessorio">{acessorio}</g>
       {corpo}
       <rect
         className="bot-tinta"
@@ -72,7 +73,7 @@ export function Bot({ nome, className }: { nome: NomeDoBot; className: string })
       {[meio - 8, meio + 8].map((x) => (
         <g key={x}>
           <circle className="bot-olho" cx={x} cy={altura} r="8" />
-          <circle className="bot-tinta" cx={x} cy={altura} r="3.5" />
+          <circle className="bot-tinta" cx={x} cy={altura} r="3.5" data-parte="pupila" />
         </g>
       ))}
     </svg>

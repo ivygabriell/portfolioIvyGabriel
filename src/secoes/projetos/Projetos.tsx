@@ -1,11 +1,13 @@
 // A seção de projetos (R-03), em linhas: o destaque aberto e, nos outros, o nome, o estado, uma
 // linha, as tecnologias, o botão "Detalhes" e os links. O botão é um <details> nativo: abre e
-// fecha sem JavaScript, e a seção não tem ilha. A peça API abre a seção, ligada ao trilho (R-36).
+// fecha sem JavaScript. A peça API abre a seção, ligada ao trilho (R-36), e a faixa dos bots, que é uma
+// ilha, a fecha (R-38).
 import type { Conteudo, Projeto } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
 import { API } from '../../pecas/API';
 import { IconeDaIa, IconeDoAviso, IconeDoEstado, Seta } from './Icones';
+import { LugarDeQuemConstroi } from './LugarDeQuemConstroi';
 import { partesDoProjeto } from './partes';
 
 /** A peça API, que abre a seção ao lado do título (Inicio.tsx), ligada ao trilho. */
@@ -175,6 +177,7 @@ export function Projetos({ idioma, conteudo }: { idioma: Idioma; conteudo: Conte
           aberto={i === 0 && projeto.destaque === true}
         />
       ))}
+      <LugarDeQuemConstroi idioma={idioma} falas={conteudo.site.falasDosBots} />
     </div>
   );
 }

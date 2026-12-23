@@ -43,6 +43,13 @@ export const en: Textos = {
     tecnologiasPlanejadas: 'Planned technologies',
     planejada: 'planned',
   },
+  quemConstroi: {
+    titulo: 'Who builds it',
+    revisao: 'Reviewer',
+    nomeDoBotao: (bot) => `${bot} bot`,
+    dica: 'Pick a bot: it jumps and talks. The eyes follow you.',
+    fechar: 'close',
+  },
   habilidades: {
     abertura: 'The pieces I build with.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),

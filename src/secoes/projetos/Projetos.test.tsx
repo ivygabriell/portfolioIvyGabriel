@@ -183,7 +183,7 @@ describe('cada projeto (R-03)', () => {
     });
 
     expect(pagina.querySelector('img')).toBeNull();
-    expect(textos(pagina, 'h3')).toEqual([hostil]);
+    expect(textos(pagina, 'article h3')).toEqual([hostil]);
   });
 });
 

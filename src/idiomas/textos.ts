@@ -27,6 +27,9 @@ export const SIGLA: Readonly<Record<Idioma, string>> = { pt: 'PT', en: 'EN' };
 /** O que o botão do menu diz fechado: a palavra é a mesma nos dois idiomas. */
 export const MENU = 'Menu';
 
+/** Os bots com o mesmo nome nos dois idiomas; o da Revisão está nos textos de cada um. */
+export const NOME_DO_BOT = { builder: 'Builder', designer: 'Designer', lead: 'Lead' } as const;
+
 /**
  * O lang de um texto do conteúdo que é igual nos dois idiomas, como "Full Stack Developer": é
  * inglês também na página em português, e o leitor de tela precisa saber (WCAG 3.1.2).
