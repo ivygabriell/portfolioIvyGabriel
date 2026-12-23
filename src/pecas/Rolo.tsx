@@ -2,7 +2,7 @@
 // experiência usa agora, e o fluxo dos projetos (R-37) usa dentro da moldura das peças. O desenho não
 // tem nome: quem o usa o esconde do leitor de tela ou o nomeia.
 
-/** `className` é o lugar do rolo em quem o usa, como `experiencia-rolo-de-logs`. */
+/** `className` é o lugar do rolo em quem o usa, como `experiencia-rolo`. */
 export function Rolo({ className }: { className: string }) {
   return (
     <svg className={`${className} rolo`} viewBox="0 0 76 64">
