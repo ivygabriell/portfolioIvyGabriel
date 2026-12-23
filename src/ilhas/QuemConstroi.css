@@ -468,6 +468,477 @@
   }
 }
 
+/* O laço de 6 s (design-system.md, "Movimento, quadro a quadro"), só com translate, rotate, scale e
+   opacity. Em cada volta: de 0 a 1,5 s o Builder traz a peça; até 3 s o Designer a encaixa; até
+   4,5 s a Revisão confere e carimba; até 6 s o Lead liga a linha, e a peça segue. Cada peça leva três
+   voltas para atravessar a faixa, e as três andam com uma volta de diferença.
+
+   Tudo começa junto, quando a ilha monta, e para e volta junto (data-laco). Sem a ilha ou com menos
+   movimento, nada disto existe, e fica o desenho parado de cima. */
+@media (prefers-reduced-motion: no-preference) {
+  .quem-constroi[data-laco] {
+    --andamento: paused;
+    --volta: var(--duracao-laco-bots) linear infinite var(--andamento);
+    --travessia: calc(3 * var(--duracao-laco-bots)) linear infinite var(--andamento);
+  }
+
+  .quem-constroi[data-laco='rodando'] {
+    --andamento: running;
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-peca {
+    --desde: 0s;
+
+    animation: quem-constroi-atravessa var(--travessia);
+    animation-delay: var(--desde);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-peca-banco {
+    --desde: calc(-1 * var(--duracao-laco-bots));
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-peca-docker {
+    --desde: calc(-2 * var(--duracao-laco-bots));
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-solta {
+    animation: quem-constroi-solta var(--travessia);
+    animation-delay: var(--desde);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-firme {
+    animation: quem-constroi-firma var(--travessia);
+    animation-delay: var(--desde);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-ligada {
+    animation: quem-constroi-liga var(--travessia);
+    animation-delay: var(--desde);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-linha-tracejada {
+    animation: quem-constroi-traceja var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-linha-do-encaixe {
+    animation: quem-constroi-acende var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-linha-do-trilho {
+    animation: quem-constroi-segue var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-selo {
+    animation: quem-constroi-carimba var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-bot {
+    transform-origin: 50% 100%;
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-builder .quem-constroi-bot {
+    animation: quem-constroi-anda var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-designer .quem-constroi-bot {
+    animation: quem-constroi-empurra var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-revisao .quem-constroi-bot {
+    animation: quem-constroi-confere var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-revisao [data-parte='acessorio'] {
+    animation: quem-constroi-aproxima var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-lead .quem-constroi-bot {
+    animation: quem-constroi-da-a-partida var(--volta);
+  }
+
+  .quem-constroi[data-laco] .quem-constroi-lead [data-parte='acessorio'] {
+    transform-origin: 38px 28px;
+    animation: quem-constroi-bandeira var(--volta);
+  }
+
+  /* Os olhos: cada bot olha para a peça na vez dele e, no resto do laço, para quem visita (olhos.ts).
+     Com um bot falando, ninguém olha para a peça. */
+  .quem-constroi[data-laco] [data-parte='pupila'] {
+    animation: quem-constroi-olha var(--volta);
+    animation-delay: calc((var(--vez) / 4 - 1) * var(--duracao-laco-bots));
+  }
+
+  .quem-constroi-lugar.quem-constroi-builder {
+    --vez: 0;
+    --peca-x: 0px;
+    --peca-y: -4px;
+  }
+
+  .quem-constroi-lugar.quem-constroi-designer {
+    --vez: 1;
+    --peca-x: 2.5px;
+    --peca-y: -3px;
+  }
+
+  .quem-constroi-lugar.quem-constroi-revisao {
+    --vez: 2;
+    --peca-x: -2.5px;
+    --peca-y: -3px;
+  }
+
+  .quem-constroi-lugar.quem-constroi-lead {
+    --vez: 3;
+    --peca-x: 0px;
+    --peca-y: -4px;
+  }
+
+  .quem-constroi[data-falando] [data-bot] {
+    --peca-x: var(--olhar-x, 0px);
+    --peca-y: var(--olhar-y, 0px);
+  }
+
+  .quem-constroi-lugar[aria-expanded='true'] .quem-constroi-pulo {
+    animation: quem-constroi-pula var(--duracao-pulo-bot) var(--curva-suave);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (width >= 768px) {
+  .quem-constroi-lugar.quem-constroi-designer {
+    --peca-x: 3.8px;
+    --peca-y: 1px;
+  }
+
+  .quem-constroi-lugar.quem-constroi-revisao {
+    --peca-x: -3.8px;
+    --peca-y: 1px;
+  }
+
+  .quem-constroi-lugar.quem-constroi-lead {
+    --peca-x: 3.8px;
+    --peca-y: 1px;
+  }
+}
+
+/* As três voltas de uma peça, em 18 s: 5,556% é 1 s. */
+@keyframes quem-constroi-atravessa {
+  /* Entra pela esquerda da tela, na esteira, e sobe na cabeça do Builder (1,9 s). */
+  0%,
+  3.3% {
+    opacity: 0;
+    translate: calc((100cqw - 100vw) / 2 - 60 * var(--u)) 0;
+  }
+
+  3.4% {
+    opacity: 1;
+    translate: calc((100cqw - 100vw) / 2 - 60 * var(--u)) 0;
+  }
+
+  8.3% {
+    rotate: 0deg;
+    translate: var(--x-builder) 0;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  /* Fica na cabeça dele até a volta seguinte. */
+  10.6%,
+  33.4% {
+    rotate: -4deg;
+    translate: var(--x-builder) calc(-108 * var(--u));
+    animation-timing-function: var(--curva-suave);
+  }
+
+  /* Desce e vai até o encaixe, ainda torta (7,5 s). */
+  36% {
+    rotate: -1.5deg;
+    translate: var(--x-builder) calc(-1 * var(--altura));
+    animation-timing-function: var(--curva-suave);
+  }
+
+  41.7%,
+  47.2% {
+    rotate: -1.5deg;
+    translate: calc(var(--x-encaixe) - 8 * var(--u)) calc(-1 * var(--altura));
+    animation-timing-function: var(--curva-mola);
+  }
+
+  /* Encaixa (8,8 s) e, com a linha ligada, vai à ponta dela (de 11,3 a 12 s). */
+  48.9%,
+  62.8% {
+    rotate: 0deg;
+    translate: var(--x-encaixe) calc(-1 * var(--altura));
+    animation-timing-function: var(--curva-suave);
+  }
+
+  66.7%,
+  92.8% {
+    opacity: 1;
+    scale: 1;
+    translate: var(--x-pronta) calc(-1 * var(--altura));
+  }
+
+  /* Segue pela linha e entra no trilho (17,3 s). */
+  96.1%,
+  100% {
+    opacity: 0;
+    scale: 0;
+    translate: calc(100cqw + var(--ate-o-trilho)) calc(-1 * var(--altura));
+  }
+}
+
+@keyframes quem-constroi-solta {
+  0%,
+  41.7% {
+    opacity: 1;
+  }
+
+  42.8%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes quem-constroi-firma {
+  0%,
+  41.7% {
+    opacity: 0;
+  }
+
+  42.8%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes quem-constroi-liga {
+  0%,
+  59.4% {
+    opacity: 0;
+  }
+
+  60.6%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Uma volta, em 6 s: 16,667% é 1 s. */
+@keyframes quem-constroi-traceja {
+  0%,
+  25% {
+    opacity: 0;
+  }
+
+  28%,
+  78% {
+    opacity: 1;
+  }
+
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes quem-constroi-acende {
+  0%,
+  77% {
+    opacity: 0;
+    scale: 0 1;
+  }
+
+  78% {
+    opacity: 1;
+    scale: 0 1;
+  }
+
+  84%,
+  88% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+
+@keyframes quem-constroi-segue {
+  0% {
+    opacity: 1;
+    scale: 0 1;
+  }
+
+  4%,
+  88% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+
+/* O selo carimba em duracao.selo (3,3% de 6 s). */
+@keyframes quem-constroi-carimba {
+  0%,
+  57% {
+    opacity: 0;
+    scale: 1.6;
+  }
+
+  60.3%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  88%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+/* Em dois tempos, uma passada a cada duracao.bot-passada (4,167% de 6 s). */
+@keyframes quem-constroi-anda {
+  0%,
+  8.33%,
+  16.67% {
+    rotate: -3deg;
+    animation-timing-function: step-end;
+  }
+
+  4.17%,
+  12.5%,
+  20.83% {
+    rotate: 3deg;
+    animation-timing-function: step-end;
+  }
+
+  25%,
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes quem-constroi-empurra {
+  0%,
+  25% {
+    rotate: 0deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  30%,
+  47% {
+    rotate: 6deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  52%,
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes quem-constroi-confere {
+  0%,
+  50% {
+    rotate: 0deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  54%,
+  72% {
+    rotate: -5deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  76%,
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/* A lupa vai para o lado da peça. */
+@keyframes quem-constroi-aproxima {
+  0%,
+  50% {
+    translate: 0 0;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  55%,
+  71% {
+    translate: -56px 4px;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  76%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes quem-constroi-da-a-partida {
+  0%,
+  75% {
+    rotate: 0deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  78%,
+  88% {
+    rotate: -5deg;
+    animation-timing-function: var(--curva-suave);
+  }
+
+  92%,
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes quem-constroi-bandeira {
+  0%,
+  75%,
+  92%,
+  100% {
+    rotate: 0deg;
+  }
+
+  79%,
+  86% {
+    rotate: -16deg;
+  }
+
+  82.5% {
+    rotate: 12deg;
+  }
+}
+
+@keyframes quem-constroi-olha {
+  0% {
+    translate: var(--peca-x) var(--peca-y);
+    animation-timing-function: step-end;
+  }
+
+  25%,
+  100% {
+    translate: var(--olhar-x, 0px) var(--olhar-y, 0px);
+  }
+}
+
+@keyframes quem-constroi-pula {
+  50% {
+    translate: 0 calc(-12 * var(--u));
+  }
+}
+
 /* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
 @media (forced-colors: active) {
   .quem-constroi-peca,
