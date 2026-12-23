@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         motor: [chromium]
-        codigo: [main, pr]
+        codigo: [antes-do-157, main]
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,10 +31,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps --only-shell "${{ matrix.motor }}"
-      - if: matrix.codigo == 'main'
+      - env:
+          SHA: ${{ matrix.codigo == 'main' && 'a7081d37c05828f39c5a306fb7b88f41e5919764' || '55a23122b7138b205873b4457b9c606437998153' }}
         run: |
-          git fetch --depth=1 origin a7081d37c05828f39c5a306fb7b88f41e5919764
-          git checkout FETCH_HEAD -- src tests
+          git fetch --depth=1 origin "$SHA"
+          git checkout "$SHA" -- src tests scripts
       - name: Builds
         shell: bash
         run: |
