@@ -1,553 +1,68 @@
-# CI do site. O NOME DO JOB FINAL ("Testes, tipos e build") é o check obrigatório
-# do ruleset da main: não o renomeie. Mudar este arquivo para uma meta passar vale
-# como mudar o CONSTRAINTS.md (continue-on-error ou "|| true" num passo de
-# verificação incluídos).
-#
-# Três jobs (issue #141): as verificações e os builds; os testes de tela, um job por
-# motor, sobre os dist/ que as verificações aprovaram; e o job final, que só passa se
-# todos os outros passaram.
-name: CI
-
-# Roda em todo push de qualquer branch, menos a de produção: a branch é checada no
-# GitHub antes de ir para a main.
+# Branch de prova da #155, #152 e #153: mede os testes instáveis no Linux. Nunca vira PR.
+name: Prova 155
 on:
   push:
-    branches: ['**', '!producao']
-
+    branches: ['prova/155-*']
 permissions:
   contents: read
-
-# Um push novo na mesma branch cancela a execução antiga.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: prova-${{ github.ref }}
   cancel-in-progress: true
-
 env:
-  # Os objetos de refs/replace não trocam commits nem arquivos durante as verificações.
-  GIT_NO_REPLACE_OBJECTS: '1'
-  # O wrangler, que serve o dist/ nos testes, não manda dados de uso para a Cloudflare.
   WRANGLER_SEND_METRICS: 'false'
-
 jobs:
-  verificar:
-    name: Verificações, unitários e builds
+  medir:
+    name: ${{ matrix.motor }} ${{ matrix.grupo.nome }} ${{ matrix.grupo.parte }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # A soma e o id do artefato de cada dist/ aprovado, para os jobs de tela.
-    outputs:
-      soma-previa: ${{ steps.soma-previa.outputs.soma }}
-      soma-producao: ${{ steps.soma-producao.outputs.soma }}
-      artefato-previa: ${{ steps.artefato-previa.outputs.artifact-id }}
-      artefato-producao: ${{ steps.artefato-producao.outputs.artifact-id }}
-    steps:
-      # Histórico completo: a cobertura do diff e o gitleaks do histórico comparam com a base.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      # Uma cópia dos verificadores e do lighthouserc.mjs, feita antes de rodar qualquer
-      # código do PR: os passos "pela cópia" rodam por ela, depois do Vitest e do build,
-      # que executam o código do PR. A separação completa em jobs está na issue #108.
-      - name: Copiar os verificadores
-        shell: bash
-        run: |
-          cp -R scripts "$RUNNER_TEMP/verificadores"
-          cp lighthouserc.mjs "$RUNNER_TEMP/verificadores/"
-          chmod -R a-w "$RUNNER_TEMP/verificadores"
-
-      # Os testes da política e dos hooks rodam a versão do PR, sem depender do npm;
-      # o check "Política de integração" roda a da base. Zero testes falha.
-      - name: Testes da política e dos hooks
-        shell: bash
-        run: |
-          set -o pipefail
-          node --test --test-reporter=tap 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs' | tee "$RUNNER_TEMP/node-test.tap"
-          total=$(sed -n 's/^# tests \([0-9][0-9]*\)$/\1/p' "$RUNNER_TEMP/node-test.tap")
-          if [ -z "$total" ] || [ "$total" -eq 0 ]; then
-            echo "Nenhum teste da política e dos hooks rodou."
-            exit 1
-          fi
-
-      # O gitleaks e a varredura do histórico vêm antes do npm ci: só usam módulos do
-      # Node, e nada instalado pelas dependências roda antes deles.
-      - name: Instalar o gitleaks (versão e soma SHA-256 fixas)
-        run: node scripts/instalar-gitleaks.mjs
-
-      # Na main, a base é o commit anterior ao push; nas outras branches, a main. Os
-      # verificadores recebem o SHA resolvido agora, e não o nome da ref, que um passo
-      # posterior poderia mover.
-      - name: Definir a base do diff
-        shell: bash
-        env:
-          REF: ${{ github.ref }}
-          ANTES: ${{ github.event.before }}
-        run: |
-          if [ "$REF" = "refs/heads/main" ]; then base="$ANTES"; else base="origin/main"; fi
-          sha=$(git rev-parse --verify "$base^{commit}")
-          echo "BASE_DO_DIFF=$sha" >> "$GITHUB_ENV"
-          echo "Base do diff: $base ($sha)"
-
-      # Segredos em todos os commits do PR, inclusive os já desfeitos e os de merge;
-      # intervalo vazio ou base ausente falham (CONSTRAINTS.md, "Segredos").
-      - name: Segredos no histórico
-        run: node scripts/segredos.mjs historico
-
-      # CONSTRAINTS.md, "Dependências": o osv-scanner fixado lê o package-lock.json antes do
-      # npm ci, e nada instalado pelas dependências roda antes dele.
-      - name: Instalar o osv-scanner (versão e soma SHA-256 fixas)
-        run: node scripts/instalar-osv-scanner.mjs
-
-      - name: Dependências sem vulnerabilidade alta
-        run: node scripts/vulnerabilidades.mjs
-
-      # Sem os scripts de instalação das dependências.
-      - name: Instalar as dependências
-        run: npm ci --ignore-scripts
-
-      # Os verificadores da cópia carregam módulos do node_modules (pdfjs-dist, ExifReader,
-      # jsdom, typescript, Lighthouse CI), que o código do PR pode alterar depois. A soma
-      # vai na saída do passo, que nenhum passo seguinte reescreve, e é conferida antes de
-      # cada passo pela cópia.
-      - name: Gravar a soma do node_modules (pela cópia)
-        id: node-modules
-        shell: bash
-        run: |
-          node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"
-
-      # CONSTRAINTS.md, "Sem telefone nem dado pessoal": os PDFs, as imagens e o conteúdo de
-      # cada commit do PR, inclusive os já apagados. Precisa do pdfjs-dist e do ExifReader.
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Dados pessoais no histórico (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs" historico
-
-      # CONSTRAINTS.md, "Fim da tarefa", na ordem do check:tarefa: primeiro o que só
-      # lê o repositório, depois o que executa o código do PR.
-      - name: Buscas do piso
-        run: npm run check:buscas
-
-      - name: Segredos na árvore
-        run: node scripts/segredos.mjs dir
-
-      - name: Lint
-        run: npm run check:lint
-
-      - name: Formato
-        run: npm run check:formato
-
-      - name: Tipos
-        run: npm run check:tipos
-
-      # Os três motores, porque as provas do Playwright em tests/metas/ abrem o Chromium,
-      # o Firefox e o WebKit; do Chromium, só o modo sem janela, que é o que o Playwright
-      # usa sem tela. Vem antes dos testes unitários. O tempo limite é do passo: a instalação
-      # já ficou 14 minutos parada no apt e gastou o tempo do job inteiro (run 51092224256);
-      # assim ela falha cedo, e quem refaz o job é a pessoa ou a Lead, sem nova tentativa
-      # automática. Nos runs verdes levou até 2:41. O resto do job leva de 4:30 a 6 minutos:
-      # com um limite maior, uma instalação lenta deixaria o job perto dos 15.
-      # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepstimeout-minutes
-      - name: Instalar os navegadores das provas do Playwright
-        timeout-minutes: 5
-        run: npm run navegadores
-
-      - name: Testes unitários com cobertura
-        run: npm run check:testes
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Nenhum teste pulado (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/testes-pulados.mjs"
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Cobertura do diff (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/cobertura-do-diff.mjs"
-
-      # Os três builds da tabela do CONSTRAINTS.md. Cada um refaz o dist/ e é conferido
-      # antes do seguinte; os dados pessoais e o Lighthouse vêm depois da conferência do
-      # build que eles usam.
-      - name: Build da prévia, com o conteúdo do repositório
-        run: npm run build
-        env:
-          AMBIENTE: previa
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a prévia do repositório (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
-        env:
-          AMBIENTE: previa
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Dados pessoais na prévia do repositório (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
-
-      # Desde a T06, os builds "com as fixtures" leem o conteúdo falso e limpo de
-      # tests/fixtures/conteudo/, e não o conteúdo de exemplo de conteudo/, que a produção recusa.
-      - name: Build da prévia, com as fixtures
-        run: npm run build
-        env:
-          AMBIENTE: previa
-          CONTEUDO: tests/fixtures/conteudo
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a prévia das fixtures (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
-        env:
-          AMBIENTE: previa
-
-      # O dist/ que o passo anterior aprovou é o que os testes de tela servem. A soma vai
-      # na saída do job, e cada job de tela a confere no artefato baixado.
-      - name: Guardar a prévia das fixtures para os testes de tela
-        shell: bash
-        run: |
-          cp -R dist "$RUNNER_TEMP/dist-previa"
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Somar a prévia das fixtures guardada (pela cópia)
-        id: soma-previa
-        shell: bash
-        run: |
-          node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" >> "$GITHUB_OUTPUT"
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-previa
-
-      # Esta prévia vai para um artefato, que o repositório público deixa baixar.
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Dados pessoais na prévia das fixtures (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
-
-      # CONSTRAINTS.md, "Carregamento", "Estabilidade", "Resposta" e "JavaScript na abertura".
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Lighthouse da prévia das fixtures (pela cópia)
-        shell: bash
-        run: |
-          node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"
-          node node_modules/@lhci/cli/src/cli.js assert --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"
-          node "$RUNNER_TEMP/verificadores/conferir-lighthouse.mjs"
-        env:
-          AMBIENTE: previa
-
-      # Valores falsos: nada é publicado daqui.
-      - name: Build da produção, com as fixtures
-        run: npm run build
-        env:
-          AMBIENTE: producao
-          SITE_URL: https://portfolio.test
-          CF_ANALYTICS_TOKEN: token-falso
-          CONTEUDO: tests/fixtures/conteudo
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a produção (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/conferir-build.mjs"
-        env:
-          AMBIENTE: producao
-          SITE_URL: https://portfolio.test
-          CF_ANALYTICS_TOKEN: token-falso
-
-      - name: Guardar a produção para os testes de tela
-        shell: bash
-        run: |
-          cp -R dist "$RUNNER_TEMP/dist-producao"
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Somar a produção guardada (pela cópia)
-        id: soma-producao
-        shell: bash
-        run: |
-          node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" >> "$GITHUB_OUTPUT"
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
-
-      # Com o SITE_URL, um PDF citado pelo endereço do site também é conferido.
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Dados pessoais na produção (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/dados-pessoais.mjs"
-        env:
-          SITE_URL: https://portfolio.test
-
-      # Com o script da medição contando nos 100 KB.
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Lighthouse da produção (pela cópia)
-        shell: bash
-        run: |
-          node node_modules/@lhci/cli/src/cli.js collect --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"
-          node node_modules/@lhci/cli/src/cli.js assert --config="$RUNNER_TEMP/verificadores/lighthouserc.mjs"
-          node "$RUNNER_TEMP/verificadores/conferir-lighthouse.mjs"
-        env:
-          AMBIENTE: producao
-          SITE_URL: https://portfolio.test
-          CF_ANALYTICS_TOKEN: token-falso
-
-      # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
-      # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou
-      # deixar refs/replace.
-      - name: Nenhum arquivo do repositório mudou
-        shell: bash
-        run: |
-          substitutos=$(git for-each-ref refs/replace)
-          if [ -n "$substitutos" ]; then
-            echo "O repositório tem refs/replace, que trocam objetos do git:"
-            echo "$substitutos"
-            exit 1
-          fi
-          git diff --exit-code HEAD
-          sobra=$(git status --porcelain --untracked-files=all)
-          if [ -n "$sobra" ]; then
-            echo "Arquivos novos fora do .gitignore depois das verificações:"
-            echo "$sobra"
-            exit 1
-          fi
-
-      # Os dois builds com as fixtures, e nada mais, só depois de todas as verificações do
-      # job: o repositório é público. O código do PR rodou depois das somas; elas são
-      # conferidas de novo logo antes do envio, e a conferência também recusa um link, cujo
-      # destino o artefato levaria.
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a prévia das fixtures guardada, antes do envio (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-previa
-          SOMA_DO_DIST: ${{ steps.soma-previa.outputs.soma }}
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a produção guardada, antes do envio (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
-          SOMA_DO_DIST: ${{ steps.soma-producao.outputs.soma }}
-
-      # Os ids vão na saída do job, para cada job de tela baixar exatamente estes, mesmo
-      # quando só ele roda de novo; o nome leva a tentativa, porque um artefato não se
-      # sobrescreve. Com retenção de 1 dia, refazer só um job de tela depois disso falha no
-      # download: refaça o workflow inteiro. O artefato perde as permissões.
-      # https://github.com/actions/upload-artifact/tree/v7.0.2#uploading-hidden-files
-      - name: Enviar a prévia das fixtures aos testes de tela
-        id: artefato-previa
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist-previa-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/dist-previa
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 1
-
-      - name: Enviar a produção aos testes de tela
-        id: artefato-producao
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist-producao-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/dist-producao
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 1
-
-  # CONSTRAINTS.md, "Testes de tela", "Acessibilidade", "Sem rastro de quem visita" e
-  # "Redirecionamentos fixos": os nove projetos, três em cada job, sobre a prévia e a
-  # produção com as fixtures, os mesmos dist/ que as verificações aprovaram. A preparação
-  # global do Playwright serve cada um com o wrangler dev e, no CI, recusa refazer o build.
-  # O relator da tela exige todos os projetos do motor de TELA_MOTOR.
-  tela:
-    name: Testes de tela (${{ matrix.motor }})
-    needs: verificar
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        motor: [chromium, firefox, webkit]
-    env:
-      TELA_MOTOR: ${{ matrix.motor }}
+        motor: [webkit, firefox]
+        grupo:
+          - { nome: raiz, parte: 1, vezes: 45, conserto: sim, casos: 'na (prévia|produção) / (não|só|sem) ' }
+          - { nome: raiz, parte: 2, vezes: 45, conserto: sim, casos: 'na (prévia|produção) / (não|só|sem) ' }
+          - { nome: raiz, parte: 3, vezes: 45, conserto: sim, casos: 'na (prévia|produção) / (não|só|sem) ' }
+          - { nome: raiz, parte: 4, vezes: 45, conserto: sim, casos: 'na (prévia|produção) / (não|só|sem) ' }
+          - { nome: resto, parte: 1, vezes: 14, conserto: sim, casos: 'na (prévia|produção) /(pt|en|nao)' }
+          - { nome: resto, parte: 2, vezes: 14, conserto: sim, casos: 'na (prévia|produção) /(pt|en|nao)' }
+          - { nome: resto, parte: 3, vezes: 14, conserto: sim, casos: 'na (prévia|produção) /(pt|en|nao)' }
+          - { nome: provocada-sem-conserto, parte: 1, vezes: 20, conserto: nao, casos: 'provocada' }
+          - { nome: provocada-com-conserto, parte: 1, vezes: 20, conserto: sim, casos: 'provocada' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - name: Copiar os verificadores
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps --only-shell "${{ matrix.motor }}"
+      # Sem o conserto, o código do site volta ao da main.
+      - if: matrix.grupo.conserto == 'nao'
+        run: |
+          git fetch --depth=1 origin 55a23122b7138b205873b4457b9c606437998153
+          git checkout FETCH_HEAD -- src
+          echo "SEM_CONSERTO=1" >> "$GITHUB_ENV"
+      - name: Builds
         shell: bash
         run: |
-          cp -R scripts "$RUNNER_TEMP/verificadores"
-          cp lighthouserc.mjs "$RUNNER_TEMP/verificadores/"
-          chmod -R a-w "$RUNNER_TEMP/verificadores"
-
-      # Download na mesma execução, sem token nem permissão a mais; a action confere o
-      # digest do artefato, e a soma, logo abaixo, confere o conteúdo.
-      # https://github.com/actions/download-artifact/tree/v8.0.2#inputs
-      - name: Baixar a prévia das fixtures aprovada
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.verificar.outputs.artefato-previa }}
-          path: ${{ runner.temp }}/dist-previa
-
-      - name: Baixar a produção aprovada
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.verificar.outputs.artefato-producao }}
-          path: ${{ runner.temp }}/dist-producao
-
-      - name: Instalar as dependências
-        run: npm ci --ignore-scripts
-
-      - name: Gravar a soma do node_modules (pela cópia)
-        id: node-modules
+          export CONTEUDO=tests/fixtures/conteudo
+          AMBIENTE=previa npm run build && cp -R dist "$RUNNER_TEMP/dist-previa"
+          AMBIENTE=producao SITE_URL=https://portfolio.test CF_ANALYTICS_TOKEN=token-falso npm run build
+          cp -R dist "$RUNNER_TEMP/dist-producao"
+      # O relator da tela acusa os projetos e arquivos que esta medida não roda: a conta sai do JSON.
+      - name: Medir
         shell: bash
-        run: |
-          node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"
-
-      # Só o navegador deste motor; do Chromium, só o modo sem janela. Vem antes das
-      # conferências das somas, que ficam logo antes dos testes; sem --no-install, o npx
-      # baixaria e rodaria o Playwright do registro se ele faltasse no node_modules. O tempo
-      # limite é do passo, como na instalação dos navegadores das verificações; aqui são 8
-      # minutos, porque um run verde já levou 6:58 neste passo (run 51089207281).
-      - name: Instalar o navegador deste motor
-        timeout-minutes: 8
-        run: |
-          npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
         env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a soma da prévia das fixtures baixada (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-previa
-          SOMA_DO_DIST: ${{ needs.verificar.outputs.soma-previa }}
-
-      - name: node_modules igual ao do npm ci (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
-        env:
-          SOMA_DO_NODE_MODULES: ${{ steps.node-modules.outputs.soma }}
-
-      - name: Conferir a soma da produção baixada (pela cópia)
-        run: node "$RUNNER_TEMP/verificadores/soma-do-dist.mjs" conferir
-        env:
-          PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
-          SOMA_DO_DIST: ${{ needs.verificar.outputs.soma-producao }}
-
-      - name: Testes de tela, neste motor
-        run: |
-          npm run check:tela -- --project="$TELA_MOTOR-*"
-        env:
+          TELA_MOTOR: ${{ matrix.motor }}
           TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa
           TELA_DIST_PRODUCAO: ${{ runner.temp }}/dist-producao
-
-      # Nenhuma verificação pode mudar um arquivo do repositório (scripts, configs,
-      # .gitleaks.toml, package.json) enquanto roda, criar um fora do .gitignore ou
-      # deixar refs/replace.
-      - name: Nenhum arquivo do repositório mudou
-        shell: bash
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/resultado.json
+          CASOS: ${{ matrix.grupo.casos }}
         run: |
-          substitutos=$(git for-each-ref refs/replace)
-          if [ -n "$substitutos" ]; then
-            echo "O repositório tem refs/replace, que trocam objetos do git:"
-            echo "$substitutos"
-            exit 1
-          fi
-          git diff --exit-code HEAD
-          sobra=$(git status --porcelain --untracked-files=all)
-          if [ -n "$sobra" ]; then
-            echo "Arquivos novos fora do .gitignore depois das verificações:"
-            echo "$sobra"
-            exit 1
-          fi
-
-  # O check obrigatório do ruleset. Um job pulado conta como sucesso para um check
-  # obrigatório, e um job que depende de outro que falhou é pulado; por isso este roda
-  # sempre e falha se algum job não terminou com sucesso (falho, cancelado ou pulado).
-  # Não faz checkout nem roda código do PR: lê só os resultados.
-  # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
-  # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context
-  resultado:
-    name: Testes, tipos e build
-    needs: [verificar, tela]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      # O Node da imagem do executor, sem setup-node: o script só lê uma variável.
-      # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#custom-shell
-      - name: Todos os jobs terminaram com sucesso
-        shell: node {0}
-        env:
-          RESULTADOS: ${{ toJSON(needs) }}
-        run: |
-          const ESPERADOS = ['tela', 'verificar'];
-          const resultados = JSON.parse(process.env.RESULTADOS || '{}') || {};
-          const jobs = Object.keys(resultados).sort();
-          let falhou = jobs.join(',') !== ESPERADOS.join(',');
-          if (falhou) console.log(`Jobs esperados: ${ESPERADOS.join(', ')}; recebidos: ${jobs.join(', ')}.`);
-          for (const job of jobs) {
-            const resultado = resultados[job] && resultados[job].result;
-            console.log(`${job}: ${resultado}`);
-            if (resultado !== 'success') falhou = true;
-          }
-          process.exit(falhou ? 1 : 0);
+          npx --no-install playwright test tests/seguranca/sem-rastro.spec.ts -g "$CASOS" \
+            --project="$TELA_MOTOR-*" --repeat-each=${{ matrix.grupo.vezes }} \
+            --reporter=./tests/apoio/relator-da-tela.ts,json || true
+          node prova/resumo.mjs "$RUNNER_TEMP/resultado.json"

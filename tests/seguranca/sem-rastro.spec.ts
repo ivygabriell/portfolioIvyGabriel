@@ -153,7 +153,7 @@ async function trocarDeIdioma(pagina: Page): Promise<void> {
 
   await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
   await pagina.waitForLoadState('load');
-  if (new URL(pagina.url()).hash !== '')
+  if (process.env.SEM_CONSERTO !== '1' && new URL(pagina.url()).hash !== '')
     await expect(pagina.locator(':target'), 'foco no alvo da âncora').toBeFocused();
 }
 
@@ -186,7 +186,7 @@ async function afirmarOSaltoDaRaiz(
   await expect(pagina, 'a raiz saltou para o idioma').toHaveURL(
     new RegExp(`^${literal(site)}/(pt|en)/$`),
   );
-  await pagina.waitForLoadState('load');
+  if (process.env.SEM_CONSERTO !== '1') await pagina.waitForLoadState('load');
 }
 
 async function abrir(pagina: Page, guarda: Guarda, build: Build, caminho: string): Promise<void> {
@@ -212,7 +212,7 @@ async function semIdiomaNoNavegador(pagina: Page): Promise<void> {
 async function escolherOInglesNaRaiz(pagina: Page, site: string): Promise<void> {
   await pagina.locator('[data-escolher-idioma]').getByRole('link', { name: 'English' }).click();
   await expect(pagina, 'o idioma escolhido na raiz').toHaveURL(`${site}/en/`);
-  await pagina.waitForLoadState('load');
+  if (process.env.SEM_CONSERTO !== '1') await pagina.waitForLoadState('load');
 }
 
 // A raiz parada, que não tem ilha: percorre, confere isso e escolhe o inglês pelo link da
@@ -724,4 +724,55 @@ test.describe('controle positivo', () => {
     ).toEqual([outro]);
     expect(rede.bloqueadas).toEqual([outro]);
   });
+});
+
+// Só da branch de prova: cada causa provocada, no percurso inteiro.
+test.describe('provocada', () => {
+  test('152: o script da medição demora 1 s', async ({ page, context, guarda }) => {
+    const rede = await vigiarRede(context, enderecoDe('producao'));
+    await page.route(SCRIPT_DA_MEDICAO, async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, 1000));
+      await rota.fallback().catch(() => {});
+    });
+    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    await abrir(page, guarda, 'producao', '/');
+    await percorrerEUsarAsIlhas(page);
+    await afirmarQueAMedicaoRodou(carga, rede.envios);
+  });
+
+  test('153: as fontes demoram 1 s', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await page.route(/\/fontes\/.+\.woff2$/, async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, 1000));
+      await rota.fallback().catch(() => {});
+    });
+    await abrir(page, guarda, 'previa', '/');
+    await percorrerEUsarAsIlhas(page);
+  });
+
+  for (const atraso of [10, 25, 40, 60])
+    test(`155: a chegada à âncora vem ${atraso} ms depois do load`, async ({
+      page,
+      context,
+      guarda,
+    }) => {
+      await vigiarRede(context, enderecoDe('previa'));
+      await page.addInitScript((ms) => {
+        if (location.pathname !== '/en/') return;
+        new MutationObserver((_mudancas, observador) => {
+          const alvo = document.getElementById('topo');
+          if (!alvo) return;
+          observador.disconnect();
+          alvo.removeAttribute('id');
+          window.addEventListener('load', () =>
+            setTimeout(() => {
+              alvo.id = 'topo';
+              location.replace(location.href);
+            }, ms),
+          );
+        }).observe(document, { childList: true, subtree: true });
+      }, atraso);
+      await abrir(page, guarda, 'previa', '/pt/');
+      await percorrerEUsarAsIlhas(page);
+    });
 });
