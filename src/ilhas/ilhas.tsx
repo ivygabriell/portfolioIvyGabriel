@@ -3,6 +3,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { CopiarEmail, type PropriedadesDoCopiarEmail } from './CopiarEmail';
 import { Menu, type PropriedadesDoMenu } from './Menu';
+import type { PropriedadesDeQuemConstroi } from './QuemConstroi';
 
 // As propriedades vêm do HTML gerado (LugarDoMenu.tsx): a hidratação pede as mesmas do build.
 for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="menu"]')) {
@@ -25,6 +26,35 @@ for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="copiar-e
   createRoot(lugar).render(
     <CopiarEmail copiar={textos.copiar} copiado={textos.copiado} naoCopiado={textos.naoCopiado} />,
   );
+}
+
+// A faixa dos bots fica longe da abertura: o arquivo dela só é pedido quando ela está a uma tela de
+// entrar (carga.margem-telas), e não pesa na abertura.
+async function montarQuemConstroi(lugar: HTMLElement): Promise<void> {
+  const faixa = JSON.parse(lugar.dataset.propriedades ?? '') as PropriedadesDeQuemConstroi;
+  // Sem o arquivo (a rede caiu), a faixa do HTML já serve: fica parada, com as falas em texto.
+  const ilha = await import('./QuemConstroi').catch(() => undefined);
+  if (!ilha) return;
+  hydrateRoot(
+    lugar,
+    <ilha.QuemConstroi
+      titulo={faixa.titulo}
+      dica={faixa.dica}
+      fechar={faixa.fechar}
+      bots={faixa.bots}
+    />,
+  );
+}
+for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="quem-constroi"]')) {
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      if (!entradas.some(({ isIntersecting }) => isIntersecting)) return;
+      observador.unobserve(lugar);
+      void montarQuemConstroi(lugar);
+    },
+    { rootMargin: '100% 0px' },
+  );
+  observador.observe(lugar);
 }
 
 // Só depois da carga a rolagem fica suave (base.css): quem chega por um link com âncora já

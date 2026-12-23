@@ -54,23 +54,45 @@
   height: calc(148 * var(--u));
 }
 
+/* O botão é só o bot: sem moldura, e com a caixa dele inteira como alvo do toque. */
+.quem-constroi button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.quem-constroi-pulo {
+  display: block;
+  height: 100%;
+}
+
 .quem-constroi-builder {
   --x: var(--x-builder);
+  --cor: var(--bot-builder);
+  --texto-na-cor: var(--texto-inverso);
   --largura: calc(108 * var(--u));
 }
 
 .quem-constroi-designer {
   --x: var(--x-designer);
+  --cor: var(--bot-designer);
+  --texto-na-cor: var(--texto-principal);
   --largura: calc(96 * var(--u));
 }
 
 .quem-constroi-revisao {
   --x: var(--x-revisao);
+  --cor: var(--bot-revisao);
+  --texto-na-cor: var(--texto-inverso);
   --largura: calc(88 * var(--u));
 }
 
 .quem-constroi-lead {
   --x: var(--x-lead);
+  --cor: var(--bot-lead);
+  --texto-na-cor: var(--texto-principal);
   --largura: calc(76 * var(--u));
 }
 
@@ -236,6 +258,71 @@
   content: attr(data-dica);
 }
 
+/* A região de status não ocupa lugar: o balão sai dela, por cima da reserva. */
+.quem-constroi-lugar-do-balao {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  grid-area: 3 / 1;
+}
+
+/* Um contorno só: a ponta entra na borda da caixa e a abre (design-system.md, 1A). */
+.quem-constroi-balao {
+  position: absolute;
+  top: var(--ate-o-balao);
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: var(--espaco-3);
+  border: var(--traco-medio) solid var(--borda-forte);
+  background: var(--superficie-pagina);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.quem-constroi-cabeca {
+  display: flex;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--espaco-2);
+  gap: var(--espaco-3);
+}
+
+.quem-constroi-etiqueta {
+  padding: 0 var(--espaco-2);
+  background: var(--cor);
+  color: var(--texto-na-cor);
+  line-height: 1.5rem;
+}
+
+.quem-constroi-fechar {
+  color: var(--texto-secundario);
+  font-size: var(--tamanho-1);
+  word-spacing: 0.25em;
+}
+
+.quem-constroi-ponta,
+.quem-constroi-ponta-longa {
+  position: absolute;
+  overflow: visible;
+  fill: var(--superficie-pagina);
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.quem-constroi-ponta {
+  bottom: 100%;
+  left: calc(var(--x) - 12px - var(--traco-medio));
+  width: 24px;
+  height: 16px;
+  rotate: 180deg;
+}
+
+.quem-constroi-ponta-longa {
+  display: none;
+}
+
 .quem-constroi-dica {
   margin-top: var(--ate-o-balao);
   color: var(--texto-secundario);
@@ -254,6 +341,20 @@
 
 .quem-constroi-falas strong {
   display: block;
+}
+
+/* Com a ilha montada, a dica entra no lugar das falas, que cada bot passa a dizer. No celular, ela
+   desce para baixo do balão. */
+.quem-constroi[data-laco] .quem-constroi-falas {
+  visibility: hidden;
+}
+
+.quem-constroi[data-laco] .quem-constroi-dica {
+  visibility: visible;
+}
+
+.quem-constroi[data-falando] .quem-constroi-dica {
+  align-self: end;
 }
 
 @media (width >= 768px) {
@@ -304,6 +405,49 @@
 
   .quem-constroi-reserva::after {
     display: none;
+  }
+
+  .quem-constroi-lugar-do-balao {
+    align-self: end;
+    grid-area: 2 / 1;
+  }
+
+  /* A ponta fica a 70 px da borda esquerda do balão, que não passa da borda direita da faixa. */
+  .quem-constroi-balao {
+    --esquerda: clamp(0px, var(--x) - 70px, 100cqw - var(--largura-do-balao));
+
+    top: auto;
+    right: auto;
+    bottom: var(--acima-dos-bots);
+    left: var(--esquerda);
+    width: var(--largura-do-balao);
+  }
+
+  .quem-constroi-ponta {
+    top: 100%;
+    bottom: auto;
+    left: calc(var(--x) - var(--esquerda) - 12px - var(--traco-medio));
+    rotate: 0deg;
+  }
+
+  .quem-constroi-balao.quem-constroi-builder {
+    --esquerda: calc(var(--x) + 78 * var(--u));
+  }
+
+  .quem-constroi-builder .quem-constroi-ponta {
+    display: none;
+  }
+
+  .quem-constroi-ponta-longa {
+    top: 100%;
+    left: calc(-16 * var(--u) - var(--traco-medio));
+    display: block;
+    width: calc(46 * var(--u));
+    height: calc(72 * var(--u));
+  }
+
+  .quem-constroi[data-falando] .quem-constroi-dica {
+    align-self: auto;
   }
 
   .quem-constroi-falas {
