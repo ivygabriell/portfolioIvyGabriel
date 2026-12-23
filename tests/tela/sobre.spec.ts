@@ -59,6 +59,8 @@ function montarFalta(secao: Element, { tirar = [], classe, duplicar }: Falta): v
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
     for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
+    for (const elemento of copia.querySelectorAll('[fill^="url("]'))
+      elemento.setAttribute('fill', `url(#${copia.querySelector('pattern')?.id})`);
     achar(duplicar).after(copia);
   }
 }

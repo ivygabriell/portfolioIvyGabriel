@@ -375,6 +375,8 @@ function montarFalta(secao: Element, { tirar = [], classe, duplicar }: Falta): v
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
     for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
+    for (const elemento of copia.querySelectorAll('[fill^="url("]'))
+      elemento.setAttribute('fill', `url(#${copia.querySelector('pattern')?.id})`);
     achar(duplicar).after(copia);
   }
 }
@@ -382,9 +384,10 @@ describe('faltas montadas nos testes de tela', () => {
   const OUTRO = 'Outra escola';
   /** O corpo sem os ids, que mudam com o que há na página, e com o nome de um emissor só. */
   const comparavel = (pagina: Document) => {
-    for (const elemento of pagina.querySelectorAll('[id], [aria-labelledby]')) {
+    for (const elemento of pagina.querySelectorAll('[id], [aria-labelledby], [fill]')) {
       elemento.removeAttribute('id');
       elemento.removeAttribute('aria-labelledby');
+      elemento.removeAttribute('fill');
     }
     const linhas = pagina.querySelectorAll('.sobre-linha-do-emissor');
     for (const linha of linhas)
