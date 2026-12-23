@@ -33,6 +33,26 @@ addEventListener('load', () => {
   document.documentElement.dataset.carregada = '';
 });
 
+// A letra do site pode chegar depois da rolagem até a âncora: o texto de cima muda de altura, e a
+// seção sai do lugar. O navegador só corrige até a carga (#168). Se a página ainda está onde a
+// chegada a deixou, ela volta à seção; se alguém já rolou, não se mexe.
+let chegada: number | undefined;
+document.addEventListener('focusin', ({ target }) => {
+  if (!(target instanceof Element) || !target.matches(':target')) return;
+  // No WebKit, o foco vem antes da rolagem: no quadro seguinte, as duas já aconteceram.
+  requestAnimationFrame(() => {
+    chegada = scrollY;
+  });
+});
+// O jsdom dos testes não tem document.fonts.
+(document.fonts as FontFaceSet | undefined)?.addEventListener('loadingdone', () => {
+  requestAnimationFrame(() => {
+    if (scrollY !== chegada) return;
+    document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
+    chegada = scrollY;
+  });
+});
+
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
 // linhas, com a letra grande, ficava com a de cima sob o cabeçalho (WCAG 2.4.11). Só rola quem está
 // cortado, e as folgas são as do base.css. Os títulos ficam de fora: o foco deles vem da âncora,
