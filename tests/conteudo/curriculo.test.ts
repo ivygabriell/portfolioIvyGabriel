@@ -23,7 +23,7 @@ import {
   lerCurriculos,
   pastaDoCurriculo,
 } from '../../scripts/curriculo.mjs';
-import { copiarProjeto, PREVIA, type Projeto } from '../apoio/projeto';
+import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
 import { TELEFONE_FORMATADO } from '../fixtures/contato';
 import { criarPdf } from '../fixtures/documentos';
 
@@ -43,6 +43,15 @@ describe('a pasta do currículo', () => {
   ])('com o conteúdo em %s, é %s', (conteudo, pasta) => {
     expect(pastaDoCurriculo(conteudo)).toBe(pasta);
   });
+
+  it.each(['public/conteudo', 'Public/outra'])(
+    'com o conteúdo em %s, falha: o PDF real iria para o build de outro conteúdo',
+    (conteudo) => {
+      expect(() => pastaDoCurriculo(conteudo)).toThrow(
+        `CONTEUDO="${conteudo}": a pasta do conteúdo não pode ficar em public/`,
+      );
+    },
+  );
 });
 
 describe('os arquivos da pasta', () => {
@@ -116,6 +125,19 @@ describe('os arquivos da pasta', () => {
 
     expect(ler).toThrow('public/curriculo: precisa ser uma pasta de verdade, sem link simbólico');
   });
+
+  // No Mac, a pasta com outra caixa abriria do mesmo jeito; no CI, seria outra pasta, publicada
+  // sem botão.
+  it.each(['Curriculo', 'CURRICULO', 'currículo'])(
+    'a pasta com o nome %s falha, dizendo o nome certo',
+    (nome) => {
+      escrever(`public/${nome}/pt.pdf`, PDF);
+
+      expect(ler).toThrow(
+        `public/${nome}: a pasta do currículo se chama "curriculo", em minúsculas e sem acento. Troque o nome.`,
+      );
+    },
+  );
 
   it('um arquivo no lugar da pasta falha', () => {
     escrever('public/curriculo', PDF);
@@ -199,6 +221,8 @@ describe('npm run build com o currículo', () => {
   // O dados-pessoais.mjs lista os arquivos pelo git: a cópia vira um repositório.
   beforeAll(() => {
     projeto = copiarProjeto();
+    // O PDF real, quando houver, não entra nos casos: cada um põe o seu.
+    rmSync(join(projeto.raiz, 'public/curriculo'), { recursive: true, force: true });
     spawnSync('cp', ['-R', resolve('conteudo'), projeto.raiz]);
     projeto.escrever('.gitignore', 'node_modules\ndist/\ndist-ssr/\n');
     const r = spawnSync('git', ['init', '-q'], { cwd: projeto.raiz, encoding: 'utf8' });
@@ -241,14 +265,41 @@ describe('npm run build com o currículo', () => {
     expect(lerDoDist('pt/index.html').toString()).not.toContain('/curriculo/');
   });
 
-  it('um arquivo a mais em public/curriculo/ derruba o build, sem página no dist/', () => {
-    escrever('public/curriculo/outro.pdf', REAL, projeto.raiz);
+  it.each([
+    ['do repositório', DO_REPOSITORIO],
+    ['das fixtures', PREVIA],
+  ])(
+    'um arquivo a mais em public/curriculo/ derruba o build %s, e nada fica no dist/',
+    (_caso, variaveis) => {
+      escrever('public/curriculo/outro.pdf', REAL, projeto.raiz);
+
+      const r = projeto.npmRun('build', variaveis);
+
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toContain('public/curriculo/outro.pdf: a pasta do currículo só aceita');
+      expect(existsSync(noDist(''))).toBe(false);
+    },
+  );
+
+  it('um link quebrado no lugar do PDF derruba o build com a mensagem que diz o que fazer', () => {
+    mkdirSync(join(projeto.raiz, 'public/curriculo'), { recursive: true });
+    symlinkSync('nao-existe.pdf', join(projeto.raiz, 'public/curriculo/pt.pdf'));
 
     const r = projeto.npmRun('build', DO_REPOSITORIO);
 
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('public/curriculo/outro.pdf: a pasta do currículo só aceita');
-    expect(existsSync(noDist('index.html'))).toBe(false);
+    expect(r.saida).toContain('public/curriculo/pt.pdf: não é um arquivo comum');
+  });
+
+  it('um build que falha depois da cópia de public/ não deixa o PDF no dist/', () => {
+    escrever('public/curriculo/pt.pdf', REAL, projeto.raiz);
+
+    // A trava da produção: as fixtures não vão para um domínio de verdade.
+    const r = projeto.npmRun('build', { ...PRODUCAO, SITE_URL: 'https://exemplo.com' });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('CONTEUDO');
+    expect(existsSync(noDist(''))).toBe(false);
   });
 
   it.each([

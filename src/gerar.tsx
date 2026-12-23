@@ -14,6 +14,9 @@ import { NaoEncontrada } from './paginas/NaoEncontrada';
 import { Raiz } from './paginas/Raiz';
 import { secoesExistentes } from './secoes/existentes';
 
+// O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
+export { pastaDoConteudo } from './conteudo/ler';
+
 interface Site {
   ambiente: 'previa' | 'producao';
   siteUrl: string;
@@ -41,9 +44,6 @@ interface Pagina {
 }
 
 const temProjetos = (conteudo: Conteudo) => secoesExistentes(conteudo).includes('projetos');
-
-// O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
-export { pastaDoConteudo } from './conteudo/ler';
 
 // Cada arquivo de dist/ e a página dele (Estratégia como mapa). A 404 da raiz vale para
 // qualquer endereço fora de /en/, e a de en/ para os de dentro: a hospedagem serve o 404.html

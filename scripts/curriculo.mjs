@@ -4,6 +4,7 @@
 // vai para o build do repositório, e o PDF real nunca vai para os builds das fixtures. Mudar
 // este arquivo para uma meta passar vale como mudar o CONSTRAINTS.md.
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
@@ -12,12 +13,15 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, join, posix } from 'node:path';
+import { basename, dirname, join, posix } from 'node:path';
 
 /**
  * Os bytes do PDF de cada idioma que tem um.
  * @typedef {{ pt?: Buffer, en?: Buffer }} Curriculos
  */
+
+/** A pasta do PDF real. O Vite copia public/ inteiro: o build a confere sempre, antes dele. */
+export const PASTA_DO_REPOSITORIO = 'public/curriculo';
 
 const NOMES = ['pt.pdf', 'en.pdf'];
 const INICIO_DE_PDF = '%PDF-';
@@ -28,9 +32,35 @@ const INICIO_DE_PDF = '%PDF-';
  * @param {string} conteudo a pasta do conteúdo, já conferida pelo pastaDoConteudo (src/conteudo/ler.ts).
  */
 export function pastaDoCurriculo(conteudo) {
-  return conteudo === 'conteudo'
-    ? 'public/curriculo'
-    : posix.join(posix.dirname(conteudo), 'curriculo');
+  if (conteudo === 'conteudo') return PASTA_DO_REPOSITORIO;
+  if (conteudo.toLowerCase().startsWith('public/'))
+    throw new Error(
+      `CONTEUDO="${conteudo}": a pasta do conteúdo não pode ficar em public/, que vai inteira para o site. Mude a pasta de lugar.`,
+    );
+  return posix.join(posix.dirname(conteudo), 'curriculo');
+}
+
+/**
+ * Falha se houver, ao lado, uma pasta "Curriculo" ou "currículo". No Mac, a de outra caixa
+ * abriria do mesmo jeito; no CI, seria outra pasta, publicada sem botão e sem conferência.
+ * @param {string} raiz
+ * @param {string} pasta
+ */
+function conferirNomeDaPasta(raiz, pasta) {
+  const ondeFica = dirname(join(raiz, pasta));
+  if (!existsSync(ondeFica)) return;
+  const errado = readdirSync(ondeFica).find(
+    (nome) =>
+      nome !== 'curriculo' &&
+      nome
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase() === 'curriculo',
+  );
+  if (errado)
+    throw new Error(
+      `${posix.join(posix.dirname(pasta), errado.normalize('NFC'))}: a pasta do currículo se chama "curriculo", em minúsculas e sem acento. Troque o nome.`,
+    );
 }
 
 /**
@@ -57,6 +87,7 @@ function problemaDe(caminho, item) {
  * @returns {Curriculos}
  */
 export function lerCurriculos(raiz, pasta) {
+  conferirNomeDaPasta(raiz, pasta);
   const caminho = join(raiz, pasta);
   const info = lstatSync(caminho, { throwIfNoEntry: false });
   if (!info) return {};
