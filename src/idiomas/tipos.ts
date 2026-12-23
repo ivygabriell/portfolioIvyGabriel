@@ -1,5 +1,7 @@
 // Os tipos dos textos de interface. Cada idioma é um arquivo (pt.ts, en.ts) com o mesmo
 // formato: um idioma novo entra com um arquivo e uma entrada em textos.ts.
+import type { Projeto } from '../conteudo/esquemas';
+
 export type Idioma = 'pt' | 'en';
 
 /** As seções do início, na ordem da página. A âncora é a mesma nos dois idiomas (R-02). */
@@ -26,6 +28,28 @@ export interface Textos {
     /** O marcador no lugar da foto, até o conteúdo real (T18). É enfeite, fora do leitor de tela. */
     readonly avatarADefinir: string;
   };
+  readonly projetos: {
+    /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
+    readonly abertura: (quantos: number) => string;
+    readonly estados: Readonly<Record<Projeto['estado'], string>>;
+    /** O rótulo de cada texto do projeto. */
+    readonly rotulos: Readonly<
+      Record<'financas' | 'problema' | 'oQueFiz' | 'decisao' | 'aprendizado', string>
+    >;
+    readonly cliente: string;
+    readonly detalhes: string;
+    readonly codigo: string;
+    readonly demonstracao: string;
+    /** Entra no lugar do link, quando não há demonstração. */
+    readonly semDemonstracao: string;
+    /** O fim do nome do botão e dos links, só para quem ouve: "Detalhes" + "de Loja". */
+    readonly doProjeto: (titulo: string) => string;
+    /** O nome das duas listas, para o leitor de tela. */
+    readonly tecnologias: string;
+    readonly tecnologiasPlanejadas: string;
+    /** A palavra à vista depois das tecnologias planejadas. */
+    readonly planejada: string;
+  };
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
@@ -47,6 +71,7 @@ export interface Textos {
   };
   /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema" e R4). */
   readonly pecas: {
+    readonly api: string;
     readonly ci: string;
     readonly conteiner: string;
     readonly requisicao: string;

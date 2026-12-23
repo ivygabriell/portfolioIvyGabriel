@@ -354,6 +354,8 @@ test.describe('estação do rodapé (5A)', () => {
   test('controle: acusa o trilho do início sobre o anel de um título', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(page, 'main [data-trilho] { margin-right: var(--ate-o-trilho) }');
+    // Na abertura com peça, o título divide a linha com ela: aqui ele volta a ir até a margem.
+    await acrescentarRegra(page, '.inicio-abertura { display: block }');
     const textos = await caixasDe(page, 'main h2');
 
     expect(cruzamentos(await caixasDe(page, 'main [data-trilho]'), textos, ANEL)).toContain(

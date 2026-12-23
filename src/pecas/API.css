@@ -1,0 +1,47 @@
+/* A peça API: a engrenagem azul, o rótulo e as portas. */
+.api {
+  overflow: visible;
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.api-corpo {
+  fill: var(--superficie-peca);
+}
+
+.api-engrenagem {
+  fill: var(--estado-info);
+}
+
+.api-furo {
+  fill: var(--superficie-pagina);
+}
+
+.api-texto {
+  fill: var(--texto-principal);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+.api-porta {
+  fill: var(--destaque-sinal);
+}
+
+/* Na forma pequena, o rótulo não caberia: sai, e o nome continua no título da peça. A porta da
+   esquerda, que não liga a nada, sai também, como nas telas de 768 e 360. */
+@media (width < 1024px) {
+  .api-rotulo,
+  .api-porta-de-entrada {
+    display: none;
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .api {
+    stroke: CanvasText;
+  }
+}

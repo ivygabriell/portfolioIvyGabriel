@@ -11,6 +11,10 @@ export default {
   tecnologias: ['Java', 'Spring Boot'],
   estado: 'concluido',
   destaque: true,
+  financas: {
+    pt: 'O problema de finanças que o projeto resolve.',
+    en: 'The finance issue the project solves.',
+  },
   inicio: '2025-03',
   fim: '2025-06',
   repositorio: 'https://exemplo.test/projeto-de-exemplo',

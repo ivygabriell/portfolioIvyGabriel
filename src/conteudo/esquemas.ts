@@ -121,6 +121,47 @@ function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.co
     ctx.addIssue({ code: 'custom', path: ['fim'], message: `vem antes do início (${inicio})` });
 }
 
+/**
+ * A chave que compara dois nomes de habilidade ou de tecnologia: Java e JAVA, "Spring Boot" e "Spring  Boot",
+ * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
+ */
+export function chaveDoNome(nome: string): string {
+  return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
+/** O projeto diz pelo menos o problema ou o que a pessoa fez (R-03); os dois podem vir juntos. */
+function problemaOuOQueFiz(
+  projeto: { problema?: unknown; oQueFiz?: unknown },
+  ctx: z.core.$RefinementCtx,
+) {
+  if (projeto.problema === undefined && projeto.oQueFiz === undefined)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['problema'],
+      message: 'escreva este campo ou o oQueFiz, pelo menos um dos dois',
+    });
+}
+
+/**
+ * Cada tecnologia aparece uma vez no projeto: a mesma não pode ser usada e planejada (R-03).
+ */
+function tecnologiasSemRepetir(
+  projeto: { tecnologias?: string[]; tecnologiasPlanejadas?: string[] },
+  ctx: z.core.$RefinementCtx,
+) {
+  const vistas = new Set<string>();
+  for (const lista of ['tecnologias', 'tecnologiasPlanejadas'] as const)
+    projeto[lista]?.forEach((nome, i) => {
+      if (vistas.has(chaveDoNome(nome)))
+        ctx.addIssue({
+          code: 'custom',
+          path: [lista, i],
+          message: `"${nome}" já está nas tecnologias deste projeto`,
+        });
+      vistas.add(chaveDoNome(nome));
+    });
+}
+
 export const esquemaDoSite = z.strictObject({
   exemplo,
   topo: z.strictObject({
@@ -150,11 +191,15 @@ export const esquemaDoProjeto = z
   .strictObject({
     exemplo,
     titulo: textoNosDoisIdiomas,
-    problema: textoNosDoisIdiomas,
-    oQueFiz: textoNosDoisIdiomas,
-    decisao: textoNosDoisIdiomas,
-    aprendizado: textoNosDoisIdiomas,
-    tecnologias: z.array(texto).min(1),
+    /** Pelo menos um dos dois (problemaOuOQueFiz). O que falta some da página. */
+    problema: textoNosDoisIdiomas.optional(),
+    oQueFiz: textoNosDoisIdiomas.optional(),
+    decisao: textoNosDoisIdiomas.optional(),
+    aprendizado: textoNosDoisIdiomas.optional(),
+    /** Só as que o projeto usa de fato. */
+    tecnologias: z.array(texto).min(1).optional(),
+    /** As que ainda não estão no projeto: aparecem marcadas como "planejada". */
+    tecnologiasPlanejadas: z.array(texto).min(1).optional(),
     estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
     destaque: z.boolean().optional(),
     /**
@@ -162,7 +207,7 @@ export const esquemaDoProjeto = z
      * presença dela marca o projeto como de finanças, que vem primeiro entre os destaques.
      */
     financas: textoNosDoisIdiomas.optional(),
-    inicio: mes,
+    inicio: mes.optional(),
     fim: mes.optional(),
     repositorio: link.optional(),
     demonstracao: link.optional(),
@@ -170,7 +215,9 @@ export const esquemaDoProjeto = z
     /** O cliente do trabalho de freelance, só com a autorização. */
     cliente: nomeAutorizado.optional(),
   })
-  .superRefine(fimDepoisDoInicio);
+  .superRefine(fimDepoisDoInicio)
+  .superRefine(problemaOuOQueFiz)
+  .superRefine(tecnologiasSemRepetir);
 
 export const esquemaDaExperiencia = z
   .strictObject({

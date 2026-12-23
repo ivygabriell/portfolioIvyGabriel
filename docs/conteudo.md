@@ -24,7 +24,7 @@ conteudo/
 
 1. Copie um arquivo de `conteudo/projetos/` e dê ao novo o nome do projeto, por exemplo `conteudo/projetos/meu-projeto.ts`.
 2. Troque os textos. Os campos estão na tabela abaixo.
-3. Apague a linha `exemplo: true`, se ela existir.
+3. Apague a linha `exemplo: true` quando o texto estiver pronto. Enquanto for rascunho, deixe-a: a produção recusa o arquivo.
 4. Rode `AMBIENTE=previa npm run build`. Se algo estiver errado, a mensagem diz o arquivo e o campo:
 
    ```
@@ -65,7 +65,7 @@ O repositório é público, e o histórico não se apaga: antes de pôr o PDF, c
 A ordem não depende do nome dos arquivos.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
-- **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+- **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. O projeto sem `inicio` vem depois dos que têm. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
 
 ## Nome de cliente ou de empresa
 
@@ -111,18 +111,30 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 
 **Projeto** (`projetos/`)
 
-| Campo                                                     | Obrigatório | O que é                                                                                                         |
-| --------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `titulo`, `problema`, `oQueFiz`, `decisao`, `aprendizado` | sim         | os textos do projeto                                                                                            |
-| `tecnologias`                                             | sim         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                 |
-| `estado`                                                  | sim         | `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                               |
-| `inicio`                                                  | sim         | o mês em que começou, como `'2025-03'`                                                                          |
-| `fim`                                                     | não         | o mês em que terminou                                                                                           |
-| `destaque`                                                | não         | `true` para aparecer entre os destaques                                                                         |
-| `financas`                                                | não         | uma frase, nos dois idiomas, com o problema de finanças que o projeto resolve; marca o projeto como de finanças |
-| `repositorio`, `demonstracao`                             | não         | links que começam com `https://`                                                                                |
-| `feitoComIa`                                              | não         | a linha que diz o que a IA gerou                                                                                |
-| `cliente`                                                 | não         | o cliente, com a autorização (veja "Nome de cliente")                                                           |
+O mínimo é o título, o estado e pelo menos um entre `problema` e `oQueFiz`. O resto pode faltar: o que falta some da página, sem rótulo vazio.
+
+| Campo                         | Obrigatório | O que é                                                                                                         |
+| ----------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                             |
+| `estado`                      | sim         | `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                               |
+| `problema`, `oQueFiz`         | um dos dois | o problema que o projeto resolve e o que você fez, nos dois idiomas                                             |
+| `decisao`, `aprendizado`      | não         | uma decisão técnica e o que você aprendeu, nos dois idiomas                                                     |
+| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                 |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto; aparecem com contorno tracejado e a palavra "planejada"             |
+| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                          |
+| `fim`                         | não         | o mês em que terminou                                                                                           |
+| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                         |
+| `financas`                    | não         | uma frase, nos dois idiomas, com o problema de finanças que o projeto resolve; marca o projeto como de finanças |
+| `repositorio`, `demonstracao` | não         | links que começam com `https://`                                                                                |
+| `feitoComIa`                  | não         | a linha que diz o que a IA gerou                                                                                |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                           |
+
+Como o projeto aparece:
+
+- **O primeiro projeto da página fica aberto**, se tiver `destaque: true`. Os outros aparecem em linhas, com o botão "Detalhes".
+- **A linha à vista** é a de `financas`; sem ela, a do `problema`; sem ele, a de `oQueFiz`. Os outros textos ficam em "Detalhes". Sem nenhum outro texto, o botão some.
+- **Sem `demonstracao`**, o projeto diz "Sem demonstração online". Sem `repositorio`, só o link do código some.
+- **A frase embaixo do título "Projetos"** conta os projetos com `financas`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
 
 **Experiência** (`experiencias/`)
 
@@ -155,6 +167,8 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 ## O que faz o build falhar
 
 - Um campo obrigatório que falta, ou um texto vazio.
+- Um projeto sem `problema` e sem `oQueFiz`.
+- A mesma tecnologia duas vezes no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
 - Um link que não começa com `https://`.

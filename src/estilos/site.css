@@ -14,10 +14,12 @@
 @import '../paginas/NaoEncontrada.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';
+@import '../pecas/API.css';
 @import '../pecas/CI.css';
 @import '../pecas/Conteiner.css';
 @import '../pecas/PecaTela.css';
 @import '../pecas/Requisicao.css';
 @import '../secoes/contato/Contato.css';
 @import '../secoes/habilidades/Habilidades.css';
+@import '../secoes/projetos/Projetos.css';
 @import '../secoes/topo/Topo.css';

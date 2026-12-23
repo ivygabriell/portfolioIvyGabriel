@@ -7,6 +7,7 @@ import type { Idioma, Secao } from '../idiomas/tipos';
 import { Contato, PecaDeContato } from '../secoes/contato/Contato';
 import { secoesExistentes } from '../secoes/existentes';
 import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
+import { fraseDosProjetos, PecasDeProjetos, Projetos } from '../secoes/projetos/Projetos';
 import { Topo } from '../secoes/topo/Topo';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
@@ -22,8 +23,8 @@ interface PropriedadesDoInicio {
 
 /** As partes de uma seção, além do h2; cada uma é opcional. */
 interface PartesDaSecao {
-  /** A frase curta embaixo do título, na abertura. */
-  readonly frase?: (idioma: Idioma) => string;
+  /** A frase curta embaixo do título, na abertura; sem o que dizer do conteúdo, ela some. */
+  readonly frase?: (idioma: Idioma, conteudo: Conteudo) => string | undefined;
   /** As peças do sistema da seção, à direita do título na abertura. */
   readonly Pecas?: (props: { idioma: Idioma }) => React.JSX.Element;
   /** O conteúdo, depois da abertura. */
@@ -35,6 +36,7 @@ interface PartesDaSecao {
  * partes fica só com o título.
  */
 const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
+  projetos: { frase: fraseDosProjetos, Pecas: PecasDeProjetos, Corpo: Projetos },
   habilidades: {
     frase: (idioma) => TEXTOS[idioma].habilidades.abertura,
     Pecas: PecasDeHabilidades,
@@ -62,6 +64,7 @@ export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDoInicio) {
         <Topo idioma={idioma} topo={topo} contato={contato} curriculo={curriculo} />
         {secoes.map((secao) => {
           const { frase, Pecas, Corpo } = PARTES_DA_SECAO[secao] ?? {};
+          const textoDaFrase = frase?.(idioma, conteudo);
           // A âncora é o h2: o navegador leva até ele a rolagem e o foco. Ele vem primeiro no
           // HTML, também quando a seção tem abertura.
           const titulo = (
@@ -71,11 +74,11 @@ export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDoInicio) {
           );
           return (
             <section key={secao} className="inicio-secao" aria-labelledby={secao}>
-              {frase || Pecas ? (
+              {textoDaFrase || Pecas ? (
                 <div className="inicio-abertura">
                   <div className="inicio-abertura-texto">
                     {titulo}
-                    {frase && <p className="inicio-frase">{frase(idioma)}</p>}
+                    {textoDaFrase && <p className="inicio-frase">{textoDaFrase}</p>}
                   </div>
                   {Pecas && <Pecas idioma={idioma} />}
                 </div>
