@@ -379,8 +379,9 @@
     height: calc(var(--habilidades-pilula) / 2 - var(--traco-forte) / 2);
   }
 
-  /* A linha termina no último item: do fim dele até a borda, o fundo do módulo a cobre. O
-     overflow corta a cobertura na borda da lista. */
+  /* A linha termina no último item: do fim dele até a borda, o fundo do módulo a cobre. A
+     cobertura começa na borda de fora do item (o left conta da borda de dentro), para não tapar o
+     contorno dele. O overflow corta a cobertura na borda da lista. */
   .habilidades-modulo[data-rede] .habilidades-itens {
     overflow: clip;
   }
@@ -393,7 +394,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 100%;
+    left: calc(100% + var(--traco-medio));
     width: 100vw;
     background: var(--superficie-escura);
     content: '';

@@ -661,6 +661,71 @@ async function linhaDepoisDoUltimo(
     });
 }
 
+// O vão entre a borda de fora do último item e o começo da cobertura dele, em px: negativo
+// quando a cobertura entra no contorno. Sai da posição da cobertura, que conta da borda de dentro
+// do item. O elementFromPoint não serve para um vão de 1 px: no Chromium e no WebKit, ele testa o
+// pixel inteiro em volta do ponto e devolve a cobertura que só encosta nesse pixel.
+async function vaoAntesDaCobertura(pagina: Page): Promise<number> {
+  return pagina
+    .locator('.habilidades-modulo[data-rede] .habilidades-item:last-child')
+    .evaluate((ultimo) => {
+      const item = ultimo.getBoundingClientRect();
+      const dentro = item.left + parseFloat(getComputedStyle(ultimo).borderLeftWidth);
+      return dentro + parseFloat(getComputedStyle(ultimo, '::after').left) - item.right;
+    });
+}
+
+// O contorno de um item da rede, pelo que fica por cima dele. Em cada lado, os pontos no meio do
+// traço (em volta do meio da altura, à esquerda e à direita; ao longo da parte reta, em cima e
+// embaixo) e a fração deles que fica à vista: o elemento de cima ali é o próprio item, e nenhuma
+// caixa gerada dele (::before ou ::after, que o elementFromPoint devolve como o item) passa pelo
+// ponto. A captura do recorte não serve: no WebKit, toda captura do Playwright acrescenta um
+// <style>, que a CSP barra.
+type Lados = { cima: number; direita: number; baixo: number; esquerda: number };
+const INTEIRO: Lados = { cima: 1, direita: 1, baixo: 1, esquerda: 1 };
+
+async function contornoAVista(pagina: Page, indice: number): Promise<Lados> {
+  return pagina
+    .locator('.habilidades-modulo[data-rede] .habilidades-item')
+    .nth(indice)
+    .evaluate((item) => {
+      item.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const caixa = item.getBoundingClientRect();
+      const estilo = getComputedStyle(item);
+      const traco = parseFloat(estilo.borderRightWidth);
+      const raio = Math.min(parseFloat(estilo.borderTopRightRadius), caixa.height / 2);
+      // As caixas geradas, na janela: a posição delas conta da borda de dentro do item.
+      const geradas = ['::before', '::after'].flatMap((qual) => {
+        const dela = getComputedStyle(item, qual);
+        if (dela.content === 'none' || dela.display === 'none') return [];
+        const x = caixa.left + parseFloat(estilo.borderLeftWidth) + parseFloat(dela.left);
+        const y = caixa.top + parseFloat(estilo.borderTopWidth) + parseFloat(dela.top);
+        const [largura, altura] = [parseFloat(dela.width), parseFloat(dela.height)];
+        const lida = [x, y, largura, altura].every(Number.isFinite);
+        if (!lida || dela.position !== 'absolute' || estilo.position === 'static')
+          throw new Error(`a medida não lê a caixa ${qual} do item`);
+        return [{ x, y, largura, altura }];
+      });
+      const aVista = ([x, y]: [number, number]) =>
+        document.elementFromPoint(x, y) === item &&
+        !geradas.some((g) => x >= g.x && x < g.x + g.largura && y >= g.y && y < g.y + g.altura);
+      const fracao = (pontos: [number, number][]) => pontos.filter(aVista).length / pontos.length;
+      const vertical = (x: number): [number, number][] =>
+        [-2, -1, 0, 1, 2].map((d) => [x, caixa.top + caixa.height / 2 + d]);
+      const horizontal = (y: number): [number, number][] => {
+        const pontos: [number, number][] = [];
+        for (let x = caixa.left + raio; x <= caixa.right - raio; x += 4) pontos.push([x, y]);
+        return pontos;
+      };
+      return {
+        cima: fracao(horizontal(caixa.top + traco / 2)),
+        direita: fracao(vertical(caixa.right - traco / 2)),
+        baixo: fracao(horizontal(caixa.bottom - traco / 2)),
+        esquerda: fracao(vertical(caixa.left + traco / 2)),
+      };
+    });
+}
+
 test.describe('fim da rede (2A)', () => {
   test('a linha da rede termina no último item, sem seguir até a borda', async ({ page }) => {
     const width = doProjeto({ celular: 768, tablet: 1023, desktop: 1280 });
@@ -671,6 +736,71 @@ test.describe('fim da rede (2A)', () => {
     expect(largura, 'há espaço depois do último item').toBeGreaterThan(40);
     expect(abertos).toBe(0);
     expect(bordaCoberta, 'a cobertura passa da borda do módulo').toBe(false);
+  });
+
+  test('o contorno do último item fica inteiro, nos quatro lados, como o do primeiro', async ({
+    page,
+  }) => {
+    const width = doProjeto({ celular: 768, tablet: 1024, desktop: 1280 });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+
+    expect(await contornoAVista(page, 0), 'o primeiro item').toEqual(INTEIRO);
+    expect(await contornoAVista(page, -1), 'o último item').toEqual(INTEIRO);
+  });
+
+  test('controle: acusa o contorno do último item coberto pela cobertura da linha', async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 768, desktop: 1024 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.habilidades-modulo[data-rede] .habilidades-item:last-child::after { left: 100% !important }',
+    );
+
+    expect(await contornoAVista(page, -1)).toEqual({ ...INTEIRO, direita: 0 });
+  });
+
+  test('controle: acusa o contorno do primeiro item coberto pelo começo da lista', async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1024, tablet: 1280, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.habilidades-modulo[data-rede] .habilidades-itens::before { width: calc(var(--espaco-4) + var(--espaco-1)) !important }',
+    );
+
+    expect(await contornoAVista(page, 0)).toEqual({ ...INTEIRO, esquerda: 0 });
+  });
+
+  test('a cobertura da linha começa na borda de fora do último item, sem vão', async ({ page }) => {
+    const width = doProjeto({ celular: 1280, tablet: 768, desktop: 1024 });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+
+    expect(await vaoAntesDaCobertura(page)).toBeCloseTo(0, 1);
+  });
+
+  test('controle: acusa o vão de 1 px entre o último item e a cobertura', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1024, tablet: 1280, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.habilidades-modulo[data-rede] .habilidades-item:last-child::after { left: calc(100% + var(--traco-medio) + 1px) !important }',
+    );
+
+    expect(await vaoAntesDaCobertura(page)).toBeCloseTo(1, 1);
   });
 
   test('controle: acusa a linha que segue depois do último item', async ({ page }) => {
