@@ -76,6 +76,15 @@ describe('nome', () => {
     expect(h1?.querySelectorAll('.topo-linha')).toHaveLength(1);
   });
 
+  it('um acento separado da letra fica na mesma caixa que ela', async () => {
+    const topo = { ...TOPO, nome: 'Zoé Lía'.normalize('NFD') };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    const letras = [...pagina.querySelectorAll('.topo-letra')].map((letra) => letra.textContent);
+    expect(letras).toEqual([...'ZoéLía']);
+  });
+
   it('mostra como texto um nome que parece HTML', async () => {
     const topo = { ...TOPO, nome: '<img src=x onerror=alert(1)>' };
 
@@ -96,6 +105,12 @@ describe('escala do nome', () => {
     expect(escalaDoNome('Pessoa Fictícia')).toEqual({ celular: 100, desktop: 70 });
   });
 
+  // Um pouco acima do que cabe em 100%: 3467 de 3420 milésimos no celular, 4995 de 4978 numa linha.
+  it('um nome logo acima do que cabe já diminui', () => {
+    expect(escalaDoNome('Ruy Chaves').celular).toBe(85);
+    expect(escalaDoNome('Davi Lopez')).toEqual({ celular: 100, desktop: 85 });
+  });
+
   it('um nome de letras largas diminui mais que um de letras estreitas', () => {
     expect(escalaDoNome('Nome de Exemplo')).toEqual({ celular: 55, desktop: 55 });
     expect(escalaDoNome('Pilili de Filiti')).toEqual({ celular: 100, desktop: 85 });
@@ -109,6 +124,15 @@ describe('escala do nome', () => {
   it('o acento não muda a escala, escrito junto ou separado da letra', () => {
     expect(escalaDoNome('Ívó Gábríêl')).toEqual({ celular: 100, desktop: 100 });
     expect(escalaDoNome('Ívó Gábríêl'.normalize('NFD'))).toEqual({ celular: 100, desktop: 100 });
+  });
+
+  it('espaços a mais ou inseparáveis não mudam a escala', () => {
+    expect(escalaDoNome(' Ivo  Gabriel ')).toEqual({ celular: 100, desktop: 100 });
+    expect(escalaDoNome('Ivo\u00a0Gabriel')).toEqual({ celular: 100, desktop: 100 });
+  });
+
+  it('o apóstrofo curvo conta como estreito', () => {
+    expect(escalaDoNome('Ivo D’Ávila')).toEqual({ celular: 100, desktop: 100 });
   });
 
   it('uma letra fora da tabela conta como a mais larga', () => {

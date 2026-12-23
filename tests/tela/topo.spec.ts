@@ -336,6 +336,27 @@ test.describe('o nome', () => {
     await conferirONome(page, 'letras largas');
   });
 
+  test('cada passo da escala diminui o nome na proporção dele', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    const tamanhos = await topoDe(page).evaluate((topo) => {
+      const h1 = topo.querySelector('h1');
+      if (!h1) throw new Error('sem o h1');
+      return [100, 85, 70, 55, 40, 25].map((passo) => {
+        topo.setAttribute(
+          'class',
+          `topo topo-escala-celular-${passo} topo-escala-desktop-${passo}`,
+        );
+        return parseFloat(getComputedStyle(h1).fontSize);
+      });
+    });
+    const [inteiro = NaN] = tamanhos;
+
+    expect(inteiro).toBeGreaterThanOrEqual(72);
+    expect(tamanhos.map((tamanho) => Math.round((tamanho / inteiro) * 100))).toEqual([
+      100, 85, 70, 55, 40, 25,
+    ]);
+  });
+
   test('controle: acusa um nome grande demais', async ({ page }) => {
     const largura = doProjeto({ celular: 360, tablet: 768, desktop: 1280 });
     await page.setViewportSize({ width: largura, height: 720 });

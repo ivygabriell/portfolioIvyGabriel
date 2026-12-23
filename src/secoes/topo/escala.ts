@@ -14,6 +14,7 @@ const CABE = { celular: 3420, desktop: 4978 };
 // espaço entre letras do nome (-0,03em), medida no Chromium. O acento não muda a largura.
 const LARGURAS: Readonly<Record<string, string>> = {
   157: "'",
+  189: '’',
   193: ' ',
   222: '.',
   253: 'l',
@@ -54,7 +55,7 @@ const LARGURA_DA_LETRA = new Map(
     [...letras].map((letra) => [letra, Number(largura)] as const),
   ),
 );
-// Uma letra fora da tabela conta como a mais larga: na dúvida, o nome diminui.
+// Uma letra fora da tabela conta como a mais larga da tabela: na dúvida, o nome diminui.
 const MAIS_LARGA = Math.max(...LARGURA_DA_LETRA.values());
 
 function largura(texto: string): number {
@@ -65,13 +66,18 @@ function largura(texto: string): number {
   );
 }
 
+// O maior passo em que o nome cabe. Um nome que não cabe nem em 25% (mais de quatro vezes a
+// largura do real) fica em 25% e transborda: é o limite conhecido desta regra.
 function passo(doNome: number, cabe: number): Escala {
   return PASSOS.find((escala) => escala * doNome <= cabe * 100) ?? 25;
 }
 
-/** As duas linhas do nome no celular: a primeira palavra e o resto. */
+/**
+ * As duas linhas do nome no celular: a primeira palavra e o resto. O nome sai com cada acento
+ * junto da letra dele (NFC), porque cada caractere vai para uma caixa, e com um espaço só.
+ */
 export function linhasDoNome(nome: string): [string, string] {
-  const [primeira = '', ...resto] = nome.split(' ');
+  const [primeira = '', ...resto] = nome.normalize('NFC').trim().split(/\s+/);
   return [primeira, resto.join(' ')];
 }
 
@@ -80,6 +86,6 @@ export function escalaDoNome(nome: string): { celular: Escala; desktop: Escala }
   const [primeira, resto] = linhasDoNome(nome);
   return {
     celular: passo(Math.max(largura(primeira), largura(resto)), CABE.celular),
-    desktop: passo(largura(nome), CABE.desktop),
+    desktop: passo(largura(`${primeira} ${resto}`.trim()), CABE.desktop),
   };
 }
