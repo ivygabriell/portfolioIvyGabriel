@@ -439,7 +439,7 @@
     --sobre-coluna: calc((100% - var(--sobre-vao)) * 0.536);
     /* A argola fica logo abaixo do anel de foco do título, que cresce com a letra: o título, no
        meio da altura da peça, tem uma linha de 1,05 da letra. */
-    --sobre-argola: calc(var(--sobre-peca) / -2 + 1.05 * var(--tamanho-7) / 2 + 18px);
+    --sobre-argola: calc(var(--sobre-peca) / -2 + 1.05 * var(--tamanho-7) / 2 + 20px);
     --sobre-disco: 156px;
     --sobre-disco-alto: 64px;
     /* No tablet, o disco começa antes do texto, como na tela. */

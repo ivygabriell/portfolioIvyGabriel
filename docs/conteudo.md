@@ -77,11 +77,28 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas        |
 | `topo.frase`                                   | sim         | a frase curta do topo                               |
 | `topo.foco`                                    | sim         | o foco em sistemas financeiros                      |
-| `sobreMim.texto`                               | sim         | o texto do "sobre mim"                              |
+| `sobreMim.texto`                               | não         | o texto do "sobre mim", com até 400 caracteres      |
 | `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                 |
+| `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                     |
 | `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar |
 | `contato.linkedin`, `contato.github`           | não         | links que começam com `https://`                    |
 | `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                |
+
+**Prêmio** (`sobreMim.premio`)
+
+| Campo       | Obrigatório | O que é                                                                                                                    |
+| ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `colocacao` | sim         | um número: `2` vira "2º lugar" em português e "2nd place" em inglês                                                        |
+| `evento`    | sim         | o evento, nos dois idiomas, com a preposição, porque continua o título: `'no Evento de Exemplo'` e `'at the Sample Event'` |
+| `duracao`   | sim         | quanto durou, nos dois idiomas, como `'24 horas'`                                                                          |
+| `frase`     | sim         | o que foi feito, numa frase, nos dois idiomas; vem depois da duração e dos dois-pontos                                     |
+| `valor`     | sim         | o texto da etiqueta, nos dois idiomas, como `'Prêmio de exemplo'`                                                          |
+| `link`      | não         | a sua publicação sobre o prêmio, começando com `https://` e sem nada do `?` ou do `#` em diante                            |
+
+- O nome do time não tem campo, porque a página não o mostra (R-19). Não o escreva nos outros textos.
+- As redes põem parâmetros de rastreamento depois do `?` quando você copia o endereço. O build recusa o link com eles: apague do `?` em diante.
+
+Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, o crachá fica com o texto; sem `texto`, com a lista; sem os dois, o crachá some. Sem `premio`, a medalha some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
 
 **Categoria de habilidades** (cada item de `habilidades.categorias`)
 
@@ -139,13 +156,22 @@ Como o projeto aparece:
 
 **Certificação** (`certificacoes/`)
 
-| Campo           | Obrigatório | O que é                                         |
-| --------------- | ----------- | ----------------------------------------------- |
-| `nome`, `temas` | sim         | o nome e os temas, nos dois idiomas             |
-| `emissor`       | sim         | quem emitiu                                     |
-| `horas`         | sim         | o total de horas, um número inteiro             |
-| `concluidaEm`   | sim         | o mês da conclusão, como `'2024-11'`            |
-| `link`          | não         | o link do certificado, começando com `https://` |
+Só entra curso concluído.
+
+| Campo         | Obrigatório | O que é                                                                     |
+| ------------- | ----------- | --------------------------------------------------------------------------- |
+| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página |
+| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                      |
+| `emissor`     | sim         | quem emitiu                                                                 |
+| `horas`       | não         | as horas, um número inteiro                                                 |
+| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                 |
+| `link`        | não         | o link do certificado, começando com `https://`; não aparece na página      |
+
+Como as certificações aparecem:
+
+- **Um cartão por emissor**, com a soma das `horas` e os temas de todos os cursos dele. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
+- **Se você tem só o total por emissor**, faça um arquivo só para ele, com o total em `horas` e todos os temas.
+- **A ordem** dos emissores e dos temas é a dos arquivos, pelo nome, e a da lista `temas` de cada um. Um tema repetido no mesmo emissor aparece uma vez.
 
 ## O que faz o build falhar
 
@@ -154,7 +180,8 @@ Como o projeto aparece:
 - A mesma tecnologia duas vezes no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
-- Um link que não começa com `https://`.
+- Um link que não começa com `https://`, ou o link do prêmio com `?` ou `#`.
+- Um campo que o prêmio não tem, como o nome do time, ou uma certificação sem nenhum tema.
 - Uma data fora do formato `AAAA-MM`, ou um `fim` antes do `inicio`.
 - Um e-mail malformado, ou nenhum e-mail.
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
