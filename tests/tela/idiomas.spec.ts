@@ -173,6 +173,32 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await afirmarASecaoNaTela(page, 'contato', 'Contato');
   });
 
+  // Numa máquina ocupada, a página chega à âncora depois da carga, quando o navegador já não corrige,
+  // e a letra troca antes do primeiro aviso da rolagem. A chegada é na hora ou, com movimento, suave.
+  for (const reducedMotion of ['reduce', 'no-preference'] as const)
+    test(`a letra troca durante a chegada, e a seção fica no lugar (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await segurarALetraDoSite(page);
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+      await expect(page.locator('html')).toHaveAttribute('data-carregada', '');
+      const altura = () => page.evaluate(() => document.documentElement.scrollHeight);
+      const antes = await altura();
+
+      await page.evaluate(() => {
+        const trocar = () => {
+          for (const letra of ['--fonte-nome', '--fonte-texto'])
+            document.documentElement.style.removeProperty(letra);
+        };
+        addEventListener('scroll', trocar, { capture: true, once: true });
+        location.hash = '#contato';
+      });
+
+      await expect.poll(altura, 'a troca da letra mudou a altura').not.toBe(antes);
+      await afirmarASecaoNaTela(page, 'contato', 'Contato');
+    });
+
   test('quem já rolou a página fica onde está quando a letra do site chega', async ({ page }) => {
     const soltarALetra = await segurarALetraDoSite(page);
     await page.goto(`${site()}/pt/#contato`);
