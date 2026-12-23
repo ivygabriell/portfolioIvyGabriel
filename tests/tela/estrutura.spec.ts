@@ -960,8 +960,9 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
 
     expect(aberto.pequenos).toEqual([]);
     // O botão, os cinco links do menu, o outro idioma, os três do topo (Contato, GitHub e
-    // LinkedIn), os três "Detalhes" e os quatro links dos projetos e os seis do rodapé.
-    expect(aberto.medidos).toBe(23);
+    // LinkedIn), os três "Detalhes" e os quatro links dos projetos, o do prêmio e os seis do
+    // rodapé.
+    expect(aberto.medidos).toBe(24);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {

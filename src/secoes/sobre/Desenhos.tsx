@@ -71,7 +71,7 @@ export function EnfeitesDoCartao() {
   return (
     <>
       <svg className="sobre-canto" viewBox="0 0 40 40" aria-hidden="true">
-        <path className="sobre-canto-fundo" d="M0 0H40V40Z" />
+        <path className="sobre-canto-fundo" d="M0-3H43V40H40Z" />
         <path className="sobre-canto-corte" d="M0 0L40 40" />
       </svg>
       <svg className="sobre-regua" aria-hidden="true">

@@ -328,3 +328,103 @@ describe('peça da seção (R-36)', () => {
     },
   );
 });
+
+// Os testes de tela montam cada falta tirando elementos da página inteira. A tabela e o montarFalta
+// são a cópia dos de tests/tela/sobre.spec.ts, que só importa de tests/apoio/: mude as duas juntas.
+// Aqui, cada montagem é igual ao que o componente gera com aquele conteúdo, fora os ids.
+interface Falta {
+  /** O que some da seção. */
+  readonly tirar?: readonly string[];
+  /** A classe que o elemento ganha ou perde. */
+  readonly classe?: readonly [seletor: string, classe: string];
+  /** O que aparece duas vezes, com ids próprios. */
+  readonly duplicar?: string;
+}
+
+const FALTAS = {
+  completo: {},
+  'sem soft skills': { tirar: ['.sobre-acessos'] },
+  'sem texto': { tirar: ['.sobre-texto'] },
+  'sem texto e sem soft skills': {
+    tirar: ['.sobre-cracha', '[data-cordao="cracha"]', '[data-cordao="trilho"]'],
+    classe: ['.sobre-varal', 'sobre-varal-sem-cracha'],
+  },
+  'prêmio sem link': { tirar: ['.sobre-premio a'] },
+  'sem prêmio': { tirar: ['.sobre-premio'] },
+  'sem certificações': { tirar: ['.sobre-certificacoes'] },
+  'só as certificações': { tirar: ['.sobre-varal'] },
+  'dois emissores': {
+    duplicar: '.sobre-emissor',
+    classe: ['.sobre-certificacoes', 'sobre-um-emissor'],
+  },
+} as const satisfies Record<string, Falta>;
+
+type NomeDaFalta = keyof typeof FALTAS;
+
+/** Roda na página (locator.evaluate): não usa nada de fora dela. */
+function montarFalta(secao: Element, { tirar = [], classe, duplicar }: Falta): void {
+  const achar = (seletor: string) => {
+    const elemento = secao.querySelector(seletor);
+    if (!elemento) throw new Error(`a página das fixtures não tem ${seletor}`);
+    return elemento;
+  };
+  for (const seletor of tirar) achar(seletor).remove();
+  if (classe) achar(classe[0]).classList.toggle(classe[1]);
+  if (duplicar) {
+    const copia = achar(duplicar).cloneNode(true) as Element;
+    for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
+    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
+      elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
+    achar(duplicar).after(copia);
+  }
+}
+describe('faltas montadas nos testes de tela', () => {
+  const OUTRO = 'Outra escola';
+  /** O corpo sem os ids, que mudam com o que há na página, e com o nome de um emissor só. */
+  const comparavel = (pagina: Document) => {
+    for (const elemento of pagina.querySelectorAll('[id], [aria-labelledby]')) {
+      elemento.removeAttribute('id');
+      elemento.removeAttribute('aria-labelledby');
+    }
+    const linhas = pagina.querySelectorAll('.sobre-linha-do-emissor');
+    for (const linha of linhas)
+      linha.textContent = linha.textContent.replace(OUTRO, 'Escola Fictícia');
+    return pagina.body;
+  };
+  const premioSemLink = async () => {
+    const { premio } = (await conteudoFicticio()).site.sobreMim;
+    return premio && { ...premio, link: undefined };
+  };
+  const doisEmissores = async () => {
+    const { certificacoes } = await conteudoFicticio();
+    const outras = certificacoes.map((item) => ({ ...item, emissor: OUTRO }));
+    return [...certificacoes, ...outras];
+  };
+  const conteudos: Record<NomeDaFalta, () => Promise<Conteudo>> = {
+    completo: () => com({}),
+    'sem soft skills': () => com({ softSkills: [] }),
+    'sem texto': () => com({ texto: undefined }),
+    'sem texto e sem soft skills': () => com({ texto: undefined, softSkills: [] }),
+    'prêmio sem link': async () => com({ premio: await premioSemLink() }),
+    'sem prêmio': () => com({ premio: undefined }),
+    'sem certificações': () => com({}, []),
+    'só as certificações': () => com({ texto: undefined, softSkills: [], premio: undefined }),
+    'dois emissores': async () => com({}, await doisEmissores()),
+  };
+
+  it('controle: acusa a montagem que deixa sobrar um cordão', async () => {
+    const montada = await abrir('pt', await conteudoFicticio());
+    montarFalta(montada.body, { tirar: ['.sobre-cracha'] });
+    const gerada = await abrir('pt', await conteudos['sem texto e sem soft skills']());
+
+    expect(comparavel(montada).isEqualNode(comparavel(gerada))).toBe(false);
+  });
+
+  it.each(Object.keys(FALTAS) as NomeDaFalta[])('"%s" é igual ao componente', async (nome) => {
+    const montada = await abrir('pt', await conteudoFicticio());
+    montarFalta(montada.body, FALTAS[nome]);
+    const gerada = await abrir('pt', await conteudos[nome]());
+
+    expect(comparavel(montada).isEqualNode(comparavel(gerada))).toBe(true);
+  });
+});
