@@ -30,6 +30,19 @@
   color: var(--texto-secundario);
 }
 
+/* No celular, a peça sozinha fica ao lado do título, no alto dele, como nas telas de 360. O texto
+   pede só a largura da palavra mais comprida: se ela e a peça não couberem lado a lado (um título
+   longo, a letra grande), a peça vai para a linha de cima. Com duas peças, vale a regra de cima. */
+@media (width < 768px) {
+  .inicio-abertura:not(:has(svg[role='img'] ~ svg[role='img'])) {
+    align-items: start;
+  }
+
+  .inicio-abertura:not(:has(svg[role='img'] ~ svg[role='img'])) .inicio-abertura-texto {
+    flex-basis: min-content;
+  }
+}
+
 /* O trilho desce pela direita e continua no rodapé (Estacao.css). */
 .inicio-trilho {
   position: absolute;
