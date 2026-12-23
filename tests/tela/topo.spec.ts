@@ -3,7 +3,8 @@
 // src/secoes/topo/Topo.test.tsx.
 // - A dobra: tudo do topo à vista sem rolar, com o botão do currículo posto no lugar dele pelo
 //   DOM, com as classes que o componente dá (nenhum build passa o PDF ainda; T14).
-// - O nome não transborda, nem o das fixtures, mais longo que o real, nem um do tamanho do real.
+// - O nome não transborda, nem o das fixtures, mais longo que o real, nem um do tamanho do real,
+//   nem com o espaçamento de texto da WCAG 1.4.12.
 // - Nenhum desenho cobre texto, link ou o anel do foco; o avatar fica atrás das letras.
 // - O movimento (efeitos 1 e 2) só com CSS, sem esconder nada, e parado com menos movimento.
 // - O axe no estado com o PDF, um caso por projeto.
@@ -70,6 +71,15 @@ async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
     document.documentElement.style.fontSize = tamanho;
     await document.fonts.ready;
   }, raiz);
+}
+
+// Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
+  await pagina.evaluate((texto) => {
+    const folha = document.styleSheets[0];
+    if (!folha) throw new Error('a página não tem a folha do site');
+    folha.insertRule(texto, folha.cssRules.length);
+  }, regra);
 }
 
 const CURRICULO = { pt: 'Currículo (PDF)', en: 'Résumé (PDF)' };
@@ -372,6 +382,62 @@ test.describe('o nome', () => {
     const { fora, linhas } = await medirONome(page);
 
     expect(fora > 0 || linhas !== linhasDoDesenho(largura)).toBe(true);
+  });
+
+  // O espaçamento de texto da WCAG 1.4.12, como a folha de quem lê o põe: em tudo, por cima do site.
+  async function espacarOTexto(pagina: Page): Promise<void> {
+    await acrescentarRegra(
+      pagina,
+      '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }',
+    );
+  }
+
+  // Quanto a página rola de lado, e as letras do nome que passam da tela, em cada largura.
+  async function passaDaTela(pagina: Page): Promise<string[]> {
+    const achados: string[] = [];
+    for (const width of larguras()) {
+      await pagina.setViewportSize({ width, height: 720 });
+      const { sobra, letras } = await topoDe(pagina).evaluate((topo) => {
+        const tela = document.documentElement.clientWidth;
+        return {
+          sobra: document.documentElement.scrollWidth - tela,
+          letras: [...topo.querySelectorAll('.topo-letra')].filter((letra) => {
+            const { left, right } = letra.getBoundingClientRect();
+            return left < 0 || right > tela;
+          }).length,
+        };
+      });
+      if (sobra > 0 || letras > 0) achados.push(`${width} px: ${sobra} px, ${letras} letras`);
+    }
+    return achados;
+  }
+
+  test('com o espaçamento de texto da WCAG 1.4.12, nada passa da tela', async ({ page }) => {
+    await page.goto(`${site()}/${doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' })}/`);
+    await espacarOTexto(page);
+    // Sem isso, uma regra que não pegasse passaria com o espaçamento do desenho.
+    const letra = await page
+      .locator('.topo-letra')
+      .first()
+      .evaluate((caixa) => {
+        const { letterSpacing, fontSize } = getComputedStyle(caixa);
+        return parseFloat(letterSpacing) / parseFloat(fontSize);
+      });
+    expect(letra).toBeCloseTo(0.12, 2);
+
+    expect(await passaDaTela(page), 'com o nome das fixtures').toEqual([]);
+    await comoONomeReal(page, 'pt');
+    expect(await passaDaTela(page), 'com um nome do tamanho do real').toEqual([]);
+  });
+
+  test('controle: acusa o nome que não quebra de linha', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await comoONomeReal(page, 'pt');
+    await espacarOTexto(page);
+    await acrescentarRegra(page, '.topo-nome { flex-wrap: nowrap !important }');
+    await acrescentarRegra(page, '.topo-linha { white-space: nowrap !important }');
+
+    expect(await passaDaTela(page)).not.toEqual([]);
   });
 
   test('um nome de uma palavra só fica numa linha, com a porta ao lado', async ({ page }) => {

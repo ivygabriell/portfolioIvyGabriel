@@ -364,6 +364,83 @@ test.describe('estação do rodapé (5A)', () => {
   });
 });
 
+// O navegador não troca as cores do SVG no alto contraste. Num tema escuro, o traço claro do
+// sistema sobre o corpo claro do site apagaria o desenho: o fundo e o que está escrito passam
+// também às cores do sistema. Vale para toda peça da página, também as que ainda vierem.
+test.describe('peças no alto contraste', () => {
+  // As partes de cada peça fora das cores do sistema: o fundo (os retângulos) em Canvas, o texto
+  // em CanvasText, e o resto numa das duas. Ficam de fora as portas e o botão laranja, que o traço
+  // contorna, e o cabo e o selo vermelho da 404, que se leem nos dois temas.
+  async function foraDoSistema(pagina: Page): Promise<string[]> {
+    return pagina.locator('main').evaluate((main) => {
+      const amostra = document.createElement('span');
+      main.append(amostra);
+      const cor = (nome: string) => {
+        amostra.style.color = nome;
+        return getComputedStyle(amostra).color;
+      };
+      const [fundo, tinta] = [cor('Canvas'), cor('CanvasText')];
+      amostra.remove();
+      // Toda peça é desenhada neste quadro (design-system.md, "Peças do sistema").
+      const pecas = main.querySelectorAll('svg[viewBox="0 0 170 170"]');
+      return [...pecas].flatMap((peca) =>
+        [...peca.querySelectorAll('rect, circle, path, text')]
+          .filter(
+            (parte) =>
+              !parte.matches('[class*="-porta"], .peca-tela-sinal, .nao-encontrada-cabo') &&
+              !parte.closest('.nao-encontrada-selo'),
+          )
+          .filter((parte) => {
+            const { fill, stroke } = getComputedStyle(parte);
+            const cores = parte.matches('rect') ? [fundo] : [fundo, tinta];
+            const doPreenchimento = parte.matches('text') ? [tinta] : cores;
+            return (
+              !['none', ...doPreenchimento].includes(fill) || !['none', tinta].includes(stroke)
+            );
+          })
+          .map((parte) => parte.getAttribute('class') ?? parte.tagName),
+      );
+    });
+  }
+
+  const alternarOTema = (pagina: Page) =>
+    pagina.emulateMedia({
+      forcedColors: 'active',
+      colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
+    });
+
+  test('no início, cada peça usa as cores do sistema', async ({ page }) => {
+    await alternarOTema(page);
+    await page.goto(`${site()}/pt/`);
+
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    await expect(page.locator('main svg.api')).toBeVisible();
+    expect(await foraDoSistema(page)).toEqual([]);
+  });
+
+  test('na página não encontrada, a peça Tela também', async ({ page, guarda }) => {
+    await alternarOTema(page);
+    guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
+
+    await expect(page.locator('main svg.peca-tela')).toBeVisible();
+    expect(await foraDoSistema(page)).toEqual([]);
+  });
+
+  test('controle: acusa o corpo, o traço e o texto com as cores do site', async ({ page }) => {
+    await alternarOTema(page);
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.api-corpo { fill: #f1ece1 !important }');
+    await acrescentarRegra(page, '.ci-marca { stroke: #fcf8f3 !important }');
+    await acrescentarRegra(page, '.conteiner-texto { fill: #1b1512 !important }');
+
+    expect((await foraDoSistema(page)).sort()).toEqual([
+      'api-corpo',
+      'ci-marca',
+      'conteiner-texto',
+    ]);
+  });
+});
+
 // A peça Tela desligada da 404 (design-system.md, "Estados"), com o selo ✕ 404 e o cabo solto.
 test.describe('peça da 404', () => {
   // O que a peça pinta, parte por parte: o SVG tem overflow visible, e o cabo e o selo saem

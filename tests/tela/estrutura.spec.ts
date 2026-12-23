@@ -1216,6 +1216,56 @@ test.describe('nomes das regiões', () => {
   });
 });
 
+// O WebKit tira da árvore de acessibilidade a lista em que nenhum item tem marcador, e o VoiceOver
+// deixa de dizer "lista, N itens". Marcador, ali, é o item continuar list-item com um
+// list-style-type que não seja none; o texto vazio conta e não desenha nada (determineListRole, em
+// AccessibilityNodeObject.cpp do WebKit). O leitor de tela de verdade é da T17 (#68).
+test.describe('listas no Safari', () => {
+  // Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+  const acrescentarRegra = (pagina: Page, regra: string) =>
+    pagina.evaluate((texto) => {
+      const folha = document.styleSheets[0];
+      if (!folha) throw new Error('a página não tem a folha do site');
+      folha.insertRule(texto, folha.cssRules.length);
+    }, regra);
+  const listasSemMarcador = (pagina: Page) =>
+    pagina.locator('ul').evaluateAll((listas) =>
+      listas
+        .filter((lista) =>
+          [...lista.children].every((item) => {
+            const { display, listStyleType } = getComputedStyle(item);
+            return display !== 'list-item' || listStyleType === 'none';
+          }),
+        )
+        .map((lista) => lista.className || lista.parentElement?.className),
+    );
+  const marcadores = (pagina: Page) =>
+    pagina
+      .locator('ul > li')
+      .evaluateAll((itens) => [
+        ...new Set(itens.map((item) => getComputedStyle(item).listStyleType)),
+      ]);
+
+  for (const caminho of ['/pt/', '/en/'])
+    test(`em ${caminho}, toda lista continua lista, sem marcador desenhado`, async ({ page }) => {
+      await page.goto(`${site()}${caminho}`);
+
+      expect(await page.locator('ul').count()).toBeGreaterThan(10);
+      expect(await listasSemMarcador(page)).toEqual([]);
+      expect(await marcadores(page)).toEqual(['""']);
+    });
+
+  test('controle: acusa a lista sem marcador e a de itens que não são list-item', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.topo-links { list-style: none }');
+    await acrescentarRegra(page, '.contato-links > li { display: flex }');
+
+    expect(await listasSemMarcador(page)).toEqual(['topo-links', 'contato-links']);
+  });
+});
+
 test('as letras são as do site, nos pesos do catálogo', async ({ page }) => {
   await abrirComAIlha(page);
 
