@@ -64,6 +64,17 @@ describe('nome', () => {
     expect(pagina.querySelector('h1')?.textContent).toBe('Nome de Exemplo');
   });
 
+  it('um nome de uma palavra só fica numa linha, com o mesmo texto e o mesmo nome', async () => {
+    const topo = { ...TOPO, nome: 'Ana' };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    const h1 = pagina.querySelector('h1');
+    expect(h1?.textContent).toBe('Ana');
+    expect(h1?.getAttribute('aria-label')).toBe('Ana');
+    expect(h1?.querySelectorAll('.topo-linha')).toHaveLength(1);
+  });
+
   it('mostra como texto um nome que parece HTML', async () => {
     const topo = { ...TOPO, nome: '<img src=x onerror=alert(1)>' };
 
@@ -178,8 +189,24 @@ describe('frase e foco', () => {
 
     const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
 
-    expect(textosDe(pagina, '.topo-frase')).toEqual(['Banco: banco e mais banco.']);
-    expect(textosDe(pagina, '.topo-frase strong')).toEqual(['banco']);
+    // Pelos pedaços, e não só pelo texto: o destaque na última vez daria o mesmo texto.
+    const pedacos = [...(pagina.querySelector('.topo-frase')?.childNodes ?? [])].map(
+      (no) => `${no.nodeName}:${no.textContent}`,
+    );
+    expect(pedacos).toEqual(['#text:Banco: ', 'STRONG:banco', '#text: e mais banco.']);
+  });
+
+  it('o foco no começo da frase ganha o destaque nela, sem a linha curta', async () => {
+    const topo = {
+      ...TOPO,
+      frase: NOS_DOIS('sistemas financeiros e pagamentos.'),
+      foco: NOS_DOIS('sistemas financeiros'),
+    };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-frase strong')).toEqual(['sistemas financeiros']);
+    expect(pagina.querySelector('.topo-foco-em')).toBeNull();
   });
 });
 

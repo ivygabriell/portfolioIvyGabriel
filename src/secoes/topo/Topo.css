@@ -124,7 +124,9 @@
   white-space: nowrap;
 }
 
-.topo-linha:first-child {
+/* A primeira palavra ocupa a linha só quando há outra depois: um nome de uma palavra fica com a
+   porta ao lado. */
+.topo-linha:has(+ .topo-linha) {
   flex-basis: 100%;
 }
 
@@ -260,7 +262,7 @@
     flex-wrap: nowrap;
   }
 
-  .topo-linha:first-child {
+  .topo-linha:has(+ .topo-linha) {
     flex-basis: auto;
   }
 

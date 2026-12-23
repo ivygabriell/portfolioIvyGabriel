@@ -322,6 +322,20 @@ test.describe('o nome', () => {
     expect(fora > 0 || linhas !== linhasDoDesenho(largura)).toBe(true);
   });
 
+  test('um nome de uma palavra só fica numa linha, com a porta ao lado', async ({ page }) => {
+    const largura = doProjeto({ celular: 360, tablet: 768, desktop: 1280 });
+    await page.setViewportSize({ width: largura, height: 720 });
+    await page.goto(`${site()}/pt/`);
+    // Como o componente monta um nome sem segunda palavra (Topo.test.tsx): uma linha só.
+    await topoDe(page).evaluate((topo) => {
+      const [, segunda] = topo.querySelectorAll('h1 > span:not([aria-hidden])');
+      segunda?.previousSibling?.remove();
+      segunda?.remove();
+    });
+
+    expect(await medirONome(page)).toEqual({ fora: 0, linhas: 1, portaNaLinha: true });
+  });
+
   test('controle: acusa a porta numa linha só dela', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await topoDe(page).evaluate((topo) => {
