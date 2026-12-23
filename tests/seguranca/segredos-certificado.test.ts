@@ -188,9 +188,9 @@ const TELEFONES_COLADOS: Array<[string, string, string]> = [
     `${LINK}${ID_FIXO}\n${ID_COM_55}\n`,
   ],
   [
-    'uma quebra de linha, com o +55 junto do DDD',
-    'conteudo/colado-mais-55.md',
-    `${LINK}${ID_FIXO}\n${['+5520 3456', '7890'].join('-')}\n`,
+    'uma quebra de linha, com o 55 junto do DDD',
+    'conteudo/colado-55-ddd.md',
+    `${LINK}${ID_FIXO}\n${['5520 3456', '7890'].join('-')}\n`,
   ],
   [
     'uma quebra de linha, com o DDD junto do 9',
