@@ -4,7 +4,7 @@
 // da seção. O HTML (section, h3, ul, enfeite fora do leitor de tela) é conferido em
 // src/secoes/habilidades/Habilidades.test.tsx, e a regra da grade, em bancada.test.ts.
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
@@ -661,69 +661,84 @@ async function linhaDepoisDoUltimo(
     });
 }
 
-// O vão entre a borda de fora do último item e o começo da cobertura dele, em px: negativo
-// quando a cobertura entra no contorno. Sai da posição da cobertura, que conta da borda de dentro
-// do item. O elementFromPoint não serve para um vão de 1 px: no Chromium e no WebKit, ele testa o
-// pixel inteiro em volta do ponto e devolve a cobertura que só encosta nesse pixel.
-async function vaoAntesDaCobertura(pagina: Page): Promise<number> {
-  return pagina
-    .locator('.habilidades-modulo[data-rede] .habilidades-item:last-child')
+const ULTIMO_DA_REDE = '.habilidades-modulo[data-rede] .habilidades-item:last-child';
+const itensDaRede = (pagina: Page) =>
+  pagina.locator('.habilidades-modulo[data-rede] .habilidades-item');
+
+// Entre o último item e a cobertura dele: o vão da borda de fora do item até o começo da
+// cobertura, em px (negativo quando a cobertura entra no contorno), e quanto a sombra do item
+// tapa depois dessa borda (a sombra sólida, para a direita, da cor do fundo do módulo). O vão sai
+// da posição da cobertura, que conta da borda de dentro do item. Em escala fracionária, o
+// navegador arredonda o contorno para o pixel do aparelho (em 125%, 2 px viram 1,6 px), e a
+// cobertura começa 0,4 px depois da borda de fora. O elementFromPoint não serve para um vão
+// desses: no Chromium e no WebKit, ele testa o pixel inteiro em volta do ponto e devolve a
+// cobertura que só encosta nesse pixel.
+async function entreOItemEACobertura(pagina: Page): Promise<{ vao: number; tapado: number }> {
+  return itensDaRede(pagina)
+    .last()
     .evaluate((ultimo) => {
+      const modulo = ultimo.closest('.habilidades-modulo');
+      if (!modulo) throw new Error('o item da rede está fora do módulo');
       const item = ultimo.getBoundingClientRect();
-      const dentro = item.left + parseFloat(getComputedStyle(ultimo).borderLeftWidth);
-      return dentro + parseFloat(getComputedStyle(ultimo, '::after').left) - item.right;
+      const estilo = getComputedStyle(ultimo);
+      const bordaDeDentro = item.left + parseFloat(estilo.borderLeftWidth);
+      const vao = bordaDeDentro + parseFloat(getComputedStyle(ultimo, '::after').left) - item.right;
+      if (!Number.isFinite(vao)) throw new Error('a medida não lê a posição da cobertura');
+      const sombra = /^(rgba?\(.*\)) ([\d.]+)px 0px 0px 0px$/.exec(estilo.boxShadow);
+      const daCor = sombra?.[1] === getComputedStyle(modulo).backgroundColor;
+      return { vao, tapado: daCor ? parseFloat(sombra?.[2] ?? '0') : 0 };
     });
 }
 
+// O arredondamento das posições lidas (o Chromium devolve o left com três casas).
+const FOLGA = 0.05;
+
+type Lados = { cima: number; direita: number; baixo: number; esquerda: number };
+const A_VISTA: Lados = { cima: 1, direita: 1, baixo: 1, esquerda: 1 };
+
 // O contorno de um item da rede, pelo que fica por cima dele. Em cada lado, os pontos no meio do
 // traço (em volta do meio da altura, à esquerda e à direita; ao longo da parte reta, em cima e
-// embaixo) e a fração deles que fica à vista: o elemento de cima ali é o próprio item, e nenhuma
-// caixa gerada dele (::before ou ::after, que o elementFromPoint devolve como o item) passa pelo
-// ponto. A captura do recorte não serve: no WebKit, toda captura do Playwright acrescenta um
-// <style>, que a CSP barra.
-type Lados = { cima: number; direita: number; baixo: number; esquerda: number };
-const INTEIRO: Lados = { cima: 1, direita: 1, baixo: 1, esquerda: 1 };
-
-async function contornoAVista(pagina: Page, indice: number): Promise<Lados> {
-  return pagina
-    .locator('.habilidades-modulo[data-rede] .habilidades-item')
-    .nth(indice)
-    .evaluate((item) => {
-      item.scrollIntoView({ block: 'center', behavior: 'instant' });
-      const caixa = item.getBoundingClientRect();
-      const estilo = getComputedStyle(item);
-      const traco = parseFloat(estilo.borderRightWidth);
-      const raio = Math.min(parseFloat(estilo.borderTopRightRadius), caixa.height / 2);
-      // As caixas geradas, na janela: a posição delas conta da borda de dentro do item.
-      const geradas = ['::before', '::after'].flatMap((qual) => {
-        const dela = getComputedStyle(item, qual);
-        if (dela.content === 'none' || dela.display === 'none') return [];
-        const x = caixa.left + parseFloat(estilo.borderLeftWidth) + parseFloat(dela.left);
-        const y = caixa.top + parseFloat(estilo.borderTopWidth) + parseFloat(dela.top);
-        const [largura, altura] = [parseFloat(dela.width), parseFloat(dela.height)];
-        const lida = [x, y, largura, altura].every(Number.isFinite);
-        if (!lida || dela.position !== 'absolute' || estilo.position === 'static')
-          throw new Error(`a medida não lê a caixa ${qual} do item`);
-        return [{ x, y, largura, altura }];
-      });
-      const aVista = ([x, y]: [number, number]) =>
-        document.elementFromPoint(x, y) === item &&
-        !geradas.some((g) => x >= g.x && x < g.x + g.largura && y >= g.y && y < g.y + g.altura);
-      const fracao = (pontos: [number, number][]) => pontos.filter(aVista).length / pontos.length;
-      const vertical = (x: number): [number, number][] =>
-        [-2, -1, 0, 1, 2].map((d) => [x, caixa.top + caixa.height / 2 + d]);
-      const horizontal = (y: number): [number, number][] => {
-        const pontos: [number, number][] = [];
-        for (let x = caixa.left + raio; x <= caixa.right - raio; x += 4) pontos.push([x, y]);
-        return pontos;
-      };
-      return {
-        cima: fracao(horizontal(caixa.top + traco / 2)),
-        direita: fracao(vertical(caixa.right - traco / 2)),
-        baixo: fracao(horizontal(caixa.bottom - traco / 2)),
-        esquerda: fracao(vertical(caixa.left + traco / 2)),
-      };
+// embaixo; os cantos ficam de fora) e a fração deles que fica à vista: o elemento de cima ali é o
+// próprio item, e nenhuma caixa gerada dele (::before ou ::after, que o elementFromPoint devolve
+// como o item) passa pelo ponto. A captura do recorte não serve: no WebKit, toda captura do
+// Playwright acrescenta um <style>, que a CSP barra.
+async function contornoAVista(doItem: Locator): Promise<Lados> {
+  return doItem.evaluate((item) => {
+    item.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const caixa = item.getBoundingClientRect();
+    const estilo = getComputedStyle(item);
+    const traco = parseFloat(estilo.borderRightWidth);
+    const raio = Math.min(parseFloat(estilo.borderTopRightRadius), caixa.height / 2);
+    // As caixas geradas, na janela: a posição delas conta da borda de dentro do item.
+    const geradas = ['::before', '::after'].flatMap((qual) => {
+      const dela = getComputedStyle(item, qual);
+      if (dela.content === 'none' || dela.display === 'none') return [];
+      const x = caixa.left + parseFloat(estilo.borderLeftWidth) + parseFloat(dela.left);
+      const y = caixa.top + parseFloat(estilo.borderTopWidth) + parseFloat(dela.top);
+      const [largura, altura] = [parseFloat(dela.width), parseFloat(dela.height)];
+      const lida = [x, y, largura, altura].every(Number.isFinite);
+      if (!lida || dela.position !== 'absolute' || estilo.position === 'static')
+        throw new Error(`a medida não lê a caixa ${qual} do item`);
+      return [{ x, y, largura, altura }];
     });
+    const aVista = ([x, y]: [number, number]) =>
+      document.elementFromPoint(x, y) === item &&
+      !geradas.some((g) => x >= g.x && x < g.x + g.largura && y >= g.y && y < g.y + g.altura);
+    const fracao = (pontos: [number, number][]) => pontos.filter(aVista).length / pontos.length;
+    const vertical = (x: number): [number, number][] =>
+      [-2, -1, 0, 1, 2].map((d) => [x, caixa.top + caixa.height / 2 + d]);
+    const horizontal = (y: number): [number, number][] => {
+      const pontos: [number, number][] = [];
+      for (let x = caixa.left + raio; x <= caixa.right - raio; x += 4) pontos.push([x, y]);
+      return pontos;
+    };
+    return {
+      cima: fracao(horizontal(caixa.top + traco / 2)),
+      direita: fracao(vertical(caixa.right - traco / 2)),
+      baixo: fracao(horizontal(caixa.bottom - traco / 2)),
+      esquerda: fracao(vertical(caixa.left + traco / 2)),
+    };
+  });
 }
 
 test.describe('fim da rede (2A)', () => {
@@ -738,15 +753,18 @@ test.describe('fim da rede (2A)', () => {
     expect(bordaCoberta, 'a cobertura passa da borda do módulo').toBe(false);
   });
 
-  test('o contorno do último item fica inteiro, nos quatro lados, como o do primeiro', async ({
+  test('o contorno do último item fica à vista nos quatro lados, como o do primeiro', async ({
     page,
   }) => {
     const width = doProjeto({ celular: 768, tablet: 1024, desktop: 1280 });
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${site()}/pt/`);
+    const itens = itensDaRede(page);
 
-    expect(await contornoAVista(page, 0), 'o primeiro item').toEqual(INTEIRO);
-    expect(await contornoAVista(page, -1), 'o último item').toEqual(INTEIRO);
+    // Com um item só, o primeiro e o último seriam o mesmo, e a comparação não valeria.
+    expect(await itens.count()).toBeGreaterThan(1);
+    expect(await contornoAVista(itens.first()), 'o primeiro item').toEqual(A_VISTA);
+    expect(await contornoAVista(itens.last()), 'o último item').toEqual(A_VISTA);
   });
 
   test('controle: acusa o contorno do último item coberto pela cobertura da linha', async ({
@@ -757,12 +775,9 @@ test.describe('fim da rede (2A)', () => {
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(
-      page,
-      '.habilidades-modulo[data-rede] .habilidades-item:last-child::after { left: 100% !important }',
-    );
+    await acrescentarRegra(page, `${ULTIMO_DA_REDE}::after { left: 100% !important }`);
 
-    expect(await contornoAVista(page, -1)).toEqual({ ...INTEIRO, direita: 0 });
+    expect(await contornoAVista(itensDaRede(page).last())).toEqual({ ...A_VISTA, direita: 0 });
   });
 
   test('controle: acusa o contorno do primeiro item coberto pelo começo da lista', async ({
@@ -778,18 +793,37 @@ test.describe('fim da rede (2A)', () => {
       '.habilidades-modulo[data-rede] .habilidades-itens::before { width: calc(var(--espaco-4) + var(--espaco-1)) !important }',
     );
 
-    expect(await contornoAVista(page, 0)).toEqual({ ...INTEIRO, esquerda: 0 });
+    expect(await contornoAVista(itensDaRede(page).first())).toEqual({ ...A_VISTA, esquerda: 0 });
   });
 
-  test('a cobertura da linha começa na borda de fora do último item, sem vão', async ({ page }) => {
+  test('entre o último item e a cobertura, a linha não aparece', async ({ page }) => {
     const width = doProjeto({ celular: 1280, tablet: 768, desktop: 1024 });
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${site()}/pt/`);
+    const { vao, tapado } = await entreOItemEACobertura(page);
 
-    expect(await vaoAntesDaCobertura(page)).toBeCloseTo(0, 1);
+    expect(vao, 'a cobertura entra no contorno').toBeGreaterThan(-FOLGA);
+    expect(vao, 'o vão que a sombra do item não tapa').toBeLessThanOrEqual(tapado + FOLGA);
   });
 
-  test('controle: acusa o vão de 1 px entre o último item e a cobertura', async ({ page }) => {
+  // A emulação da escala arredonda o contorno no WebKit (1,6 px), e é nele que este teste falha
+  // sem a sombra. No Chromium e no Firefox, a emulação deixa o contorno em 2 px; neles, o
+  // arredondamento de verdade foi conferido à mão, com a escala do próprio navegador.
+  test.describe('em escala de 125%', () => {
+    test.use({ deviceScaleFactor: 1.25 });
+
+    test('entre o último item e a cobertura, a linha não aparece', async ({ page }) => {
+      const width = doProjeto({ celular: 768, tablet: 1280, desktop: 1024 });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${site()}/pt/`);
+      const { vao, tapado } = await entreOItemEACobertura(page);
+
+      expect(vao, 'a cobertura entra no contorno').toBeGreaterThan(-FOLGA);
+      expect(vao, 'o vão que a sombra do item não tapa').toBeLessThanOrEqual(tapado + FOLGA);
+    });
+  });
+
+  test('controle: acusa a cobertura que entra meio pixel no contorno', async ({ page }) => {
     await page.setViewportSize({
       width: doProjeto({ celular: 1024, tablet: 1280, desktop: 768 }),
       height: 900,
@@ -797,10 +831,42 @@ test.describe('fim da rede (2A)', () => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
       page,
-      '.habilidades-modulo[data-rede] .habilidades-item:last-child::after { left: calc(100% + var(--traco-medio) + 1px) !important }',
+      `${ULTIMO_DA_REDE}::after { left: calc(100% + var(--traco-medio) - 0.5px) !important }`,
     );
 
-    expect(await vaoAntesDaCobertura(page)).toBeCloseTo(1, 1);
+    expect((await entreOItemEACobertura(page)).vao).toBeCloseTo(-0.5, 1);
+  });
+
+  test('controle: acusa o vão maior que a sombra do item', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 1024, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      `${ULTIMO_DA_REDE}::after { left: calc(100% + var(--traco-medio) + 3px) !important }`,
+    );
+    const { vao, tapado } = await entreOItemEACobertura(page);
+
+    expect(vao).toBeGreaterThan(tapado + FOLGA);
+  });
+
+  test('controle: sem a sombra do item, acusa o vão de meio pixel', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 768, tablet: 1024, desktop: 1280 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, `${ULTIMO_DA_REDE} { box-shadow: none !important }`);
+    await acrescentarRegra(
+      page,
+      `${ULTIMO_DA_REDE}::after { left: calc(100% + var(--traco-medio) + 0.5px) !important }`,
+    );
+    const { vao, tapado } = await entreOItemEACobertura(page);
+
+    expect(tapado).toBe(0);
+    expect(vao).toBeCloseTo(0.5, 1);
   });
 
   test('controle: acusa a linha que segue depois do último item', async ({ page }) => {

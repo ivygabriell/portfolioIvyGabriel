@@ -380,14 +380,17 @@
   }
 
   /* A linha termina no último item: do fim dele até a borda, o fundo do módulo a cobre. A
-     cobertura começa na borda de fora do item (o left conta da borda de dentro), para não tapar o
-     contorno dele. O overflow corta a cobertura na borda da lista. */
+     cobertura começa depois do contorno do item (o left conta da borda de dentro), para não
+     tapá-lo. Em escala fracionária (125%, por exemplo), o navegador arredonda o contorno para
+     menos de 2 px, e sobraria um risco da linha entre os dois: a sombra do item, da cor do
+     módulo, tapa esse vão. O overflow corta a cobertura na borda da lista. */
   .habilidades-modulo[data-rede] .habilidades-itens {
     overflow: clip;
   }
 
   .habilidades-modulo[data-rede] .habilidades-item:last-child {
     position: relative;
+    box-shadow: var(--traco-medio) 0 0 var(--superficie-escura);
   }
 
   .habilidades-modulo[data-rede] .habilidades-item:last-child::after {
