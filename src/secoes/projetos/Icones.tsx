@@ -15,8 +15,9 @@ function Icone({ children, className = '' }: { children: ReactNode; className?: 
 const DO_ESTADO: Readonly<Record<Projeto['estado'], ReactNode>> = {
   'em-construcao': (
     <>
-      <path className="projetos-ouro" d="M2 10a6 6 0 0 1 12 0Z" />
-      <path d="M1 13h14" />
+      <circle cx="8" cy="8.5" r="6" />
+      <path className="projetos-ouro" d="M2 8.5a6 6 0 0 1 12 0Z" />
+      <path d="M1 8.5h14" />
     </>
   ),
   concluido: (

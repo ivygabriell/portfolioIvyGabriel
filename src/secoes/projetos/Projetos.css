@@ -281,11 +281,6 @@
   .projetos-projeto:not(.projetos-destaque) .projetos-detalhes + .projetos-links {
     margin-top: calc(var(--projetos-botao) + var(--espaco-3));
   }
-
-  /* Nas linhas, o aviso não leva ícone, como nas telas: a coluna é estreita. */
-  .projetos-projeto:not(.projetos-destaque) .projetos-icone-do-aviso {
-    display: none;
-  }
 }
 
 @media (width >= 1024px) {

@@ -103,7 +103,7 @@ function Detalhes({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto:
 }
 
 /** O código e a demonstração. Sem a demonstração, o aviso entra no lugar dela (R-03). */
-function Links({ idioma, projeto }: PropriedadesDoProjeto) {
+function Links({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto: boolean }) {
   const textos = TEXTOS[idioma].projetos;
   const { repositorio, demonstracao, titulo } = projeto;
   const doProjeto = <span className="so-leitor">{textos.doProjeto(titulo[idioma])}</span>;
@@ -120,7 +120,8 @@ function Links({ idioma, projeto }: PropriedadesDoProjeto) {
         </a>
       ) : (
         <p className="projetos-sem-demonstracao">
-          <IconeDoAviso />
+          {/* Como nas telas, só o destaque leva o ícone: nas linhas, a coluna é estreita. */}
+          {aberto && <IconeDoAviso />}
           <span>{textos.semDemonstracao}</span>
         </p>
       )}
@@ -155,7 +156,7 @@ function LinhaDeProjeto({ idioma, projeto, aberto }: PropriedadesDoProjeto & { a
       </div>
       <div className="projetos-acoes">
         <Detalhes idioma={idioma} projeto={projeto} aberto={aberto} />
-        <Links idioma={idioma} projeto={projeto} />
+        <Links idioma={idioma} projeto={projeto} aberto={aberto} />
       </div>
     </article>
   );
