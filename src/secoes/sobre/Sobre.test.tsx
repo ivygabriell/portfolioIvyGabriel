@@ -335,17 +335,27 @@ describe('peça da seção (R-36)', () => {
 // O Chromium tira do nome acessível os nós de texto que só têm espaço, e o React põe cada {valor} num
 // nó: o título do prêmio chegava ao leitor de tela como "2ºlugarno Evento Fictício".
 describe('nomes lidos com os espaços', () => {
+  const comNoSoDeEspaco = (nomes: Element[]) =>
+    nomes
+      .filter((nome) =>
+        [...nome.childNodes].some((no) => no.nodeType === no.TEXT_NODE && !no.nodeValue?.trim()),
+      )
+      .map((nome) => nome.textContent);
+
+  it('controle: acusa o título com um valor em cada nó', () => {
+    const pagina = lerHtml('<body><h3>2º<!-- --> <!-- -->lugar</h3><h3>2º lugar</h3></body>');
+
+    expect(comNoSoDeEspaco([...pagina.querySelectorAll('h3')])).toEqual(['2º lugar']);
+  });
+
   it.each(['pt', 'en'] as const)(
     'em %s, os títulos e o link não têm nó só de espaço',
     async (idioma) => {
       const pagina = await abrir(idioma, await conteudoFicticio());
       const nomes = [...pagina.querySelectorAll('h3, a')];
-      const soDeEspaco = nomes.filter((nome) =>
-        [...nome.childNodes].some((no) => no.nodeType === no.TEXT_NODE && !no.nodeValue?.trim()),
-      );
 
       expect(nomes).toHaveLength(3);
-      expect(soDeEspaco.map((nome) => nome.textContent)).toEqual([]);
+      expect(comNoSoDeEspaco(nomes)).toEqual([]);
     },
   );
 });

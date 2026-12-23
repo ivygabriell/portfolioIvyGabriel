@@ -353,8 +353,9 @@
 }
 
 /* Quando a palavra mais comprida não cabe entre a chave e o estado, o nome desce para uma linha só
-   dele, em vez de se partir. A conta é a da chave com os dois vãos (72 px), a palavra (8,5 vezes a
-   letra) e o estado: "✓ liberado" ou, no celular, só o "✓" (Troubleshooting e granted cabem). */
+   dele, em vez de se partir. A conta é a da chave com os dois vãos (72 px), a palavra (até 8,8
+   vezes a letra, em "Comprometimento") e o estado: "✓ liberado" ou, no celular, só o "✓". As regras
+   das duas larguras são as mesmas: mude as duas juntas. */
 @media (width >= 768px) {
   @container (width < calc(72px + 14.5rem)) {
     .sobre-acesso {
@@ -378,7 +379,7 @@
 }
 
 @media (width < 768px) {
-  @container (width < calc(72px + 9rem)) {
+  @container (width < calc(72px + 10rem)) {
     .sobre-acesso {
       flex-wrap: wrap;
       row-gap: var(--espaco-1);

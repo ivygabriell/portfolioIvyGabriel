@@ -1254,6 +1254,7 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
     ['https://exemplo.test/publicacao/?rcm=abc'],
     ['https://exemplo.test/publicacao#utm_source=share'],
     ['https://exemplo.test/publicacao%3Futm_source=share'],
+    ['https://exemplo.test/publicacao%3forigem=share'],
     ['https://exemplo.test/publicacao%23compartilhado'],
     ['https://exemplo.test/publicacao？origem=share'],
     ['https://exemplo.test/publicacao;utm_source=share'],
