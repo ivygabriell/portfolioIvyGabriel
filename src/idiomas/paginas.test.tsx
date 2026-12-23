@@ -144,7 +144,7 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
 // nomes dos dois serviços do contato, o "404", a contagem de itens das habilidades no idioma e
-// os nomes curtos de tecnologia nas peças do sistema, que não se traduzem.
+// os nomes curtos de tecnologia e o código 201 nas peças do sistema, que não se traduzem.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -169,6 +169,8 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
     'CI',
     'Docker',
+    'HTTP',
+    '201',
   ]);
 }
 
@@ -535,14 +537,14 @@ describe('raiz (R-02)', () => {
 });
 
 describe('scripts de cada página', () => {
-  // Só o início tem uma ilha, o menu. As outras não pedem o React à toa.
+  // Só o início tem ilhas, o menu e o copiar e-mail. As outras não pedem o React à toa.
   it.each([
     ['index.html', ['/assets/idioma-abc.js'], 0],
-    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 1],
-    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 1],
+    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
+    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
     ['404.html', ['/assets/idioma-abc.js'], 0],
     ['en/404.html', ['/assets/idioma-abc.js'], 0],
-  ])('%s carrega %j, e nenhum outro, com %i ilha', async (arquivo, esperados, ilhas) => {
+  ])('%s carrega %j, e nenhum outro, com %i ilha(s)', async (arquivo, esperados, ilhas) => {
     const pagina = await abrir(arquivo);
     const scripts = [...pagina.querySelectorAll('script[src]')].map((script) =>
       script.getAttribute('src'),

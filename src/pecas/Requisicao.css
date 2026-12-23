@@ -1,0 +1,83 @@
+/* A peça Requisição e resposta: o envelope que viaja e o selo 201 da resposta. */
+.requisicao {
+  overflow: visible;
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.requisicao-corpo {
+  fill: var(--superficie-peca);
+}
+
+.requisicao-pressa {
+  stroke-width: 3;
+}
+
+.requisicao-envelope,
+.requisicao-caixa-do-rotulo {
+  fill: var(--superficie-pagina);
+}
+
+.requisicao-selo {
+  fill: var(--estado-ok);
+}
+
+.requisicao-marca {
+  stroke: var(--texto-inverso);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.requisicao-codigo,
+.requisicao-texto {
+  fill: var(--texto-principal);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+.requisicao-codigo {
+  fill: var(--texto-inverso);
+}
+
+.requisicao-porta {
+  fill: var(--destaque-sinal);
+}
+
+/* Na forma pequena, o rótulo e o que o selo diz não caberiam: saem, com a porta de entrada, como
+   na tela de 360. O nome continua no título da peça. */
+@media (width < 768px) {
+  .requisicao-rotulo,
+  .requisicao-porta-de-entrada {
+    display: none;
+  }
+
+  .requisicao-envelope,
+  .requisicao-aba,
+  .requisicao-selo {
+    stroke-width: 4;
+  }
+}
+
+/* No alto contraste, o navegador não troca as cores do SVG: o contorno, o que está escrito e o
+   fundo passam às do sistema, para o envelope e o 201 se lerem no tema claro e no escuro. */
+@media (forced-colors: active) {
+  .requisicao,
+  .requisicao-marca {
+    stroke: CanvasText;
+  }
+
+  .requisicao-corpo,
+  .requisicao-envelope,
+  .requisicao-caixa-do-rotulo,
+  .requisicao-selo {
+    fill: Canvas;
+  }
+
+  .requisicao-codigo,
+  .requisicao-texto {
+    fill: CanvasText;
+  }
+}

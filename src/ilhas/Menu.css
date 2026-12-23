@@ -47,6 +47,12 @@
   text-decoration: none;
 }
 
+/* O currículo só aparece no menu aberto, como na tela; fechado, ou sem JavaScript, ele está no topo
+   e no contato. */
+.menu-curriculo {
+  display: none;
+}
+
 @media (width < 1024px) {
   .menu[data-estado='fechado'] .menu-lista {
     display: none;
@@ -90,6 +96,14 @@
     content: '↓' / '';
     font-family: var(--fonte-texto);
     font-size: var(--tamanho-3);
+  }
+
+  .menu[data-estado='aberto'] .menu-curriculo {
+    display: grid;
+    max-width: 312px;
+    margin-top: var(--espaco-6);
+    /* A sombra do botão, que a lista rolável cortaria. */
+    padding-bottom: var(--espaco-1);
   }
 }
 

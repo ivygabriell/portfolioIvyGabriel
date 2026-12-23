@@ -792,7 +792,8 @@ test.describe('o link focado aparece inteiro', () => {
     // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
     expect(await lista.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
     const links = await lista.getByRole('link').all();
-    expect(links).toHaveLength(SECOES.length);
+    // As seções e o currículo.
+    expect(links).toHaveLength(SECOES.length + 1);
 
     await afirmarCadaUmInteiro(page, links.concat([...links].reverse()), 'lista');
   });
@@ -834,7 +835,8 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
     .locator('main')
     .locator('a[aria-label], button, input, select, summary')
     .all();
-  expect(novos).toHaveLength(6);
+  // Os seis de cima e o "Copiar e-mail", que a página já tem.
+  expect(novos).toHaveLength(7);
 
   const pe = await peDoCabecalho(page);
   for (const elemento of novos)
@@ -953,9 +955,10 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu, o outro idioma, os três do topo (Contato, GitHub e
-    // LinkedIn) e os seis do rodapé.
-    expect(aberto.medidos).toBe(16);
+    // O botão, os cinco links do menu e o currículo, o outro idioma, os quatro do topo
+    // (Currículo, Contato, GitHub e LinkedIn), os cinco do contato (o e-mail, os dois botões e os
+    // dois perfis) e os seis do rodapé.
+    expect(aberto.medidos).toBe(23);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {

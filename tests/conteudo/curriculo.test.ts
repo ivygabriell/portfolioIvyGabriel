@@ -1,0 +1,278 @@
+// O currículo no build (R-12), no scripts/curriculo.mjs: a pasta sai da CONTEUDO, só entram os
+// arquivos pt.pdf e en.pdf, e o que vai para o dist/ é só o que foi conferido. No fim, o npm run
+// build de verdade, numa cópia do projeto: o PDF real não chega ao build das fixtures, o das
+// fixtures não chega ao build do repositório, e a verificação de dados pessoais lê os dois.
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  enderecosDosCurriculos,
+  gravarCurriculos,
+  lerCurriculos,
+  pastaDoCurriculo,
+} from '../../scripts/curriculo.mjs';
+import { copiarProjeto, PREVIA, type Projeto } from '../apoio/projeto';
+import { TELEFONE_FORMATADO } from '../fixtures/contato';
+import { criarPdf } from '../fixtures/documentos';
+
+const PDF = '%PDF-1.4\n';
+let raiz: string;
+
+function escrever(caminho: string, conteudo: string | Buffer, base = raiz): void {
+  mkdirSync(join(base, caminho, '..'), { recursive: true });
+  writeFileSync(join(base, caminho), conteudo);
+}
+
+describe('a pasta do currículo', () => {
+  it.each([
+    ['conteudo', 'public/curriculo'],
+    ['tests/fixtures/conteudo', 'tests/fixtures/curriculo'],
+    ['outra', 'curriculo'],
+  ])('com o conteúdo em %s, é %s', (conteudo, pasta) => {
+    expect(pastaDoCurriculo(conteudo)).toBe(pasta);
+  });
+});
+
+describe('os arquivos da pasta', () => {
+  beforeEach(() => {
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'curriculo-')));
+  });
+  afterEach(() => rmSync(raiz, { recursive: true, force: true }));
+
+  const ler = () => lerCurriculos(raiz, 'public/curriculo');
+
+  it('sem a pasta, não há currículo em nenhum idioma', () => {
+    expect(ler()).toEqual({});
+  });
+
+  it('com a pasta vazia, ou só com arquivos escondidos do Finder, também não', () => {
+    mkdirSync(join(raiz, 'public/curriculo'), { recursive: true });
+    expect(ler()).toEqual({});
+
+    escrever('public/curriculo/.DS_Store', 'x');
+    expect(ler()).toEqual({});
+  });
+
+  it('devolve só o idioma que tem o arquivo, com o endereço dele', () => {
+    escrever('public/curriculo/en.pdf', PDF);
+
+    expect(ler()).toEqual({ en: Buffer.from(PDF) });
+    expect(enderecosDosCurriculos(ler())).toEqual({ en: '/curriculo/en.pdf' });
+  });
+
+  it('com os dois arquivos, devolve os dois', () => {
+    escrever('public/curriculo/pt.pdf', PDF);
+    escrever('public/curriculo/en.pdf', PDF);
+
+    expect(enderecosDosCurriculos(ler())).toEqual({
+      pt: '/curriculo/pt.pdf',
+      en: '/curriculo/en.pdf',
+    });
+  });
+
+  it.each([
+    ['um arquivo a mais', 'meu-curriculo.pdf'],
+    ['o nome com outra caixa', 'PT.pdf'],
+    ['a extensão com outra caixa', 'pt.PDF'],
+    ['um arquivo que não é PDF', 'leia-me.txt'],
+  ])('%s falha, dizendo o arquivo e o que fazer', (_caso, nome) => {
+    escrever(`public/curriculo/${nome}`, PDF);
+
+    expect(ler).toThrow(
+      `public/curriculo/${nome}: a pasta do currículo só aceita os arquivos pt.pdf e en.pdf. Troque o nome ou apague.`,
+    );
+  });
+
+  it('uma subpasta falha, mesmo com o nome de um idioma', () => {
+    mkdirSync(join(raiz, 'public/curriculo/pt.pdf'), { recursive: true });
+
+    expect(ler).toThrow('public/curriculo/pt.pdf: não é um arquivo comum');
+  });
+
+  it('um link simbólico no lugar do arquivo falha', () => {
+    escrever('fora.pdf', PDF);
+    mkdirSync(join(raiz, 'public/curriculo'), { recursive: true });
+    symlinkSync(join(raiz, 'fora.pdf'), join(raiz, 'public/curriculo/pt.pdf'));
+
+    expect(ler).toThrow('public/curriculo/pt.pdf: não é um arquivo comum');
+  });
+
+  it('um link simbólico no lugar da pasta falha', () => {
+    escrever('fora/pt.pdf', PDF);
+    mkdirSync(join(raiz, 'public'));
+    symlinkSync(join(raiz, 'fora'), join(raiz, 'public/curriculo'));
+
+    expect(ler).toThrow('public/curriculo: precisa ser uma pasta de verdade, sem link simbólico');
+  });
+
+  it('um arquivo no lugar da pasta falha', () => {
+    escrever('public/curriculo', PDF);
+
+    expect(ler).toThrow('public/curriculo: precisa ser uma pasta de verdade');
+  });
+
+  it.each([
+    ['vazio', ''],
+    ['de texto', 'Meu currículo'],
+    ['com algo antes do %PDF-', ` ${PDF}`],
+  ])('um pt.pdf %s falha', (_caso, conteudo) => {
+    escrever('public/curriculo/pt.pdf', conteudo);
+
+    expect(ler).toThrow(
+      'public/curriculo/pt.pdf: não começa com %PDF-. Exporte o PDF de novo e troque o arquivo.',
+    );
+  });
+
+  it('a mensagem traz todos os problemas de uma vez', () => {
+    escrever('public/curriculo/pt.pdf', 'texto');
+    escrever('public/curriculo/outro.pdf', PDF);
+
+    expect(ler).toThrow(/outro\.pdf: [^\n]+\n.*pt\.pdf: não começa/);
+  });
+
+  it('no dist/ fica só o que foi lido: o que o Vite copiou de public/ sai', () => {
+    escrever('dist/index.html', 'página');
+    escrever('dist/curriculo/en.pdf', 'copiado de public/');
+    escrever('dist/curriculo/outro.pdf', 'copiado de public/');
+
+    gravarCurriculos(raiz, { pt: Buffer.from(PDF) });
+
+    expect(readdirSync(join(raiz, 'dist/curriculo'))).toEqual(['pt.pdf']);
+    expect(readFileSync(join(raiz, 'dist/curriculo/pt.pdf'), 'utf8')).toBe(PDF);
+    expect(readFileSync(join(raiz, 'dist/index.html'), 'utf8')).toBe('página');
+  });
+
+  it('sem currículo, o dist/ fica sem a pasta', () => {
+    escrever('dist/curriculo/pt.pdf', 'copiado de public/');
+
+    gravarCurriculos(raiz, {});
+
+    expect(existsSync(join(raiz, 'dist/curriculo'))).toBe(false);
+  });
+
+  it('um dist/ que é link simbólico falha, e nada é apagado no destino dele', () => {
+    escrever('fora/curriculo/pt.pdf', 'de outra pasta');
+    symlinkSync(join(raiz, 'fora'), join(raiz, 'dist'));
+
+    expect(() => gravarCurriculos(raiz, {})).toThrow('o dist/ não é a pasta do build');
+    expect(readFileSync(join(raiz, 'fora/curriculo/pt.pdf'), 'utf8')).toBe('de outra pasta');
+  });
+
+  it('um dist/curriculo que é link simbólico sai, e o destino dele fica', () => {
+    escrever('fora/pt.pdf', 'de outra pasta');
+    mkdirSync(join(raiz, 'dist'));
+    symlinkSync(join(raiz, 'fora'), join(raiz, 'dist/curriculo'));
+
+    gravarCurriculos(raiz, { pt: Buffer.from(PDF) });
+
+    expect(readFileSync(join(raiz, 'fora/pt.pdf'), 'utf8')).toBe('de outra pasta');
+    expect(readFileSync(join(raiz, 'dist/curriculo/pt.pdf'), 'utf8')).toBe(PDF);
+  });
+});
+
+describe('npm run build com o currículo', () => {
+  const REAL = criarPdf({ paginas: [['Ivy Gabriel', 'PDF plantado em public']] });
+  const COM_TELEFONE = criarPdf({ paginas: [['Ivy Gabriel', TELEFONE_FORMATADO]] });
+  const DO_REPOSITORIO = { ...PREVIA, CONTEUDO: '' };
+  let projeto: Projeto;
+  let dasFixtures: Buffer;
+
+  const noDist = (arquivo: string) => join(projeto.raiz, 'dist', arquivo);
+  const lerDoDist = (arquivo: string) => readFileSync(noDist(arquivo));
+  function construir(variaveis: Record<string, string>): void {
+    const r = projeto.npmRun('build', variaveis);
+    expect(r.codigo, r.saida).toBe(0);
+  }
+
+  // O dados-pessoais.mjs lista os arquivos pelo git: a cópia vira um repositório.
+  beforeAll(() => {
+    projeto = copiarProjeto();
+    spawnSync('cp', ['-R', resolve('conteudo'), projeto.raiz]);
+    projeto.escrever('.gitignore', 'node_modules\ndist/\ndist-ssr/\n');
+    const r = spawnSync('git', ['init', '-q'], { cwd: projeto.raiz, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    dasFixtures = readFileSync(join(projeto.raiz, 'tests/fixtures/curriculo/pt.pdf'));
+  });
+  afterAll(() => projeto.remover());
+  afterEach(() => {
+    rmSync(join(projeto.raiz, 'public/curriculo'), { recursive: true, force: true });
+    writeFileSync(join(projeto.raiz, 'tests/fixtures/curriculo/pt.pdf'), dasFixtures);
+  });
+
+  it('com as fixtures, um PDF plantado em public/curriculo/ não chega ao dist/', () => {
+    escrever('public/curriculo/pt.pdf', REAL, projeto.raiz);
+    escrever('public/curriculo/en.pdf', REAL, projeto.raiz);
+
+    construir(PREVIA);
+
+    expect(readdirSync(noDist('curriculo'))).toEqual(['pt.pdf']);
+    expect(lerDoDist('curriculo/pt.pdf').equals(dasFixtures)).toBe(true);
+    expect(lerDoDist('en/index.html').toString()).not.toContain('/curriculo/');
+  });
+
+  it('sem a CONTEUDO, o PDF das fixtures não chega ao dist/', () => {
+    construir(DO_REPOSITORIO);
+
+    expect(existsSync(noDist('curriculo'))).toBe(false);
+    expect(lerDoDist('pt/index.html').toString()).not.toContain('/curriculo/');
+  });
+
+  // Controle dos dois acima: o PDF de public/curriculo/ chega quando é ele que vale.
+  it('sem a CONTEUDO, o PDF de public/curriculo/ chega ao dist/, só no idioma dele', () => {
+    escrever('public/curriculo/en.pdf', REAL, projeto.raiz);
+
+    construir(DO_REPOSITORIO);
+
+    expect(readdirSync(noDist('curriculo'))).toEqual(['en.pdf']);
+    expect(lerDoDist('curriculo/en.pdf').equals(REAL)).toBe(true);
+    expect(lerDoDist('en/index.html').toString()).toContain('href="/curriculo/en.pdf"');
+    expect(lerDoDist('pt/index.html').toString()).not.toContain('/curriculo/');
+  });
+
+  it('um arquivo a mais em public/curriculo/ derruba o build, sem página no dist/', () => {
+    escrever('public/curriculo/outro.pdf', REAL, projeto.raiz);
+
+    const r = projeto.npmRun('build', DO_REPOSITORIO);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('public/curriculo/outro.pdf: a pasta do currículo só aceita');
+    expect(existsSync(noDist('index.html'))).toBe(false);
+  });
+
+  it.each([
+    ['das fixtures', 'tests/fixtures/curriculo/pt.pdf', PREVIA],
+    ['do repositório', 'public/curriculo/pt.pdf', DO_REPOSITORIO],
+  ])(
+    'a verificação de dados pessoais acusa o telefone no PDF do build %s',
+    (_caso, arquivo, variaveis) => {
+      escrever(arquivo, COM_TELEFONE, projeto.raiz);
+      construir(variaveis);
+
+      const r = projeto.npmRun('check:dados-pessoais');
+
+      expect(r.codigo, r.saida).toBe(1);
+      expect(r.saida).toMatch(/dist\/curriculo\/pt\.pdf \(página 1\).*telefone/);
+    },
+  );
+
+  it('controle: com o PDF limpo das fixtures, a verificação passa e o leu', () => {
+    construir(PREVIA);
+
+    const r = projeto.npmRun('check:dados-pessoais');
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('2 PDF(s)');
+  });
+});
