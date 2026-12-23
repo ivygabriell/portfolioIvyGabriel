@@ -100,6 +100,42 @@ async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string)
   await expect(pagina.getByRole('heading', { name: titulo })).toBeFocused();
   await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
   await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
+  await expect.poll(() => alturaNaTela(pagina, ancora), 'a seção no lugar da âncora').toBe(96);
+}
+
+// Os 96 px do desenho: 64 do cabeçalho e 32 de folga (base.css).
+const alturaNaTela = (pagina: Page, id: string) =>
+  pagina.evaluate(
+    (id) => Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? NaN),
+    id,
+  );
+
+// Numa máquina ocupada ou numa rede lenta, a letra do site chega depois da rolagem até a âncora,
+// e o texto acima da seção muda de altura (#168). Aqui a página abre com outra letra, bem mais
+// larga, e o teste solta a do site quando a página já chegou à seção.
+async function segurarALetraDoSite(pagina: Page): Promise<() => Promise<void>> {
+  await pagina.addInitScript(() => {
+    const vestir = () => {
+      if (!document.documentElement) return;
+      espera.disconnect();
+      for (const letra of ['--fonte-nome', '--fonte-texto'])
+        document.documentElement.style.setProperty(letra, 'monospace');
+    };
+    const espera = new MutationObserver(vestir);
+    espera.observe(document, { childList: true });
+    vestir();
+  });
+  return () =>
+    pagina.evaluate(async () => {
+      const altura = () => document.documentElement.scrollHeight;
+      const antes = altura();
+      for (const letra of ['--fonte-nome', '--fonte-texto'])
+        document.documentElement.style.removeProperty(letra);
+      // Ler a altura faz a página pedir as letras.
+      altura();
+      await document.fonts.ready;
+      if (altura() === antes) throw new Error('a letra do site não mudou a altura da página');
+    });
 }
 
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
@@ -125,6 +161,33 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 
     await expect(page).toHaveURL(`${site()}/pt/#contato`);
     await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  test('a letra do site chega depois da âncora, e a seção continua no lugar', async ({ page }) => {
+    const soltarALetra = await segurarALetraDoSite(page);
+    await page.goto(`${site()}/pt/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+
+    await soltarALetra();
+
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  test('quem já rolou a página fica onde está quando a letra do site chega', async ({ page }) => {
+    const soltarALetra = await segurarALetraDoSite(page);
+    await page.goto(`${site()}/pt/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+    await page.evaluate(() => {
+      scrollTo({ top: 0, behavior: 'instant' });
+    });
+
+    await soltarALetra();
+    // A correção, se viesse, viria até o quadro seguinte.
+    await page.evaluate(
+      () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+    );
+
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   test('controle: acusa a seção que não existe no destino', async ({ page }) => {
