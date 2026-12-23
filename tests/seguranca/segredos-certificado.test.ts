@@ -185,13 +185,61 @@ const TELEFONES_COLADOS: Array<[string, string, string]> = [
 const TELEFONES_DEPOIS_DE_PERIODO: Array<[string, string, string]> = [
   ['uma quebra de linha', 'conteudo/periodo-lf.md', `10/2023-2024\n${ID}\n`],
   ['um espaço', 'conteudo/periodo-espaco.md', `10/2023-2024 ${ID}\n`],
+  ['uma barra', 'conteudo/periodo-barra.md', `10/2023-2024/${ID}\n`],
+  ['um sublinhado', 'conteudo/periodo-sublinhado.md', `10/2023-2024_${ID}\n`],
+];
+
+// [caso, arquivo, conteúdo]: dois achados aceitos e um telefone, que a main já acusava. Se o
+// separador entre os dois primeiros ficasse livre, o período casaria e esconderia o telefone
+// (revisão adversária da issue #139).
+const TELEFONES_DEPOIS_DE_DOIS_ACEITOS: Array<[string, string, string]> = [
+  [
+    'um link, um período e uma barra',
+    'conteudo/dois-link-barra.md',
+    `${LINK}${ID_FIXO}\n10/2023-2024/${ID}\n`,
+  ],
+  [
+    'um link, um período e um sublinhado',
+    'conteudo/dois-link-sublinhado.md',
+    `${LINK}${ID_FIXO}\n10/2023-2024_${ID}\n`,
+  ],
+  [
+    'dois períodos e uma barra',
+    'conteudo/dois-periodos-barra.md',
+    `10/2023-2024 11/2023-2024/${ID}\n`,
+  ],
+];
+
+// O fixo, que sem o DDD não acusa, em cada forma que a regra lê depois de um link aceito
+// (issue #139). Montado por partes.
+const FIXO_EM_METADES = ['3456', '7890'].join('-');
+const FIXOS_COLADOS: Array<[string, string, string]> = [
+  ['(DD) NNNN-NNNN', 'conteudo/fixo-parenteses.md', `${LINK}${ID}\n(20) ${FIXO_EM_METADES}\n`],
+  ['DD NNNN-NNNN', 'conteudo/fixo-espaco.md', `${LINK}${ID}\n20 ${FIXO_EM_METADES}\n`],
+  ['DD.NNNN-NNNN', 'conteudo/fixo-ponto.md', `${LINK}${ID}\n20.${FIXO_EM_METADES}\n`],
+  [
+    'DD.NNNN.NNNN',
+    'conteudo/fixo-pontos.md',
+    `${LINK}${ID}\n${['20', '3456', '7890'].join('.')}\n`,
+  ],
+  ['DD/NNNN-NNNN', 'conteudo/fixo-barra.md', `${LINK}${ID}\n20/${FIXO_EM_METADES}\n`],
+  ['DD NNNNNNNN', 'conteudo/fixo-junto.md', `${LINK}${ID}\n20 ${ID_FIXO.slice(2)}\n`],
+  ['DD/NNNNNNNN', 'conteudo/fixo-barra-junto.md', `${LINK}${ID}\n20/${ID_FIXO.slice(2)}\n`],
+];
+
+// [caso, arquivo, conteúdo]: um período logo depois de um achado aceito não é um telefone e
+// passa (issue #139).
+const PERIODOS_COLADOS: Array<[string, string, string]> = [
+  ['um link, com barra', 'conteudo/link-periodo.md', `${LINK}${ID}\n10/2023-2024\n`],
+  ['um link, com ponto', 'conteudo/link-periodo-ponto.md', `${LINK}${ID} 11.2023-2024\n`],
+  ['outro período', 'conteudo/periodo-periodo.md', `10/2023-2024 12/2024-2025\n`],
 ];
 
 // Um período com o fim antes do início, no caminho do link. O gitleaks só confere a forma do
 // período e o aceita; quem acusa é o id, porque a barra fica no achado do período, como na main.
 const PERIODO_NO_CAMINHO = 'conteudo/periodo-no-caminho.md';
 const LINK_COM_PERIODO = `https://certificados.test/${PERIODOS_FORA_DE_ORDEM[1]}/verify/${ID}\n`;
-// O sublinhado depois do número, que o \b da regra não vê e que está nela por extenso.
+// O sublinhado depois do número separa como a pontuação (um \b não o veria).
 const COM_SUBLINHADO = 'conteudo/sublinhado.md';
 
 // [caso, arquivo, conteúdo]: um telefone no caminho de um link aceito ou logo depois dele
@@ -236,6 +284,9 @@ beforeAll(() => {
       ...SEGUNDO_LINK_ACUSADO,
       ...TELEFONES_COLADOS,
       ...TELEFONES_DEPOIS_DE_PERIODO,
+      ...TELEFONES_DEPOIS_DE_DOIS_ACEITOS,
+      ...FIXOS_COLADOS,
+      ...PERIODOS_COLADOS,
       ['', PERIODO_NO_CAMINHO, LINK_COM_PERIODO],
       ['', COM_SUBLINHADO, `Fone ${ID}_casa\n`],
     ].map(([, arquivo, conteudo]) => [arquivo, conteudo]),
@@ -276,6 +327,21 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
       expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
     },
   );
+
+  it.each(TELEFONES_DEPOIS_DE_DOIS_ACEITOS)(
+    'acusa o telefone depois de %s, como na main',
+    (_caso, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
+
+  it.each(FIXOS_COLADOS)('acusa o fixo %s na linha seguinte ao link', (_caso, arquivo) => {
+    expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+  });
+
+  it.each(PERIODOS_COLADOS)('aceita o período logo depois de %s', (_caso, arquivo) => {
+    expect(resultado.saida).not.toContain(`${arquivo}:`);
+  });
 
   it('acusa o link com um período fora de ordem no caminho, como na main', () => {
     expect(resultado.saida).toContain(`telefone-br em ${PERIODO_NO_CAMINHO}:`);

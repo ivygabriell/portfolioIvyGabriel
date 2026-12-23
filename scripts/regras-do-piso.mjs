@@ -59,14 +59,24 @@ const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPAC
 // liberar; a regra telefone-br-certificado confere o link inteiro.
 const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
 
-// O fim do número: depois dele não vem letra nem dígito. O \b confere isso sem pôr o separador
-// no achado: o gitleaks não sobrepõe achados, e um telefone logo depois de um achado aceito
-// ficava sem o caractere que precisa vir antes dele (issue #139). O \b não vê o sublinhado,
-// que vai por extenso. A barra continua no achado: sem ela, o "/verify/" depois de um período
-// no caminho de um link passaria a valer como começo do número de um certificado.
-const FIM_DO_NUMERO = String.raw`(?:[_/]|\b)`;
+// Outro telefone logo depois do número, com um só separador entre os dois (issue #139). O
+// gitleaks não sobrepõe achados: o separador fica no fim do primeiro, e, quando a lista
+// permitida aceita o primeiro (um link de certificado, um período), o telefone ficava sem o
+// caractere que precisa vir antes dele. Com os dois no mesmo achado, ele deixa de ter a forma
+// aceita e acusa. São as formas da regra, menos a de um período: depois do ponto ou da barra,
+// a primeira metade com hífen não começa por 19 nem por 20 (10/2023-2024). Por isso, só no
+// gitleaks, um fixo como DD/20NN-NNNN colado a um achado aceito ainda passa.
+const SEM_PONTO = String.raw`(?:${ESPACOS}|[${HIFENS}])`;
+const COLADO_EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}${SEPARADOR}?|${DDD}${SEM_PONTO}?)(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4}`;
+const COLADO_COM_PONTO = String.raw`${DDI}${DDD}\.(?:9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)|[0-9]{4}(?:${ESPACOS}|\.)|(?:[03-9][0-9]|1[0-8]|2[1-9])[0-9]{2}${HIFEN_COM_ESPACOS})[0-9]{4}`;
+const COLADO_COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4})|/(?:${OITO_DIGITOS}|(?:2[1-9]|[3-5][0-9])[0-9]{2}${HIFEN_COM_ESPACOS}[0-9]{4}))`;
+const COLADO_SO_DIGITOS = String.raw`[^0-9A-Za-z.](?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+const FIM = '(?:[^0-9A-Za-z]|$)';
+// O telefone colado vem primeiro. Sem ele, o fim é só o caractere depois do número, como
+// antes da issue #139, e nada que acusava deixa de acusar.
+const FIM_DO_TELEFONE = `(?:(?:[^0-9A-Za-z](?:${COLADO_EM_METADES}|${COLADO_COM_PONTO}|${COM_DDD_SEPARADO}|${COLADO_COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${COLADO_SO_DIGITOS})${FIM}|${FIM})`;
 
-const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_NUMERO}`;
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_TELEFONE}`;
 
 // O telefone como id de um link de certificado (link-de-certificado.mjs, issue #122), numa
 // regra própria: telefone-br continua igual, e o que esta regra põe no achado (o link
