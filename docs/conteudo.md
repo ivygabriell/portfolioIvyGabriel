@@ -87,8 +87,8 @@ A `forma` diz só o canal, como `'por e-mail'` ou `'por contrato'`. Não escreva
 
 Todo link começa com `https://`. Quando você copia um endereço, as redes põem nele parâmetros de rastreamento, e um deles pode dizer quem o copiou. Por isso o build confere:
 
-- **LinkedIn, GitHub, repositório, certificado e prêmio** não levam `?` nem `#`: apague do sinal em diante. Se o certificado só abre com o `?`, deixe o `link` de fora.
-- **A demonstração** pode levar `?` e `#`, porque às vezes o endereço precisa deles, mas não estes parâmetros de rastreamento: os que começam com `utm_`, `fbclid`, `gclid`, `igshid`, `si`, `trk` e `rcm`. Apague só o parâmetro e o valor dele.
+- **LinkedIn, GitHub, repositório, certificado e prêmio** não levam `?` nem `#`: apague do sinal em diante. Também não levam `utm_` em nenhuma parte. Se o certificado só abre com o `?`, deixe o `link` de fora.
+- **A demonstração** pode levar `?` e `#`, porque às vezes o endereço precisa deles, mas não estes parâmetros de rastreamento: `fbclid`, `gclid`, `igshid`, `si`, `trk`, `rcm` e todos os que começam com `utm_`. Apague só o parâmetro e o valor dele.
 - **Nenhum link** leva um `@` antes do nome do site, como `https://site@outro`: quem lê vê um site, e o navegador abre outro. O `@` depois do nome do site, como em `https://site/@pessoa`, pode.
 
 Depois de apagar, abra o endereço para ver se ele ainda funciona. Use o endereço final, e não um link encurtado, que pode pôr o rastreamento de volta. O build conhece só os parâmetros desta lista: se vir outro parecido na demonstração, apague também.
@@ -186,14 +186,14 @@ Como o projeto aparece:
 
 Só entra curso concluído.
 
-| Campo         | Obrigatório | O que é                                                                     |
-| ------------- | ----------- | --------------------------------------------------------------------------- |
-| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página |
-| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                      |
-| `emissor`     | sim         | quem emitiu                                                                 |
-| `horas`       | não         | as horas, um número inteiro                                                 |
-| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                 |
-| `link`        | não         | o link do certificado, começando com `https://`; não aparece na página      |
+| Campo         | Obrigatório | O que é                                                                         |
+| ------------- | ----------- | ------------------------------------------------------------------------------- |
+| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página     |
+| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                          |
+| `emissor`     | sim         | quem emitiu                                                                     |
+| `horas`       | não         | as horas, um número inteiro                                                     |
+| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                     |
+| `link`        | não         | o link do certificado, sem `?` nem `#` (veja "Os links"); não aparece na página |
 
 Como as certificações aparecem:
 
