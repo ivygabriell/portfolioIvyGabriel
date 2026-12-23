@@ -315,6 +315,14 @@ describe('link', () => {
     ]);
   });
 
+  it('recusa o "@" antes do nome do site também na demonstração', () => {
+    const projeto = { ...PROJETO, demonstracao: 'https://exemplo.test@outro.test/loja' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: demonstracao: apague o que vem antes do "@": o navegador abre o site que vem depois dele',
+    ]);
+  });
+
   it('aceita o "@" depois do nome do site, como nos perfis', () => {
     const projeto = { ...PROJETO, repositorio: 'https://exemplo.test/@pessoa' };
 
@@ -343,7 +351,7 @@ describe('rastreamento nos links', () => {
     },
   );
 
-  it('aceita o LinkedIn sem o "?"', () => {
+  it('aceita o LinkedIn sem "?" nem "#"', () => {
     expect(comContato({ linkedin: 'https://exemplo.test/in/pessoa/' })).toEqual([]);
   });
 
@@ -356,20 +364,21 @@ describe('rastreamento nos links', () => {
     },
   );
 
-  it('aceita o GitHub sem o "?"', () => {
+  it('aceita o GitHub sem "?" nem "#"', () => {
     expect(comContato({ github: 'https://exemplo.test/pessoa' })).toEqual([]);
   });
 
-  it.each([['https://exemplo.test/loja?tab=readme'], ['https://exemplo.test/loja#readme']])(
-    'recusa %s no repositório',
-    (repositorio) => {
-      expect(comProjeto({ repositorio })).toEqual([
-        `conteudo/projetos/loja.ts: repositorio: ${DO_PONTO_EM_DIANTE}`,
-      ]);
-    },
-  );
+  it.each([
+    ['https://exemplo.test/loja?tab=readme'],
+    ['https://exemplo.test/loja#readme'],
+    ['https://exemplo.test/loja%3Ftab=readme'],
+  ])('recusa %s no repositório', (repositorio) => {
+    expect(comProjeto({ repositorio })).toEqual([
+      `conteudo/projetos/loja.ts: repositorio: ${DO_PONTO_EM_DIANTE}`,
+    ]);
+  });
 
-  it('aceita o repositório sem o "?"', () => {
+  it('aceita o repositório sem "?" nem "#"', () => {
     expect(comProjeto({ repositorio: 'https://exemplo.test/pessoa/loja' })).toEqual([]);
   });
 
@@ -382,7 +391,7 @@ describe('rastreamento nos links', () => {
     },
   );
 
-  it('aceita o certificado sem o "?"', () => {
+  it('aceita o certificado sem "?" nem "#"', () => {
     expect(comCertificacao({ link: 'https://exemplo.test/certificado/1' })).toEqual([]);
   });
 
@@ -396,6 +405,12 @@ describe('rastreamento nos links', () => {
     ['https://exemplo.test/demo?trk=abc'],
     ['https://exemplo.test/demo?rcm=abc'],
     ['https://exemplo.test/demo?si'],
+    ['https://exemplo.test/demo?si&tela=1'],
+    ['https://exemplo.test/demo?si;tela=1'],
+    ['https://exemplo.test/demo?si#topo'],
+    ['https://exemplo.test/demo?utm_source_platform=share'],
+    ['https://exemplo.test/demo%3futm_source=share'],
+    ['https://exemplo.test/demo%3F%75tm_source=share'],
     ['https://exemplo.test/demo?tela=1&si=abc'],
     ['https://exemplo.test/demo?tela=1;si=abc'],
     ['https://exemplo.test/demo#utm_source=share'],
