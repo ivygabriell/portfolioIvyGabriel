@@ -150,7 +150,8 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
 // #155). Depois do foco resta no máximo uma, que a tolerância do percorrer() já aceita: a
 // primeira rolagem do percurso solta a âncora.
 // https://github.com/WebKit/WebKit/blob/86cf0b16776bad523f79e5c94adeb554a95151bd/Source/WebCore/page/LocalFrameView.cpp
-// (maintainScrollPositionAtAnchor e scheduleScrollToAnchorAndTextFragment)
+// (maintainScrollPositionAtAnchor e scheduleScrollToAnchorAndTextFragment). Medido também no WebKit
+// do Playwright 1.66: em 160 chegadas roladas só depois do foco, nenhuma voltou duas vezes.
 // A rede é vigiada desde antes da troca: o que a página pede durante as esperas é visto.
 async function trocarDeIdioma(pagina: Page): Promise<void> {
   const links = pagina.locator('a[data-trocar-idioma]');
@@ -323,8 +324,9 @@ test.describe('a chegada em cada página', () => {
     return () => resolve(true);
   }
 
-  // Sem a espera, o passo termina logo depois de o endereço mudar. Com ela, só termina depois de o
-  // teste soltar: uma máquina lenta não faz o caso falhar.
+  // Sem a espera, o passo termina logo depois de o endereço mudar; com ela, só depois de o teste
+  // soltar. Numa máquina muito lenta, o prazo pode deixar de acusar a falta da espera. No caso da
+  // âncora, ele sai dos 5 s que a troca dá ao foco.
   const PRESO = 'o passo segue preso';
   const terminouOuPreso = (passo: Promise<string>) =>
     Promise.race([passo, new Promise((pronto) => setTimeout(pronto, 1500, PRESO))]);

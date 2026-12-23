@@ -54,6 +54,10 @@ async function comAsLetrasDoSite(pagina: Page): Promise<void> {
     document.body.getBoundingClientRect();
     await document.fonts.ready;
   });
+  expect(
+    await pagina.evaluate(() => document.fonts.check('800 16px "Bricolage Grotesque"')),
+    'a letra do nome carregou',
+  ).toBe(true);
   await expect(pagina.getByRole('heading', { level: 1 })).toHaveCSS(
     'font-family',
     /Bricolage Grotesque/,
