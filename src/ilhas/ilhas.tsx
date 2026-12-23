@@ -33,28 +33,45 @@ addEventListener('load', () => {
   document.documentElement.dataset.carregada = '';
 });
 
-// A letra do site pode chegar depois da rolagem até a âncora: o texto de cima muda de altura, e a
-// seção sai do lugar. O navegador só corrige até a carga (#168). Se a página ainda está onde a
-// chegada a deixou, ela volta à seção; se alguém já rolou, não se mexe.
-let chegada: number | undefined;
-function noLugarDaAncora(alvo: Element): boolean {
+// Quem abre um link com âncora chega à seção, e só depois a letra do site troca: o texto de cima
+// muda de altura, e a seção sai do lugar. O navegador só corrige até a carga (#168). Daí em diante,
+// a página volta à seção a cada mudança de altura, até a pessoa rolar.
+function secaoNoLugar(): boolean {
+  const secao = document.querySelector(':target');
+  if (!secao) return false;
   const folga =
-    parseFloat(getComputedStyle(alvo).scrollMarginTop) +
+    parseFloat(getComputedStyle(secao).scrollMarginTop) +
     parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-  return Math.abs(alvo.getBoundingClientRect().top - folga) < 1;
+  const falta = secao.getBoundingClientRect().top - folga;
+  // Perto do fim, a página para antes: não há mais o que rolar.
+  const resto = document.documentElement.scrollHeight - innerHeight - scrollY;
+  return Math.abs(Math.min(falta, resto)) < 1;
 }
-function anotarAChegada(): void {
-  // Na mesma posição, quem se mexeu foi o texto: vale o que já estava anotado.
-  if (scrollY === chegada) return;
-  const alvo = document.querySelector(':target');
-  chegada = alvo && noLugarDaAncora(alvo) ? scrollY : undefined;
-}
-addEventListener('scroll', anotarAChegada, { passive: true });
-// Avisa quando a página muda de altura, antes de ela ser pintada, e uma vez ao começar.
+// Recarregar e voltar no histórico devolvem a rolagem de antes, e ela não é mexida. Quem rolou antes
+// de este script começar também fica onde está.
+const [abertura] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+let seguindo = abertura?.type === 'navigate' && (scrollY === 0 || secaoNoLugar());
+const parar = () => {
+  seguindo = false;
+};
+for (const gesto of ['wheel', 'touchmove', 'pointerdown', 'keydown'])
+  addEventListener(gesto, parar, { capture: true, passive: true, once: true });
+// Há quem role sem esses gestos: a barra de rolagem, o leitor de tela. A página já esteve na seção e
+// a rolagem mudou: foi a pessoa.
+let rolagemNaSecao: number | undefined;
+addEventListener(
+  'scroll',
+  () => {
+    if (!seguindo) return;
+    if (secaoNoLugar()) rolagemNaSecao = scrollY;
+    else if (rolagemNaSecao !== undefined && rolagemNaSecao !== scrollY) parar();
+  },
+  { passive: true },
+);
+// Avisa quando a página muda de tamanho, antes de ela ser pintada.
 new ResizeObserver(() => {
-  if (scrollY === chegada)
+  if (seguindo && !secaoNoLugar())
     document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
-  anotarAChegada();
 }).observe(document.documentElement);
 
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
