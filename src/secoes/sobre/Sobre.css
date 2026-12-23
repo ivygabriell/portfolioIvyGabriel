@@ -276,7 +276,7 @@
 }
 
 /* As certificações: um cartão perfurado por emissor. */
-.sobre-varal + .sobre-certificacoes {
+.sobre-certificacoes {
   margin-top: var(--espaco-7);
 }
 
@@ -406,10 +406,10 @@
 
 /* Com a letra grande, a palavra mais comprida do título não cabe ao lado da peça, que sobe para a
    linha de cima (Inicio.css). O título fica entre ela e o crachá, e o cordão passa a sair do trilho,
-   embaixo do anel de foco do título. A conta é a da abertura: a palavra (7,3 vezes a letra do
-   navegador), o vão de 32 px e a peça de 60 px. */
+   embaixo do anel de foco do título. A conta é a da abertura: a palavra (até 7,34 vezes a letra
+   do navegador, em "About"), o vão de 32 px e a peça de 60 px. */
 @media (width < 768px) {
-  @container (width < calc(7.3rem + 92px)) {
+  @container (width < calc(7.4rem + 92px)) {
     .sobre-cordao[data-cordao='peca'] {
       top: var(--espaco-4);
       right: calc(-1 * var(--ate-o-trilho) + var(--traco-forte) / 2);
@@ -452,7 +452,8 @@
   }
 
   .sobre-peca {
-    width: var(--sobre-peca, 168px);
+    /* A mesma medida do --sobre-peca, que só vale dentro do .sobre: mude as duas juntas. */
+    width: 168px;
     align-self: center;
   }
 
@@ -494,7 +495,6 @@
   /* Da porta da peça à argola: passa por trás do título, no lugar vazio à direita dele. */
   .sobre-cordao[data-cordao='peca'] {
     top: calc(var(--sobre-peca) / -2);
-    right: var(--sobre-peca);
     left: var(--sobre-medalha-x);
     z-index: -1;
     width: calc(100% - var(--sobre-peca) - var(--sobre-medalha-x));

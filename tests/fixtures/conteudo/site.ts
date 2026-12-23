@@ -23,9 +23,9 @@ export default {
     softSkills: [
       { pt: 'Comunicação', en: 'Communication' },
       { pt: 'Diagnóstico de problemas', en: 'Troubleshooting' },
-      { pt: 'Organização', en: 'Organization' },
-      { pt: 'Trabalho em equipe', en: 'Teamwork' },
-      { pt: 'Curiosidade', en: 'Curiosity' },
+      { pt: 'Qualidade C', en: 'Quality C' },
+      { pt: 'Qualidade D', en: 'Quality D' },
+      { pt: 'Qualidade E', en: 'Quality E' },
     ],
     premio: {
       colocacao: 2,

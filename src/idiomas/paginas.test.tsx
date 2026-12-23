@@ -178,7 +178,12 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ]),
     // O teste separa as partes no " · ".
     ...sobre.cracha.split(' · '),
-    ...(premio ? [sobre.ordinal(premio.colocacao)] : []),
+    ...(premio
+      ? [
+          sobre.ordinal(premio.colocacao),
+          `${sobre.ordinal(premio.colocacao)} ${sobre.lugar} ${premio.evento[idioma]}`,
+        ]
+      : []),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
     ':',
     '0123456789',

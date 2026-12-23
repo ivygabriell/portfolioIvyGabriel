@@ -1185,6 +1185,19 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
   const comSobreMim = (sobreMim: object) => arquivos({ 'site.ts': { ...SITE, sobreMim } });
   const comPremio = (premio: object) => comSobreMim({ ...SITE.sobreMim, premio });
 
+  it('o texto do sobre mim tem até 400 caracteres em cada idioma', () => {
+    const comTexto = (pt: number, en: number) =>
+      erros(comSobreMim({ ...SITE.sobreMim, texto: { pt: 'a'.repeat(pt), en: 'a'.repeat(en) } }));
+
+    expect(comTexto(400, 400)).toEqual([]);
+    expect(comTexto(401, 400)).toEqual([
+      'conteudo/site.ts: sobreMim.texto.pt: precisa ter até 400 caracteres',
+    ]);
+    expect(comTexto(400, 401)).toEqual([
+      'conteudo/site.ts: sobreMim.texto.en: precisa ter até 400 caracteres',
+    ]);
+  });
+
   it('o prêmio chega às páginas como foi escrito', () => {
     const resultado = validarConteudo(PASTA, comPremio(PREMIO));
 
@@ -1240,6 +1253,10 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
     ['https://exemplo.test/publicacao?utm_source=share'],
     ['https://exemplo.test/publicacao/?rcm=abc'],
     ['https://exemplo.test/publicacao#utm_source=share'],
+    ['https://exemplo.test/publicacao%3Futm_source=share'],
+    ['https://exemplo.test/publicacao%23compartilhado'],
+    ['https://exemplo.test/publicacao？origem=share'],
+    ['https://exemplo.test/publicacao;utm_source=share'],
   ])('recusa %s: o link do prêmio não leva parâmetros de rastreamento', (link) => {
     expect(erros(comPremio({ ...PREMIO, link }))).toEqual([
       'conteudo/site.ts: sobreMim.premio.link: apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',

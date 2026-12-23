@@ -19,6 +19,10 @@ const texto = z.string().trim().min(1);
 /** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
 const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
+/** O texto do sobre mim: até 400 caracteres (R-19). */
+const ate400 = texto.max(400, { error: 'precisa ter até 400 caracteres' });
+const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
+
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
  * endereço sem protocolo.
@@ -31,9 +35,10 @@ const link = z
 
 /**
  * O link do prêmio, sem nada depois do "?" ou do "#": ali ficam os parâmetros de rastreamento
- * que as redes põem ao copiar o endereço (R-19), e um deles pode dizer quem o copiou.
+ * que as redes põem ao copiar o endereço (R-19), e um deles pode dizer quem o copiou. Valem
+ * também os dois escritos como código (%3F e %23), o "？" largo e o utm_ solto.
  */
-const linkSemRastro = link.refine((valor) => !/[?#]/.test(valor), {
+const linkSemRastro = link.refine((valor) => !/[?#？]|%3f|%23|utm_/i.test(valor), {
   error: 'apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
 });
 
@@ -130,7 +135,7 @@ function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.co
 }
 
 /**
- * A chave que compara dois nomes de habilidade ou de tecnologia: Java e JAVA, "Spring Boot" e "Spring  Boot",
+ * A chave que compara dois nomes (habilidade, tecnologia, emissor ou tema): Java e JAVA, "Spring Boot" e "Spring  Boot",
  * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
  */
 export function chaveDoNome(nome: string): string {
@@ -197,7 +202,7 @@ export const esquemaDoSite = z.strictObject({
   }),
   // O que falta aqui some da página (R-19).
   sobreMim: z.strictObject({
-    texto: textoNosDoisIdiomas.optional(),
+    texto: textoDoSobreMim.optional(),
     softSkills: z.array(textoNosDoisIdiomas),
     premio: premio.optional(),
   }),

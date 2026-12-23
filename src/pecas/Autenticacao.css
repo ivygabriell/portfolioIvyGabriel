@@ -56,9 +56,22 @@
   }
 }
 
-/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+/* No alto contraste, o navegador não troca as cores do SVG: o contorno, o que está escrito e o
+   fundo passam às do sistema, para o cadeado e a chave se lerem no tema claro e no escuro. */
 @media (forced-colors: active) {
   .autenticacao {
     stroke: CanvasText;
+  }
+
+  .autenticacao-corpo,
+  .autenticacao-cadeado,
+  .autenticacao-argola,
+  .autenticacao-caixa-do-rotulo {
+    fill: Canvas;
+  }
+
+  .autenticacao-fechadura,
+  .autenticacao-texto {
+    fill: CanvasText;
   }
 }

@@ -73,8 +73,8 @@ const ALGARISMOS = '0123456789';
 
 /** O canto cortado e a régua de números do cartão perfurado. */
 export function EnfeitesDoCartao() {
-  // De 0 a 9, repetido na largura do cartão. Escritos em fila, os algarismos pareceriam um
-  // telefone para quem confere os dados pessoais das páginas (check:dados-pessoais).
+  // De 0 a 9, repetido na largura do cartão. Com os 40 algarismos num texto só, a lista de
+  // posições do x teria números que o check:dados-pessoais lê como um telefone.
   const regua = useId();
   return (
     <>

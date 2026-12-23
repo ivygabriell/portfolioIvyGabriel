@@ -128,9 +128,9 @@ test.describe('conteúdo (R-19)', () => {
     softSkills: [
       'Comunicação',
       'Diagnóstico de problemas',
-      'Organização',
-      'Trabalho em equipe',
-      'Curiosidade',
+      'Qualidade C',
+      'Qualidade D',
+      'Qualidade E',
     ],
     estado: 'liberado',
     premio: '2º lugar no Evento Fictício',
@@ -142,7 +142,7 @@ test.describe('conteúdo (R-19)', () => {
   const en = {
     idioma: 'en',
     texto: /^Sample text about who I am/,
-    softSkills: ['Communication', 'Troubleshooting', 'Organization', 'Teamwork', 'Curiosity'],
+    softSkills: ['Communication', 'Troubleshooting', 'Quality C', 'Quality D', 'Quality E'],
     estado: 'granted',
     premio: '2nd place at the Sample Event',
     frase: '24 hours: a sample sentence instead of the description.',
@@ -422,8 +422,14 @@ test.describe('cordões (R-36)', () => {
 
   // Com a letra em 32 px no celular, a peça sobe para a linha de cima, e o cordão sai do trilho.
   test('com a letra grande no celular, o cordão da peça sai do trilho', async ({ page }) => {
-    await abrirNaLargura(page, { celular: 360, tablet: 320, desktop: 340 });
-    await mudarALetra(page, '32px');
+    // Em inglês com 30 px em 360: "About" é mais largo que "Sobre", e a peça sobe antes.
+    const [largura, idioma, raiz] = doProjeto<[number, string, string]>({
+      celular: [360, 'pt', '32px'],
+      tablet: [360, 'en', '30px'],
+      desktop: [320, 'en', '32px'],
+    });
+    await abrirNaLargura(page, { celular: largura, tablet: largura, desktop: largura }, idioma);
+    await mudarALetra(page, raiz);
 
     expect(await cordoes(page)).toEqual(['peca: trilho → visor', 'trilho: trilho → argola']);
   });
@@ -452,6 +458,39 @@ test.describe('nada transborda nem se cobre', () => {
         }
       }
     });
+
+  // Do que vem antes (o título, com o anel, e a peça) ao título das certificações.
+  const respiro = (pagina: Page) =>
+    pagina.locator(SECAO).evaluate((secao) => {
+      const antes = [...secao.querySelectorAll('h2, .sobre-peca')].map(
+        (elemento) => elemento.getBoundingClientRect().bottom,
+      );
+      const depois = secao.querySelector('.sobre-titulo')?.getBoundingClientRect().top ?? NaN;
+      return depois - Math.max(...antes);
+    });
+
+  test('só as certificações: o título delas não encosta no da seção', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await montar(page, 'só as certificações');
+    for (const raiz of LETRAS) {
+      await mudarALetra(page, raiz);
+      for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+        await page.setViewportSize({ width, height: 720 });
+        const caso = `${width} px, letra ${raiz}`;
+
+        expect(await respiro(page), caso).toBeGreaterThanOrEqual(24);
+        expect(await foraDoLugar(page), caso).toEqual([]);
+      }
+    }
+  });
+
+  test('controle: acusa as certificações coladas na abertura', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    await montar(page, 'só as certificações');
+    await acrescentarRegra(page, '.sobre-certificacoes { margin-top: 0 !important }');
+
+    expect(await respiro(page)).toBeLessThan(24);
+  });
 
   test('uma palavra longa quebra dentro do crachá, da legenda e do cartão', async ({ page }) => {
     await abrirNaLargura(page, { celular: 320, tablet: 768, desktop: 1024 });
@@ -612,15 +651,25 @@ test.describe('foco do link do prêmio', () => {
   });
 });
 
-// No alto contraste, os desenhos cujo traço ou preenchimento não é o do texto do sistema: sumiriam
-// no fundo forçado.
+// No alto contraste, os desenhos cujo traço ou preenchimento não é o do sistema: sumiriam no fundo
+// forçado.
 async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
   return pagina.locator(SECAO).evaluate((secao) => {
     const amostra = document.createElement('i');
-    amostra.style.color = 'CanvasText';
     document.body.append(amostra);
+    amostra.style.color = 'CanvasText';
     const doTexto = getComputedStyle(amostra).color;
+    amostra.style.color = 'Canvas';
+    const doFundo = getComputedStyle(amostra).color;
     amostra.remove();
+    // O corpo claro da peça sob um traço claro, no tema escuro: o cadeado e a chave sumiriam.
+    const corpos = [
+      ...secao.querySelectorAll(
+        '.autenticacao-corpo, .autenticacao-cadeado, .autenticacao-argola, .autenticacao-caixa-do-rotulo',
+      ),
+    ]
+      .filter((corpo) => getComputedStyle(corpo).fill !== doFundo)
+      .map((corpo) => corpo.getAttribute('class') ?? '?');
     const tracos = [
       ...secao.querySelectorAll(
         'svg[role="img"], .sobre-chave, .sobre-cordao, .sobre-fita, .sobre-disco, .sobre-canto-corte',
@@ -637,7 +686,7 @@ async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
       const fundo = elemento && getComputedStyle(elemento, pseudo).backgroundColor;
       return fundo === doTexto ? [] : [`${seletor}${pseudo}`];
     });
-    return [...tracos, ...fundos];
+    return [...tracos, ...corpos, ...fundos];
   });
 }
 
@@ -657,6 +706,7 @@ test.describe('acessibilidade da seção', () => {
 
     expect(acusados).toContain('sobre-disco');
     expect(acusados).toContain('sobre-cordao');
+    expect(acusados).toContain('autenticacao-cadeado');
     expect(acusados).toContain('.sobre-tema::before');
   });
 

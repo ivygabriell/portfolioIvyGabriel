@@ -1,6 +1,7 @@
 // A seção sobre mim no HTML do build (R-19, 4B), sem rodar script: o que vale aqui vale também sem
 // JavaScript. Os cordões, os tamanhos e as colunas são conferidos no navegador, em
 // tests/tela/sobre.spec.ts, e o agrupamento por emissor, em emissores.test.ts.
+import { readFile } from 'node:fs/promises';
 import { text } from 'node:stream/consumers';
 import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
@@ -329,6 +330,24 @@ describe('peça da seção (R-36)', () => {
   );
 });
 
+// O Chromium tira do nome acessível os nós de texto que só têm espaço, e o React põe cada {valor} num
+// nó: o título do prêmio chegava ao leitor de tela como "2ºlugarno Evento Fictício".
+describe('nomes lidos com os espaços', () => {
+  it.each(['pt', 'en'] as const)(
+    'em %s, os títulos e o link não têm nó só de espaço',
+    async (idioma) => {
+      const pagina = await abrir(idioma, await conteudoFicticio());
+      const nomes = [...pagina.querySelectorAll('h3, a')];
+      const soDeEspaco = nomes.filter((nome) =>
+        [...nome.childNodes].some((no) => no.nodeType === no.TEXT_NODE && !no.nodeValue?.trim()),
+      );
+
+      expect(nomes).toHaveLength(3);
+      expect(soDeEspaco.map((nome) => nome.textContent)).toEqual([]);
+    },
+  );
+});
+
 // Os testes de tela montam cada falta tirando elementos da página inteira. A tabela e o montarFalta
 // são a cópia dos de tests/tela/sobre.spec.ts, que só importa de tests/apoio/: mude as duas juntas.
 // Aqui, cada montagem é igual ao que o componente gera com aquele conteúdo, fora os ids.
@@ -414,6 +433,19 @@ describe('faltas montadas nos testes de tela', () => {
     'só as certificações': () => com({ texto: undefined, softSkills: [], premio: undefined }),
     'dois emissores': async () => com({}, await doisEmissores()),
   };
+
+  it('a tabela e o montarFalta são iguais aos do teste de tela', async () => {
+    const trecho = (arquivo: string) =>
+      /^interface Falta \{.*?^function montarFalta.*?^\}$/ms.exec(arquivo)?.[0];
+    const [daqui, daTela] = await Promise.all(
+      ['src/secoes/sobre/Sobre.test.tsx', 'tests/tela/sobre.spec.ts'].map((caminho) =>
+        readFile(caminho, 'utf8'),
+      ),
+    );
+
+    expect(trecho(daqui ?? '')).toContain('montarFalta');
+    expect(trecho(daqui ?? '')).toBe(trecho(daTela ?? ''));
+  });
 
   it('controle: acusa a montagem que deixa sobrar um cordão', async () => {
     const montada = await abrir('pt', await conteudoFicticio());

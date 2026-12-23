@@ -68,7 +68,8 @@ function FiguraDoPremio({
       <Medalha numero={numero} lugar={textos.lugar} />
       <figcaption className="sobre-legenda">
         <h3 className="sobre-titulo-do-premio">
-          {numero} {textos.lugar} {premio.evento[idioma]}
+          {/* Num nó só: o Chromium tira do nome os nós que só têm espaço. */}
+          {`${numero} ${textos.lugar} ${premio.evento[idioma]}`}
         </h3>
         <p className="sobre-frase">
           {premio.duracao[idioma]}: {premio.frase[idioma]}
@@ -76,7 +77,8 @@ function FiguraDoPremio({
         <p className="sobre-valor">{premio.valor[idioma]}</p>
         {premio.link && (
           <a className="link link-externo" href={premio.link}>
-            {textos.verPost} <span className="so-leitor">{textos.sobreOPremio}</span>
+            {`${textos.verPost} `}
+            <span className="so-leitor">{textos.sobreOPremio}</span>
           </a>
         )}
       </figcaption>
