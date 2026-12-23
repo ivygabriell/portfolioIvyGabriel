@@ -210,6 +210,8 @@ describe('endereços do próprio site', () => {
     ['com usuário e senha', 'https://u:p@previa.test/a.png'],
     ['sem as barras', 'https:previa.test/a.png'],
     ['dentro de um blob', 'blob:https://previa.test/a'],
+    ['com barra invertida no caminho', String.raw`https://previa.test/midia\a.png`],
+    ['com um caminho que volta', 'https://previa.test/midia/../a.png'],
     ['com espaço em volta', ' https://previa.test/a.png '],
     ['vazia', ''],
   ])('acusa a og:image %s', (_caso, endereco) => {
