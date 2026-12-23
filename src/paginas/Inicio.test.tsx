@@ -88,7 +88,7 @@ describe('seção vazia (R-01 e R-36)', () => {
 });
 
 describe('conteúdo de cada seção', () => {
-  it('a seção de habilidades traz os módulos depois do h2', async () => {
+  it('na seção de habilidades, o h2 vem primeiro no HTML, antes da frase, das peças e dos módulos', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
     const secao = pagina.querySelector('section[aria-labelledby="habilidades"]');
 

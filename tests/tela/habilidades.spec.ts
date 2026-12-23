@@ -304,6 +304,25 @@ test.describe('grade da bancada (2A)', () => {
     }
   });
 
+  test('uma palavra longa quebra dentro do item, sem passar do módulo', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 320, tablet: 768, desktop: 1024 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await page
+      .locator('.habilidades-modulo:not([data-rede]) .habilidades-itens')
+      .first()
+      .evaluate((lista) => {
+        const item = document.createElement('li');
+        item.className = 'habilidades-item';
+        item.textContent = 'Infraestruturacomocodigoeobservabilidadedistribuida';
+        lista.append(item);
+      });
+
+    expect(await modulosQueTransbordam(page)).toEqual([]);
+  });
+
   test('controle: acusa o texto que passa da caixa do módulo', async ({ page }) => {
     await page.setViewportSize({
       width: doProjeto({ celular: 1280, tablet: 360, desktop: 768 }),
@@ -611,7 +630,9 @@ test.describe('peças da seção (R-36)', () => {
 // pontos dela onde a linha poderia aparecer, isto é, que a cobertura do item (o ::after dele, com
 // o fundo do módulo) não esconde. A cor dos pixels não entra: ler a captura no navegador esbarra
 // na CSP do WebKit.
-async function linhaDepoisDoUltimo(pagina: Page): Promise<{ largura: number; abertos: number }> {
+async function linhaDepoisDoUltimo(
+  pagina: Page,
+): Promise<{ largura: number; abertos: number; bordaCoberta: boolean }> {
   return pagina
     .locator('.habilidades-modulo[data-rede] .habilidades-item:last-child')
     .evaluate((ultimo) => {
@@ -631,7 +652,12 @@ async function linhaDepoisDoUltimo(pagina: Page): Promise<{ largura: number; abe
         const emCima = document.elementFromPoint(x, item.top + item.height / 2);
         if (!(daCor && emCima === ultimo)) abertos += 1;
       }
-      return { largura: borda - item.right, abertos };
+      // A cobertura fica dentro da lista: a borda do módulo, à direita dela, continua à vista.
+      const naBorda = document.elementFromPoint(
+        modulo.getBoundingClientRect().right - 1,
+        item.top + item.height / 2,
+      );
+      return { largura: borda - item.right, abertos, bordaCoberta: naBorda === ultimo };
     });
 }
 
@@ -640,10 +666,11 @@ test.describe('fim da rede (2A)', () => {
     const width = doProjeto({ celular: 768, tablet: 1023, desktop: 1280 });
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${site()}/pt/`);
-    const { largura, abertos } = await linhaDepoisDoUltimo(page);
+    const { largura, abertos, bordaCoberta } = await linhaDepoisDoUltimo(page);
 
     expect(largura, 'há espaço depois do último item').toBeGreaterThan(40);
     expect(abertos).toBe(0);
+    expect(bordaCoberta, 'a cobertura passa da borda do módulo').toBe(false);
   });
 
   test('controle: acusa a linha que segue depois do último item', async ({ page }) => {
@@ -706,7 +733,9 @@ test.describe('acessibilidade da seção', () => {
   });
 
   // Fora do alto contraste, a cor que a página escolhe vale: prova a comparação de cor.
-  test('controle: acusa o item da rede com o texto da cor do fundo', async ({ page }) => {
+  // Fora da rede, o item tem fundo próprio, diferente do fundo do módulo: o controle prova que
+  // o texto é comparado com o fundo do item.
+  test('controle: acusa o item com o texto da cor do próprio fundo', async ({ page }) => {
     await page.setViewportSize({
       width: doProjeto({ celular: 1280, tablet: 360, desktop: 768 }),
       height: 720,
@@ -714,7 +743,7 @@ test.describe('acessibilidade da seção', () => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
       page,
-      '.habilidades-modulo[data-rede] .habilidades-item { color: var(--superficie-escura) }',
+      '.habilidades-modulo:not([data-rede]) .habilidades-item { color: var(--superficie-pagina) }',
     );
 
     expect(await semContrasteForcado(page)).not.toEqual([]);
