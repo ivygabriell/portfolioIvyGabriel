@@ -10,6 +10,16 @@ import { Conteiner } from '../../pecas/Conteiner';
 import { lugarDe, montarBancada, palavrasDoLugar } from './bancada';
 import { Icone } from './Icone';
 
+/** As peças CI e Contêiner, que abrem a seção ao lado do título (Inicio.tsx), ligadas ao trilho. */
+export function PecasDeHabilidades({ idioma }: { idioma: Idioma }) {
+  return (
+    <div className="habilidades-pecas">
+      <CI idioma={idioma} />
+      <Conteiner idioma={idioma} />
+    </div>
+  );
+}
+
 export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
   const textos = TEXTOS[idioma].habilidades;
   // A categoria sem itens some (R-11). As habilidades já vêm na ordem da página (validar.ts).
@@ -25,13 +35,6 @@ export function Habilidades({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
 
   return (
     <div className="habilidades">
-      <div className="habilidades-abertura">
-        <p>{textos.abertura}</p>
-        <div className="habilidades-pecas">
-          <CI idioma={idioma} />
-          <Conteiner idioma={idioma} />
-        </div>
-      </div>
       <div className="habilidades-bancada">
         {modulos.map(({ categoria, itens }, indice) => {
           const palavras = lugarDe(lugares, indice);

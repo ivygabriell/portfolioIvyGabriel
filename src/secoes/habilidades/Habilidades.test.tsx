@@ -8,7 +8,7 @@ import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Categoria, Conteudo, Habilidade } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
 import type { Idioma } from '../../idiomas/tipos';
-import { Habilidades } from './Habilidades';
+import { Habilidades, PecasDeHabilidades } from './Habilidades';
 
 async function conteudoFicticio(): Promise<Conteudo> {
   const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
@@ -251,9 +251,9 @@ describe('peças da seção (R-36)', () => {
   ] as const)(
     'em %s, as peças CI e Contêiner abrem a seção, com o nome do idioma',
     async (idioma, nomes) => {
-      const conteudo = await com([BACK], [['Java', 'back-end']]);
+      const { prelude } = await prerenderToNodeStream(<PecasDeHabilidades idioma={idioma} />);
 
-      const pagina = await abrir(idioma, conteudo);
+      const pagina = lerHtml(`<body>${await text(prelude)}</body>`);
       const pecas = [...pagina.querySelectorAll('svg[role="img"]')];
 
       expect(

@@ -20,6 +20,28 @@
   padding-block: var(--espaco-8);
 }
 
+/* A abertura da seção que tem frase ou peças (Inicio.tsx): o h2 e a frase de um lado e as
+   peças do outro, na altura do título. O h2 vem primeiro no HTML. No celular, as peças ficam
+   numa linha só delas, acima do título (wrap-reverse); de 768 px para cima, ao lado dele, e
+   descem para a linha de baixo quando o título ou a letra crescem, sem cobri-lo. */
+.inicio-abertura {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-5) var(--espaco-6);
+}
+
+.inicio-abertura-texto {
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.inicio-frase {
+  margin-top: var(--espaco-3);
+  color: var(--texto-secundario);
+}
+
 /* O trilho desce pela direita e continua no rodapé (Estacao.css). */
 .inicio-trilho {
   position: absolute;
@@ -27,6 +49,20 @@
   right: calc(var(--margem) - var(--ate-o-trilho));
   bottom: 0;
   border-right: var(--traco-forte) solid var(--destaque-linha-ligada);
+}
+
+@media (width >= 768px) {
+  .inicio-abertura {
+    flex-wrap: wrap;
+  }
+
+  .inicio-abertura-texto {
+    flex-basis: auto;
+  }
+
+  .inicio-frase {
+    font-size: var(--tamanho-3);
+  }
 }
 
 @media (width >= 1024px) {

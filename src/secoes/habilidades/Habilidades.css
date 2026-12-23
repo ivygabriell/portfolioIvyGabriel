@@ -14,15 +14,6 @@
   margin-top: var(--espaco-3);
 }
 
-.habilidades-abertura {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--espaco-5);
-  color: var(--texto-secundario);
-}
-
 /* As peças CI e Contêiner, ligadas uma à outra e ao trilho por uma linha de sinal que passa por
    trás delas e só aparece nos vãos. */
 .habilidades-pecas {
@@ -313,10 +304,6 @@
 }
 
 @media (width >= 768px) {
-  .habilidades-abertura p {
-    font-size: var(--tamanho-3);
-  }
-
   .habilidades-pecas {
     gap: var(--espaco-5);
   }
@@ -390,6 +377,26 @@
     bottom: 0;
     width: var(--traco-forte);
     height: calc(var(--habilidades-pilula) / 2 - var(--traco-forte) / 2);
+  }
+
+  /* A linha termina no último item: do fim dele até a borda, o fundo do módulo a cobre. O
+     overflow corta a cobertura na borda da lista. */
+  .habilidades-modulo[data-rede] .habilidades-itens {
+    overflow: clip;
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item:last-child {
+    position: relative;
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item:last-child::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 100vw;
+    background: var(--superficie-escura);
+    content: '';
   }
 }
 

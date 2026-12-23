@@ -262,7 +262,9 @@ describe('início de cada idioma (R-02)', () => {
 
   it('as âncoras das seções são as mesmas nos dois idiomas, na mesma ordem', async () => {
     const ancoras = async (arquivo: string) =>
-      [...(await abrir(arquivo)).querySelectorAll('section > h2[id]')].map((titulo) => titulo.id);
+      [...(await abrir(arquivo)).querySelectorAll('main > section h2[id]')].map(
+        (titulo) => titulo.id,
+      );
 
     expect(await ancoras('pt/index.html')).toEqual([
       'projetos',
@@ -282,7 +284,7 @@ describe('início de cada idioma (R-02)', () => {
 
   // A âncora é o próprio h2: o navegador leva a rolagem e o foco até ele, com e sem JavaScript.
   it('o h2 de cada seção aceita o foco sem entrar na ordem do Tab', async () => {
-    const titulos = [...(await abrir('pt/index.html')).querySelectorAll('section > h2')];
+    const titulos = [...(await abrir('pt/index.html')).querySelectorAll('main > section h2')];
 
     expect(titulos.map((titulo) => titulo.getAttribute('tabindex'))).toEqual(
       Array.from({ length: 5 }, () => '-1'),

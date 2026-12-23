@@ -4,20 +4,32 @@ import type { Conteudo } from '../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma, Secao } from '../idiomas/tipos';
 import { secoesExistentes } from '../secoes/existentes';
-import { Habilidades } from '../secoes/habilidades/Habilidades';
+import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
 import { LugarDoMenu } from './LugarDoMenu';
 import { Rodape } from './Rodape';
 
-type ConteudoDaSecao = (props: { idioma: Idioma; conteudo: Conteudo }) => React.JSX.Element;
+/** As partes de uma seção, além do h2; cada uma é opcional. */
+interface PartesDaSecao {
+  /** A frase curta embaixo do título, na abertura. */
+  readonly frase?: (idioma: Idioma) => string;
+  /** As peças do sistema da seção, à direita do título na abertura. */
+  readonly Pecas?: (props: { idioma: Idioma }) => React.JSX.Element;
+  /** O conteúdo, depois da abertura. */
+  readonly Corpo?: (props: { idioma: Idioma; conteudo: Conteudo }) => React.JSX.Element;
+}
 
 /**
- * O conteúdo de cada seção, que entra depois do h2 (Estratégia como mapa): uma seção nova entra
- * com uma linha. A seção sem componente fica só com o título.
+ * As partes de cada seção (Estratégia como mapa): uma seção nova entra com uma linha. A seção sem
+ * partes fica só com o título.
  */
-const CONTEUDO_DA_SECAO: Readonly<Partial<Record<Secao, ConteudoDaSecao>>> = {
-  habilidades: Habilidades,
+const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
+  habilidades: {
+    frase: (idioma) => TEXTOS[idioma].habilidades.abertura,
+    Pecas: PecasDeHabilidades,
+    Corpo: Habilidades,
+  },
 };
 
 export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
@@ -46,14 +58,28 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
           <p>{topo.foco[idioma]}</p>
         </div>
         {secoes.map((secao) => {
-          const Componente = CONTEUDO_DA_SECAO[secao];
+          const { frase, Pecas, Corpo } = PARTES_DA_SECAO[secao] ?? {};
+          // A âncora é o h2: o navegador leva até ele a rolagem e o foco. Ele vem primeiro no
+          // HTML, também quando a seção tem abertura.
+          const titulo = (
+            <h2 id={secao} tabIndex={-1}>
+              {textos.secoes[secao]}
+            </h2>
+          );
           return (
             <section key={secao} className="inicio-secao" aria-labelledby={secao}>
-              {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
-              <h2 id={secao} tabIndex={-1}>
-                {textos.secoes[secao]}
-              </h2>
-              {Componente && <Componente idioma={idioma} conteudo={conteudo} />}
+              {frase || Pecas ? (
+                <div className="inicio-abertura">
+                  <div className="inicio-abertura-texto">
+                    {titulo}
+                    {frase && <p className="inicio-frase">{frase(idioma)}</p>}
+                  </div>
+                  {Pecas && <Pecas idioma={idioma} />}
+                </div>
+              ) : (
+                titulo
+              )}
+              {Corpo && <Corpo idioma={idioma} conteudo={conteudo} />}
             </section>
           );
         })}

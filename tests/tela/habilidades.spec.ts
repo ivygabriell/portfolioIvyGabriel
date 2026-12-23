@@ -410,7 +410,7 @@ test.describe('peças da seção (R-36)', () => {
         )
         .map((outra) => `${uma.nome} × ${outra.nome}`),
     );
-  const PECAS = '#habilidades ~ * svg[role="img"]';
+  const PECAS = 'section[aria-labelledby="habilidades"] svg[role="img"]';
   const TEXTOS = 'section[aria-labelledby="habilidades"] :is(h2, h3, p, li)';
 
   test('as peças CI e Contêiner aparecem com o nome do idioma', async ({ page }) => {
@@ -443,6 +443,47 @@ test.describe('peças da seção (R-36)', () => {
     }
   });
 
+  // Onde as peças ficam em relação ao título, com a letra em 16 px: ao lado dele, à direita e
+  // na altura dele (1280 e 768), ou acima dele (360), como nas telas.
+  async function lugarDasPecas(pagina: Page): Promise<'ao lado' | 'acima' | 'abaixo' | 'outro'> {
+    const titulo = await pagina.locator('#habilidades').evaluate((h2) => {
+      const caixa = h2.getBoundingClientRect();
+      return { topo: caixa.top, base: caixa.bottom, direita: caixa.right };
+    });
+    const pecas = await caixas(pagina, PECAS);
+    const topo = Math.min(...pecas.map((peca) => peca.y));
+    const base = Math.max(...pecas.map((peca) => peca.y + peca.altura));
+    const esquerda = Math.min(...pecas.map((peca) => peca.x));
+    if (base <= titulo.topo) return 'acima';
+    if (topo >= titulo.base) return 'abaixo';
+    return esquerda > titulo.direita ? 'ao lado' : 'outro';
+  }
+
+  test('as peças ficam ao lado do título, na altura dele, e acima dele no celular', async ({
+    page,
+  }) => {
+    const [width, lugar] = doProjeto({
+      celular: [360, 'acima'],
+      tablet: [768, 'ao lado'],
+      desktop: [1280, 'ao lado'],
+    } as const);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+
+    expect(await lugarDasPecas(page)).toBe(lugar);
+  });
+
+  test('controle: acusa as peças que descem para baixo do título', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 1920, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.inicio-abertura { flex-direction: column }');
+
+    expect(await lugarDasPecas(page)).toBe('abaixo');
+  });
+
   test('controle: acusa a peça em cima do título', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
@@ -454,6 +495,60 @@ test.describe('peças da seção (R-36)', () => {
     expect(cruzamentos(await caixas(page, PECAS), await caixas(page, TEXTOS), ANEL)).toContain(
       'peça × Habilidades',
     );
+  });
+});
+
+// A faixa depois do último item da rede, na altura dele, até a borda da lista: os
+// pontos dela onde a linha poderia aparecer, isto é, que a cobertura do item (o ::after dele, com
+// o fundo do módulo) não esconde. A cor dos pixels não entra: ler a captura no navegador esbarra
+// na CSP do WebKit.
+async function linhaDepoisDoUltimo(pagina: Page): Promise<{ largura: number; abertos: number }> {
+  return pagina
+    .locator('.habilidades-modulo[data-rede] .habilidades-item:last-child')
+    .evaluate((ultimo) => {
+      ultimo.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const item = ultimo.getBoundingClientRect();
+      const modulo = ultimo.closest('.habilidades-modulo');
+      const lista = ultimo.closest('.habilidades-itens');
+      if (!modulo || !lista) throw new Error('o item da rede está fora do módulo');
+      // A linha é o fundo da lista: ela vai até a borda da lista, não até a do módulo.
+      const borda = lista.getBoundingClientRect().right;
+      const cobertura = getComputedStyle(ultimo, '::after');
+      const daCor =
+        cobertura.content !== 'none' &&
+        cobertura.backgroundColor === getComputedStyle(modulo).backgroundColor;
+      let abertos = 0;
+      for (let x = item.right + 2; x < borda; x += 4) {
+        const emCima = document.elementFromPoint(x, item.top + item.height / 2);
+        if (!(daCor && emCima === ultimo)) abertos += 1;
+      }
+      return { largura: borda - item.right, abertos };
+    });
+}
+
+test.describe('fim da rede (2A)', () => {
+  test('a linha da rede termina no último item, sem seguir até a borda', async ({ page }) => {
+    const width = doProjeto({ celular: 768, tablet: 1023, desktop: 1280 });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${site()}/pt/`);
+    const { largura, abertos } = await linhaDepoisDoUltimo(page);
+
+    expect(largura, 'há espaço depois do último item').toBeGreaterThan(40);
+    expect(abertos).toBe(0);
+  });
+
+  test('controle: acusa a linha que segue depois do último item', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 768, desktop: 1023 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.habilidades-modulo[data-rede] .habilidades-item:last-child::after { content: none !important }',
+    );
+
+    expect((await linhaDepoisDoUltimo(page)).abertos).toBeGreaterThan(0);
   });
 });
 
