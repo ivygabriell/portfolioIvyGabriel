@@ -100,7 +100,7 @@ const FRASE_DO_DESENHO = {
 
 // Um nome do tamanho do real (o "Ivy Gabriel" das telas, com as mesmas larguras de letra), na
 // escala do desenho, e a frase das telas, com o foco dentro dela, como o Topo.tsx os escreve.
-// Os builds dos testes só têm as fixtures, e o nome real não entra no repositório.
+// Os builds dos testes só têm as fixtures: o conteúdo real não entra nos testes.
 async function comoONomeReal(pagina: Page, idioma: Idioma): Promise<void> {
   await topoDe(pagina).evaluate(
     (topo, frase) => {
