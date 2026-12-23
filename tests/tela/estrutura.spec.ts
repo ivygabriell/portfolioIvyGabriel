@@ -944,6 +944,7 @@ test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cim
   expect(lugares).toEqual([
     'Projetos: ao lado',
     `Habilidades: ${doProjeto({ celular: 'em cima', tablet: 'ao lado', desktop: 'ao lado' })}`,
+    'Sobre mim: ao lado',
     'Contato: ao lado',
   ]);
 });
