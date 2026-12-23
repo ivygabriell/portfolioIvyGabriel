@@ -1,8 +1,50 @@
 // Prova da linha "Lint e formato" do CONSTRAINTS.md nas regras de hooks e de
 // acessibilidade do React. Cada caso roda o ESLint com a configuração do projeto; o
-// controle positivo é a regra esperada no achado.
+// controle positivo é a regra esperada no achado. O começo prova que o ESLint dos casos, que
+// roda numa pasta temporária (tests/apoio/lint.ts), tem a configuração e os tipos do projeto.
+import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { regrasAcionadas } from '../apoio/lint';
+import { raiz, regrasAcionadas } from '../apoio/lint';
+
+/** A configuração que o ESLint calcula para um arquivo, com a pasta trocada por "<raiz>". */
+async function configuracaoEm(pasta: string, arquivo: string): Promise<string> {
+  const calculada: unknown = await new ESLint({ cwd: pasta }).calculateConfigForFile(arquivo);
+  return JSON.stringify(calculada, null, 1).replaceAll(pasta, '<raiz>');
+}
+
+describe('o ESLint dos casos', () => {
+  it.each([
+    'src/caso.ts',
+    'src/ilhas/Caso.tsx',
+    'src/secoes/Caso.test.tsx',
+    'conteudo/caso.ts',
+    'scripts/caso.mjs',
+    'tests/metas/caso.test.ts',
+    'tests/apoio/caso.ts',
+    'tests/apoio/tela.ts',
+    'tests/tela/caso.spec.ts',
+    'tests/tela/guarda.spec.ts',
+    'tests/seguranca/caso.ts',
+    'tests/seguranca/sem-rastro.spec.ts',
+    'tests/seguranca/redirecionamentos.spec.ts',
+    'vite.config.ts',
+    'eslint.config.mjs',
+  ])('tem em %s a mesma configuração da raiz do projeto', async (arquivo) => {
+    const daRaiz = await configuracaoEm(process.cwd(), arquivo);
+    expect(await configuracaoEm(raiz, arquivo)).toBe(daRaiz);
+    // Controle: a comparação não é entre duas configurações vazias.
+    expect(daRaiz).toContain('"no-restricted-syntax"');
+  });
+
+  it('vê os tipos do projeto que o caso importa', async () => {
+    // Só com o tipo do comASecao, uma string, o eval implícito aparece.
+    const codigo =
+      "import { comASecao } from './idiomas/escolher';\n\nsetTimeout(comASecao('/en/', '#topo'), 1);\n";
+    expect(await regrasAcionadas(codigo, 'src/caso.ts')).toEqual([
+      '@typescript-eslint/no-implied-eval',
+    ]);
+  });
+});
 
 describe('regras de hooks', () => {
   it('recusa um hook dentro de uma condição', async () => {
