@@ -4,12 +4,16 @@
 // - pastas geradas rastreadas pelo Git e dados de contato em .svg ("Segredos": o
 //   gitleaks não varre essas pastas nem os .svg).
 // Os casos que violam são comitados, como num PR; os trechos proibidos são montados
-// em tempo de execução. Apagar ou enfraquecer este teste é mudança de regra.
+// em tempo de execução. Os casos em que só o texto muda ficam num repositório por grupo, com um
+// arquivo por caso: as buscas rodam uma vez, e cada caso confere todos os achados do seu
+// arquivo. Com um repositório por caso, este arquivo era o mais lento do check:tarefa (issue
+// #113). O caso que depende do nome do arquivo ou do Git tem repositório próprio.
+// Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { TELEFONE_EM_HOST_FORA_DA_LISTA } from '../../scripts/regras-do-piso.mjs';
 import {
   CAMINHOS_COM_NUMERO,
@@ -42,8 +46,11 @@ const IGNORAR_V8 = ['v8', 'ignore', 'next'].join(' ');
 const IGNORAR_C8 = ['c8', 'ignore', 'next'].join(' ');
 const PERMITIR_GITLEAKS = ['gitleaks', 'allow'].join(':');
 
+// Quem assina os commits, sem um git config por repositório.
+const AUTORIA = ['-c', 'user.name=Teste', '-c', `user.email=${EMAIL_DO_GIT_DE_TESTE}`];
+
 function git(raiz: string, ...args: string[]): void {
-  const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8' });
+  const r = spawnSync('git', [...AUTORIA, ...args], { cwd: raiz, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
 }
 
@@ -59,8 +66,6 @@ function repositorio(arquivos: Record<string, string>): string {
   const raiz = mkdtempSync(join(tmpdir(), 'buscas-'));
   repositorios.push(raiz);
   git(raiz, 'init', '-q');
-  git(raiz, 'config', 'user.name', 'Teste');
-  git(raiz, 'config', 'user.email', EMAIL_DO_GIT_DE_TESTE);
   escrever(raiz, { 'leia.txt': 'início\n', ...arquivos });
   git(raiz, 'add', '-f', '-A');
   git(raiz, 'commit', '-qm', 'arquivos');
@@ -72,39 +77,107 @@ function buscar(raiz: string): { codigo: number | null; saida: string } {
   return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
 }
 
-afterEach(() => {
+function apagarRepositorios(): void {
   for (const raiz of repositorios.splice(0)) rmSync(raiz, { recursive: true, force: true });
-});
+}
+afterEach(apagarRepositorios);
+
+const TEMPO_DE_UM_GRUPO = 60_000;
+
+/** Roda as buscas uma vez, antes dos casos, num repositório com o arquivo de cada um. */
+function buscarAntes(arquivos: Record<string, string>): () => ReturnType<typeof buscar> {
+  let r: ReturnType<typeof buscar>;
+  beforeAll(() => {
+    r = buscar(repositorio(arquivos));
+    apagarRepositorios();
+  }, TEMPO_DE_UM_GRUPO);
+  return () => r;
+}
+
+/** Um arquivo por texto, com o número do caso no nome. */
+function umPorCaso(
+  textos: readonly string[],
+  nome: (i: number) => string,
+  conteudo: (texto: string) => string,
+): Record<string, string> {
+  return Object.fromEntries(textos.map((texto, i) => [nome(i), conteudo(texto)]));
+}
+
+/** Todos os achados de um arquivo, na ordem da saída: "<linha>: <regra ou motivo>". */
+function achadosDe(saida: string, arquivo: string): string[] {
+  return saida
+    .split('\n')
+    .filter((linha) => linha.startsWith(`  ${arquivo}:`))
+    .map((linha) => linha.slice(`  ${arquivo}:`.length));
+}
+
+const contato = (regra: string): string => `1: ${regra}; tire o dado de contato do repositório`;
+const svg = (texto: string): string => `<svg><text>${texto}</text></svg>\n`;
 
 describe('buscas do piso: o que viola, comitado', () => {
+  // Regra por regra, num .svg, que a configuração padrão do gitleaks não varre. O número
+  // internacional e o do link também têm a forma de um telefone brasileiro.
+  const POR_REGRA = [
+    ['telefone-br', TELEFONE_FORMATADO, ['telefone-br']],
+    ['telefone-e164', TELEFONE_E164, ['telefone-br', 'telefone-e164']],
+    ['whatsapp-com-numero', LINK_WHATSAPP, ['telefone-br', 'whatsapp-com-numero']],
+    ['email-fora-da-lista', EMAIL_FORA_DA_LISTA, ['email-fora-da-lista']],
+  ] as const;
+  const TELEFONES = [
+    ...TELEFONES_EM_FORMATOS_COMUNS,
+    ...TELEFONES_EM_OUTROS_FORMATOS,
+    ...TELEFONES_COM_TRACO_TIPOGRAFICO,
+    ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
+    ...TELEFONES_PARECIDOS_COM_PERIODO,
+    ...PERIODOS_FORA_DE_ORDEM,
+    ...TELEFONES_DEPOIS_DE_BARRA,
+    ...TELEFONES_DA_REVISAO,
+    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
+  ];
+  // O /verify/ sem https:// e sem host: acusa pela regra do certificado (issue #122).
+  const [CAMINHO_SOLTO] = IDS_DE_CERTIFICADO_FORA_DO_ENDERECO;
+  const resultado = buscarAntes({
+    'src/istanbul.ts': `/* ${IGNORAR_ISTANBUL} */\nexport const a = 1;\n`,
+    'src/v8.ts': `/* ${IGNORAR_V8} -- @preserve */\nexport const a = 1;\n`,
+    'src/c8.ts': `/* ${IGNORAR_C8} */\nexport const a = 1;\n`,
+    'scripts/a.mjs': `export const a = 1; // ${PERMITIR_GITLEAKS}\n`,
+    ...umPorCaso(
+      POR_REGRA.map(([, valor]) => valor),
+      (i) => `public/regra-${i}.svg`,
+      svg,
+    ),
+    ...umPorCaso(TELEFONES, (i) => `public/telefone-${i}.svg`, svg),
+    'conteudo/periodo.csv': `${PERIODOS[0]},${TELEFONES_PARECIDOS_COM_PERIODO[1]}\n`,
+    'conteudo/certificado.csv': `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}\n`,
+    'conteudo/link.csv': `${CAMINHOS_COM_NUMERO[1]}, ${TELEFONE_SO_DIGITOS}\n`,
+  });
+
   it('acha o comentário do istanbul que tira linha da cobertura', () => {
-    const r = buscar(
-      repositorio({ 'src/a.ts': `/* ${IGNORAR_ISTANBUL} */\nexport const a = 1;\n` }),
-    );
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('src/a.ts:1');
+    expect(achadosDe(r.saida, 'src/istanbul.ts')).toEqual([
+      '1: comentário que tira linhas da cobertura',
+    ]);
   });
 
   it('acha o comentário do v8 que tira linha da cobertura', () => {
-    const r = buscar(
-      repositorio({ 'src/a.ts': `/* ${IGNORAR_V8} -- @preserve */\nexport const a = 1;\n` }),
-    );
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('src/a.ts:1');
+    expect(achadosDe(r.saida, 'src/v8.ts')).toEqual(['1: comentário que tira linhas da cobertura']);
   });
 
   it('acha o comentário do c8 que tira linha da cobertura', () => {
-    const r = buscar(repositorio({ 'src/a.ts': `/* ${IGNORAR_C8} */\nexport const a = 1;\n` }));
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('src/a.ts:1');
+    expect(achadosDe(r.saida, 'src/c8.ts')).toEqual(['1: comentário que tira linhas da cobertura']);
   });
 
   it('acha o comentário que pede ao gitleaks para ignorar a linha', () => {
-    const r = buscar(
-      repositorio({ 'scripts/a.mjs': `export const a = 1; // ${PERMITIR_GITLEAKS}\n` }),
-    );
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('scripts/a.mjs:1');
+    expect(achadosDe(r.saida, 'scripts/a.mjs')).toEqual([
+      '1: comentário que pede ao gitleaks para ignorar a linha',
+    ]);
   });
 
   it('acha um .gitleaksignore', () => {
@@ -197,58 +270,47 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).toContain('atalho: link simbólico');
   });
 
-  // Regra por regra, num .svg, que a configuração padrão do gitleaks não varre.
-  it.each([
-    ['telefone-br', TELEFONE_FORMATADO],
-    ['telefone-e164', TELEFONE_E164],
-    ['whatsapp-com-numero', LINK_WHATSAPP],
-    ['email-fora-da-lista', EMAIL_FORA_DA_LISTA],
-  ])('acha %s num .svg', (regra, valor) => {
-    const svg = `<svg><text>${valor}</text></svg>\n`;
-    const r = buscar(repositorio({ 'public/a.svg': svg }));
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain(`public/a.svg:1: ${regra}`);
-    expect(r.saida).not.toContain(valor);
-  });
+  it.each(POR_REGRA.map(([regra, valor, regras], i) => [regra, valor, regras, i] as const))(
+    'acha %s num .svg',
+    (_regra, valor, regras, i) => {
+      const r = resultado();
+      expect(r.codigo, r.saida).toBe(1);
+      expect(achadosDe(r.saida, `public/regra-${i}.svg`)).toEqual(regras.map(contato));
+      expect(r.saida).not.toContain(valor);
+    },
+  );
 
-  it.each([
-    ...TELEFONES_EM_FORMATOS_COMUNS,
-    ...TELEFONES_EM_OUTROS_FORMATOS,
-    ...TELEFONES_COM_TRACO_TIPOGRAFICO,
-    ...TELEFONES_COM_HIFEN_DEPOIS_DO_9,
-    ...TELEFONES_PARECIDOS_COM_PERIODO,
-    ...PERIODOS_FORA_DE_ORDEM,
-    ...TELEFONES_DEPOIS_DE_BARRA,
-    ...TELEFONES_DA_REVISAO,
-    ...IDS_DE_CERTIFICADO_FORA_DO_ENDERECO,
-  ])('acha o telefone no formato %s num .svg', (telefone) => {
-    const r = buscar(repositorio({ 'public/a.svg': `<svg><text>${telefone}</text></svg>\n` }));
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('public/a.svg:1: telefone-br');
-  });
+  it.each(TELEFONES.map((telefone, i) => [telefone, i] as const))(
+    'acha o telefone no formato %s num .svg',
+    (telefone, i) => {
+      const r = resultado();
+      expect(r.codigo, r.saida).toBe(1);
+      expect(achadosDe(r.saida, `public/telefone-${i}.svg`)).toEqual([
+        contato(telefone === CAMINHO_SOLTO ? 'telefone-br-certificado' : 'telefone-br'),
+      ]);
+    },
+  );
 
   it('acha um telefone colado a um período, só com a vírgula entre os dois', () => {
-    const r = buscar(
-      repositorio({ 'conteudo/a.csv': `${PERIODOS[0]},${TELEFONES_PARECIDOS_COM_PERIODO[1]}\n` }),
-    );
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br');
+    expect(achadosDe(r.saida, 'conteudo/periodo.csv')).toEqual([contato('telefone-br')]);
   });
 
-  // A regra telefone-br (o ";" fecha o id dela) acusa o telefone, e não o certificado.
+  // A regra telefone-br acusa o telefone, e não só a do certificado.
   it('acha um telefone colado ao número de um certificado', () => {
-    const linha = `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}`;
-    const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
+    expect(achadosDe(r.saida, 'conteudo/certificado.csv')).toEqual([
+      contato('telefone-br'),
+      contato('telefone-br-certificado'),
+    ]);
   });
 
   it('acha um telefone depois de um link de certificado aceito, de uma vírgula e de um espaço', () => {
-    const linha = `${CAMINHOS_COM_NUMERO[1]}, ${TELEFONE_SO_DIGITOS}`;
-    const r = buscar(repositorio({ 'conteudo/a.csv': `${linha}\n` }));
+    const r = resultado();
     expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('conteudo/a.csv:1: telefone-br;');
-    expect(r.saida).not.toContain('telefone-br-certificado');
+    expect(achadosDe(r.saida, 'conteudo/link.csv')).toEqual([contato('telefone-br')]);
   });
 
   it('acha um telefone num .SVG em maiúsculas', () => {
@@ -270,6 +332,25 @@ describe('buscas do piso: o que viola, comitado', () => {
 });
 
 describe('buscas do piso: o que passa', () => {
+  const EMAILS = [EMAIL_EXEMPLO, EMAIL_RESERVADO, 'logo@2x.png'];
+  const TEXTOS = [...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO];
+  const LIMPOS = {
+    ...umPorCaso(
+      EMAILS,
+      (i) => `public/email-${i}.svg`,
+      (texto) => `<svg viewBox="0 0 20 20"><text>${texto}</text></svg>\n`,
+    ),
+    ...umPorCaso(
+      TEXTOS,
+      (i) => `conteudo/item-${i}.ts`,
+      (texto) => `export const texto = '${texto}';\n`,
+    ),
+  };
+  const resultado = buscarAntes(LIMPOS);
+  // Todos os arquivos do repositório, com o leia.txt: se o de um caso não for lido, a conta não
+  // fecha, e nenhum caso do grupo passa.
+  const TUDO_LIDO = `nada achado, ${Object.keys(LIMPOS).length + 1} arquivo(s) lido(s)`;
+
   it('aceita um componente e um módulo comuns', () => {
     const r = buscar(
       repositorio({
@@ -281,19 +362,22 @@ describe('buscas do piso: o que passa', () => {
     expect(r.saida).toContain('3 arquivo(s) lido(s)');
   });
 
-  it.each([EMAIL_EXEMPLO, EMAIL_RESERVADO, 'logo@2x.png'])(
+  it.each(EMAILS.map((texto, i) => [texto, i] as const))(
     'aceita um .svg com %s, que não é e-mail fora da lista',
-    (texto) => {
-      const svg = `<svg viewBox="0 0 20 20"><text>${texto}</text></svg>\n`;
-      const r = buscar(repositorio({ 'public/a.svg': svg }));
+    (_texto, i) => {
+      const r = resultado();
+      expect(achadosDe(r.saida, `public/email-${i}.svg`)).toEqual([]);
+      expect(r.saida).toContain(TUDO_LIDO);
       expect(r.codigo, r.saida).toBe(0);
     },
   );
 
-  it.each([...PERIODOS, ...OUTRAS_DATAS, ...CAMINHOS_COM_NUMERO])(
+  it.each(TEXTOS.map((texto, i) => [texto, i] as const))(
     'aceita %s, que não é telefone',
-    (texto) => {
-      const r = buscar(repositorio({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
+    (_texto, i) => {
+      const r = resultado();
+      expect(achadosDe(r.saida, `conteudo/item-${i}.ts`)).toEqual([]);
+      expect(r.saida).toContain(TUDO_LIDO);
       expect(r.codigo, r.saida).toBe(0);
     },
   );
