@@ -2,7 +2,7 @@
 name: Prova 155
 on:
   push:
-    branches: ['prova/155-*']
+    branches: ['prova/155-*', 'prova/168-*']
 permissions:
   contents: read
 concurrency:
