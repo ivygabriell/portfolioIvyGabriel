@@ -308,6 +308,11 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
 
     expect(await rolou(pe + 8), 'logo abaixo do cabeçalho').toBe(0);
     expect(await rolou(tela - altura - 8), 'no pé da tela').toBe(0);
+    // Só o anel cortado já pede a rolagem, e ela o mostra inteiro.
+    expect(await rolou(pe + 3), 'o anel sob o cabeçalho').toBeGreaterThan(0);
+    expect(await rolou(tela - altura - 3), 'o anel fora do pé da tela').toBeGreaterThan(0);
+    const { bottom } = await alvo.evaluate((elemento) => elemento.getBoundingClientRect());
+    expect(bottom + 6, 'o pé do anel').toBeLessThanOrEqual(tela + 0.5);
     // Controles: cortado pelo cabeçalho ou pelo pé da tela, ele rola.
     expect(await rolou(pe - 10), 'cortado pelo cabeçalho').toBeGreaterThan(0);
     expect(await rolou(tela - altura + 10), 'cortado pelo pé da tela').toBeGreaterThan(0);
