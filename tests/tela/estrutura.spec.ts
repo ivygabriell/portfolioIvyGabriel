@@ -926,7 +926,7 @@ async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos:
     .evaluateAll((elementos) =>
       elementos.map((elemento): Alvo => {
         const { width, height } = elemento.getBoundingClientRect();
-        const controle = elemento.matches('button, .botao, footer [hreflang]');
+        const controle = elemento.matches('button, summary, .botao, footer [hreflang]');
         return {
           nome: elemento.textContent,
           largura: width,
@@ -983,11 +983,12 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     expect(await alvosPequenos(page)).toEqual({ medidos: 4, pequenos: [] });
   });
 
-  test('controle: acusa um botão de 40 px e um link de 20 px', async ({ page }) => {
+  test('controle: acusa um botão e um resumo de 40 px e um link de 20 px', async ({ page }) => {
     await abrirComAIlha(page);
     await page.evaluate(() => {
       for (const [tipo, altura] of [
         ['button', '40px'],
+        ['summary', '40px'],
         ['a', '20px'],
       ] as const) {
         const alvo = document.createElement(tipo);
@@ -997,7 +998,11 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
       }
     });
 
-    expect((await alvosPequenos(page)).pequenos.map(({ nome }) => nome)).toEqual(['button', 'a']);
+    expect((await alvosPequenos(page)).pequenos.map(({ nome }) => nome)).toEqual([
+      'button',
+      'summary',
+      'a',
+    ]);
   });
 });
 
