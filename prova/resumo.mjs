@@ -10,6 +10,7 @@ const visitar = (suite, caminho) => {
         const nome = [...caminho.slice(1), spec.title].join(' › ');
         const c = casos.get(nome) ?? { n: 0, falhas: new Map() };
         c.n += 1;
+        for (const a of r.attachments ?? []) if (a.name === 'linha') console.log(`LINHA|${r.status}|${t.projectName}|${Buffer.from(a.body, 'base64')}`);
         if (r.status !== 'passed') {
           const m = (r.errors ?? [])
             .map((e) => (e.message ?? '').replace(/\u001b\[[0-9;]*m/g, '').replace(/127\.0\.0\.1:\d+/g, 'SITE').split('\n').slice(0, 5).join(' | '))
