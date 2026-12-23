@@ -23,21 +23,20 @@ interface PropriedadesDoInicio {
   curriculo?: Curriculo;
 }
 
-/** As partes de uma seção, além do h2; cada uma é opcional. */
+/** As partes de uma seção, além do h2. */
 interface PartesDaSecao {
   /** A frase curta embaixo do título, na abertura; sem o que dizer do conteúdo, ela some. */
   readonly frase?: (idioma: Idioma, conteudo: Conteudo) => string | undefined;
   /** As peças do sistema da seção, ou o bot dela, à direita do título na abertura. */
-  readonly Pecas?: (props: { idioma: Idioma }) => React.JSX.Element;
+  readonly Pecas: (props: { idioma: Idioma }) => React.JSX.Element;
   /** O conteúdo, depois da abertura. */
-  readonly Corpo?: (props: PropriedadesDoInicio) => React.JSX.Element;
+  readonly Corpo: (props: PropriedadesDoInicio) => React.JSX.Element;
 }
 
 /**
- * As partes de cada seção (Estratégia como mapa): uma seção nova entra com uma linha. A seção sem
- * partes fica só com o título.
+ * As partes de cada seção (Estratégia como mapa): uma seção nova entra com uma linha.
  */
-const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
+const PARTES_DA_SECAO: Readonly<Record<Secao, PartesDaSecao>> = {
   projetos: { frase: fraseDosProjetos, Pecas: PecasDeProjetos, Corpo: Projetos },
   habilidades: {
     frase: (idioma) => TEXTOS[idioma].habilidades.abertura,
@@ -71,29 +70,22 @@ export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDoInicio) {
         <div className="inicio-trilho" aria-hidden="true" data-trilho />
         <Topo idioma={idioma} topo={topo} contato={contato} curriculo={curriculo} />
         {secoes.map((secao) => {
-          const { frase, Pecas, Corpo } = PARTES_DA_SECAO[secao] ?? {};
+          const { frase, Pecas, Corpo } = PARTES_DA_SECAO[secao];
           const textoDaFrase = frase?.(idioma, conteudo);
-          // A âncora é o h2: o navegador leva até ele a rolagem e o foco. Ele vem primeiro no
-          // HTML, também quando a seção tem abertura.
-          const titulo = (
-            <h2 id={secao} tabIndex={-1}>
-              {textos.secoes[secao]}
-            </h2>
-          );
           return (
             <section key={secao} className="inicio-secao" aria-labelledby={secao}>
-              {textoDaFrase || Pecas ? (
-                <div className="inicio-abertura">
-                  <div className="inicio-abertura-texto">
-                    {titulo}
-                    {textoDaFrase && <p className="inicio-frase">{textoDaFrase}</p>}
-                  </div>
-                  {Pecas && <Pecas idioma={idioma} />}
+              <div className="inicio-abertura">
+                <div className="inicio-abertura-texto">
+                  {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. Ele vem primeiro
+                      no HTML, também antes das peças. */}
+                  <h2 id={secao} tabIndex={-1}>
+                    {textos.secoes[secao]}
+                  </h2>
+                  {textoDaFrase && <p className="inicio-frase">{textoDaFrase}</p>}
                 </div>
-              ) : (
-                titulo
-              )}
-              {Corpo && <Corpo idioma={idioma} conteudo={conteudo} curriculo={curriculo} />}
+                <Pecas idioma={idioma} />
+              </div>
+              <Corpo idioma={idioma} conteudo={conteudo} curriculo={curriculo} />
             </section>
           );
         })}
