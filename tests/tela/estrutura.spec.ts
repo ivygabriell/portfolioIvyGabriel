@@ -379,6 +379,8 @@ test.describe('enquanto a ilha não monta', () => {
   test('com a letra do navegador, montar não mexe a página', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     const soltar = await abrirDevagar(page);
+    // Com a letra de reserva, mais larga, os links sem a ilha ocupam uma linha a mais.
+    await letrasProntas(page);
     const h1 = page.getByRole('heading', { level: 1 });
     const antes = (await h1.boundingBox())?.y ?? 0;
     expect(antes).toBeGreaterThan(64);
