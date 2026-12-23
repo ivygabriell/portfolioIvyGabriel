@@ -122,6 +122,13 @@ describe('cada projeto (R-03)', () => {
     expect(pagina.querySelector('dl')).toBeNull();
   });
 
+  it('sem o que a IA gerou, a linha dela some, com o ícone', async () => {
+    const pagina = await abrir('pt', { ...COMPLETO, feitoComIa: undefined });
+
+    expect(pagina.querySelectorAll('details dt')).toHaveLength(3);
+    expect(pagina.querySelector('.projetos-ia')).toBeNull();
+  });
+
   it('o cliente autorizado aparece nos detalhes', async () => {
     const pagina = await abrir('pt', { ...MINIMO, cliente: { nome: 'Empresa Fictícia' } });
 
@@ -145,6 +152,21 @@ describe('cada projeto (R-03)', () => {
       expect(pagina.querySelectorAll('.projetos-estado svg[aria-hidden="true"]')).toHaveLength(1);
     },
   );
+
+  it('cada estado tem o próprio desenho', async () => {
+    const pagina = await abrir(
+      'pt',
+      { ...MINIMO, id: 'a', estado: 'em-construcao' },
+      { ...MINIMO, id: 'b', estado: 'concluido' },
+      { ...MINIMO, id: 'c', estado: 'arquivado' },
+    );
+    const desenhos = [...pagina.querySelectorAll('.projetos-estado svg')].map((icone) =>
+      [...icone.children].map((traco) => traco.getAttribute('d') ?? traco.tagName).join(' '),
+    );
+
+    expect(desenhos).toHaveLength(3);
+    expect(new Set(desenhos).size).toBe(3);
+  });
 
   it('mostra como texto um conteúdo que parece HTML', async () => {
     const hostil = '<img src=x onerror=alert(1)>';
@@ -273,8 +295,12 @@ describe('tecnologias (decisão 8 da prévia)', () => {
     expect(textos(pagina, '.projetos-planejada')).toEqual(['planned']);
   });
 
-  it('sem tecnologias, nenhuma lista fica na página', async () => {
-    expect(listas(await abrir('pt', MINIMO))).toEqual([]);
+  it('sem tecnologias, nenhuma lista nem o lugar delas fica na página', async () => {
+    const pagina = await abrir('pt', MINIMO);
+
+    expect(pagina.querySelectorAll('article')).toHaveLength(1);
+    expect(listas(pagina)).toEqual([]);
+    expect(pagina.querySelector('.projetos-tecnologias')).toBeNull();
   });
 });
 
@@ -294,10 +320,12 @@ describe('frase da abertura (R-03, nicho financeiro)', () => {
     ['pt', 2, 'Dois projetos que formam um sistema financeiro.'],
     ['pt', 3, 'Três projetos que formam um sistema financeiro: pagamento, risco e banco.'],
     ['pt', 4, 'Quatro projetos que formam um sistema financeiro.'],
+    ['pt', 10, 'Dez projetos que formam um sistema financeiro.'],
     ['pt', 11, '11 projetos que formam um sistema financeiro.'],
     ['en', 1, 'One financial system project.'],
     ['en', 2, 'Two projects that form a financial system.'],
     ['en', 3, 'Three projects that form a financial system: payments, risk and banking.'],
+    ['en', 10, 'Ten projects that form a financial system.'],
     ['en', 11, '11 projects that form a financial system.'],
   ] as const)('em %s, com %i de finanças, diz "%s"', async (idioma, quantos, frase) => {
     expect(fraseDosProjetos(idioma, await comFinancas(quantos))).toBe(frase);

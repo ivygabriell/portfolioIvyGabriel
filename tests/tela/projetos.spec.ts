@@ -1,8 +1,8 @@
 // A seção de projetos no navegador (R-03), com as fixtures: a ordem, o estado e os links nos dois
 // idiomas; o botão "Detalhes" com o mouse, com o teclado e sem JavaScript; nada que transborda ou
 // se cobre, com os detalhes fechados e abertos e a letra em 16, 20 e 32 px; a peça API ligada ao
-// trilho; os alvos de toque; o alto contraste e o axe em cada estado. O HTML (article, h3, rótulos,
-// listas) é conferido em src/secoes/projetos/Projetos.test.tsx.
+// trilho; o contorno das planejadas; o alto contraste e o axe em cada estado. Os alvos de toque são
+// medidos em estrutura.spec.ts, e o HTML (article, h3, rótulos, listas), em Projetos.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -172,6 +172,24 @@ test.describe('botão "Detalhes"', () => {
       await expect(texto).toBeHidden();
     });
 
+  // O WebKit do Mac pula os links com Tab: o número de vezes muda, e o destino não.
+  test('com Tab, o foco vai do botão de um projeto ao do próximo, e a tecla o abre', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    const [primeiro, segundo] = [0, 1].map((i) => page.locator(PROJETOS).nth(i));
+    if (!primeiro || !segundo) throw new Error('faltam projetos');
+    const proximo = segundo.locator('summary');
+    const noProximo = () => proximo.evaluate((botao) => botao === document.activeElement);
+    await primeiro.locator('summary').focus();
+    for (let vezes = 0; vezes < 5 && !(await noProximo()); vezes += 1)
+      await page.keyboard.press('Tab');
+
+    await expect(proximo).toBeFocused();
+    await page.keyboard.press(doProjeto({ celular: 'Enter', tablet: 'Space', desktop: 'Enter' }));
+    await expect(segundo.locator('details')).toHaveAttribute('open');
+  });
+
   test('o projeto sem mais nada a dizer não tem o botão', async ({ page }) => {
     await page.goto(`${site()}/${doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' })}/`);
     const linha = page.locator(PROJETOS).last();
@@ -210,7 +228,7 @@ test.describe('botão "Detalhes"', () => {
 type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
 
 // As caixas do que se vê na seção, uma por texto ou controle, com o anel de foco em quem o recebe.
-async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
+async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]> {
   return pagina
     .locator(
       `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-rotulo-da-linha, .projetos-planejada, .projetos-ia, .projetos-sem-demonstracao), ${SECAO} svg[role="img"]`,
@@ -230,7 +248,7 @@ async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
               altura: height + 2 * folga,
             };
           }),
-      ANEL,
+      folgaDoAnel,
     );
 }
 
@@ -312,14 +330,12 @@ test.describe('desenho das linhas', () => {
     });
     await page.goto(`${site()}/pt/`);
     await abrirDetalhes(page, true);
-    await page
-      .locator(PROJETOS)
-      .nth(1)
-      .evaluate((linha) => {
-        const longa = 'Infraestruturacomocodigoeobservabilidade'.repeat(3);
-        for (const texto of linha.querySelectorAll('h3, .projetos-linha, li, dd'))
-          texto.textContent = longa;
-      });
+    const textos = page.locator(`${PROJETOS} :is(h3, .projetos-linha, li, dd, .projetos-ia span)`);
+    await expect(page.locator(`${PROJETOS} .projetos-ia span`).first()).toBeVisible();
+    await textos.evaluateAll((lista) => {
+      for (const texto of lista)
+        texto.textContent = 'Infraestruturacomocodigoeobservabilidade'.repeat(3);
+    });
 
     expect(await transbordam(page)).toEqual([]);
     expect(cruzamentos(await caixasDaSecao(page))).toEqual([]);
@@ -350,6 +366,22 @@ test.describe('desenho das linhas', () => {
     expect(cruzamentos(await caixasDaSecao(page))).toContain(
       'Detalhes de Outro projeto fictício × Código de Outro projeto fictício',
     );
+  });
+
+  test('controle: acusa o link em que só o anel do foco encosta no do botão', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1280, tablet: 1023, desktop: 768 }),
+      height: 900,
+    });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.projetos-links { margin-top: calc(var(--projetos-botao) + 4px) !important }',
+    );
+    const par = 'Detalhes de Outro projeto fictício × Código de Outro projeto fictício';
+
+    expect(cruzamentos(await caixasDaSecao(page, 0))).not.toContain(par);
+    expect(cruzamentos(await caixasDaSecao(page))).toContain(par);
   });
 
   // Como nas telas: a partir de 768 px, o botão na coluna da direita, na altura do título; no
@@ -435,20 +467,6 @@ test.describe('peça API (R-36)', () => {
   });
 });
 
-// Os botões menores que 44 × 44 px e os links menores que 24 × 24 px (design-system.md, "Alvo de
-// toque").
-async function alvosPequenos(pagina: Page): Promise<string[]> {
-  return pagina.locator(`${PROJETOS} :is(summary, a)`).evaluateAll((alvos) =>
-    alvos
-      .filter((alvo) => {
-        const { width, height } = alvo.getBoundingClientRect();
-        const minimo = alvo.matches('summary') ? 44 : 24;
-        return width < minimo || height < minimo;
-      })
-      .map((alvo) => alvo.textContent ?? '?'),
-  );
-}
-
 // No alto contraste, os que perdem o contorno, saem das cores do sistema ou ficam com o texto da
 // cor do fundo.
 async function semContrasteForcado(pagina: Page): Promise<string[]> {
@@ -474,21 +492,52 @@ async function semContrasteForcado(pagina: Page): Promise<string[]> {
     );
 }
 
+// Os desenhos da seção que não ficam com o traço da cor do texto do sistema.
+async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
+  return pagina
+    .locator(`${SECAO} :is(.projetos-icone, svg[role="img"])`)
+    .evaluateAll((desenhos) => {
+      const amostra = document.createElement('i');
+      amostra.style.color = 'CanvasText';
+      document.body.append(amostra);
+      const doTexto = getComputedStyle(amostra).color;
+      amostra.remove();
+      return desenhos
+        .filter((desenho) => getComputedStyle(desenho).stroke !== doTexto)
+        .map((desenho) => desenho.getAttribute('class') ?? '?');
+    });
+}
+
+// O traço do contorno de cada tecnologia da lista com esse nome.
+const contornos = (pagina: Page, lista: string) =>
+  pagina
+    .locator(`${SECAO} ul[aria-label="${lista}"] > li`)
+    .evaluateAll((itens) => itens.map((item) => getComputedStyle(item).borderTopStyle));
+
+test.describe('tecnologias (decisão 8 da prévia)', () => {
+  test('as usadas têm o contorno contínuo, e as planejadas, tracejado', async ({ page }) => {
+    const [caminho, usadas, planejadas] = doProjeto({
+      celular: ['/pt/', 'Tecnologias', 'Tecnologias planejadas'],
+      tablet: ['/en/', 'Technologies', 'Planned technologies'],
+      desktop: ['/pt/', 'Tecnologias', 'Tecnologias planejadas'],
+    } as const);
+    await page.goto(`${site()}${caminho}`);
+
+    expect(await contornos(page, planejadas)).toEqual(['dashed', 'dashed']);
+    const dasUsadas = await contornos(page, usadas);
+    expect(dasUsadas.length, 'há usadas').toBeGreaterThan(2);
+    expect(new Set(dasUsadas)).toEqual(new Set(['solid']));
+  });
+
+  test('controle: acusa a planejada com o contorno da usada', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.projetos-tecnologia { border-style: solid !important }');
+
+    expect(await contornos(page, 'Tecnologias planejadas')).toEqual(['solid', 'solid']);
+  });
+});
+
 test.describe('acessibilidade da seção', () => {
-  test('os botões têm 44 px, e os links, 24 px', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-
-    await expect(page.locator(`${PROJETOS} :is(summary, a)`)).toHaveCount(7);
-    expect(await alvosPequenos(page)).toEqual([]);
-  });
-
-  test('controle: acusa o botão baixo demais', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-botao { min-height: 0 !important; padding-block: 0 }');
-
-    expect(await alvosPequenos(page)).toContain('Detalhes de Projeto fictício');
-  });
-
   test('no alto contraste, os chips, o estado e o botão continuam à vista', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto(`${site()}/pt/`);
@@ -496,16 +545,33 @@ test.describe('acessibilidade da seção', () => {
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
     await expect(page.locator('.projetos-tecnologia').first()).toBeVisible();
     expect(await semContrasteForcado(page)).toEqual([]);
+    expect(await desenhosForaDoContraste(page)).toEqual([]);
   });
 
-  test('controle: acusa o chip sem contorno e o estado da cor do fundo', async ({ page }) => {
+  test('controle: fora do alto contraste, acusa os ícones e a peça', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-tecnologia-planejada { border-style: none }');
-    await acrescentarRegra(page, '.projetos-estado { color: var(--superficie-pagina) }');
-    const acusados = await semContrasteForcado(page);
+    const acusados = await desenhosForaDoContraste(page);
 
-    expect(acusados).toContain('Docker');
-    expect(acusados).toContain('Concluído');
+    expect(acusados).toContain('api');
+    expect(acusados).toContain('projetos-icone');
+  });
+
+  // O WebKit não tem forced-color-adjust: ali, quem sai das cores do sistema aparece como texto da
+  // cor do fundo.
+  test('controle: acusa o chip sem contorno, e o texto que se perde no fundo', async ({ page }) => {
+    const noWebKit = test.info().project.name.startsWith('webkit');
+    const [regra, acusado] = doProjeto({
+      celular: ['.projetos-tecnologia-planejada { border-style: none }', 'Docker'],
+      tablet: ['.projetos-estado { color: var(--superficie-pagina) }', 'Concluído'],
+      desktop: noWebKit
+        ? ['.projetos-planejada { color: var(--superficie-pagina) }', 'planejada']
+        : ['.projetos-planejada { forced-color-adjust: none }', 'planejada'],
+    } as const);
+    await page.goto(`${site()}/pt/`);
+    expect(await semContrasteForcado(page)).toEqual([]);
+    await acrescentarRegra(page, regra);
+
+    expect(await semContrasteForcado(page)).toContain(acusado);
   });
 
   const analisar = (pagina: Page) =>
@@ -546,9 +612,14 @@ test.describe('acessibilidade da seção', () => {
       expect((await analisar(page)).violations).toEqual([]);
     });
 
-  test('controle: o axe acusa o aviso com pouco contraste', async ({ page }) => {
+  test('controle: o axe acusa um texto com pouco contraste', async ({ page }) => {
+    const classe = doProjeto({
+      celular: '.projetos-sem-demonstracao',
+      tablet: '.projetos-planejada',
+      desktop: '.projetos-rotulo',
+    });
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-sem-demonstracao { color: var(--borda-linha) }');
+    await acrescentarRegra(page, `${classe} { color: var(--borda-linha) }`);
 
     expect((await analisar(page)).violations.map(({ id }) => id)).toEqual(['color-contrast']);
   });
