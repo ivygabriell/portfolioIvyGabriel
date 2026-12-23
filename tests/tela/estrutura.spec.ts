@@ -242,6 +242,36 @@ for (const comJavaScript of [true, false]) {
   });
 }
 
+// O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista, e um botão de duas
+// linhas ficava com a de cima sob o cabeçalho. O preventScroll faz o mesmo nos três motores.
+test('quem recebe o foco pela metade, sob o cabeçalho, aparece inteiro', async ({ page }) => {
+  await abrirComAIlha(page);
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
+  await aumentarALetra(page, '32px');
+  await letrasProntas(page);
+  await page.keyboard.press('Shift');
+  const alvo = page
+    .locator('main')
+    .getByRole(doProjeto({ celular: 'link', tablet: 'button', desktop: 'link' }), {
+      name: doProjeto({
+        celular: 'contato@exemplo.test',
+        tablet: 'Copiar e-mail',
+        desktop: 'Currículo (PDF)',
+      }),
+    })
+    .last();
+  await alvo.evaluate((elemento) => {
+    window.scrollTo({
+      top: elemento.getBoundingClientRect().top + window.scrollY - 39,
+      behavior: 'instant',
+    });
+    elemento.focus({ preventScroll: true });
+  });
+
+  await expect(alvo).toBeFocused();
+  await afirmarForaDoCabecalho(page, alvo);
+});
+
 test('controle: acusa um título que para embaixo do cabeçalho', async ({ page }) => {
   await abrirComAIlha(page);
   const titulo = page.getByRole('heading', { level: 2, name: 'Projetos' });

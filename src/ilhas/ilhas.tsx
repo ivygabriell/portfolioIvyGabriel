@@ -32,3 +32,14 @@ for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="copiar-e
 addEventListener('load', () => {
   document.documentElement.dataset.carregada = '';
 });
+
+// O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
+// linhas, com a letra grande, ficava com a de cima sob o cabeçalho. Com "nearest", quem já
+// aparece inteiro não sai do lugar, e as folgas são as do base.css (WCAG 2.4.11). Os títulos
+// ficam de fora: o foco deles vem da âncora, que já rola a página.
+const FOCO_DE_TECLADO =
+  ':is(main, footer) :is(a, button, input, select, textarea, summary):focus-visible';
+document.addEventListener('focusin', ({ target }) => {
+  if (target instanceof Element && target.matches(FOCO_DE_TECLADO))
+    target.scrollIntoView({ block: 'nearest' });
+});
