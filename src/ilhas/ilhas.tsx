@@ -34,11 +34,18 @@ addEventListener('load', () => {
 });
 
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
-// linhas, com a letra grande, ficava com a de cima sob o cabeçalho. Com "nearest", quem já
-// aparece inteiro não sai do lugar, e as folgas são as do base.css (WCAG 2.4.11). Os títulos
-// ficam de fora: o foco deles vem da âncora, que já rola a página.
+// linhas, com a letra grande, ficava com a de cima sob o cabeçalho (WCAG 2.4.11). Só rola quem está
+// cortado, e as folgas são as do base.css. Os títulos ficam de fora: o foco deles vem da âncora,
+// que já rola a página.
 const FOCO_DE_TECLADO =
   ':is(main, footer) :is(a, button, input, select, textarea, summary):focus-visible';
+// O anel de foco: 3 px de traço, afastado 3 px (base.css).
+const ANEL = 6;
+function apareceInteiro(alvo: Element): boolean {
+  const cabecalho = document.querySelector('.cabecalho')?.getBoundingClientRect().bottom ?? 0;
+  const { top, bottom } = alvo.getBoundingClientRect();
+  return top - ANEL >= Math.max(cabecalho, 0) && bottom + ANEL <= innerHeight;
+}
 // Quem volta de outra janela recebe o foco de novo no mesmo elemento: ali a página não se mexe.
 let focoAoSairDaJanela: Element | null = null;
 addEventListener('blur', () => {
@@ -47,6 +54,6 @@ addEventListener('blur', () => {
 document.addEventListener('focusin', ({ target }) => {
   const voltou = target === focoAoSairDaJanela;
   focoAoSairDaJanela = null;
-  if (!voltou && target instanceof Element && target.matches(FOCO_DE_TECLADO))
-    target.scrollIntoView({ block: 'nearest' });
+  if (voltou || !(target instanceof Element) || !target.matches(FOCO_DE_TECLADO)) return;
+  if (!apareceInteiro(target)) target.scrollIntoView({ block: 'nearest' });
 });

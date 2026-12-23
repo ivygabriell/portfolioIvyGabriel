@@ -272,6 +272,48 @@ test('quem recebe o foco pela metade, sob o cabeçalho, aparece inteiro', async 
   await afirmarForaDoCabecalho(page, alvo);
 });
 
+// O conserto de cima e a margem do "Detalhes" (Projetos.css) convivem: a ilha só rola quem está
+// cortado. O preventScroll tira a rolagem do navegador, que pode levar o alvo até a folga dele.
+test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Baixa: com a tela inteira, a página acaba antes de o contato chegar ao cabeçalho.
+  await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 400 });
+  await abrirComAIlha(page);
+  await letrasProntas(page);
+  await page.keyboard.press('Shift');
+  const pe = await peDoCabecalho(page);
+  const alvos = [
+    page.locator('main summary').nth(1),
+    page.locator('main').getByRole('button', { name: 'Copiar e-mail' }),
+  ];
+  for (const alvo of alvos) {
+    // Quanto a página rola com o foco, com o alto do alvo a tantos px do alto da tela.
+    const rolou = (alto: number) =>
+      alvo.evaluate(async (elemento: HTMLElement, noAlto) => {
+        const doisQuadros = () =>
+          new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto)));
+        elemento.blur();
+        window.scrollBy({ top: elemento.getBoundingClientRect().top - noAlto });
+        await doisQuadros();
+        const parou = elemento.getBoundingClientRect().top;
+        if (Math.abs(parou - noAlto) > 1)
+          throw new Error(`o alvo devia estar em ${noAlto} px, e está em ${parou} px`);
+        const antes = window.scrollY;
+        elemento.focus({ preventScroll: true });
+        await doisQuadros();
+        return Math.abs(window.scrollY - antes);
+      }, alto);
+    const altura = await alvo.evaluate((elemento) => elemento.getBoundingClientRect().height);
+    const tela = await page.evaluate(() => window.innerHeight);
+
+    expect(await rolou(pe + 8), 'logo abaixo do cabeçalho').toBe(0);
+    expect(await rolou(tela - altura - 8), 'no pé da tela').toBe(0);
+    // Controles: cortado pelo cabeçalho ou pelo pé da tela, ele rola.
+    expect(await rolou(pe - 10), 'cortado pelo cabeçalho').toBeGreaterThan(0);
+    expect(await rolou(tela - altura + 10), 'cortado pelo pé da tela').toBeGreaterThan(0);
+  }
+});
+
 // Quem volta de outra janela recebe o foco de novo no mesmo link. A página fica onde a pessoa a
 // deixou: a rolagem só muda por ação dela (R-36).
 test('voltar para a janela não puxa a página até o link que tem o foco', async ({ page }) => {
