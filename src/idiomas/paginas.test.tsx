@@ -143,8 +143,9 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
-// nomes dos dois serviços do contato, o "404", a contagem de itens das habilidades, a frase da
-// abertura dos projetos e o fim do nome dos links deles no idioma e os nomes curtos de tecnologia nas peças do sistema, que não se traduzem.
+// nomes dos dois serviços do contato, o "404", os nomes curtos de tecnologia nas peças do sistema,
+// que não se traduzem, e, no idioma da página, a contagem de itens das habilidades, a frase da
+// abertura dos projetos e o fim do nome dos links deles.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
