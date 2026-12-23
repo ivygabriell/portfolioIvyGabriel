@@ -917,6 +917,32 @@ test.describe('o link focado aparece inteiro', () => {
   });
 });
 
+// A abertura das seções (Inicio.css), como nas telas: a peça sozinha fica ao lado do título em
+// toda largura; as duas das habilidades, no celular, ficam em cima dele.
+test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cima no celular', async ({
+  page,
+}) => {
+  await page.goto(`${site()}/pt/`);
+  await letrasProntas(page);
+  const lugares = await page.locator('.inicio-abertura').evaluateAll((aberturas) =>
+    aberturas.map((abertura) => {
+      const titulo = abertura.querySelector('h2');
+      const texto = abertura.querySelector('.inicio-abertura-texto')?.getBoundingClientRect();
+      const peca = abertura.querySelector('svg[role="img"]')?.getBoundingClientRect();
+      if (!titulo || !texto || !peca) throw new Error('faltou o título ou a peça');
+      const lugar =
+        peca.left >= texto.right ? 'ao lado' : peca.bottom <= texto.top ? 'em cima' : 'no texto';
+      return `${titulo.textContent}: ${lugar}`;
+    }),
+  );
+
+  expect(lugares).toEqual([
+    'Projetos: ao lado',
+    `Habilidades: ${doProjeto({ celular: 'em cima', tablet: 'ao lado', desktop: 'ao lado' })}`,
+    'Contato: ao lado',
+  ]);
+});
+
 // As próximas seções trazem botões, rádios, caixas de marcar e "Detalhes" (design-system.md): a
 // folga do cabeçalho vale para eles também. Cada um começa atrás do cabeçalho e recebe o foco.
 // Campos de texto ficam de fora: o site não tem formulário, e o WebKit, para mostrar o cursor,
