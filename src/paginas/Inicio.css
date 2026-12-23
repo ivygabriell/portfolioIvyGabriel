@@ -43,6 +43,14 @@
   }
 }
 
+/* Sem peça, quem fica à direita do título é um bot, de pé no que vem embaixo da abertura
+   (Experiencia.css). Se não couber ao lado do texto, ele passa para a linha de baixo, e não para a
+   de cima, onde ficaria no ar. */
+.inicio-abertura:not(:has(svg[role='img'])) {
+  flex-wrap: wrap;
+  column-gap: var(--espaco-3);
+}
+
 /* O trilho desce pela direita e continua no rodapé (Estacao.css). */
 .inicio-trilho {
   position: absolute;

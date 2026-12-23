@@ -19,7 +19,9 @@
 @import '../pecas/Conteiner.css';
 @import '../pecas/PecaTela.css';
 @import '../pecas/Requisicao.css';
+@import '../pecas/Rolo.css';
 @import '../secoes/contato/Contato.css';
+@import '../secoes/experiencia/Experiencia.css';
 @import '../secoes/habilidades/Habilidades.css';
 @import '../secoes/projetos/Projetos.css';
 @import '../secoes/topo/Topo.css';

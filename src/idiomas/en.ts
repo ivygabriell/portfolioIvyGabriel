@@ -49,6 +49,13 @@ export const en: Textos = {
     rede: 'linked in a network',
     redeCurta: 'networked',
   },
+  experiencia: {
+    abertura: 'Each job is a log entry.',
+    niveis: { desenvolvimento: 'Development', suporte: 'Support' },
+    clt: 'Employee',
+    atual: 'present',
+    depoisDoInicio: (temFim) => (temFim ? ' to ' : ' to present'),
+  },
   contato: {
     abertura: 'Shall we talk about a role?',
     completo: 'System complete',

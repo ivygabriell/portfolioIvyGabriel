@@ -1,6 +1,6 @@
 // Os tipos dos textos de interface. Cada idioma é um arquivo (pt.ts, en.ts) com o mesmo
 // formato: um idioma novo entra com um arquivo e uma entrada em textos.ts.
-import type { Projeto } from '../conteudo/esquemas';
+import type { Experiencia, Projeto } from '../conteudo/esquemas';
 
 export type Idioma = 'pt' | 'en';
 
@@ -58,6 +58,18 @@ export interface Textos {
     /** A marca do módulo da rede, ao lado da contagem; a curta vale abaixo de 768 px. */
     readonly rede: string;
     readonly redeCurta: string;
+  };
+  readonly experiencia: {
+    /** A frase embaixo do título da seção. */
+    readonly abertura: string;
+    /** O nível de cada registro, em palavra; a forma ao lado é enfeite. */
+    readonly niveis: Readonly<Record<Experiencia['area'], string>>;
+    /** O vínculo CLT, com o nome que quem lê naquele idioma entende. */
+    readonly clt: string;
+    /** O período de um trabalho atual sem a data de início. */
+    readonly atual: string;
+    /** O que vem depois do mês do início: a ligação até o mês do fim ou, sem o fim, o "atual". */
+    readonly depoisDoInicio: (temFim: boolean) => string;
   };
   readonly contato: {
     /** A frase embaixo do título da seção. */

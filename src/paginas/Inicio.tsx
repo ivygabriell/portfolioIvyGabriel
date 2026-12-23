@@ -5,6 +5,7 @@ import type { Conteudo } from '../conteudo/esquemas';
 import { TEXTOS } from '../idiomas/textos';
 import type { Idioma, Secao } from '../idiomas/tipos';
 import { Contato, PecaDeContato } from '../secoes/contato/Contato';
+import { BotDeExperiencia, Experiencia } from '../secoes/experiencia/Experiencia';
 import { secoesExistentes } from '../secoes/existentes';
 import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
 import { fraseDosProjetos, PecasDeProjetos, Projetos } from '../secoes/projetos/Projetos';
@@ -25,7 +26,7 @@ interface PropriedadesDoInicio {
 interface PartesDaSecao {
   /** A frase curta embaixo do título, na abertura; sem o que dizer do conteúdo, ela some. */
   readonly frase?: (idioma: Idioma, conteudo: Conteudo) => string | undefined;
-  /** As peças do sistema da seção, à direita do título na abertura. */
+  /** As peças do sistema da seção, ou o bot dela, à direita do título na abertura. */
   readonly Pecas?: (props: { idioma: Idioma }) => React.JSX.Element;
   /** O conteúdo, depois da abertura. */
   readonly Corpo?: (props: PropriedadesDoInicio) => React.JSX.Element;
@@ -41,6 +42,11 @@ const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
     frase: (idioma) => TEXTOS[idioma].habilidades.abertura,
     Pecas: PecasDeHabilidades,
     Corpo: Habilidades,
+  },
+  experiencia: {
+    frase: (idioma) => TEXTOS[idioma].experiencia.abertura,
+    Pecas: BotDeExperiencia,
+    Corpo: Experiencia,
   },
   contato: {
     frase: (idioma) => TEXTOS[idioma].contato.abertura,

@@ -52,6 +52,13 @@ export const pt: Textos = {
     rede: 'ligados em rede',
     redeCurta: 'em rede',
   },
+  experiencia: {
+    abertura: 'Cada trabalho é um registro.',
+    niveis: { desenvolvimento: 'Desenvolvimento', suporte: 'Suporte' },
+    clt: 'CLT',
+    atual: 'atual',
+    depoisDoInicio: (temFim) => (temFim ? ' a ' : ' – atual'),
+  },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',
     completo: 'Sistema completo',

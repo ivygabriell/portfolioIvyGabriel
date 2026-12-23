@@ -1,0 +1,419 @@
+/* A seção de experiência, na variação 3A, Rolo de Logs (design-system.md), parada e inteira. O
+   celular vem primeiro: a impressora em cima e o papel saindo dela. A partir de 1024 px, a impressora
+   fica à esquerda, e o papel sai de um eixo ligado ao trilho. As linhas são bordas, e não fundos, para
+   continuarem no alto contraste. */
+.experiencia {
+  /* O vão da abertura até a impressora: a Revisão desce por ele e fica de pé nela. */
+  --experiencia-vao: var(--espaco-4);
+
+  margin-top: var(--experiencia-vao);
+}
+
+/* A Revisão, no pé da abertura (Inicio.css). A margem de baixo é o vão acima, ao contrário. */
+.experiencia-bot {
+  --experiencia-altura-do-bot: 66px;
+
+  height: var(--experiencia-altura-do-bot);
+  align-self: end;
+  margin: 0 var(--espaco-2) calc(-1 * var(--espaco-4)) auto;
+}
+
+.experiencia-bot-desenho {
+  display: block;
+  height: 100%;
+}
+
+.experiencia-impressora {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  min-height: 104px;
+  align-items: center;
+  padding: var(--espaco-3) var(--espaco-4);
+  border: var(--traco-modulo) solid var(--borda-forte);
+  border-radius: var(--raio-1);
+  background: var(--superficie-peca);
+  gap: var(--espaco-5);
+}
+
+/* A linha até o trilho, e a porta dela na borda da impressora. */
+.experiencia-impressora::before,
+.experiencia-eixo::after {
+  position: absolute;
+  top: calc(50% - var(--traco-forte) / 2);
+  left: calc(100% + var(--traco-modulo));
+  width: calc(var(--ate-o-trilho) - var(--traco-forte) / 2);
+  border-top: var(--traco-forte) solid var(--destaque-linha-ligada);
+  content: '';
+}
+
+.experiencia-impressora::after {
+  position: absolute;
+  top: calc(50% - var(--espaco-2));
+  right: calc(-1 * var(--espaco-2) - var(--traco-modulo) / 2);
+  box-sizing: border-box;
+  width: var(--espaco-4);
+  height: var(--espaco-4);
+  border: var(--traco-medio) solid var(--borda-forte);
+  border-radius: 50%;
+  background: var(--destaque-linha-ligada);
+  content: '';
+}
+
+.experiencia-peca {
+  display: grid;
+  flex: none;
+  gap: var(--espaco-2);
+  justify-items: center;
+}
+
+.experiencia-rolo {
+  width: 48px;
+}
+
+.experiencia-rotulo {
+  padding: 0 var(--espaco-2);
+  border: var(--traco-fino) solid var(--borda-forte);
+  border-radius: 2px;
+  background: var(--superficie-pagina);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  line-height: 20px;
+}
+
+/* A fenda por onde o papel sai. */
+.experiencia-fenda {
+  box-sizing: border-box;
+  min-width: 0;
+  flex: 1;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: var(--traco-medio) solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--superficie-pagina);
+}
+
+.experiencia-fenda::before {
+  display: block;
+  border: 5px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  content: '';
+}
+
+.experiencia-cabo,
+.experiencia-eixo {
+  display: none;
+}
+
+/* O papel cresce para baixo com o texto, sem cortar nem rolar por dentro. As medidas dos registros
+   seguem a largura dele, e não a da tela. */
+.experiencia-papel {
+  margin-inline: var(--espaco-3);
+  border: solid var(--borda-forte);
+  border-width: 0 var(--traco-modulo);
+  container-type: inline-size;
+}
+
+/* O texto vazio tira o número e, ao contrário do none, o Safari continua a dizer que é uma lista. */
+.experiencia-registros {
+  margin: 0;
+  padding: 0 var(--espaco-3);
+  list-style: '';
+}
+
+.experiencia-registro {
+  padding: var(--espaco-5) var(--espaco-1) var(--espaco-7);
+}
+
+.experiencia-registro:last-child {
+  padding-bottom: var(--espaco-5);
+}
+
+/* A dobra tracejada entre dois registros. */
+.experiencia-registro + .experiencia-registro {
+  background: repeating-linear-gradient(
+      90deg,
+      var(--borda-suave) 0 var(--espaco-3),
+      transparent 0 var(--espaco-5)
+    )
+    top / 100% var(--traco-fino) no-repeat;
+}
+
+/* Um registro. Estreito, numa coluna: o nível e o período, o cargo e o resto, com o selo do último
+   à direita dos primeiros. */
+.experiencia-artigo {
+  display: grid;
+  grid-template: 'lado selo' 'cargo selo' 'texto texto' / minmax(0, 1fr) auto;
+}
+
+.experiencia-artigo h3 {
+  margin: 0;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-negrito);
+  grid-area: cargo;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.experiencia-lado {
+  min-width: 0;
+  grid-area: lado;
+}
+
+/* O nível tem a altura da primeira linha do cargo, para os dois começarem na mesma linha. */
+.experiencia-nivel {
+  display: flex;
+  min-height: calc(1.15 * var(--tamanho-4));
+  align-items: center;
+  gap: var(--espaco-2);
+  overflow-wrap: anywhere;
+}
+
+.experiencia-forma {
+  box-sizing: border-box;
+  width: var(--espaco-4);
+  height: var(--espaco-4);
+  flex: none;
+  border: var(--traco-fino) solid var(--borda-forte);
+}
+
+.experiencia-nivel[data-nivel='desenvolvimento'] .experiencia-forma {
+  background: var(--nivel-desenvolvimento);
+}
+
+.experiencia-nivel[data-nivel='suporte'] .experiencia-forma {
+  border-radius: 50%;
+  background: var(--nivel-suporte);
+}
+
+.experiencia-periodo {
+  margin-bottom: var(--espaco-2);
+  font-weight: var(--peso-negrito);
+  overflow-wrap: anywhere;
+}
+
+.experiencia-texto {
+  min-width: 0;
+  margin-top: var(--espaco-2);
+  grid-area: texto;
+  overflow-wrap: anywhere;
+}
+
+.experiencia-dados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--espaco-2);
+  gap: var(--espaco-2) var(--espaco-3);
+}
+
+.experiencia-empresa {
+  min-width: 0;
+  font-weight: var(--peso-negrito);
+}
+
+.experiencia-vinculo {
+  min-width: 0;
+  padding: var(--espaco-1) var(--espaco-3);
+  border: var(--traco-fino) solid var(--borda-forte);
+  border-radius: 2px;
+  font-size: var(--tamanho-1);
+  font-weight: var(--peso-negrito);
+  line-height: 1.3;
+}
+
+.experiencia-selo {
+  width: 40px;
+  align-self: center;
+  margin-left: var(--espaco-3);
+  fill: none;
+  grid-area: selo;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.experiencia-selo circle {
+  fill: var(--estado-ok);
+}
+
+.experiencia-selo path {
+  stroke: var(--texto-inverso);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* O picote: uma cunha de tinta por dente e, um traço abaixo, a mesma cunha na cor da página. Só o
+   traço entre as duas aparece. A largura do dente se acerta para caber um número inteiro (round). */
+.experiencia-picote {
+  --experiencia-dente: 20px;
+  /* O traço inclinado a 45 graus, medido na vertical. */
+  --experiencia-traco: calc(1.414 * var(--traco-modulo));
+  --experiencia-tinta: var(--borda-forte);
+  --experiencia-fundo: var(--superficie-pagina);
+
+  height: calc(var(--experiencia-dente) / 2 + var(--experiencia-traco));
+  background:
+    conic-gradient(
+        from 135deg at top,
+        transparent,
+        var(--experiencia-fundo) 1deg 89deg,
+        transparent 90deg
+      )
+      0 var(--experiencia-traco) / var(--experiencia-dente) 100% round no-repeat,
+    conic-gradient(
+        from 135deg at top,
+        transparent,
+        var(--experiencia-tinta) 1deg 89deg,
+        transparent 90deg
+      )
+      0 0 / var(--experiencia-dente) 100% round no-repeat;
+}
+
+/* Estreito demais, ou com a letra grande: o selo vai para baixo do texto, e o cargo fica com a largura
+   toda. */
+@container (width < 16em) {
+  .experiencia-artigo {
+    grid-template: 'lado' 'cargo' 'texto' 'selo' / minmax(0, 1fr);
+  }
+
+  .experiencia-selo {
+    margin-top: var(--espaco-2);
+    justify-self: end;
+  }
+}
+
+/* Largo, em duas colunas: o nível e o período de um lado; o cargo e o resto do outro. O em é o da
+   letra do papel, e as colunas se desfazem quando ela cresce. */
+@container (width >= 28em) {
+  .experiencia-registro {
+    padding: var(--espaco-5) var(--espaco-3) var(--espaco-8);
+  }
+
+  .experiencia-registro:last-child {
+    padding-bottom: var(--espaco-8);
+  }
+
+  .experiencia-artigo {
+    grid-template: 'lado cargo selo' auto 'lado texto selo' 1fr / 12rem minmax(0, 1fr) auto;
+  }
+
+  .experiencia-lado {
+    padding-right: var(--espaco-4);
+  }
+
+  /* O selo desce no espaço vazio embaixo do último registro. */
+  .experiencia-selo {
+    width: 50px;
+    align-self: end;
+    margin: 0 0 calc(-1 * var(--espaco-6)) var(--espaco-4);
+  }
+}
+
+@media (width >= 768px) {
+  .experiencia {
+    --experiencia-vao: var(--espaco-6);
+  }
+
+  .experiencia-bot {
+    --experiencia-altura-do-bot: 104px;
+
+    margin: 0 var(--espaco-8) calc(-1 * var(--espaco-6)) auto;
+  }
+
+  .experiencia-impressora {
+    min-height: 112px;
+    padding-inline: var(--espaco-5) var(--espaco-6);
+    gap: var(--espaco-6);
+  }
+
+  .experiencia-rolo {
+    width: 58px;
+  }
+
+  .experiencia-papel {
+    margin-inline: 20px;
+  }
+
+  .experiencia-registros {
+    padding-inline: var(--espaco-4);
+  }
+}
+
+@media (width >= 1024px) {
+  .experiencia {
+    --experiencia-vao: var(--espaco-7);
+    --experiencia-eixo: 20px;
+
+    display: grid;
+    align-items: start;
+    column-gap: var(--espaco-7);
+    grid-template-columns: minmax(0, 360fr) minmax(0, 736fr);
+  }
+
+  .experiencia-bot {
+    --experiencia-altura-do-bot: 124px;
+
+    margin-bottom: calc(-1 * var(--espaco-7));
+  }
+
+  .experiencia-impressora {
+    min-height: 180px;
+    padding-inline: var(--espaco-5);
+  }
+
+  /* Quem se liga ao trilho é o eixo, e a impressora se liga a ele pelo cabo. */
+  .experiencia-impressora::before,
+  .experiencia-impressora::after {
+    content: none;
+  }
+
+  .experiencia-rolo {
+    width: 76px;
+  }
+
+  .experiencia-peca {
+    gap: var(--espaco-6);
+  }
+
+  .experiencia-cabo {
+    position: absolute;
+    top: calc(var(--experiencia-eixo) / 2 - 2px - var(--traco-modulo));
+    left: calc(100% + var(--traco-modulo));
+    display: block;
+    width: var(--espaco-7);
+    height: 34px;
+    fill: none;
+    stroke: var(--borda-forte);
+    stroke-width: 2;
+  }
+
+  .experiencia-eixo {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    height: var(--experiencia-eixo);
+    border: var(--traco-modulo) solid var(--borda-forte);
+    border-radius: var(--raio-pilula);
+    background: var(--superficie-recuo);
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. O fundo
+   desenhado também some, e a dobra e o picote voltam em cores do sistema. */
+@media (forced-colors: active) {
+  .experiencia-selo,
+  .experiencia-cabo {
+    stroke: CanvasText;
+  }
+
+  .experiencia-registro + .experiencia-registro {
+    border-top: var(--traco-fino) dashed CanvasText;
+  }
+
+  .experiencia-picote {
+    --experiencia-tinta: CanvasText;
+    --experiencia-fundo: Canvas;
+
+    forced-color-adjust: none;
+  }
+}

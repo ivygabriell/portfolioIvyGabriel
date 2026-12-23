@@ -1,0 +1,51 @@
+/* O rolo de papel da peça Logs: o eixo, o papel rasgado e uma marca por nível, cada uma com a forma
+   dela. */
+.rolo {
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.rolo-papel {
+  fill: var(--superficie-pagina);
+}
+
+.rolo-eixo {
+  fill: var(--superficie-recuo);
+}
+
+.rolo-ok {
+  fill: var(--estado-ok);
+  stroke: none;
+}
+
+.rolo-atencao {
+  fill: var(--estado-atencao);
+  stroke: none;
+}
+
+.rolo-erro {
+  fill: var(--estado-erro);
+  stroke: none;
+}
+
+.rolo-linha {
+  stroke: var(--borda-suave);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .rolo,
+  .rolo-linha {
+    stroke: CanvasText;
+  }
+
+  .rolo-ok,
+  .rolo-atencao,
+  .rolo-erro {
+    fill: CanvasText;
+  }
+}
