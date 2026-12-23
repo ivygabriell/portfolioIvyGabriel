@@ -3,7 +3,11 @@
 // links e os endereços do próprio site estão certos.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
 import { describe, expect, it } from 'vitest';
-import { conferirEnderecos, enderecosDoSite } from '../../scripts/conferir-enderecos.mjs';
+import {
+  conferirEnderecos,
+  conferirRobots,
+  enderecosDoSite,
+} from '../../scripts/conferir-enderecos.mjs';
 
 const PREVIA = { siteUrl: 'https://previa.test', token: null };
 const PRODUCAO = { siteUrl: 'https://portfolio.test', token: 'token-falso' };
@@ -178,6 +182,44 @@ describe('endereços do próprio site', () => {
     expect(conferirEnderecos(html, PREVIA)).toContainEqual(expect.stringContaining('SITE_URL'));
   });
 
+  it.each([
+    'og:url',
+    'og:image',
+    'og:image:url',
+    'og:image:secure_url',
+    'twitter:image',
+    'twitter:image:src',
+    ' OG:Image ',
+  ])('acusa a meta %s diferente do SITE_URL, em property ou em name', (nome) => {
+    const metas = ['property', 'name'].map(
+      (atributo) => `<meta ${atributo}="${nome}" content="https://outro.test/a.png">`,
+    );
+    expect(conferirEnderecos(metas.join(''), PREVIA)).toHaveLength(2);
+  });
+
+  it.each([
+    ['sem o domínio', '/a.png'],
+    ['com http', 'http://previa.test/a.png'],
+    ['com o domínio do site antes do @', 'https://previa.test@outro.test/a.png'],
+    ['com o domínio do site no começo de outro', 'https://previa.test.outro.test/a.png'],
+    ['vazia', ''],
+  ])('acusa a og:image %s', (_caso, endereco) => {
+    const html = `<meta property="og:image" content="${endereco}">`;
+    expect(conferirEnderecos(html, PREVIA)).toHaveLength(1);
+  });
+
+  it('controle: aceita a og:url e a og:image do site, e não lê endereço em outra meta', () => {
+    const html =
+      '<meta property="og:url" content="https://previa.test/pt/"><meta property="og:image" content="https://previa.test/a.png"><meta property="og:image:alt" content="https://outro.test"><meta property="og:title" content="a">';
+    expect(conferirEnderecos(html, PREVIA)).toEqual([]);
+  });
+
+  it('acusa cada página de outro domínio no mapa, com e sem prefixo', () => {
+    const xml =
+      '<urlset xmlns:s="a"><url><loc>https://previa.test/pt/</loc></url><url><loc>https://outro.test/</loc></url><s:url><s:loc>/en/</s:loc></s:url></urlset>';
+    expect(conferirEnderecos(xml, PREVIA, 'xml')).toHaveLength(2);
+  });
+
   it('acusa o alternate de um mapa do site com prefixo, lido como XML', () => {
     const xml =
       '<urlset xmlns:x="http://www.w3.org/1999/xhtml"><x:link rel="alternate" href="https://outro.test/en/" /></urlset>';
@@ -196,4 +238,31 @@ describe('endereços do próprio site', () => {
       expect(enderecosDoSite(`<script type="application/ld+json">${dados}</script>`)).toEqual([]);
     },
   );
+});
+
+describe('endereço do mapa no robots.txt', () => {
+  const SITE = 'https://previa.test';
+
+  it('aceita o mapa do site', () => {
+    expect(
+      conferirRobots('User-agent: *\nAllow: /\n\nSitemap: https://previa.test/sitemap.xml\n', SITE),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['de outro domínio', 'Sitemap: https://outro.test/sitemap.xml'],
+    ['sem o domínio', 'Sitemap: /sitemap.xml'],
+    ['de outro arquivo', 'Sitemap: https://previa.test/outro.xml'],
+    ['em minúsculas e com espaço', '  sitemap : https://outro.test/sitemap.xml'],
+    ['de fora ao lado do certo', `Sitemap: ${SITE}/sitemap.xml\r\nSitemap: https://outro.test/a`],
+  ])('acusa um mapa %s', (_caso, robots) => {
+    expect(conferirRobots(robots, SITE)).toEqual([expect.stringContaining('SITE_URL')]);
+  });
+
+  it.each([
+    ['vazio', ''],
+    ['com a linha comentada', `# Sitemap: ${SITE}/sitemap.xml`],
+  ])('acusa o robots.txt %s, que não aponta para o mapa', (_caso, robots) => {
+    expect(conferirRobots(robots, SITE)).toEqual(['sem o endereço do mapa do site']);
+  });
 });

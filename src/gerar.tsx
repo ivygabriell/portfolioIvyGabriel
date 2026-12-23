@@ -22,6 +22,8 @@ import { secoesExistentes } from './secoes/existentes';
 
 // O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
 export { pastaDoConteudo } from './conteudo/ler';
+// O build grava o mapa e o robots.txt com estes textos (R-07).
+export { mapaDoSite, robotsDoSite } from './previa/buscadores';
 
 interface Site {
   ambiente: 'previa' | 'producao';

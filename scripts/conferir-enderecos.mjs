@@ -101,9 +101,27 @@ function urlDosDados(bloco) {
   }
 }
 
+// As etiquetas da prévia do link que guardam um endereço do site (R-07).
+const COM_ENDERECO_DO_SITE = /^(?:og|twitter):(?:url|image|image:url|image:secure_url|image:src)$/;
+
 /**
- * Os endereços que a página diz serem do próprio site: o canonical, os alternate e a url
- * dos dados estruturados.
+ * O endereço de uma <meta> da prévia do link. O Open Graph usa property, e o cartão do X usa
+ * name; quem lê aceita os dois.
+ * @param {Element} elemento
+ */
+function enderecoDaPrevia(elemento) {
+  if (elemento.localName !== 'meta') return null;
+  const nomes = ['property', 'name'].map((atributo) =>
+    elemento.getAttribute(atributo)?.trim().toLowerCase(),
+  );
+  return nomes.some((nome) => nome && COM_ENDERECO_DO_SITE.test(nome))
+    ? (elemento.getAttribute('content') ?? '')
+    : null;
+}
+
+/**
+ * Os endereços que a página diz serem do próprio site: o canonical, os alternate, os da prévia
+ * do link, a url dos dados estruturados e, no mapa do site, cada página.
  * @param {string} texto
  * @param {'html' | 'xml'} formato
  */
@@ -112,7 +130,8 @@ export function enderecosDoSite(texto, formato = 'html') {
   return todos.flatMap((elemento) => {
     if (ehEnderecoDoSite(elemento)) return [elemento.getAttribute('href') ?? ''];
     if (ehBlocoDeDados(elemento)) return urlDosDados(elemento);
-    return [];
+    if (formato === 'xml' && elemento.localName === 'loc') return [elemento.textContent.trim()];
+    return enderecoDaPrevia(elemento) ?? [];
   });
 }
 
@@ -130,4 +149,29 @@ export function conferirEnderecos(texto, { siteUrl, token }, formato = 'html') {
     ...todos.flatMap((elemento) => conferirElemento(elemento, token)),
     ...trocados.map((endereco) => `endereço do site diferente do SITE_URL ${siteUrl}: ${endereco}`),
   ];
+}
+
+/**
+ * O robots.txt aponta para o mapa do próprio site, e só para ele.
+ * @param {string} robots
+ * @param {string} siteUrl
+ */
+export function conferirRobots(robots, siteUrl) {
+  const mapas = [...robots.matchAll(/^[ \t]*sitemap[ \t]*:(.*)$/gim)].map(([, valor = '']) =>
+    valor.trim(),
+  );
+  if (mapas.length === 0) return ['sem o endereço do mapa do site'];
+  return mapas
+    .filter((mapa) => mapa !== `${siteUrl}/sitemap.xml`)
+    .map((mapa) => `endereço do site diferente do SITE_URL ${siteUrl}: ${mapa}`);
+}
+
+/**
+ * O mapa do site com pelo menos uma página: sem nenhuma, a conferência dos endereços passaria
+ * sem medir nada.
+ * @param {string} xml
+ */
+export function conferirMapa(xml) {
+  const temPagina = elementos(lerXml(xml)).some(({ localName }) => localName === 'loc');
+  return temPagina ? [] : ['mapa sem nenhuma página'];
 }

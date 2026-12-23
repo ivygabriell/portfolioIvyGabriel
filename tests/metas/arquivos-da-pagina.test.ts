@@ -43,3 +43,29 @@ describe('acusa', () => {
     ]);
   });
 });
+
+describe('a imagem de prévia do link (R-07)', () => {
+  const comImagem = (nome: string) =>
+    `${ESTILO}${SCRIPT}<meta property="og:image" content="https://previa.test/midia/${nome}">`;
+  const TAMANHOS_COM_IMAGEM = { ...TAMANHOS, '/midia/a.png': 10 };
+
+  it('aceita a que existe', () => {
+    expect(conferir(comImagem('a.png'), TAMANHOS_COM_IMAGEM)).toEqual([]);
+  });
+
+  it('acusa a que não existe', () => {
+    expect(conferir(comImagem('b.png'), TAMANHOS_COM_IMAGEM)).toEqual([
+      '/midia/b.png não existe ou está vazio',
+    ]);
+  });
+
+  it('acusa a twitter:image que não existe', () => {
+    const html = comImagem('b.png').replace('property="og:image"', 'name="twitter:image"');
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toHaveLength(1);
+  });
+
+  it('deixa o endereço inválido para a conferência dos endereços', () => {
+    const html = comImagem('a.png').replace('https://previa.test', '');
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toEqual([]);
+  });
+});

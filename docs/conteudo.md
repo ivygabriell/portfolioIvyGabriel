@@ -60,6 +60,30 @@ public/curriculo/
 
 O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira se ele não traz telefone nem endereço. O `npm run check:dados-pessoais` lê o texto dos PDFs e acusa o que achar.
 
+## A imagem de prévia do link
+
+Quando alguém cola o endereço do site no LinkedIn ou no WhatsApp, aparece uma imagem com o seu nome, o título, a linha do nicho e o domínio. São dois arquivos, um por idioma, desenhados por um comando:
+
+```
+public/midia/
+  previa-pt.png
+  previa-en.png
+```
+
+**Rode o comando depois de mudar o nome, o título, o nível ou o foco do topo**, em `conteudo/site.ts`:
+
+```
+npm run imagem-de-previa
+```
+
+- **Precisa do navegador dos testes.** Se for a primeira vez na máquina, rode antes `npm run navegadores`.
+- **Envie as duas imagens** no mesmo commit do texto. Se você esquecer, um teste falha e diz qual comando rodar, e a produção não publica a imagem velha.
+- **Não troque o arquivo à mão.** O que está escrito na imagem fica guardado também dentro do arquivo, e o build recusa um PNG que não veio do comando.
+- **Um texto comprido demais** para o desenho faz o comando falhar, dizendo qual é.
+- **Sem um dos arquivos**, a prévia daquele idioma sai só com o título e a descrição, sem imagem quebrada.
+
+O título e a descrição da prévia, os mesmos que aparecem nos buscadores, saem do topo sozinhos: não há nada para escrever.
+
 ## A ordem na página
 
 A ordem não depende do nome dos arquivos.
