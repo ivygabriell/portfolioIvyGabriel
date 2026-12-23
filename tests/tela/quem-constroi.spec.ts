@@ -313,7 +313,11 @@ test.describe('a carga da ilha', () => {
 
     expect(pedidos).toHaveLength(1);
     expect(new URL(pedidos[0] ?? '').origin).toBe(site());
-    expect(await medidas()).toEqual(antes);
+    // O Firefox devolve as frações com um erro na quarta casa.
+    const depois = await medidas();
+    expect(depois.pagina).toBe(antes.pagina);
+    expect(depois.altura).toBeCloseTo(antes.altura, 1);
+    expect(depois.alto).toBeCloseTo(antes.alto, 1);
   });
 
   test('a faixa montada tem a altura da parada, com a letra em 16, 20 e 32 px', async ({
