@@ -25,12 +25,18 @@ const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
 
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
- * endereço sem protocolo.
+ * endereço sem protocolo. Também barra o usuário antes do "@": em https://site@outro, quem lê vê
+ * "site", e o navegador abre "outro".
  */
 const link = z
   .string({ error: seVeio('precisa ser um endereço que começa com https://') })
   .refine((valor) => /^https:\/\/[^\s/]+\S*$/.test(valor) && URL.canParse(valor), {
     error: 'precisa ser um endereço que começa com https://',
+    // Sem um endereço válido, a regra seguinte não tem o que ler.
+    abort: true,
+  })
+  .refine((valor) => new URL(valor).username === '' && new URL(valor).password === '', {
+    error: 'apague o que vem antes do "@": o navegador abre o site que vem depois dele',
   });
 
 /**

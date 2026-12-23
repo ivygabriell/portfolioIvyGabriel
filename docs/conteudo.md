@@ -202,6 +202,7 @@ O que não aparece na página continua público no repositório, também no hist
 - Um texto sem `pt` ou sem `en`.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
 - Um link que não começa com `https://`, ou o link do prêmio com `?`, `#` ou `utm_`.
+- Um link com um `@` antes do nome do site, como `https://site@outro`: quem lê vê um site, e o navegador abre outro.
 - O texto do sobre mim com mais de 400 caracteres num dos idiomas.
 - Um campo que o prêmio não tem, como o nome do time, ou uma certificação sem nenhum tema.
 - Uma data fora do formato `AAAA-MM`, ou um `fim` antes do `inicio`.

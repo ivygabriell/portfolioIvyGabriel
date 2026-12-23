@@ -301,6 +301,25 @@ describe('link', () => {
       'conteudo/site.ts: contato.github: precisa ser um endereço que começa com https://',
     ]);
   });
+
+  it.each([
+    ['https://exemplo.test@outro.test/loja'],
+    ['https://exemplo.test:senha@outro.test/loja'],
+    ['https://:senha@outro.test/loja'],
+    ['https://exemplo.test%2F@outro.test/loja'],
+  ])('recusa "%s": quem lê vê um site, e o navegador abre outro', (link) => {
+    const projeto = { ...PROJETO, repositorio: link };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: repositorio: apague o que vem antes do "@": o navegador abre o site que vem depois dele',
+    ]);
+  });
+
+  it('aceita o "@" depois do nome do site, como nos perfis', () => {
+    const projeto = { ...PROJETO, repositorio: 'https://exemplo.test/@pessoa' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
 });
 
 describe('data', () => {
