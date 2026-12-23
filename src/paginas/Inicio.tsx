@@ -6,6 +6,7 @@ import type { Idioma, Secao } from '../idiomas/tipos';
 import { secoesExistentes } from '../secoes/existentes';
 import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
 import { fraseDosProjetos, PecasDeProjetos, Projetos } from '../secoes/projetos/Projetos';
+import { PecasDoSobre, Sobre } from '../secoes/sobre/Sobre';
 import { Topo } from '../secoes/topo/Topo';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
@@ -33,6 +34,7 @@ const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
     Pecas: PecasDeHabilidades,
     Corpo: Habilidades,
   },
+  'sobre-mim': { Pecas: PecasDoSobre, Corpo: Sobre },
 };
 
 export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {

@@ -1,0 +1,599 @@
+/* A seção sobre mim, na variação 4B, Crachá (design-system.md). Parada, no quadro final: o
+   movimento é de outra tarefa. O crachá e a medalha pendem de cordões que esticam entre as pontas:
+   cada cordão é uma caixa absoluta, e estas medidas dizem onde ficam as pontas. */
+.sobre {
+  /* A altura da argola e do alto do disco, a partir do alto da figura. */
+  --sobre-argola: var(--espaco-6);
+  --sobre-disco-alto: 88px;
+  --sobre-disco: 150px;
+  /* Onde o cordão entra no visor do crachá, a partir do alto dele. */
+  --sobre-visor: 18px;
+}
+
+/* A peça Autenticação e a linha dela até o trilho. No celular ela fica na base da abertura, para
+   o cordão sair dela mesmo com o título em duas linhas. */
+.sobre-peca {
+  position: relative;
+  width: 60px;
+  align-self: end;
+  margin-left: auto;
+}
+
+.sobre-peca svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sobre-peca::after,
+.sobre-cartao::after {
+  position: absolute;
+  top: calc(50% - var(--traco-forte) / 2);
+  left: 100%;
+  width: calc(var(--ate-o-trilho) - var(--traco-forte) / 2);
+  height: var(--traco-forte);
+  background: var(--destaque-linha-ligada);
+  content: '';
+}
+
+.sobre-varal {
+  position: relative;
+}
+
+/* Os cordões. O traço não estica com a caixa. */
+.sobre-cordao {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+  stroke: var(--destaque-linha-ligada);
+}
+
+.sobre-cordao path,
+.sobre-fita path {
+  vector-effect: non-scaling-stroke;
+}
+
+.sobre-cordao path {
+  stroke-width: var(--traco-forte);
+}
+
+/* O crachá. */
+.sobre-cracha {
+  position: relative;
+  border: var(--traco-modulo) solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--superficie-peca);
+}
+
+.sobre-faixa {
+  position: relative;
+  padding: var(--espaco-6) var(--espaco-5) var(--espaco-3);
+  background: var(--superficie-escura);
+  color: var(--texto-inverso);
+  overflow-wrap: anywhere;
+}
+
+/* O visor, por onde o cordão entra. */
+.sobre-faixa::before {
+  position: absolute;
+  top: calc(var(--espaco-3) - var(--traco-modulo));
+  left: calc(50% - 30px);
+  width: 60px;
+  height: var(--espaco-3);
+  border-radius: 6px;
+  background: var(--superficie-pagina);
+  content: '';
+}
+
+.sobre-texto {
+  padding: var(--espaco-4) var(--espaco-5) 0;
+  overflow-wrap: anywhere;
+}
+
+.sobre-texto:last-child {
+  padding-bottom: var(--espaco-5);
+}
+
+.sobre-acessos {
+  margin: var(--espaco-4) var(--espaco-5);
+}
+
+/* O fio entre o texto e a lista: sem o texto, não há o que separar. */
+.sobre-texto + .sobre-acessos {
+  margin-top: var(--espaco-5);
+  padding-top: var(--espaco-3);
+  border-top: var(--traco-medio) solid var(--borda-forte);
+}
+
+.sobre-rotulo {
+  margin-bottom: var(--espaco-3);
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.sobre-acesso {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.3;
+}
+
+.sobre-acesso + .sobre-acesso {
+  margin-top: var(--espaco-3);
+}
+
+.sobre-chave {
+  width: 48px;
+  height: 28px;
+  flex: none;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.sobre-chave-corpo {
+  fill: var(--enfeite-chave);
+}
+
+.sobre-chave-botao {
+  fill: var(--superficie-pagina);
+}
+
+.sobre-qualidade {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.sobre-liberado {
+  color: var(--estado-ok);
+}
+
+/* O "✓" é desenho: o texto vazio depois da barra o tira do leitor de tela. */
+.sobre-liberado::before {
+  content: '✓ ';
+  content: '✓ ' / '';
+}
+
+/* A medalha. A fita vai da argola até embaixo da borda do disco. */
+.sobre-premio {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: var(--espaco-5);
+}
+
+.sobre-medalha {
+  width: var(--sobre-disco);
+  flex: none;
+  align-self: center;
+  padding-top: var(--sobre-disco-alto);
+}
+
+.sobre-disco {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: var(--borda-forte);
+  stroke-width: 3;
+}
+
+.sobre-disco-corpo {
+  fill: var(--enfeite-ouro);
+}
+
+.sobre-disco-costura {
+  fill: none;
+  stroke-dasharray: 10 8;
+  stroke-width: 1.5;
+}
+
+.sobre-disco text {
+  fill: var(--texto-principal);
+  font-family: var(--fonte-nome);
+  stroke: none;
+  text-anchor: middle;
+}
+
+.sobre-disco-numero {
+  font-size: 55px;
+  font-weight: var(--peso-nome);
+}
+
+.sobre-disco-lugar {
+  font-size: 27px;
+  font-weight: var(--peso-negrito);
+}
+
+.sobre-fita {
+  position: absolute;
+  top: var(--sobre-argola);
+  width: 60px;
+  height: calc(var(--sobre-disco-alto) - var(--sobre-argola) + var(--espaco-2));
+  margin-left: calc(var(--sobre-disco) / 2 - 30px);
+  stroke: var(--borda-forte);
+  stroke-width: 1.5;
+}
+
+.sobre-fita-de-tras {
+  fill: var(--texto-destaque);
+}
+
+.sobre-fita-da-frente {
+  fill: var(--destaque-sinal);
+}
+
+.sobre-argola {
+  position: absolute;
+  top: calc(var(--sobre-argola) - 12px);
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: var(--traco-forte) solid var(--borda-forte);
+  border-radius: 50%;
+  margin-left: calc(var(--sobre-disco) / 2 - 12px);
+  background: var(--superficie-pagina);
+}
+
+.sobre-legenda {
+  min-width: 0;
+}
+
+.sobre-titulo-do-premio,
+.sobre-titulo {
+  margin: 0;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-negrito);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.sobre-frase {
+  margin-top: var(--espaco-3);
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.sobre-valor {
+  width: fit-content;
+  padding: var(--espaco-1) var(--espaco-4);
+  border: var(--traco-medio) solid var(--borda-forte);
+  margin-block: var(--espaco-3) var(--espaco-4);
+  background: var(--destaque-fundo);
+  font-weight: var(--peso-negrito);
+  overflow-wrap: anywhere;
+}
+
+/* As certificações: um cartão perfurado por emissor. */
+.sobre-varal + .sobre-certificacoes {
+  margin-top: var(--espaco-7);
+}
+
+.sobre-linha-do-emissor {
+  margin-top: var(--espaco-1);
+  color: var(--texto-secundario);
+  font-weight: var(--peso-negrito);
+  overflow-wrap: anywhere;
+}
+
+.sobre-emissor + .sobre-emissor {
+  margin-top: var(--espaco-6);
+}
+
+.sobre-cartao {
+  position: relative;
+  padding: var(--espaco-3);
+  border: var(--traco-modulo) solid var(--borda-forte);
+  margin-top: var(--espaco-4);
+}
+
+/* O canto cortado: um triângulo da cor da página por cima do canto e o corte na diagonal. */
+.sobre-canto {
+  position: absolute;
+  top: calc(-1 * var(--traco-modulo));
+  right: calc(-1 * var(--traco-modulo));
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+}
+
+.sobre-canto-fundo {
+  fill: var(--superficie-pagina);
+  stroke: var(--superficie-pagina);
+  stroke-width: 2;
+}
+
+.sobre-canto-corte {
+  stroke: var(--borda-forte);
+  stroke-width: var(--traco-modulo);
+  vector-effect: non-scaling-stroke;
+}
+
+.sobre-regua {
+  display: none;
+}
+
+/* As colunas seguem a ordem do conteúdo, de cima para baixo. O primeiro número é o máximo de
+   colunas; com a letra maior, a largura mínima delas deixa menos. */
+.sobre-temas {
+  columns: 2 6.5rem;
+  column-gap: var(--espaco-3);
+}
+
+.sobre-tema {
+  position: relative;
+  padding: var(--espaco-2) 0 var(--espaco-2) 18px;
+  break-inside: avoid;
+  font-size: var(--tamanho-1);
+  font-weight: var(--peso-negrito);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* O furo, na altura da primeira linha do tema. */
+.sobre-tema::before {
+  position: absolute;
+  top: calc(var(--espaco-2) + 0.7em - 9px);
+  left: 0;
+  width: 10px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--borda-forte);
+  content: '';
+}
+
+/* No celular, o crachá em cima da medalha. O cordão da peça desce da base dela até o visor, e o da
+   medalha sai do trilho. */
+@media (width < 768px) {
+  .sobre {
+    container-type: inline-size;
+  }
+
+  .sobre-varal {
+    padding-top: var(--espaco-7);
+  }
+
+  .sobre-varal-sem-cracha {
+    padding-top: 0;
+  }
+
+  .sobre-premio {
+    margin-top: 0;
+  }
+
+  .sobre-cordao[data-cordao='peca'] {
+    top: 0;
+    right: 30px;
+    width: calc(50% - 30px);
+    height: calc(var(--espaco-7) + var(--sobre-visor));
+    z-index: 1;
+  }
+
+  .sobre-varal-sem-cracha .sobre-cordao[data-cordao='peca'] {
+    height: var(--sobre-argola);
+  }
+
+  .sobre-cordao[data-cordao='trilho'] {
+    top: calc(var(--sobre-argola) - var(--espaco-2));
+    right: calc(-1 * var(--ate-o-trilho) + var(--traco-forte) / 2);
+    width: calc(50% + var(--ate-o-trilho) - var(--traco-forte) / 2);
+    height: var(--espaco-2);
+  }
+
+  .sobre-cordao[data-cordao='cracha'],
+  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-na-argola, .sobre-cordao-no-cracha) {
+    display: none;
+  }
+
+  /* "liberado" fica só para quem ouve, como em .so-leitor. */
+  .sobre-liberado-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A partir de 768 px, o crachá à esquerda e o prêmio à direita, os dois no mesmo cordão, que sai
+   da porta esquerda da peça, passa pela argola e chega ao crachá. */
+@media (width >= 768px) {
+  .sobre {
+    --sobre-peca: 168px;
+    --sobre-vao: var(--espaco-6);
+    --sobre-coluna: calc((100% - var(--sobre-vao)) * 0.536);
+    /* A argola fica logo abaixo do anel de foco do título, que cresce com a letra: o título, no
+       meio da altura da peça, tem uma linha de 1,05 da letra. */
+    --sobre-argola: calc(var(--sobre-peca) / -2 + 1.05 * var(--tamanho-7) / 2 + 18px);
+    --sobre-disco: 156px;
+    --sobre-disco-alto: 64px;
+    /* No tablet, o disco começa antes do texto, como na tela. */
+    --sobre-recuo: -20px;
+    /* O meio da argola, a partir da esquerda do varal. */
+    --sobre-medalha-x: calc(
+      var(--sobre-coluna) + var(--sobre-vao) + var(--sobre-recuo) + var(--sobre-disco) / 2
+    );
+  }
+
+  .sobre-peca {
+    width: var(--sobre-peca, 168px);
+    align-self: center;
+  }
+
+  .sobre-varal {
+    display: grid;
+    align-items: start;
+    column-gap: var(--sobre-vao);
+    grid-template-columns: var(--sobre-coluna) minmax(0, 1fr);
+  }
+
+  .sobre-varal-sem-cracha {
+    --sobre-medalha-x: calc(var(--sobre-disco) / 2);
+    --sobre-recuo: 0px;
+
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sobre-cracha {
+    margin-top: var(--espaco-4);
+  }
+
+  .sobre-premio {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--espaco-6);
+  }
+
+  .sobre-medalha {
+    align-self: start;
+    margin-left: var(--sobre-recuo);
+  }
+
+  /* Sem 14rem ao lado da medalha, o texto vai para baixo dela. */
+  .sobre-legenda {
+    flex: 1 1 14rem;
+  }
+
+  /* Da porta da peça à argola: passa por trás do título, no lugar vazio à direita dele. */
+  .sobre-cordao[data-cordao='peca'] {
+    top: calc(var(--sobre-peca) / -2);
+    right: var(--sobre-peca);
+    left: var(--sobre-medalha-x);
+    z-index: -1;
+    width: calc(100% - var(--sobre-peca) - var(--sobre-medalha-x));
+    height: calc(var(--sobre-argola) + var(--sobre-peca) / 2);
+  }
+
+  .sobre-cordao[data-cordao='cracha'] {
+    top: var(--sobre-argola);
+    left: calc(var(--sobre-coluna) / 2);
+    width: calc(var(--sobre-medalha-x) - var(--sobre-coluna) / 2);
+    height: calc(var(--espaco-4) + var(--sobre-visor) - var(--sobre-argola));
+  }
+
+  .sobre-cordao[data-cordao='trilho'],
+  .sobre-cordao[data-cordao='peca'] :is(.sobre-cordao-descendo, .sobre-cordao-no-cracha) {
+    display: none;
+  }
+
+  /* Com um emissor só, a linha dele fica ao lado do título, e o cartão, embaixo dos dois. */
+  .sobre-um-emissor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--espaco-5);
+  }
+
+  .sobre-um-emissor .sobre-emissor {
+    display: contents;
+  }
+
+  .sobre-um-emissor .sobre-cartao {
+    box-sizing: border-box;
+    flex: 0 0 100%;
+  }
+
+  .sobre-titulo {
+    font-size: var(--tamanho-5);
+  }
+
+  .sobre-cartao {
+    padding: var(--espaco-6) var(--espaco-5) var(--espaco-4);
+  }
+
+  .sobre-canto {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* A régua para antes do corte. */
+  .sobre-regua {
+    position: absolute;
+    top: var(--espaco-3);
+    left: var(--espaco-5);
+    display: block;
+    width: calc(100% - 40px - 2 * var(--espaco-5));
+    width: round(down, 100% - 40px - var(--espaco-5), 26px);
+    height: var(--espaco-3);
+    overflow: hidden;
+    fill: var(--borda-suave);
+    font-size: 10px;
+    text-anchor: middle;
+  }
+
+  .sobre-temas {
+    columns: 3 11rem;
+    column-gap: var(--espaco-4);
+  }
+
+  .sobre-tema {
+    padding-left: 22px;
+    font-size: var(--tamanho-2);
+  }
+
+  .sobre-tema::before {
+    top: calc(var(--espaco-2) + 0.7em - 10px);
+    width: 12px;
+    height: 20px;
+  }
+}
+
+@media (width >= 1024px) {
+  .sobre {
+    --sobre-vao: var(--espaco-7);
+    --sobre-coluna: calc((100% - var(--sobre-vao)) * 0.453);
+    --sobre-disco: 204px;
+    --sobre-disco-alto: 168px;
+    --sobre-recuo: 0px;
+  }
+
+  .sobre-temas {
+    columns: 5 11rem;
+  }
+}
+
+/* No alto contraste, os desenhos passam às cores do sistema, e o contorno continua à vista. O fundo
+   dos pseudo-elementos e dos cordões também: sem isso, o navegador os apaga. */
+@media (forced-colors: active) {
+  .sobre-chave,
+  .sobre-disco,
+  .sobre-fita,
+  .sobre-cordao,
+  .sobre-canto-corte {
+    stroke: CanvasText;
+  }
+
+  .sobre-disco-corpo,
+  .sobre-fita path,
+  .sobre-chave-corpo,
+  .sobre-canto-fundo {
+    fill: Canvas;
+  }
+
+  .sobre-canto-fundo {
+    stroke: Canvas;
+  }
+
+  .sobre-chave-botao,
+  .sobre-disco text,
+  .sobre-regua {
+    fill: CanvasText;
+  }
+
+  .sobre-tema::before,
+  .sobre-faixa::before,
+  .sobre-peca::after,
+  .sobre-cartao::after {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .sobre-faixa {
+    border-bottom: var(--traco-medio) solid CanvasText;
+  }
+}

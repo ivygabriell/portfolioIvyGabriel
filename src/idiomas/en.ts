@@ -11,6 +11,18 @@ function aberturaDosProjetos(quantos: number): string {
   return `${NUMEROS[quantos - 1] ?? quantos} projects that form a financial system${areas}.`;
 }
 
+// O sufixo de cada ordinal: 1st, 2nd, 3rd, 4th, 11th.
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules
+const ORDINAIS = new Intl.PluralRules('en', { type: 'ordinal' });
+const SUFIXOS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
+  zero: 'th',
+  one: 'st',
+  two: 'nd',
+  few: 'rd',
+  many: 'th',
+  other: 'th',
+};
+
 export const en: Textos = {
   lang: 'en',
   secoes: {
@@ -49,8 +61,21 @@ export const en: Textos = {
     rede: 'linked in a network',
     redeCurta: 'networked',
   },
+  sobre: {
+    cracha: 'Access · about me',
+    acessos: 'Access granted',
+    liberado: 'granted',
+    ordinal: (colocacao) => `${colocacao}${SUFIXOS[ORDINAIS.select(colocacao)]}`,
+    lugar: 'place',
+    verPost: 'See the post',
+    sobreOPremio: 'about the award',
+    certificacoes: 'Certifications',
+    horas: (quantas) =>
+      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
+  },
   pecas: {
     api: 'API in Java with Spring Boot: receives and validates the payment',
+    autenticacao: 'Authentication with a JWT token: allows or blocks the request',
     ci: 'CI: tests, builds and publishes',
     conteiner: 'Docker container: where the API runs',
     tela: 'Screen in React: the form of the sample payment',

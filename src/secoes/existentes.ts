@@ -2,13 +2,17 @@
 import type { Conteudo } from '../conteudo/esquemas';
 import { SECOES, type Secao } from '../idiomas/tipos';
 
-// Estratégia como mapa: a regra de cada seção. O sobre mim e o contato têm campos obrigatórios
-// no conteúdo, então existem sempre.
+// Estratégia como mapa: a regra de cada seção. O sobre mim precisa de pelo menos uma das partes
+// (R-19). O contato tem um campo obrigatório no conteúdo, então existe sempre.
 const TEM_CONTEUDO: Readonly<Record<Secao, (conteudo: Conteudo) => boolean>> = {
   projetos: ({ projetos }) => projetos.length > 0,
   habilidades: ({ habilidades }) => habilidades.length > 0,
   experiencia: ({ experiencias }) => experiencias.length > 0,
-  'sobre-mim': () => true,
+  'sobre-mim': ({ site: { sobreMim }, certificacoes }) =>
+    sobreMim.texto !== undefined ||
+    sobreMim.softSkills.length > 0 ||
+    sobreMim.premio !== undefined ||
+    certificacoes.length > 0,
   contato: () => true,
 };
 
