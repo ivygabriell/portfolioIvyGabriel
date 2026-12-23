@@ -185,6 +185,26 @@ describe('a seção da âncora quando a página muda de altura (#168)', () => {
     expect(rolar).not.toHaveBeenCalled();
   });
 
+  it('âncora no alto da página: não puxa de volta quem rolou sem gesto', async () => {
+    distancia = 20;
+    await abrir('navigate');
+    mudarAAltura();
+    rolarAte(300);
+    mudarAAltura();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
+  it('âncora perto do fim, onde a página para antes: não puxa quem rolou sem gesto', async () => {
+    distancia = 4900;
+    await abrir('navigate');
+    rolarAte(4700);
+    rolarAte(4600);
+    mudarAAltura();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
   it('não se mexe se a pessoa rolou antes de o script começar', async () => {
     vi.stubGlobal('scrollY', 200);
     await abrir('navigate');

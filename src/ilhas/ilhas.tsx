@@ -43,9 +43,10 @@ function secaoNoLugar(): boolean {
     parseFloat(getComputedStyle(secao).scrollMarginTop) +
     parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
   const falta = secao.getBoundingClientRect().top - folga;
-  // Perto do fim, a página para antes: não há mais o que rolar.
-  const resto = document.documentElement.scrollHeight - innerHeight - scrollY;
-  return Math.abs(Math.min(falta, resto)) < 1;
+  // No alto e no fim, a página para antes: conta só o que ainda dá para rolar.
+  const acima = -scrollY;
+  const abaixo = document.documentElement.scrollHeight - innerHeight - scrollY;
+  return Math.abs(Math.max(acima, Math.min(falta, abaixo))) < 1;
 }
 // Recarregar e voltar no histórico devolvem a rolagem de antes, e ela não é mexida. Quem rolou antes
 // de este script começar também fica onde está.
@@ -56,22 +57,26 @@ const parar = () => {
 };
 for (const gesto of ['wheel', 'touchmove', 'pointerdown', 'keydown'])
   addEventListener(gesto, parar, { capture: true, passive: true, once: true });
-// Há quem role sem esses gestos: a barra de rolagem, o leitor de tela. A página já esteve na seção e
-// a rolagem mudou: foi a pessoa.
+// Há quem role sem esses gestos: a barra de rolagem, o leitor de tela. Se a página já esteve na
+// seção e a rolagem mudou, foi a pessoa.
 let rolagemNaSecao: number | undefined;
+function chegou(): boolean {
+  const noLugar = secaoNoLugar();
+  if (noLugar) rolagemNaSecao = scrollY;
+  return noLugar;
+}
 addEventListener(
   'scroll',
   () => {
-    if (!seguindo) return;
-    if (secaoNoLugar()) rolagemNaSecao = scrollY;
-    else if (rolagemNaSecao !== undefined && rolagemNaSecao !== scrollY) parar();
+    if (!seguindo || chegou()) return;
+    if (rolagemNaSecao !== undefined && rolagemNaSecao !== scrollY) parar();
   },
   { passive: true },
 );
 // Avisa quando a página muda de tamanho, antes de ela ser pintada.
 new ResizeObserver(() => {
-  if (seguindo && !secaoNoLugar())
-    document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
+  if (!seguindo || chegou()) return;
+  document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
 }).observe(document.documentElement);
 
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista: um botão de duas
