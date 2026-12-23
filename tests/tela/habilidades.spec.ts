@@ -173,9 +173,9 @@ async function celulasVazias(pagina: Page): Promise<string[]> {
   });
 }
 
-// Outros arranjos da bancada, com o lugar de cada módulo como o build o calcula (montarBancada,
-// conferido em src/secoes/habilidades/bancada.test.ts): se a rede é o módulo, data-duas e
-// data-tres. Cobrem o que as fixtures não mostram: a rede em primeiro (que só o preenchimento
+// Outros arranjos da bancada, com o lugar de cada módulo como o build o calcula: se a rede é o
+// módulo, data-duas e data-tres. Uma cópia deles, em src/secoes/habilidades/bancada.test.ts,
+// confere que são o que o montarBancada devolve. Cobrem o que as fixtures não mostram: a rede em primeiro (que só o preenchimento
 // denso põe ao lado do vizinho), em último, sozinha na largura toda, o vizinho que se estica
 // pelas duas linhas dela e o último módulo que fecha a linha.
 const ARRANJOS: Readonly<Record<string, readonly (readonly [boolean, string, string])[]>> = {
@@ -297,10 +297,13 @@ test.describe('grade da bancada (2A)', () => {
       expect(rede.width).toBeCloseTo(bancada.width, 0);
       expect(depois.width, 'Idiomas, sozinho na linha').toBeCloseTo(bancada.width, 0);
     } else {
-      expect([antes.left, depois.left]).toEqual([bancada.left, bancada.left]);
+      // Perto de 1 px: o Firefox arredonda as caixas da grade em frações de pixel.
+      expect(antes.left).toBeCloseTo(bancada.left, 0);
+      expect(depois.left).toBeCloseTo(bancada.left, 0);
       expect(rede.left).toBeGreaterThan(antes.right);
       expect(rede.right).toBeCloseTo(bancada.right, 0);
-      expect([rede.top, rede.bottom]).toEqual([antes.top, depois.bottom]);
+      expect(rede.top).toBeCloseTo(antes.top, 0);
+      expect(rede.bottom).toBeCloseTo(depois.bottom, 0);
     }
   });
 

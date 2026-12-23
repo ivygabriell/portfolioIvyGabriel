@@ -262,3 +262,52 @@ describe('as palavras que o CSS lê (data-duas e data-tres)', () => {
     ]);
   });
 });
+
+// Os arranjos que tests/tela/habilidades.spec.ts monta no navegador, copiados de lá: o teste de
+// tela não importa de src/ (lint da guarda da tela). Se a regra mudar, este teste quebra e lembra
+// de atualizar os dois.
+const ARRANJOS: Readonly<Record<string, readonly (readonly [boolean, string, string])[]>> = {
+  'rede em primeiro': [
+    [true, 'largura-2 desce-ultima', 'largura-2 altura-2 coluna-2'],
+    [false, 'largura-1 liga desce-primeira', 'largura-1 altura-2 liga desce-primeira'],
+    [false, 'largura-1', 'largura-1 liga'],
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1', 'largura-1'],
+  ],
+  'rede em último': [
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga'],
+    [false, 'largura-1 liga desce-primeira', 'largura-1 desce-ultima'],
+    [false, 'largura-1', 'largura-1 altura-2 liga'],
+    [true, 'largura-2', 'largura-2 altura-2 coluna-2'],
+  ],
+  'rede sozinha': [[true, 'largura-2', 'largura-3']],
+  'um módulo antes da rede': [
+    [false, 'largura-2 desce-ultima', 'largura-1 altura-2 liga'],
+    [true, 'largura-2', 'largura-2 altura-2 coluna-2'],
+  ],
+  'rede no meio de quatro': [
+    [false, 'largura-1 liga', 'largura-3 desce-ultima'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga desce-primeira'],
+    [true, 'largura-2 desce-primeira', 'largura-2 altura-2 coluna-2'],
+    [false, 'largura-2', 'largura-1 liga'],
+  ],
+  'sem rede, quatro módulos': [
+    [false, 'largura-1 liga', 'largura-1 liga'],
+    [false, 'largura-1 desce-ultima', 'largura-1 liga'],
+    [false, 'largura-1 liga', 'largura-1 desce-ultima'],
+    [false, 'largura-1', 'largura-3'],
+  ],
+};
+
+describe('os arranjos do teste de tela', () => {
+  it.each(Object.entries(ARRANJOS))('%s: as palavras são as que o build calcula', (_, arranjo) => {
+    const palavras = montarBancada(arranjo.map(([ehRede]) => ({ rede: ehRede }))).map(
+      palavrasDoLugar,
+    );
+
+    expect(palavras.map(({ duas, tres }) => [duas, tres])).toEqual(
+      arranjo.map(([, duas, tres]) => [duas, tres]),
+    );
+  });
+});
