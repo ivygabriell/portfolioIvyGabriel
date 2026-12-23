@@ -4,8 +4,8 @@
 // inteiro e o fim do caminho (regra telefone-br-certificado). Um telefone no caminho do link
 // ou logo depois dele, mesmo com um só separador entre os dois, acusa pela regra telefone-br, e
 // links aceitos em sequência passam (issue #139). O gitleaks lê o arquivo inteiro, e não linha
-// a linha: um link no começo de uma linha passa. O script roda uma vez, com um arquivo por caso. Apagar ou enfraquecer este teste é mudança de regra
-// (CONSTRAINTS.md, piso).
+// a linha: um link no começo de uma linha passa. O script roda uma vez, com um arquivo por
+// caso. Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PERIODOS_FORA_DE_ORDEM, TELEFONE_SO_DIGITOS } from '../fixtures/contato';
 import { limparPastas, pasta, varrer } from './segredos-apoio';
@@ -87,6 +87,9 @@ const ACUSADOS: Array<[string, string, string]> = [
   ['outro segmento depois do id', 'conteudo/segmento.md', `${LINK}${ID}/pdf\n`],
   ['uma extensão depois do id', 'conteudo/extensao.md', `${LINK}${ID}.pdf\n`],
   ['um traço depois do id', 'conteudo/traco.md', `${LINK}${ID}-x\n`],
+  ['um ; e uma letra depois do id', 'conteudo/ponto-e-virgula.md', `${LINK}${ID};x\n`],
+  ['um ! e uma letra depois do id', 'conteudo/exclamacao.md', `${LINK}${ID}!x\n`],
+  ['um : e uma letra depois do id', 'conteudo/dois-pontos.md', `${LINK}${ID}:x\n`],
   // Um telefone num /verify/ do meio do caminho de um link aceito (segunda rodada do PR #137).
   [
     'num /verify/ do meio do caminho, com extensão',
@@ -174,6 +177,26 @@ const TELEFONES_COLADOS: Array<[string, string, string]> = [
     `${LINK}${ID_FIXO}\n${COM_TRACOS}\n`,
   ],
   [
+    'um espaço, com o telefone entre parênteses',
+    'conteudo/colado-espaco-parenteses.md',
+    `${LINK}${ID_FIXO} (20) ${['98765', '4321'].join('-')}\n`,
+  ],
+  [
+    'aspas duplas, com o telefone com traços',
+    'conteudo/colado-aspas-tracos.md',
+    `${LINK}${ID_FIXO}"${COM_TRACOS}\n`,
+  ],
+  [
+    'uma quebra de linha, com o 55 junto',
+    'conteudo/colado-55.md',
+    `${LINK}${ID_FIXO}\n${ID_COM_55}\n`,
+  ],
+  [
+    'uma quebra de linha, com o +55 à parte',
+    'conteudo/colado-mais-55.md',
+    `${LINK}${ID_FIXO}\n+55 ${COM_TRACOS}\n`,
+  ],
+  [
     'uma quebra de linha, com o telefone sem o DDD',
     'conteudo/colado-sem-ddd.md',
     `${LINK}${ID_FIXO}\n${['98765', '4321'].join('-')}\n`,
@@ -234,6 +257,7 @@ const TELEFONES_DEPOIS_DE_DOIS_ACEITOS: Array<[string, string, string]> = [
 // (issue #139). Montado por partes.
 const FIXO_EM_METADES = ['3456', '7890'].join('-');
 const FIXOS_COLADOS: Array<[string, string, string]> = [
+  ['DDNNNNNNNN', 'conteudo/fixo-digitos.md', `${LINK}${ID}\n${ID_FIXO}\n`],
   ['(DD) NNNN-NNNN', 'conteudo/fixo-parenteses.md', `${LINK}${ID}\n(20) ${FIXO_EM_METADES}\n`],
   ['DD NNNN-NNNN', 'conteudo/fixo-espaco.md', `${LINK}${ID}\n20 ${FIXO_EM_METADES}\n`],
   ['DD.NNNN-NNNN', 'conteudo/fixo-ponto.md', `${LINK}${ID}\n20.${FIXO_EM_METADES}\n`],
@@ -295,12 +319,41 @@ const TELEFONES_DEPOIS_DE_DOIS_LINKS: Array<[string, string, string]> = [
   ],
 ];
 
+// Com o DDD como um mês, uma metade logo fora dos anos de um período, de 1950 a 2039: em cada
+// ponta, e nos outros milhares.
+const METADES_FORA_DOS_ANOS = ['0856', '1856', '1949', '2040', '2156', '3456'];
+const TELEFONES_FORA_DOS_ANOS: Array<[string, string, string]> = [
+  ...METADES_FORA_DOS_ANOS.map((metade): [string, string, string] => [
+    `10.${metade}-NNNN`,
+    `conteudo/anos-primeira-${metade}.md`,
+    `${DOIS_LINKS}10.${[metade, '2024'].join('-')}\n`,
+  ]),
+  ...METADES_FORA_DOS_ANOS.map((metade): [string, string, string] => [
+    `10.NNNN-${metade}`,
+    `conteudo/anos-segunda-${metade}.md`,
+    `${DOIS_LINKS}10.${['2023', metade].join('-')}\n`,
+  ]),
+  ...['2040', '2156', '3456'].map((metade): [string, string, string] => [
+    `10/${metade}-NNNN`,
+    `conteudo/anos-barra-${metade}.md`,
+    `${DOIS_LINKS}10/${[metade, '2024'].join('-')}\n`,
+  ]),
+];
+
 // [caso, arquivo, conteúdo]: um período logo depois de um achado aceito não é um telefone e
 // passa (issue #139).
 const PERIODOS_COLADOS: Array<[string, string, string]> = [
   ['um link, com barra', 'conteudo/link-periodo.md', `${LINK}${ID}\n10/2023-2024\n`],
   ['um link, com ponto', 'conteudo/link-periodo-ponto.md', `${LINK}${ID} 11.2023-2024\n`],
+  ['um link, de 19xx para 20xx', 'conteudo/link-periodo-19.md', `${LINK}${ID}\n12.1999-2001\n`],
   ['outro período', 'conteudo/periodo-periodo.md', `10/2023-2024 12/2024-2025\n`],
+];
+
+// [caso, arquivo, conteúdo]: dígitos demais, ou uma letra colada, logo depois de um link aceito
+// não são um telefone, como sozinhos numa linha.
+const PARECIDOS_COLADOS: Array<[string, string, string]> = [
+  ['um dígito a mais', 'conteudo/link-digito-a-mais.md', `${LINK}${ID}\n${ID}0\n`],
+  ['uma letra depois', 'conteudo/link-letra-depois.md', `${LINK}${ID}\n${ID}a\n`],
 ];
 
 // Um período com o fim antes do início, no caminho do link. O gitleaks só confere a forma do
@@ -355,7 +408,9 @@ beforeAll(() => {
       ...TELEFONES_DEPOIS_DE_DOIS_ACEITOS,
       ...FIXOS_COLADOS,
       ...TELEFONES_DEPOIS_DE_DOIS_LINKS,
+      ...TELEFONES_FORA_DOS_ANOS,
       ...PERIODOS_COLADOS,
+      ...PARECIDOS_COLADOS,
       ['', PERIODO_NO_CAMINHO, LINK_COM_PERIODO],
       ['', COM_SUBLINHADO, `Fone ${ID}_casa\n`],
     ].map(([, arquivo, conteudo]) => [arquivo, conteudo]),
@@ -414,6 +469,17 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
       expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
     },
   );
+
+  it.each(TELEFONES_FORA_DOS_ANOS)(
+    'acusa o telefone %s depois de dois links, porque uma metade não é um ano de período',
+    (_caso, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
+
+  it.each(PARECIDOS_COLADOS)('aceita o número com %s, depois de um link', (_caso, arquivo) => {
+    expect(resultado.saida).not.toContain(`${arquivo}:`);
+  });
 
   it.each(PERIODOS_COLADOS)('aceita o período logo depois de %s', (_caso, arquivo) => {
     expect(resultado.saida).not.toContain(`${arquivo}:`);
