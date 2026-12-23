@@ -219,6 +219,21 @@ export const esquemaDoProjeto = z
   .superRefine(problemaOuOQueFiz)
   .superRefine(tecnologiasSemRepetir);
 
+/** A marca de atual é só para quem não tem data: com o início e sem o fim, "atual" já aparece. */
+function atualSemDatas(
+  experiencia: { atual?: unknown; inicio?: unknown; fim?: unknown },
+  ctx: z.core.$RefinementCtx,
+) {
+  const { atual, inicio, fim } = experiencia;
+  if (atual === true && (inicio !== undefined || fim !== undefined))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['atual'],
+      message:
+        'só vale sem inicio e sem fim; apague esta linha (com inicio e sem fim, a página já mostra "atual")',
+    });
+}
+
 export const esquemaDaExperiencia = z
   .strictObject({
     exemplo,
@@ -229,9 +244,12 @@ export const esquemaDaExperiencia = z
     empresa: nomeAutorizado.optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
+    /** O trabalho atual sem a data de início (R-05): no lugar do período aparece só "atual". */
+    atual: z.literal(true, { error: seVeio('use atual: true, ou apague a linha') }).optional(),
     descricao: textoNosDoisIdiomas,
   })
-  .superRefine(fimDepoisDoInicio);
+  .superRefine(fimDepoisDoInicio)
+  .superRefine(atualSemDatas);
 
 export const esquemaDaHabilidade = z.strictObject({
   exemplo,

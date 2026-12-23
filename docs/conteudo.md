@@ -66,6 +66,7 @@ A ordem não depende do nome dos arquivos.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
 - **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. O projeto sem `inicio` vem depois dos que têm. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+- **Experiências:** as de desenvolvimento vêm antes das de suporte. Em cada área, da mais recente à mais antiga, pelo `fim`: a que ainda corre (com `inicio` e sem `fim`, ou com `atual: true`) vem antes das que terminaram, e a que não tem data nenhuma, por último. Com o mesmo `fim`, vem primeiro o `inicio` mais novo; com as mesmas datas, vale a ordem alfabética do papel em português.
 
 ## Nome de cliente ou de empresa
 
@@ -138,13 +139,16 @@ Como o projeto aparece:
 
 **Experiência** (`experiencias/`)
 
-| Campo                | Obrigatório | O que é                                                  |
-| -------------------- | ----------- | -------------------------------------------------------- |
-| `papel`, `descricao` | sim         | o papel e o que você fez, nos dois idiomas               |
-| `area`               | sim         | `'desenvolvimento'` ou `'suporte'`                       |
-| `vinculo`            | não         | `'freelance'` ou `'clt'`                                 |
-| `inicio`, `fim`      | não         | meses no formato `'2024-01'`; sem `fim`, aparece "atual" |
-| `empresa`            | não         | a empresa ou o cliente, com a autorização                |
+| Campo                | Obrigatório | O que é                                                                                                    |
+| -------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `papel`, `descricao` | sim         | o papel e o que você fez, nos dois idiomas                                                                 |
+| `area`               | sim         | `'desenvolvimento'` ou `'suporte'`                                                                         |
+| `vinculo`            | não         | `'freelance'` ou `'clt'`                                                                                   |
+| `inicio`, `fim`      | não         | meses no formato `'2024-01'`; sem `fim`, aparece "atual"; sem `inicio`, o período some                     |
+| `atual`              | não         | `true` no trabalho atual sem data de início: aparece só "atual". Não vale junto com `inicio` nem com `fim` |
+| `empresa`            | não         | a empresa ou o cliente, com a autorização                                                                  |
+
+- **O tamanho dos textos**: a descrição tem de uma a três frases, e o papel cabe em duas linhas.
 
 **Habilidade** (`habilidades/`)
 
@@ -177,6 +181,7 @@ Como o projeto aparece:
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
 - Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
 - Um `icone` fora da lista, `rede: false` (apague a linha) ou `rede: true` em mais de uma categoria.
+- Uma experiência com `atual: true` e `inicio` ou `fim` junto.
 - A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
 - Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.

@@ -1,5 +1,5 @@
 // Confere o conteúdo lido dos arquivos (R-04) e devolve o resultado, em vez de lançar erro:
-// ou o conteúdo pronto para as páginas, já na ordem delas (R-03 e R-11), ou a lista de todos
+// ou o conteúdo pronto para as páginas, já na ordem delas (R-03, R-05 e R-11), ou a lista de todos
 // os problemas, cada um com o arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
 import { z } from 'zod';
 import {
@@ -11,6 +11,7 @@ import {
   esquemaDoSite,
   ID,
   type Conteudo,
+  type Experiencia,
   type Habilidade,
   type Projeto,
   type Site,
@@ -230,6 +231,24 @@ function antesNaPagina(a: Projeto, b: Projeto): number {
   );
 }
 
+/** O fim que ordena: sem data nenhuma e sem a marca de atual, não se sabe, e vai para o fim. */
+const fimQueOrdena = ({ inicio, fim, atual }: Experiencia) =>
+  fim ?? (inicio || atual ? EM_ANDAMENTO : '');
+
+/**
+ * A ordem das experiências na página (R-05): desenvolvimento antes de suporte; em cada área, a mais
+ * recente pelo fim (a que ainda corre vem antes); com o mesmo fim, o início mais novo; e, por
+ * último, o papel em português, para a ordem ser a mesma nas duas páginas.
+ */
+function experienciaAntesNaPagina(a: Experiencia, b: Experiencia): number {
+  return (
+    Number(b.area === 'desenvolvimento') - Number(a.area === 'desenvolvimento') ||
+    maisNovoAntes(fimQueOrdena(a), fimQueOrdena(b)) ||
+    maisNovoAntes(a.inicio ?? '', b.inicio ?? '') ||
+    titulos.compare(a.papel.pt, b.papel.pt)
+  );
+}
+
 export function validarConteudo(
   pasta: string,
   arquivos: readonly ArquivoLido[],
@@ -276,7 +295,11 @@ export function validarConteudo(
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };
   const projetos = [...conteudo.projetos].sort(antesNaPagina);
-  return { ok: true, valor: { site: site.valor, ...conteudo, projetos, habilidades } };
+  const experiencias = [...conteudo.experiencias].sort(experienciaAntesNaPagina);
+  return {
+    ok: true,
+    valor: { site: site.valor, ...conteudo, projetos, experiencias, habilidades },
+  };
 }
 
 const EXEMPLO =
