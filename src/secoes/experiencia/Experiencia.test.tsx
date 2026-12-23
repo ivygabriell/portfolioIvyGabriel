@@ -54,6 +54,18 @@ describe('registros (R-05)', () => {
     expect(nomes).toEqual(['Primeiro', 'Segundo']);
   });
 
+  it('o cargo igual nos dois idiomas é lido em inglês; o traduzido, no idioma da página', async () => {
+    const pagina = await abrir('pt', [
+      { ...MINIMO, id: 'um', papel: { pt: 'Sample Developer', en: 'Sample Developer' } },
+      { ...MINIMO, id: 'dois' },
+    ]);
+
+    expect([...pagina.querySelectorAll('h3')].map((h3) => h3.getAttribute('lang'))).toEqual([
+      'en',
+      null,
+    ]);
+  });
+
   it.each([
     ['pt', ['Desenvolvimento', 'Suporte'], 'Atendi chamados.'],
     ['en', ['Development', 'Support'], 'I handled tickets.'],

@@ -427,7 +427,8 @@ test.describe('acessibilidade da seção', () => {
   test.use({ reducedMotion: 'reduce' });
 
   // No alto contraste, os fundos somem, as bordas passam à cor do texto do sistema e o SVG não troca
-  // de cor sozinho. Devolve o que deixa de aparecer: o desenho fora da cor do texto do sistema, a caixa
+  // de cor sozinho. Devolve o que deixa de aparecer: o desenho fora da cor do texto do sistema, o rolo
+  // com o papel fora da cor do fundo (o branco do tema escuro sumiria no creme), a caixa
   // sem borda, a forma do nível igual à do outro e o picote sem a tinta. A cor das bordas não entra: o
   // WebKit emula a consulta de alto contraste sem trocar a cor delas.
   const apagados = (pagina: Page) =>
@@ -436,6 +437,8 @@ test.describe('acessibilidade da seção', () => {
       prova.style.color = 'CanvasText';
       raiz.append(prova);
       const doSistema = getComputedStyle(prova).color;
+      prova.style.color = 'Canvas';
+      const doFundo = getComputedStyle(prova).color;
       prova.remove();
       const estilo = (seletor: string) => {
         const elemento = raiz.querySelector(seletor);
@@ -447,7 +450,12 @@ test.describe('acessibilidade da seção', () => {
       const quadrado = estilo('[data-nivel="desenvolvimento"] .experiencia-forma');
       const circulo = estilo('[data-nivel="suporte"] .experiencia-forma');
       const visiveis = {
-        rolo: estilo('.rolo').stroke === doSistema,
+        rolo:
+          estilo('.rolo').stroke === doSistema &&
+          ['.rolo-papel', '.rolo-eixo'].every((parte) => estilo(parte).fill === doFundo) &&
+          ['.rolo-ok', '.rolo-atencao', '.rolo-erro'].every(
+            (marca) => estilo(marca).fill === doSistema,
+          ),
         selo: estilo('.experiencia-selo').stroke === doSistema,
         cabo: estilo('.experiencia-cabo').stroke === doSistema,
         fenda: temBorda(estilo('.experiencia-fenda')),

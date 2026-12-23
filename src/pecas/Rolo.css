@@ -36,11 +36,17 @@
   stroke-width: 3;
 }
 
-/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+/* No alto contraste, o navegador não troca as cores do SVG: o contorno e as marcas passam à cor do
+   texto do sistema, e o papel, à do fundo, para o rolo se ler no tema claro e no escuro. */
 @media (forced-colors: active) {
   .rolo,
   .rolo-linha {
     stroke: CanvasText;
+  }
+
+  .rolo-papel,
+  .rolo-eixo {
+    fill: Canvas;
   }
 
   .rolo-ok,
