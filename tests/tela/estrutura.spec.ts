@@ -684,7 +684,9 @@ test.describe('focar o cabeçalho não mexe na página', () => {
       expect(await posicao(page), 'abrir não rolou').toBe(500);
       // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
       // sairia do menu, para o primeiro "Detalhes" dos projetos.
-      await menu(page).getByRole('link').first().focus();
+      const primeiroLink = menu(page).getByRole('link').first();
+      await primeiroLink.focus();
+      await expect(primeiroLink, 'o foco saiu do botão').toBeFocused();
       await page.keyboard.press('Escape');
 
       await expect(botaoDoMenu(page)).toBeFocused();
