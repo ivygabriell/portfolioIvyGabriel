@@ -60,4 +60,14 @@ export default {
       { id: 'idiomas', nome: { pt: 'Idiomas', en: 'Spoken languages' }, icone: 'idiomas' },
     ],
   },
+  // A faixa "Quem constrói" (R-38): sem nenhuma fala, ela some da página.
+  falasDosBots: {
+    builder: { pt: 'Essa é pesada!', en: 'This one is heavy!' },
+    designer: { pt: 'Um pouco mais para a esquerda…', en: 'A little more to the left…' },
+    revisao: {
+      pt: 'Hmm… encaixou certinho. Aprovado!',
+      en: 'Hmm… it fits just right. Approved!',
+    },
+    lead: { pt: 'Liga!', en: 'Switch it on!' },
+  },
 } satisfies ArquivoDoSite;

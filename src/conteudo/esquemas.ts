@@ -19,6 +19,14 @@ const texto = z.string().trim().min(1);
 /** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
 const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
+/** A fala de um bot (R-38): cabe em até quatro linhas do balão no celular. */
+const LIMITE_DA_FALA = 120;
+const fala = texto.max(LIMITE_DA_FALA, {
+  error: ({ input }) =>
+    `passa de ${LIMITE_DA_FALA} caracteres: tem ${typeof input === 'string' ? input.length : 0}`,
+});
+const falaDoBot = z.strictObject({ pt: fala, en: fala }).optional();
+
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
  * endereço sem protocolo.
@@ -185,6 +193,15 @@ export const esquemaDoSite = z.strictObject({
   habilidades: z.strictObject({
     categorias: z.array(categoria),
   }),
+  /** As falas da faixa "Quem constrói" (R-38): o bot sem fala não é botão. */
+  falasDosBots: z
+    .strictObject({
+      builder: falaDoBot,
+      designer: falaDoBot,
+      revisao: falaDoBot,
+      lead: falaDoBot,
+    })
+    .optional(),
 });
 
 export const esquemaDoProjeto = z

@@ -88,17 +88,18 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 
 **`site.ts`**
 
-| Campo                                          | Obrigatório | O que é                                             |
-| ---------------------------------------------- | ----------- | --------------------------------------------------- |
-| `topo.nome`                                    | sim         | seu nome                                            |
-| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas        |
-| `topo.frase`                                   | sim         | a frase curta do topo                               |
-| `topo.foco`                                    | sim         | o foco em sistemas financeiros                      |
-| `sobreMim.texto`                               | sim         | o texto do "sobre mim"                              |
-| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                 |
-| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar |
-| `contato.linkedin`, `contato.github`           | não         | links que começam com `https://`                    |
-| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                |
+| Campo                                          | Obrigatório | O que é                                                                         |
+| ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------- |
+| `topo.nome`                                    | sim         | seu nome                                                                        |
+| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas                                    |
+| `topo.frase`                                   | sim         | a frase curta do topo                                                           |
+| `topo.foco`                                    | sim         | o foco em sistemas financeiros                                                  |
+| `sobreMim.texto`                               | sim         | o texto do "sobre mim"                                                          |
+| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                                             |
+| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar                             |
+| `contato.linkedin`, `contato.github`           | não         | links que começam com `https://`                                                |
+| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                                            |
+| `falasDosBots`                                 | não         | as falas da faixa "Quem constrói" (veja a tabela abaixo); sem ela, a faixa some |
 
 **Categoria de habilidades** (cada item de `habilidades.categorias`)
 
@@ -108,6 +109,14 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `nome`  | sim         | o nome da categoria, nos dois idiomas                                                                                                |
 | `icone` | não         | um destes: `'chaves'`, `'blocos'`, `'banco'`, `'engrenagem'`, `'lupa'`, `'quadro'`, `'idiomas'`, `'grafo'`; sem ele, um ícone neutro |
 | `rede`  | não         | `true` para o módulo escuro, com os itens ligados em rede; só uma categoria pode ter                                                 |
+
+**Falas dos bots** (`falasDosBots`)
+
+Uma fala por bot, nos dois idiomas, com até 120 caracteres em cada um. O bot sem fala continua na faixa, mas não é botão. Escreva como fala de personagem: nada que dê a entender que há uma IA respondendo ao vivo, e nada sobre o método de trabalho.
+
+| Campo                                    | Obrigatório | O que é                                                         |
+| ---------------------------------------- | ----------- | --------------------------------------------------------------- |
+| `builder`, `designer`, `revisao`, `lead` | não         | a fala daquele bot, como `{ pt: 'Liga!', en: 'Switch it on!' }` |
 
 **Projeto** (`projetos/`)
 
@@ -178,6 +187,7 @@ Como o projeto aparece:
 - Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
 - Um `icone` fora da lista, `rede: false` (apague a linha) ou `rede: true` em mais de uma categoria.
 - A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
+- Uma fala em `falasDosBots` com mais de 120 caracteres, ou de um bot que não existe.
 - Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.
 - **Na produção:** qualquer arquivo com `exemplo: true`.

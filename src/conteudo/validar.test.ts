@@ -392,6 +392,36 @@ describe('e-mail', () => {
   });
 });
 
+describe('falas dos bots (R-38)', () => {
+  const comFalas = (falasDosBots: unknown) => arquivos({ 'site.ts': { ...SITE, falasDosBots } });
+
+  it('o campo é opcional, e cada bot pode ficar sem fala', () => {
+    expect(erros(arquivos())).toEqual([]);
+    expect(erros(comFalas({ lead: { pt: 'Liga!', en: 'Switch it on!' } }))).toEqual([]);
+  });
+
+  it('a fala vai até 120 caracteres, em cada idioma', () => {
+    const fala = { pt: 'a'.repeat(120), en: 'b'.repeat(120) };
+
+    expect(erros(comFalas({ builder: fala }))).toEqual([]);
+    expect(erros(comFalas({ builder: { ...fala, en: 'b'.repeat(121) } }))).toEqual([
+      'conteudo/site.ts: falasDosBots.builder.en: passa de 120 caracteres: tem 121',
+    ]);
+  });
+
+  it('acusa a fala sem um dos idiomas, a vazia e o bot que não existe', () => {
+    expect(erros(comFalas({ lead: { pt: 'Liga!' } }))).toEqual([
+      'conteudo/site.ts: falasDosBots.lead.en: obrigatório, e está faltando',
+    ]);
+    expect(erros(comFalas({ lead: { pt: ' ', en: 'Hi' } }))).toEqual([
+      'conteudo/site.ts: falasDosBots.lead.pt: está vazio',
+    ]);
+    expect(erros(comFalas({ tester: { pt: 'Oi', en: 'Hi' } }))).toEqual([
+      'conteudo/site.ts: falasDosBots: campo que não existe: "tester"',
+    ]);
+  });
+});
+
 describe('identificadores', () => {
   it('acusa a habilidade que aponta para uma categoria que não existe', () => {
     const habilidade = { ...HABILIDADE, categoria: 'front-end' };
