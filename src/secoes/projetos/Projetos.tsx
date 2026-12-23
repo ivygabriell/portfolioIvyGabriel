@@ -133,7 +133,7 @@ function LinhaDeProjeto({ idioma, projeto, aberto }: PropriedadesDoProjeto & { a
   const textos = TEXTOS[idioma].projetos;
   const { linha } = partesDoProjeto(projeto);
   return (
-    <article className={`projetos-projeto${aberto ? ' projetos-destaque' : ''}`}>
+    <article className={`projetos-projeto ${aberto ? 'projetos-destaque' : 'projetos-em-linha'}`}>
       <div>
         <div className="projetos-cabeca">
           <h3 className="projetos-titulo">{projeto.titulo[idioma]}</h3>

@@ -265,33 +265,33 @@
    ocupa a segunda linha da grade: a posição absoluta o leva para o alto da coluna da direita, e
    os links começam depois da altura dele. */
 @media (width >= 768px) {
-  .projetos-projeto:not(.projetos-destaque) {
+  .projetos-em-linha {
     display: grid;
     column-gap: var(--espaco-6);
     grid-template-columns: minmax(0, 1fr) var(--projetos-coluna);
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-acoes {
+  .projetos-em-linha .projetos-acoes {
     display: contents;
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-detalhes {
+  .projetos-em-linha .projetos-detalhes {
     grid-area: 2 / 1 / auto / -1;
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-botao {
+  .projetos-em-linha .projetos-botao {
     position: absolute;
     top: var(--espaco-5);
     right: 0;
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-links {
+  .projetos-em-linha .projetos-links {
     flex-direction: column;
     align-items: flex-start;
     grid-area: 1 / 2;
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-detalhes + .projetos-links {
+  .projetos-em-linha .projetos-detalhes + .projetos-links {
     min-height: 0;
     margin-top: calc(var(--projetos-botao) + var(--espaco-3));
   }
@@ -312,11 +312,11 @@
   }
 
   /* A coluna cresce até o aviso caber numa linha, e tudo nela encosta na direita. */
-  .projetos-projeto:not(.projetos-destaque) {
+  .projetos-em-linha {
     grid-template-columns: minmax(0, 1fr) minmax(var(--projetos-coluna), max-content);
   }
 
-  .projetos-projeto:not(.projetos-destaque) .projetos-links {
+  .projetos-em-linha .projetos-links {
     align-items: flex-end;
   }
 

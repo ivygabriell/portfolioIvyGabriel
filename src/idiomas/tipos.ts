@@ -1,7 +1,6 @@
 // Os tipos dos textos de interface. Cada idioma é um arquivo (pt.ts, en.ts) com o mesmo
 // formato: um idioma novo entra com um arquivo e uma entrada em textos.ts.
 import type { Projeto } from '../conteudo/esquemas';
-import type { Campo } from '../secoes/projetos/partes';
 
 export type Idioma = 'pt' | 'en';
 
@@ -34,7 +33,9 @@ export interface Textos {
     readonly abertura: (quantos: number) => string;
     readonly estados: Readonly<Record<Projeto['estado'], string>>;
     /** O rótulo de cada texto do projeto. */
-    readonly rotulos: Readonly<Record<Campo, string>>;
+    readonly rotulos: Readonly<
+      Record<'financas' | 'problema' | 'oQueFiz' | 'decisao' | 'aprendizado', string>
+    >;
     readonly cliente: string;
     readonly detalhes: string;
     readonly codigo: string;
