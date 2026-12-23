@@ -63,18 +63,26 @@ const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${D
 // gitleaks não sobrepõe achados: o separador fica no fim do primeiro, e, quando a lista
 // permitida aceita o primeiro (um link de certificado, um período), o telefone ficava sem o
 // caractere que precisa vir antes dele. Com os dois no mesmo achado, ele deixa de ter a forma
-// aceita e acusa. São as formas da regra, menos a de um período: depois do ponto ou da barra,
-// a primeira metade com hífen não começa por 19 nem por 20 (10/2023-2024). Por isso, só no
-// gitleaks, um fixo como DD/20NN-NNNN colado a um achado aceito ainda passa.
+// aceita e acusa. São as formas da regra, menos a de um período (PERIODO, abaixo): o DDD de 10
+// a 12, sem o 55 e sem o zero, o ponto ou a barra e dois anos com hífen.
 const SEM_PONTO = String.raw`(?:${ESPACOS}|[${HIFENS}])`;
+// (DD) NNNN-NNNN, DD NNNN-NNNN e as outras de EM_METADES, menos o ponto depois do DDD.
 const COLADO_EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}${SEPARADOR}?|${DDD}${SEM_PONTO}?)(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4}`;
-const COLADO_COM_PONTO = String.raw`${DDI}${DDD}\.(?:9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)|[0-9]{4}(?:${ESPACOS}|\.)|(?:[03-9][0-9]|1[0-8]|2[1-9])[0-9]{2}${HIFEN_COM_ESPACOS})[0-9]{4}`;
-const COLADO_COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4})|/(?:${OITO_DIGITOS}|(?:2[1-9]|[3-5][0-9])[0-9]{2}${HIFEN_COM_ESPACOS}[0-9]{4}))`;
-const COLADO_SO_DIGITOS = String.raw`[^0-9A-Za-z.](?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+// DD.9NNNN-NNNN, DD.9NNNN.NNNN, DD.NNNN.NNNN
+const COLADO_COM_PONTO = String.raw`${DDI}${DDD}\.(?:9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)|[0-9]{4}(?:${ESPACOS}|\.))[0-9]{4}`;
+// DD/9NNNNNNNN, DD / 9NNNN-NNNN, DD/NNNNNNNN
+const COLADO_COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4})|/${OITO_DIGITOS})`;
+// DD.NNNN-NNNN e DD/NNNN-NNNN: com um DDD que não é um mês de 10 a 12, quaisquer metades; com um
+// deles, só as que não são dois anos (ou são, de 20xx para 19xx), como na lista do período.
+const DDD_FORA_DO_MES = String.raw`(?:\+?55${SEPARADOR}?${DDD}|0[1-9][0-9]|1[3-9]|[2-9][0-9])`;
+const FORA_DOS_ANOS = '(?:[03-9][0-9]{2}|1[0-8][0-9]|19[0-4]|2[1-9][0-9]|20[4-9])[0-9]';
+const COLADO_COMO_PERIODO = String.raw`(?:${DDD_FORA_DO_MES}(?:\.[0-9]|/[2-5])[0-9]{3}${HIFEN_COM_ESPACOS}[0-9]{4}|1[0-2](?:\.(?:${FORA_DOS_ANOS}${HIFEN_COM_ESPACOS}[0-9]{4}|[0-9]{4}${HIFEN_COM_ESPACOS}${FORA_DOS_ANOS}|20[0-9]{2}${HIFEN_COM_ESPACOS}19[0-9]{2})|/(?:(?:2[1-9][0-9]|20[4-9]|[3-5][0-9]{2})[0-9]${HIFEN_COM_ESPACOS}[0-9]{4}|[2-5][0-9]{3}${HIFEN_COM_ESPACOS}(?:${FORA_DOS_ANOS}|19[0-9]{2}))))`;
+// DD9NNNNNNNN, DDNNNNNNNN, com o separador antes: aqui o ponto sozinho não vale (casa decimal).
+const COLADO_SO_DIGITOS = String.raw`[^0-9A-Za-z.]\.?(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
 const FIM = '(?:[^0-9A-Za-z]|$)';
 // O telefone colado vem primeiro. Sem ele, o fim é só o caractere depois do número, como
-// antes da issue #139, e nada que acusava deixa de acusar.
-const FIM_DO_TELEFONE = `(?:(?:[^0-9A-Za-z](?:${COLADO_EM_METADES}|${COLADO_COM_PONTO}|${COM_DDD_SEPARADO}|${COLADO_COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${COLADO_SO_DIGITOS})${FIM}|${FIM})`;
+// antes da issue #139: esta regra acusa tudo o que acusava.
+const FIM_DO_TELEFONE = `(?:(?:[^0-9A-Za-z](?:${COLADO_EM_METADES}|${COLADO_COM_PONTO}|${COM_DDD_SEPARADO}|${COLADO_COM_BARRA}|${COLADO_COMO_PERIODO}|${EM_TRINCAS}|${SEM_DDD})|${COLADO_SO_DIGITOS})${FIM}|${FIM})`;
 
 const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_TELEFONE}`;
 

@@ -174,6 +174,26 @@ const TELEFONES_COLADOS: Array<[string, string, string]> = [
     `${LINK}${ID_FIXO}\n${COM_TRACOS}\n`,
   ],
   [
+    'uma quebra de linha, com o telefone sem o DDD',
+    'conteudo/colado-sem-ddd.md',
+    `${LINK}${ID_FIXO}\n${['98765', '4321'].join('-')}\n`,
+  ],
+  [
+    'uma quebra de linha, com o telefone em trincas',
+    'conteudo/colado-trincas.md',
+    `${LINK}${ID_FIXO}\n${['987', '654', '321'].join(' ')}\n`,
+  ],
+  [
+    'uma quebra de linha, com o telefone com pontos',
+    'conteudo/colado-pontos.md',
+    `${LINK}${ID_FIXO}\n${['20', '98765', '4321'].join('.')}\n`,
+  ],
+  [
+    'uma quebra de linha, com a barra depois do DDD',
+    'conteudo/colado-ddd-barra.md',
+    `${LINK}${ID_FIXO}\n20/${ID.slice(2)}\n`,
+  ],
+  [
     'uma quebra de linha, depois de dois links',
     'conteudo/colado-dois-links.md',
     `${LINK}${ID_FIXO}\n${LINK}${ID_FIXO}\n${ID}\n`,
@@ -225,6 +245,54 @@ const FIXOS_COLADOS: Array<[string, string, string]> = [
   ['DD/NNNN-NNNN', 'conteudo/fixo-barra.md', `${LINK}${ID}\n20/${FIXO_EM_METADES}\n`],
   ['DD NNNNNNNN', 'conteudo/fixo-junto.md', `${LINK}${ID}\n20 ${ID_FIXO.slice(2)}\n`],
   ['DD/NNNNNNNN', 'conteudo/fixo-barra-junto.md', `${LINK}${ID}\n20/${ID_FIXO.slice(2)}\n`],
+];
+
+// [caso, arquivo, conteúdo]: depois de dois links, a main acusava só pelo segundo link, que
+// agora passa; o telefone precisa acusar por si (auditoria do PR #170). Só a forma de um período
+// fica de fora: mês de 10 a 12, ponto ou barra, e dois anos.
+const DOIS_LINKS = `${LINK}${ID}\n${LINK}${ID_FIXO}\n`;
+const TELEFONES_DEPOIS_DE_DOIS_LINKS: Array<[string, string, string]> = [
+  ['um ponto antes do número', 'conteudo/links-ponto.md', `${DOIS_LINKS}.${ID}\n`],
+  [
+    'a barra e a primeira metade como um ano',
+    'conteudo/links-barra-ano.md',
+    `${DOIS_LINKS}20/${['2011', '3456'].join('-')}\n`,
+  ],
+  [
+    'o ponto e a primeira metade como um ano',
+    'conteudo/links-ponto-ano.md',
+    `${DOIS_LINKS}20.${['1911', '3456'].join('-')}\n`,
+  ],
+  [
+    'o ponto e as duas metades como anos, com DDD que não é um mês',
+    'conteudo/links-ponto-anos.md',
+    `${DOIS_LINKS}20.${['2023', '2024'].join('-')}\n`,
+  ],
+  [
+    'o 55 e as duas metades como anos',
+    'conteudo/links-55-anos.md',
+    `${DOIS_LINKS}55 ${['10', '2023-2024'].join('/')}\n`,
+  ],
+  [
+    'o DDD como um mês, a barra e a segunda metade que não é um ano',
+    'conteudo/links-mes-barra.md',
+    `${DOIS_LINKS}${['10', ['2011', '3456'].join('-')].join('/')}\n`,
+  ],
+  [
+    'o DDD como um mês, o ponto e a segunda metade que não é um ano',
+    'conteudo/links-mes-ponto.md',
+    `${DOIS_LINKS}${['10', ['1999', '3456'].join('-')].join('.')}\n`,
+  ],
+  [
+    'o DDD como um mês e os anos de 20xx para 19xx',
+    'conteudo/links-mes-volta.md',
+    `${DOIS_LINKS}${['10', '2023-1999'].join('.')}\n`,
+  ],
+  [
+    'o DDD como um mês e a primeira metade fora dos anos',
+    'conteudo/links-mes-fixo.md',
+    `${DOIS_LINKS}${['10', FIXO_EM_METADES].join('/')}\n`,
+  ],
 ];
 
 // [caso, arquivo, conteúdo]: um período logo depois de um achado aceito não é um telefone e
@@ -286,6 +354,7 @@ beforeAll(() => {
       ...TELEFONES_DEPOIS_DE_PERIODO,
       ...TELEFONES_DEPOIS_DE_DOIS_ACEITOS,
       ...FIXOS_COLADOS,
+      ...TELEFONES_DEPOIS_DE_DOIS_LINKS,
       ...PERIODOS_COLADOS,
       ['', PERIODO_NO_CAMINHO, LINK_COM_PERIODO],
       ['', COM_SUBLINHADO, `Fone ${ID}_casa\n`],
@@ -338,6 +407,13 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
   it.each(FIXOS_COLADOS)('acusa o fixo %s na linha seguinte ao link', (_caso, arquivo) => {
     expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
   });
+
+  it.each(TELEFONES_DEPOIS_DE_DOIS_LINKS)(
+    'acusa o telefone depois de dois links com %s',
+    (_caso, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
 
   it.each(PERIODOS_COLADOS)('aceita o período logo depois de %s', (_caso, arquivo) => {
     expect(resultado.saida).not.toContain(`${arquivo}:`);
