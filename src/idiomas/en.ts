@@ -12,6 +12,16 @@ export const en: Textos = {
   },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
+  habilidades: {
+    abertura: 'The pieces I build with.',
+    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
+    rede: 'linked in a network',
+    redeCurta: 'networked',
+  },
+  pecas: {
+    ci: 'CI: tests, builds and publishes',
+    conteiner: 'Docker container: where the API runs',
+  },
   rodape: {
     focoEm: 'focused on',
     email: 'Email',

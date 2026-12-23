@@ -20,6 +20,20 @@ export interface Textos {
     /** O que o botão diz com o menu aberto. */
     readonly fechar: string;
   };
+  readonly habilidades: {
+    /** A frase embaixo do título da seção. */
+    readonly abertura: string;
+    /** A contagem de itens de um módulo, no singular com um: "1 item", "7 itens". */
+    readonly contagem: (quantos: number) => string;
+    /** A marca do módulo da rede, ao lado da contagem; a curta vale abaixo de 768 px. */
+    readonly rede: string;
+    readonly redeCurta: string;
+  };
+  /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema"). */
+  readonly pecas: {
+    readonly ci: string;
+    readonly conteiner: string;
+  };
   readonly rodape: {
     /** Vem antes do foco do conteúdo, como em "foco em sistemas financeiros". */
     readonly focoEm: string;

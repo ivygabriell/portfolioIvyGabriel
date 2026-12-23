@@ -37,8 +37,11 @@ conteudo/
 1. Abra o arquivo da habilidade, por exemplo `conteudo/habilidades/java.ts`.
 2. Troque `categoria` pelo id de outra categoria. As categorias ficam em `conteudo/site.ts`, em `habilidades.categorias`.
 3. Troque `ordem` pela posição do item na categoria nova (veja "A ordem na página", abaixo).
-4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' } }` nessa lista. O id usa só letras minúsculas sem acento, números e hífen.
-5. Rode `AMBIENTE=previa npm run build`.
+4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' }, icone: 'banco' }` nessa lista. O id usa só letras minúsculas sem acento, números e hífen. O `icone` é opcional (veja "Categoria de habilidades", abaixo).
+5. Para a categoria virar o módulo escuro, com os itens ligados em rede, acrescente `rede: true` nela. Só uma categoria pode ter a rede.
+6. Rode `AMBIENTE=previa npm run build`.
+
+Uma categoria sem nenhuma habilidade não aparece na página; sem nenhuma habilidade, a seção e o item do menu somem.
 
 ## A ordem na página
 
@@ -78,7 +81,16 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                 |
 | `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar |
 | `contato.linkedin`, `contato.github`           | não         | links que começam com `https://`                    |
-| `habilidades.categorias`                       | sim         | as categorias, cada uma com `id` e `nome`           |
+| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                |
+
+**Categoria de habilidades** (cada item de `habilidades.categorias`)
+
+| Campo   | Obrigatório | O que é                                                                                                                              |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`    | sim         | o id, com letras minúsculas sem acento, números e hífen, como `'banco-de-dados'`                                                     |
+| `nome`  | sim         | o nome da categoria, nos dois idiomas                                                                                                |
+| `icone` | não         | um destes: `'chaves'`, `'blocos'`, `'banco'`, `'engrenagem'`, `'lupa'`, `'quadro'`, `'idiomas'`, `'grafo'`; sem ele, um ícone neutro |
+| `rede`  | não         | `true` para o módulo escuro, com os itens ligados em rede; só uma categoria pode ter                                                 |
 
 **Projeto** (`projetos/`)
 
@@ -133,6 +145,7 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 - Um e-mail malformado, ou nenhum e-mail.
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
 - Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
+- Um `icone` fora da lista, `rede: false` (apague a linha) ou `rede: true` em mais de uma categoria.
 - A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
 - Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.

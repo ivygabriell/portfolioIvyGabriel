@@ -29,10 +29,35 @@ export default {
     linkedin: 'https://exemplo.test/linkedin',
     github: 'https://exemplo.test/github',
   },
+  // As categorias da tela 2A, com a rede, uma categoria com um item só (Metodologias Ágeis) e uma
+  // vazia (Em breve), que some da página.
   habilidades: {
     categorias: [
-      { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } },
-      { id: 'front-end', nome: { pt: 'Front-end', en: 'Front-end' } },
+      {
+        id: 'linguagens',
+        nome: { pt: 'Linguagens', en: 'Programming languages' },
+        icone: 'chaves',
+      },
+      {
+        id: 'engenharia',
+        nome: { pt: 'Engenharia de Software', en: 'Software engineering' },
+        icone: 'blocos',
+      },
+      { id: 'em-breve', nome: { pt: 'Em breve', en: 'Coming soon' } },
+      { id: 'banco-de-dados', nome: { pt: 'Banco de Dados', en: 'Databases' }, icone: 'banco' },
+      { id: 'frameworks', nome: { pt: 'Frameworks', en: 'Frameworks' }, icone: 'engrenagem' },
+      {
+        id: 'ferramentas',
+        nome: { pt: 'Ferramentas e DevOps', en: 'Tools and DevOps' },
+        icone: 'lupa',
+      },
+      {
+        id: 'metodologias',
+        nome: { pt: 'Metodologias Ágeis', en: 'Agile methods' },
+        icone: 'quadro',
+      },
+      { id: 'ia', nome: { pt: 'IA Aplicada', en: 'Applied AI' }, icone: 'grafo', rede: true },
+      { id: 'idiomas', nome: { pt: 'Idiomas', en: 'Spoken languages' }, icone: 'idiomas' },
     ],
   },
 } satisfies ArquivoDoSite;

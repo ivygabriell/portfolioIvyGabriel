@@ -1,0 +1,484 @@
+/* A seção de habilidades, na variação 2A, Bancada de módulos (design-system.md). Parada e
+   montada: o movimento é de outra tarefa. O lugar de cada módulo na grade vem do build
+   (bancada.ts), nos atributos data-duas e data-tres; as portas e as linhas são pseudo-elementos,
+   fora do leitor de tela. */
+.habilidades {
+  /* O vão entre os módulos, a porta cheia e a altura dela: o meio da caixa do ícone. */
+  --habilidades-vao: var(--espaco-6);
+  --habilidades-porta: var(--espaco-4);
+  --habilidades-icone: 56px;
+  --habilidades-altura-da-porta: calc(var(--espaco-4) + var(--habilidades-icone) / 2);
+  /* A largura de uma coluna da grade, para a linha que desce sair do meio dela. */
+  --habilidades-coluna: 100cqw;
+
+  margin-top: var(--espaco-3);
+}
+
+/* As peças CI e Contêiner, ligadas uma à outra e ao trilho por uma linha de sinal que passa por
+   trás delas e só aparece nos vãos. */
+.habilidades-pecas {
+  position: relative;
+  display: flex;
+  gap: var(--espaco-3);
+  margin-left: auto;
+  background: linear-gradient(var(--destaque-linha-ligada) 0 0) center / 100% var(--traco-forte)
+    no-repeat;
+}
+
+.habilidades-pecas::after {
+  position: absolute;
+  top: calc(50% - var(--traco-forte) / 2);
+  left: 100%;
+  width: calc(var(--ate-o-trilho) - var(--traco-forte) / 2);
+  height: var(--traco-forte);
+  background: var(--destaque-linha-ligada);
+  content: '';
+}
+
+.habilidades-pecas svg {
+  width: 60px;
+  height: 60px;
+}
+
+.habilidades-bancada {
+  display: grid;
+  margin-top: var(--espaco-7);
+  container-type: inline-size;
+  gap: var(--habilidades-vao);
+  /* Uma coluna que não cresce com a palavra mais longa: com a letra grande, o texto quebra. */
+  grid-template-columns: minmax(0, 1fr);
+  /* As portas sobem acima dos módulos (z-index do ::before), mas ficam abaixo do cabeçalho. */
+  isolation: isolate;
+}
+
+.habilidades-modulo {
+  position: relative;
+  padding: var(--espaco-4);
+  border: var(--traco-modulo) solid var(--borda-forte);
+  background: var(--superficie-peca);
+}
+
+.habilidades-cabeca {
+  display: grid;
+  align-items: center;
+  column-gap: var(--espaco-3);
+  grid-template-columns: var(--habilidades-icone) minmax(0, 1fr);
+}
+
+.habilidades-icone {
+  display: grid;
+  box-sizing: border-box;
+  width: var(--habilidades-icone);
+  height: var(--habilidades-icone);
+  border: var(--traco-medio) solid var(--borda-forte);
+  background: var(--superficie-pagina);
+  grid-row: span 2;
+  place-items: center;
+}
+
+.habilidades-icone-desenho {
+  width: var(--espaco-6);
+  height: var(--espaco-6);
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.habilidades-cabeca h3 {
+  margin: 0;
+  align-self: end;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.habilidades-contagem {
+  margin-top: var(--espaco-1);
+  overflow-wrap: anywhere;
+  align-self: start;
+  color: var(--texto-secundario);
+}
+
+.habilidades-itens {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-3);
+  gap: var(--espaco-2);
+}
+
+/* Item de habilidade: texto parado, sem foco. O canto de 16 px é a pílula na altura de uma
+   linha e continua certo quando o texto quebra em duas. */
+.habilidades-item {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--espaco-1) var(--espaco-3);
+  border: var(--traco-medio) solid var(--borda-forte);
+  border-radius: var(--raio-2);
+  background: var(--superficie-pagina);
+  font-weight: var(--peso-negrito);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* O módulo da rede: escuro, com as pílulas claras de contorno de sinal. */
+.habilidades-modulo[data-rede] {
+  background: var(--superficie-escura);
+  color: var(--texto-inverso);
+}
+
+.habilidades-modulo[data-rede] .habilidades-icone {
+  border-color: var(--destaque-sinal-no-escuro);
+}
+
+.habilidades-modulo[data-rede] .habilidades-contagem {
+  color: var(--destaque-sinal-no-escuro);
+}
+
+.habilidades-modulo[data-rede] .habilidades-item {
+  border-color: var(--destaque-sinal-no-escuro);
+  background: var(--superficie-escura);
+}
+
+/* Abaixo de 768 px, a marca curta da rede; acima, a longa. */
+.habilidades-rede-longa {
+  display: none;
+}
+
+/* As cores dos ícones. */
+.habilidades-icone-azul,
+.habilidades-icone-dentes {
+  fill: var(--estado-info);
+}
+
+.habilidades-icone-azul-traco {
+  stroke: var(--estado-info);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.habilidades-icone-sinal {
+  fill: var(--destaque-sinal);
+}
+
+.habilidades-icone-sinal-traco {
+  stroke: var(--destaque-sinal);
+  stroke-width: 2.5;
+}
+
+.habilidades-icone-ouro {
+  fill: var(--enfeite-ouro);
+}
+
+.habilidades-icone-verde {
+  fill: var(--enfeite-chave);
+}
+
+.habilidades-icone-papel {
+  fill: var(--superficie-recuo);
+}
+
+.habilidades-icone-linha {
+  fill: var(--borda-linha);
+  stroke: none;
+}
+
+.habilidades-icone-tinta {
+  fill: var(--borda-forte);
+}
+
+.habilidades-icone-fino {
+  stroke-width: 1.5;
+}
+
+.habilidades-icone-dentes {
+  stroke: var(--estado-info);
+  stroke-dasharray: 3.5 4.35;
+  stroke-width: 5;
+}
+
+.habilidades-icone-cabo {
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+/* As ligações. A horizontal liga as portas cheias de dois vizinhos da mesma linha, por cima do
+   vão; a vertical desce do meio da coluna até o módulo de baixo, que a cobre com a borda. */
+.habilidades-modulo::before,
+.habilidades-modulo::after {
+  position: absolute;
+  content: none;
+}
+
+/* A horizontal: duas portas e o traço entre elas, do meio de uma borda ao meio da outra. Fica
+   por cima dos módulos, para o vizinho, que vem depois no HTML, não cobrir a porta da direita. */
+.habilidades-modulo::before {
+  z-index: 1;
+  top: calc(var(--habilidades-altura-da-porta) - var(--habilidades-porta) / 2);
+  left: calc(100% + var(--traco-modulo) / 2 - var(--habilidades-porta) / 2);
+  width: calc(var(--habilidades-vao) + var(--traco-modulo) + var(--habilidades-porta));
+  height: var(--habilidades-porta);
+  background:
+    radial-gradient(closest-side, var(--destaque-linha-ligada) 94%, transparent) left /
+      var(--habilidades-porta) 100% no-repeat,
+    radial-gradient(closest-side, var(--destaque-linha-ligada) 94%, transparent) right /
+      var(--habilidades-porta) 100% no-repeat,
+    linear-gradient(var(--destaque-linha-ligada) 0 0) center / 100% var(--traco-forte) no-repeat;
+}
+
+/* A rede liga ao trilho: a porta na borda e o traço até o trilho, na mesma conta das peças,
+   a partir da borda de fora do módulo. */
+.habilidades-modulo[data-rede]::before {
+  width: calc(
+    var(--habilidades-porta) / 2 + var(--traco-modulo) / 2 + var(--ate-o-trilho) -
+      var(--traco-forte) / 2
+  );
+  background:
+    radial-gradient(closest-side, var(--destaque-linha-ligada) 94%, transparent) left /
+      var(--habilidades-porta) 100% no-repeat,
+    linear-gradient(var(--destaque-linha-ligada) 0 0) center / 100% var(--traco-forte) no-repeat;
+  content: '';
+}
+
+/* A vertical, do meio da primeira ou da última coluna do módulo. */
+.habilidades-modulo::after {
+  top: 100%;
+  left: calc(var(--habilidades-coluna) / 2 - var(--traco-modulo) - var(--traco-forte) / 2);
+  width: var(--traco-forte);
+  height: calc(var(--habilidades-vao) + 2 * var(--traco-modulo));
+  background: var(--destaque-linha-ligada);
+}
+
+/* Uma coluna: cada módulo desce ao de baixo, pelo meio. */
+@media (width < 768px) {
+  .habilidades-modulo:not(:last-child)::after {
+    left: calc(50% - var(--traco-forte) / 2);
+    content: '';
+  }
+
+  /* A rede vira uma espinha: um item por linha, cada um com a porta na linha da esquerda. */
+  .habilidades-modulo[data-rede] .habilidades-itens {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-left: var(--espaco-6);
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-itens::before {
+    position: absolute;
+    top: var(--espaco-4);
+    bottom: 0;
+    left: var(--espaco-3);
+    width: var(--traco-forte);
+    background: var(--destaque-linha-ligada);
+    content: '';
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item {
+    position: relative;
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item::before {
+    position: absolute;
+    top: calc(50% - var(--espaco-2));
+    left: calc(-1 * var(--espaco-5) - var(--espaco-1) - var(--traco-medio));
+    width: var(--espaco-4);
+    height: var(--espaco-4);
+    border-radius: 50%;
+    background: var(--destaque-linha-ligada);
+    content: '';
+  }
+
+  /* Do meio do último item para baixo, a linha some: a espinha termina na porta dele. */
+  .habilidades-modulo[data-rede] .habilidades-item:last-child::after {
+    position: absolute;
+    top: calc(50% + var(--espaco-2));
+    bottom: calc(-1 * var(--espaco-1));
+    left: calc(-1 * var(--espaco-5) - var(--traco-medio) - var(--traco-forte));
+    width: var(--espaco-3);
+    background: var(--superficie-escura);
+    content: '';
+  }
+}
+
+@media (width >= 768px) {
+  .habilidades-pecas {
+    gap: var(--espaco-5);
+  }
+
+  .habilidades-pecas svg {
+    width: 168px;
+    height: 168px;
+  }
+
+  .habilidades-rede-longa {
+    display: inline;
+  }
+
+  .habilidades-rede-curta {
+    display: none;
+  }
+
+  /* A rede em linhas: os itens enfileirados numa linha de sinal que, no fim de cada linha, desce
+     pela direita, volta pelo meio do vão e desce pela esquerda até a linha seguinte. As pílulas,
+     escuras, cobrem a linha; ela aparece só nos vãos. A altura da linha da rede é a da pílula. */
+  .habilidades-modulo[data-rede] .habilidades-itens {
+    --habilidades-pilula: calc(1.3rem + 2 * var(--espaco-1) + 2 * var(--traco-medio));
+    --habilidades-volta: calc(var(--habilidades-pilula) + var(--espaco-6));
+
+    position: relative;
+    padding-inline: var(--espaco-4);
+    background:
+      repeating-linear-gradient(
+          transparent 0 calc(var(--habilidades-pilula) / 2 - var(--traco-forte) / 2),
+          var(--destaque-linha-ligada) 0
+            calc(var(--habilidades-pilula) / 2 + var(--traco-forte) / 2),
+          transparent 0 calc(var(--habilidades-pilula) + var(--espaco-4) - var(--traco-forte) / 2),
+          var(--destaque-linha-ligada) 0
+            calc(var(--habilidades-pilula) + var(--espaco-4) + var(--traco-forte) / 2),
+          transparent 0 var(--habilidades-volta)
+        )
+        0 0 / 100% 100%,
+      repeating-linear-gradient(
+          transparent 0 calc(var(--habilidades-pilula) / 2),
+          var(--destaque-linha-ligada) 0 calc(var(--habilidades-pilula) + var(--espaco-4)),
+          transparent 0 var(--habilidades-volta)
+        )
+        right top / var(--traco-forte) 100% no-repeat,
+      repeating-linear-gradient(
+          var(--destaque-linha-ligada) 0 calc(var(--espaco-4) + var(--habilidades-pilula) / 2),
+          transparent 0 var(--habilidades-volta)
+        )
+        left 0 top calc(var(--habilidades-pilula) + var(--espaco-4)) / var(--traco-forte) 100%
+        no-repeat;
+    row-gap: var(--espaco-6);
+  }
+
+  /* A linha não começa antes do primeiro item nem desce depois do último: o fundo do módulo a
+     cobre ali. */
+  .habilidades-modulo[data-rede] .habilidades-itens::before,
+  .habilidades-modulo[data-rede] .habilidades-itens::after {
+    position: absolute;
+    background: var(--superficie-escura);
+    content: '';
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-itens::before {
+    top: 0;
+    left: 0;
+    width: var(--espaco-4);
+    height: var(--habilidades-pilula);
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-itens::after {
+    right: 0;
+    bottom: 0;
+    width: var(--traco-forte);
+    height: calc(var(--habilidades-pilula) / 2 - var(--traco-forte) / 2);
+  }
+
+  /* A linha termina no último item: do fim dele até a borda, o fundo do módulo a cobre. A
+     cobertura começa depois do contorno do item (o left conta da borda de dentro), para não
+     tapá-lo. Em escala fracionária (125%, por exemplo), o navegador arredonda o contorno para
+     menos de 2 px, e sobraria um risco da linha entre os dois: a sombra do item, da cor do
+     módulo, tapa esse vão. O overflow corta a cobertura na borda da lista. */
+  .habilidades-modulo[data-rede] .habilidades-itens {
+    overflow: clip;
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item:last-child {
+    position: relative;
+    box-shadow: var(--traco-medio) 0 0 var(--superficie-escura);
+  }
+
+  .habilidades-modulo[data-rede] .habilidades-item:last-child::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + var(--traco-medio));
+    width: 100vw;
+    background: var(--superficie-escura);
+    content: '';
+  }
+}
+
+/* Duas colunas. */
+@media (768px <= width < 1024px) {
+  .habilidades {
+    --habilidades-coluna: calc((100cqw - var(--habilidades-vao)) / 2);
+  }
+
+  .habilidades-bancada {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .habilidades-modulo[data-duas~='largura-2'] {
+    grid-column: span 2;
+  }
+
+  .habilidades-modulo[data-duas~='liga']::before {
+    content: '';
+  }
+
+  .habilidades-modulo[data-duas~='desce-primeira']::after {
+    content: '';
+  }
+
+  .habilidades-modulo[data-duas~='desce-ultima']::after {
+    right: calc(var(--habilidades-coluna) / 2 - var(--traco-modulo) - var(--traco-forte) / 2);
+    left: auto;
+    content: '';
+  }
+}
+
+/* Três colunas, com o trio da rede: a rede nas colunas 2 e 3, os vizinhos empilhados na 1. O
+   preenchimento denso põe na coluna 1 o vizinho que vem depois da rede no HTML. */
+@media (width >= 1024px) {
+  .habilidades {
+    --habilidades-coluna: calc((100cqw - 2 * var(--habilidades-vao)) / 3);
+  }
+
+  .habilidades-bancada {
+    grid-auto-flow: row dense;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .habilidades-modulo[data-tres~='largura-2'] {
+    grid-column: span 2;
+  }
+
+  .habilidades-modulo[data-tres~='largura-3'] {
+    grid-column: span 3;
+  }
+
+  .habilidades-modulo[data-tres~='altura-2'] {
+    grid-row: span 2;
+  }
+
+  .habilidades-modulo[data-tres~='coluna-2'] {
+    grid-column: 2 / span 2;
+  }
+
+  .habilidades-modulo[data-tres~='liga']::before {
+    content: '';
+  }
+
+  .habilidades-modulo[data-tres~='desce-primeira']::after {
+    content: '';
+  }
+
+  .habilidades-modulo[data-tres~='desce-ultima']::after {
+    right: calc(var(--habilidades-coluna) / 2 - var(--traco-modulo) - var(--traco-forte) / 2);
+    left: auto;
+    content: '';
+  }
+}
+
+/* No alto contraste, os desenhos passam às cores do sistema, e o contorno continua à vista. */
+@media (forced-colors: active) {
+  .habilidades-icone-desenho {
+    stroke: CanvasText;
+  }
+}
