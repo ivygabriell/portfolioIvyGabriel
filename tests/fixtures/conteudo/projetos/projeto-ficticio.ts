@@ -10,6 +10,10 @@ export default {
   tecnologias: ['Java', 'Spring Boot'],
   estado: 'concluido',
   destaque: true,
+  financas: {
+    pt: 'Conferir cada pagamento fictício antes de cobrar.',
+    en: 'Check each sample payment before charging.',
+  },
   inicio: '2025-03',
   fim: '2025-06',
   repositorio: 'https://exemplo.test/projeto-ficticio',
