@@ -180,7 +180,7 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ...(premio ? [sobre.ordinal(premio.colocacao)] : []),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
     ':',
-    '0123456789'.repeat(4),
+    '0123456789',
     'CI',
     'Docker',
     'JWT',

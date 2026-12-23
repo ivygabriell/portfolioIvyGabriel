@@ -1,6 +1,7 @@
 // Os desenhos da variação 4B: enfeites, todos fora do leitor de tela. A chave ligada, a fita e o
 // disco da medalha, os cordões e o canto e a régua do cartão. O que eles dizem está em texto ao
 // lado (Sobre.tsx).
+import { useId } from 'react';
 
 /** A chave desenhada de um acesso, ligada: não é um controle. */
 export function Chave() {
@@ -66,11 +67,15 @@ export function Medalha({ numero, lugar }: { numero: string; lugar: string }) {
   );
 }
 
-// 40 algarismos, um a cada 26 px: a largura do cartão no desktop. O que passa dela não aparece.
-const REGUA = Array.from({ length: 40 }, (_, i) => i);
+// Um algarismo a cada 26 px.
+const PASSO_DA_REGUA = 26;
+const ALGARISMOS = '0123456789';
 
 /** O canto cortado e a régua de números do cartão perfurado. */
 export function EnfeitesDoCartao() {
+  // De 0 a 9, repetido na largura do cartão. Escritos em fila, os algarismos pareceriam um
+  // telefone para quem confere os dados pessoais das páginas (check:dados-pessoais).
+  const regua = useId();
   return (
     <>
       <svg className="sobre-canto" viewBox="0 0 40 40" aria-hidden="true">
@@ -78,9 +83,17 @@ export function EnfeitesDoCartao() {
         <path className="sobre-canto-corte" d="M0 0L40 40" />
       </svg>
       <svg className="sobre-regua" aria-hidden="true">
-        <text x={REGUA.map((i) => 4 + 26 * i).join(' ')} y="10">
-          {REGUA.map((i) => i % 10).join('')}
-        </text>
+        <pattern
+          id={regua}
+          width={PASSO_DA_REGUA * ALGARISMOS.length}
+          height="12"
+          patternUnits="userSpaceOnUse"
+        >
+          <text x={[...ALGARISMOS].map((_, i) => 4 + PASSO_DA_REGUA * i).join(' ')} y="10">
+            {ALGARISMOS}
+          </text>
+        </pattern>
+        <rect width="100%" height="100%" fill={`url(#${regua})`} />
       </svg>
     </>
   );

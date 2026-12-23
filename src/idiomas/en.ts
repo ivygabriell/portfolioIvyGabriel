@@ -13,7 +13,6 @@ function aberturaDosProjetos(quantos: number): string {
 
 // O sufixo de cada ordinal: 1st, 2nd, 3rd, 4th, 11th.
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules
-const ORDINAIS = new Intl.PluralRules('en', { type: 'ordinal' });
 const SUFIXOS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
   zero: 'th',
   one: 'st',
@@ -22,6 +21,12 @@ const SUFIXOS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
   many: 'th',
   other: 'th',
 };
+
+// O PluralRules nasce aqui dentro, e não ao carregar o módulo: assim ele não entra no idioma.js.
+function ordinal(colocacao: number): string {
+  const regra = new Intl.PluralRules('en', { type: 'ordinal' }).select(colocacao);
+  return `${colocacao}${SUFIXOS[regra]}`;
+}
 
 export const en: Textos = {
   lang: 'en',
@@ -65,7 +70,7 @@ export const en: Textos = {
     cracha: 'Access · about me',
     acessos: 'Access granted',
     liberado: 'granted',
-    ordinal: (colocacao) => `${colocacao}${SUFIXOS[ORDINAIS.select(colocacao)]}`,
+    ordinal,
     lugar: 'place',
     verPost: 'See the post',
     sobreOPremio: 'about the award',
