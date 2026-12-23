@@ -76,8 +76,8 @@ try {
   writeFileSync(join(SAIDA, '_headers'), gerarCabecalhos(site.ambiente));
   console.log(`Build: ${SAIDA}/ pronto, com AMBIENTE=${site.ambiente}.`);
 } catch (erro) {
-  // O que já saiu também se apaga: um dist/ pela metade teria o que o Vite copiou de public/.
-  rmSync(SAIDA, { recursive: true, force: true });
   console.error(`Build: ${mensagem(erro)}`);
   process.exitCode = 1;
+  // O que já saiu também se apaga: um dist/ pela metade teria o que o Vite copiou de public/.
+  rmSync(SAIDA, { recursive: true, force: true });
 }

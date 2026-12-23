@@ -39,7 +39,14 @@ addEventListener('load', () => {
 // ficam de fora: o foco deles vem da âncora, que já rola a página.
 const FOCO_DE_TECLADO =
   ':is(main, footer) :is(a, button, input, select, textarea, summary):focus-visible';
+// Quem volta de outra janela recebe o foco de novo no mesmo elemento: ali a página não se mexe.
+let focoAoSairDaJanela: Element | null = null;
+addEventListener('blur', () => {
+  focoAoSairDaJanela = document.activeElement;
+});
 document.addEventListener('focusin', ({ target }) => {
-  if (target instanceof Element && target.matches(FOCO_DE_TECLADO))
+  const voltou = target === focoAoSairDaJanela;
+  focoAoSairDaJanela = null;
+  if (!voltou && target instanceof Element && target.matches(FOCO_DE_TECLADO))
     target.scrollIntoView({ block: 'nearest' });
 });

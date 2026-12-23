@@ -272,6 +272,30 @@ test('quem recebe o foco pela metade, sob o cabeçalho, aparece inteiro', async 
   await afirmarForaDoCabecalho(page, alvo);
 });
 
+// Quem volta de outra janela recebe o foco de novo no mesmo link. A página fica onde a pessoa a
+// deixou: a rolagem só muda por ação dela (R-36).
+test('voltar para a janela não puxa a página até o link que tem o foco', async ({ page }) => {
+  await abrirComAIlha(page);
+  await page.keyboard.press('Shift');
+  const link = page.locator('main').getByRole('link', { name: 'GitHub' }).first();
+  await link.focus();
+  await expect(link).toBeFocused();
+  const rolada = await rolarComAsLetrasProntas(page, 1500);
+
+  const depois = await link.evaluate((elemento) => {
+    window.dispatchEvent(new FocusEvent('blur'));
+    elemento.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    return window.scrollY;
+  });
+  expect(depois).toBe(rolada);
+
+  // Controle: sem ter saído da janela, o mesmo evento rola a página até o link.
+  await link.evaluate((elemento) =>
+    elemento.dispatchEvent(new FocusEvent('focusin', { bubbles: true })),
+  );
+  await afirmarForaDoCabecalho(page, link);
+});
+
 test('controle: acusa um título que para embaixo do cabeçalho', async ({ page }) => {
   await abrirComAIlha(page);
   const titulo = page.getByRole('heading', { level: 2, name: 'Projetos' });
