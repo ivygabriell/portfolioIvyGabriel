@@ -1202,3 +1202,107 @@ describe('exemplo na produção', () => {
     ]);
   });
 });
+
+describe('sobre mim, prêmio e certificações (R-19)', () => {
+  const PREMIO = {
+    colocacao: 2,
+    evento: { pt: 'no Evento Fictício', en: 'at the Sample Event' },
+    duracao: { pt: '24 horas', en: '24 hours' },
+    valor: { pt: 'Prêmio de exemplo', en: 'Sample prize' },
+    frase: { pt: 'o que foi feito.', en: 'what was done.' },
+    link: 'https://exemplo.test/publicacao',
+  };
+  const comSobreMim = (sobreMim: object) => arquivos({ 'site.ts': { ...SITE, sobreMim } });
+  const comPremio = (premio: object) => comSobreMim({ ...SITE.sobreMim, premio });
+
+  it('o texto do sobre mim tem até 400 caracteres em cada idioma', () => {
+    const comTexto = (pt: number, en: number) =>
+      erros(comSobreMim({ ...SITE.sobreMim, texto: { pt: 'a'.repeat(pt), en: 'a'.repeat(en) } }));
+
+    expect(comTexto(400, 400)).toEqual([]);
+    expect(comTexto(401, 400)).toEqual([
+      'conteudo/site.ts: sobreMim.texto.pt: precisa ter até 400 caracteres',
+    ]);
+    expect(comTexto(400, 401)).toEqual([
+      'conteudo/site.ts: sobreMim.texto.en: precisa ter até 400 caracteres',
+    ]);
+  });
+
+  it('o prêmio chega às páginas como foi escrito', () => {
+    const resultado = validarConteudo(PASTA, comPremio(PREMIO));
+
+    if (!resultado.ok) throw new Error(resultado.erros.join('\n'));
+    expect(resultado.valor.site.sobreMim.premio).toEqual(PREMIO);
+  });
+
+  it('aceita o prêmio sem link', () => {
+    expect(erros(comPremio({ ...PREMIO, link: undefined }))).toEqual([]);
+  });
+
+  it('aceita o sobre mim sem o texto: a pessoa pode ter só as soft skills', () => {
+    expect(erros(comSobreMim({ softSkills: SITE.sobreMim.softSkills }))).toEqual([]);
+  });
+
+  it.each([['colocacao'], ['evento'], ['duracao'], ['valor'], ['frase']])(
+    'recusa o prêmio sem %s',
+    (campo) => {
+      expect(erros(comPremio({ ...PREMIO, [campo]: undefined }))).toEqual([
+        `conteudo/site.ts: sobreMim.premio.${campo}: obrigatório, e está faltando`,
+      ]);
+    },
+  );
+
+  it.each([['evento'], ['duracao'], ['valor'], ['frase']])(
+    'recusa o prêmio com %s num idioma só',
+    (campo) => {
+      expect(erros(comPremio({ ...PREMIO, [campo]: { pt: 'texto' } }))).toEqual([
+        `conteudo/site.ts: sobreMim.premio.${campo}.en: obrigatório, e está faltando`,
+      ]);
+    },
+  );
+
+  it.each([[0], [1.5]])('recusa a colocação %s', (colocacao) => {
+    expect(erros(comPremio({ ...PREMIO, colocacao }))).toEqual([
+      'conteudo/site.ts: sobreMim.premio.colocacao: precisa ser um número inteiro maior que zero',
+    ]);
+  });
+
+  it('o nome do time não tem campo: o build recusa', () => {
+    expect(erros(comPremio({ ...PREMIO, time: 'Time Fictício' }))).toEqual([
+      'conteudo/site.ts: sobreMim.premio: campo que não existe: "time"',
+    ]);
+  });
+
+  it('recusa javascript: no link do prêmio', () => {
+    expect(erros(comPremio({ ...PREMIO, link: 'javascript:alert(1)' }))).toEqual([
+      'conteudo/site.ts: sobreMim.premio.link: precisa ser um endereço que começa com https://',
+    ]);
+  });
+
+  it.each([
+    ['https://exemplo.test/publicacao?utm_source=share'],
+    ['https://exemplo.test/publicacao/?rcm=abc'],
+    ['https://exemplo.test/publicacao#utm_source=share'],
+    ['https://exemplo.test/publicacao%3Futm_source=share'],
+    ['https://exemplo.test/publicacao%3forigem=share'],
+    ['https://exemplo.test/publicacao%23compartilhado'],
+    ['https://exemplo.test/publicacao？origem=share'],
+    ['https://exemplo.test/publicacao;utm_source=share'],
+  ])('recusa %s: o link do prêmio não leva parâmetros de rastreamento', (link) => {
+    expect(erros(comPremio({ ...PREMIO, link }))).toEqual([
+      'conteudo/site.ts: sobreMim.premio.link: apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
+    ]);
+  });
+
+  it('recusa a certificação sem nenhum tema: o cartão não teria furo', () => {
+    expect(erros(arquivos({ 'certificacoes/curso.ts': { ...CERTIFICACAO, temas: [] } }))).toEqual([
+      'conteudo/certificacoes/curso.ts: temas: precisa de pelo menos um item',
+    ]);
+  });
+
+  it.each([['concluidaEm'], ['horas'], ['link']])('aceita a certificação sem %s', (campo) => {
+    const certificacao = { ...CERTIFICACAO, [campo]: undefined };
+
+    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([]);
+  });
+});

@@ -27,6 +27,10 @@ const fala = texto.max(LIMITE_DA_FALA, {
 });
 const falaDoBot = z.strictObject({ pt: fala, en: fala }).optional();
 
+/** O texto do sobre mim: até 400 caracteres (R-19). */
+const ate400 = texto.max(400, { error: 'precisa ter até 400 caracteres' });
+const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
+
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
  * endereço sem protocolo.
@@ -36,6 +40,15 @@ const link = z
   .refine((valor) => /^https:\/\/[^\s/]+\S*$/.test(valor) && URL.canParse(valor), {
     error: 'precisa ser um endereço que começa com https://',
   });
+
+/**
+ * O link do prêmio, sem nada depois do "?" ou do "#": ali ficam os parâmetros de rastreamento
+ * que as redes põem ao copiar o endereço (R-19), e um deles pode dizer quem o copiou. Valem
+ * também os dois escritos como código (%3F e %23), o "？" largo e o utm_ solto.
+ */
+const linkSemRastro = link.refine((valor) => !/[?#？]|%3f|%23|utm_/i.test(valor), {
+  error: 'apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
+});
 
 /**
  * Um id: letras minúsculas, números e hífen, sem hífen nas pontas nem dobrado. É o formato do
@@ -130,12 +143,27 @@ function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.co
 }
 
 /**
- * A chave que compara dois nomes de habilidade ou de tecnologia: Java e JAVA, "Spring Boot" e "Spring  Boot",
+ * A chave que compara dois nomes (habilidade, tecnologia, emissor ou tema): Java e JAVA, "Spring Boot" e "Spring  Boot",
  * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
  */
 export function chaveDoNome(nome: string): string {
   return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 }
+
+/**
+ * O prêmio (R-19). O nome do time não tem campo, porque a página não o mostra: o esquema estrito
+ * recusa quem tentar escrevê-lo.
+ */
+const premio = z.strictObject({
+  /** 1 vira "1º lugar" em português e "1st place" em inglês. */
+  colocacao: inteiroMaiorQueZero,
+  /** Continua a colocação no título, com a preposição: "no Evento", "na Maratona". */
+  evento: textoNosDoisIdiomas,
+  duracao: textoNosDoisIdiomas,
+  valor: textoNosDoisIdiomas,
+  frase: textoNosDoisIdiomas,
+  link: linkSemRastro.optional(),
+});
 
 /** O projeto diz pelo menos o problema ou o que a pessoa fez (R-03); os dois podem vir juntos. */
 function problemaOuOQueFiz(
@@ -180,9 +208,11 @@ export const esquemaDoSite = z.strictObject({
     frase: textoNosDoisIdiomas,
     foco: textoNosDoisIdiomas,
   }),
+  // O que falta aqui some da página (R-19).
   sobreMim: z.strictObject({
-    texto: textoNosDoisIdiomas,
+    texto: textoDoSobreMim.optional(),
     softSkills: z.array(textoNosDoisIdiomas),
+    premio: premio.optional(),
   }),
   // Sem e-mail, o site não vai ao ar (R-04).
   contato: z.strictObject({
@@ -263,9 +293,11 @@ export const esquemaDaCertificacao = z.strictObject({
   exemplo,
   nome: textoNosDoisIdiomas,
   emissor: texto,
-  horas: inteiroMaiorQueZero,
-  temas: z.array(textoNosDoisIdiomas),
-  concluidaEm: mes,
+  /** As horas somam por emissor; sem elas, a página mostra só o emissor. */
+  horas: inteiroMaiorQueZero.optional(),
+  temas: z.array(textoNosDoisIdiomas).min(1),
+  /** Opcional: a pessoa pode ter só o total por emissor. */
+  concluidaEm: mes.optional(),
   link: link.optional(),
 });
 
@@ -284,6 +316,7 @@ export type Projeto = ComId<z.output<typeof esquemaDoProjeto>>;
 export type Experiencia = ComId<z.output<typeof esquemaDaExperiencia>>;
 export type Habilidade = ComId<z.output<typeof esquemaDaHabilidade>>;
 export type Certificacao = ComId<z.output<typeof esquemaDaCertificacao>>;
+export type Premio = NonNullable<Site['sobreMim']['premio']>;
 export type Categoria = Site['habilidades']['categorias'][number];
 
 export interface Conteudo {

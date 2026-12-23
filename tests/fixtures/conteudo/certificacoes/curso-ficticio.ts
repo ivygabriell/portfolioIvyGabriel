@@ -8,6 +8,12 @@ export default {
   temas: [
     { pt: 'Testes automatizados', en: 'Automated testing' },
     { pt: 'APIs REST', en: 'REST APIs' },
+    { pt: 'Tema 03', en: 'Topic 03' },
+    { pt: 'Tema de exemplo 04', en: 'Sample topic 04' },
+    { pt: 'Tema 05', en: 'Topic 05' },
+    { pt: 'Tema 06', en: 'Topic 06' },
+    { pt: 'Tema 07', en: 'Topic 07' },
+    { pt: 'Tema de exemplo 08', en: 'Sample topic 08' },
   ],
   concluidaEm: '2024-11',
   link: 'https://exemplo.test/certificado',
