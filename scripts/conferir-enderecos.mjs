@@ -144,11 +144,7 @@ export function enderecosDoSite(texto, formato = 'html') {
  */
 function ehDoSite(endereco, siteUrl) {
   if (endereco === siteUrl) return true;
-  return (
-    endereco.startsWith(`${siteUrl}/`) &&
-    URL.canParse(endereco) &&
-    new URL(endereco).href === endereco
-  );
+  return endereco.startsWith(`${siteUrl}/`) && new URL(endereco).href === endereco;
 }
 
 /**

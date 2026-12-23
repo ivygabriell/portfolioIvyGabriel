@@ -19,8 +19,8 @@ export const ALTERNATIVAS: readonly { hrefLang: string; caminho: string }[] = [
 
 /**
  * O sitemap.xml: só o início de cada idioma. A raiz só salta para um deles, e as 404 não entram
- * nos buscadores. O SITE_URL já vem conferido, só https:// e o domínio. Se o
- * domínio tivesse um &, o XML sairia inválido, e a conferência do dist/ pararia o build.
+ * nos buscadores. O SITE_URL já vem conferido, só https:// e o domínio. Se o domínio tivesse um
+ * &, o XML sairia inválido, e a conferência do dist/ pararia o build.
  * https://www.sitemaps.org/protocol.html
  */
 export function mapaDoSite(siteUrl: string): string {

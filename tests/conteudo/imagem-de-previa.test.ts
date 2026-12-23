@@ -5,6 +5,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -104,6 +105,17 @@ describe('o campo de texto do PNG', () => {
     ['com outro cabeçalho', juntar(comTextos(criarPng(), 'a'), CABECALHO), 'bloco IHDR'],
     ['sem o desenho', SEM_DESENHO, 'não tem o desenho'],
     ['cortado no fim de um bloco', comTextos(criarPng(), 'a').subarray(0, -12), 'está cortado'],
+    [
+      'com dados no bloco do fim',
+      Buffer.concat([
+        ASSINATURA,
+        CABECALHO,
+        CAMPO,
+        bloco('IDAT', Buffer.alloc(1)),
+        bloco('IEND', Buffer.from('escondido')),
+      ]),
+      'tem dados no bloco do fim',
+    ],
     ['com um segundo campo de texto', montar(CABECALHO, CAMPO, CAMPO), 'bloco iTXt'],
     ['com outro campo de texto', montar(CABECALHO, OUTRO_CAMPO), 'não traz o campo de texto'],
     ['que não começa pelo cabeçalho', montar(CAMPO, CAMPO), 'não tem o cabeçalho'],
@@ -202,6 +214,17 @@ describe('as imagens que o build acha', () => {
     expect(() => gravarImagem(raiz, 'pt', comTextos(criarPng(), 'a'))).toThrow(
       'sem link simbólico no caminho',
     );
+  });
+
+  it('gravar recusa public/ como link simbólico, mesmo sem a pasta das imagens', () => {
+    rmSync(join(raiz, 'public'), { recursive: true });
+    mkdirSync(join(raiz, 'fora'));
+    symlinkSync('fora', join(raiz, 'public'));
+
+    expect(() => gravarImagem(raiz, 'pt', comTextos(criarPng(), 'a'))).toThrow(
+      'sem link simbólico no caminho',
+    );
+    expect(readdirSync(join(raiz, 'fora'))).toEqual([]);
   });
 
   it('gravar troca o link simbólico pelo arquivo, sem escrever no destino dele', () => {

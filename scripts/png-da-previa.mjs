@@ -3,7 +3,7 @@
 // de que conteúdo a imagem é, sem ler o desenho. Quem a desenha é o scripts/imagem-de-previa.mjs.
 // O arquivo só tem o desenho e esse campo: nenhuma data, programa, pessoa ou lugar.
 // https://www.w3.org/TR/png-3/ (blocos, em "5 Datastream structure", e "11.3.3.4 iTXt")
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 
@@ -46,6 +46,7 @@ function lerBlocos(png) {
       dados: png.subarray(inicio + 8, fim - 4),
       inteiro: png.subarray(inicio, fim),
     });
+    if (tipo === 'IEND' && fim > inicio + 12) throw new Error('tem dados no bloco do fim');
     if (tipo === 'IEND' && fim < png.length) throw new Error('tem algo depois do fim da imagem');
     inicio = fim;
   }
@@ -110,10 +111,11 @@ export function lerPng(png) {
  * @param {string} raiz
  */
 function conferirPasta(raiz) {
-  const pasta = join(raiz, PASTA);
-  if (!lstatSync(pasta, { throwIfNoEntry: false })) return;
-  if (realpathSync(pasta) !== join(realpathSync(raiz), PASTA))
-    throw new Error(`${PASTA}: precisa ser uma pasta de verdade, sem link simbólico no caminho.`);
+  for (const pasta of ['public', PASTA]) {
+    const info = lstatSync(join(raiz, pasta), { throwIfNoEntry: false });
+    if (info && !info.isDirectory())
+      throw new Error(`${pasta}: precisa ser uma pasta de verdade, sem link simbólico no caminho.`);
+  }
 }
 
 /**

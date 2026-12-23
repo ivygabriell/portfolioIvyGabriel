@@ -78,7 +78,7 @@ npm run imagem-de-previa
 
 - **Precisa do navegador dos testes.** Se for a primeira vez na máquina, rode antes `npm run navegadores`.
 - **Envie as duas imagens** no mesmo commit do texto. Se você esquecer, um teste falha e diz qual comando rodar, e a produção não publica a imagem velha.
-- **Não troque o arquivo à mão.** O que está escrito na imagem fica guardado também dentro do arquivo, e o build recusa um PNG sem esse texto, danificado ou com outros dados dentro.
+- **Não troque o arquivo à mão.** O que está escrito na imagem fica guardado também dentro do arquivo, e o build recusa um PNG sem esse texto, danificado ou com outra informação guardada, como data ou lugar.
 - **Um texto comprido demais** para o desenho faz o comando falhar, dizendo qual é.
 - **Mantenha os dois arquivos.** Se faltar um, o teste falha. O build ainda funciona: a prévia daquele idioma sai só com o título e a descrição, sem imagem quebrada.
 
