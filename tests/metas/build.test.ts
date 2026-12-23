@@ -55,6 +55,7 @@ describe('npm run build: o que sai', () => {
       '404.html',
       '_headers',
       '_redirects',
+      'assets/QuemConstroi-HASH.js',
       'assets/estilos-HASH.css',
       'assets/idioma-HASH.js',
       'assets/ilhas-HASH.js',

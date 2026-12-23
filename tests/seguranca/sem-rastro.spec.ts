@@ -38,6 +38,26 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
+  // Vai até a faixa dos bots, que só então pede o arquivo dela, e ao próprio site. Escolhe um bot, lê
+  // a fala e fecha.
+  'quem-constroi': async (ilha) => {
+    await ilha.scrollIntoViewIfNeeded();
+    const bot = ilha.getByRole('button').first();
+    await bot.click();
+    await expect(ilha.getByRole('status'), 'o bot falou').not.toBeEmpty();
+    await bot.press('Escape');
+    await expect(ilha.getByRole('status'), 'o balão fechou').toBeEmpty();
+    const { origem, pedidos } = await ilha.evaluate(() => ({
+      origem: location.origin,
+      pedidos: performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name)
+        .filter((endereco) => endereco.includes('QuemConstroi')),
+    }));
+    expect(pedidos, 'o arquivo da ilha').toEqual([
+      expect.stringMatching(new RegExp(`^${literal(origem)}/assets/QuemConstroi-[\\w-]+\\.js$`)),
+    ]);
+  },
   // Copia o e-mail. Cada motor decide se deixa: vale a mensagem de copiado ou a alternativa.
   'copiar-email': async (ilha) => {
     await ilha.getByRole('button').click();
@@ -48,9 +68,9 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
   },
 };
 
-// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e o copiar
-// e-mail, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
-const ILHAS_DO_INICIO = ['menu', 'copiar-email'];
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu, a faixa
+// dos bots e o copiar e-mail, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu', 'quem-constroi', 'copiar-email'];
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 
