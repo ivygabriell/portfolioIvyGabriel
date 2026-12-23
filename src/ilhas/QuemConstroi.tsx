@@ -164,7 +164,7 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
                   da peça, com a ponta comprida até o canto do bot. */}
               {orador.bot === 'builder' && (
                 <svg className="quem-constroi-ponta-longa" viewBox="0 0 46 72" aria-hidden="true">
-                  <path d="M24 0 1 71 46 0" />
+                  <path d="M24 0 1 71 40 0" />
                 </svg>
               )}
             </div>

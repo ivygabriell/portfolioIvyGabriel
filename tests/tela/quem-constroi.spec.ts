@@ -163,7 +163,7 @@ async function textosCobertos(
         .filter(
           (texto) =>
             !texto.matches('.quem-constroi-lugar, [aria-hidden="true"] *') &&
-            getComputedStyle(texto).visibility === 'visible',
+            texto.checkVisibility({ visibilityProperty: true }),
         )
         .map((texto) => ({ nome: texto.textContent?.trim(), caixa: texto.getBoundingClientRect() }))
         .filter(({ caixa }) => caixa.width > 0);
@@ -200,9 +200,27 @@ async function cobertosPeloBalao(pagina: Page): Promise<string[]> {
   return faixa(pagina).evaluate((figura, anel) => {
     const caixa = figura.querySelector('.quem-constroi-balao');
     if (!caixa) throw new Error('sem o balão');
-    const desenhos = [caixa, ...caixa.querySelectorAll('svg')].map((d) =>
-      d.getBoundingClientRect(),
-    );
+    // A ponta é um triângulo: em fatias, a caixa inteira dela não conta como desenho.
+    const fatias = (ponta: Element) => {
+      const { left, top, width, height } = ponta.getBoundingClientRect();
+      const vertices = (ponta.querySelector('path')?.getAttribute('d') ?? '').match(/\d+/g);
+      const [, , larguraDaTela = NaN] = (ponta.getAttribute('viewBox') ?? '')
+        .split(' ')
+        .map(Number);
+      if (vertices?.length !== 6) throw new Error('a ponta não é um triângulo');
+      const [a = NaN, , bico = NaN, , b = NaN] = vertices.map(Number);
+      const deCabecaParaBaixo = getComputedStyle(ponta).rotate === '180deg';
+      return Array.from({ length: 16 }, (_, i) => {
+        const x = (base: number) => ((base + ((bico - base) * i) / 16) / larguraDaTela) * width;
+        const [de, ate] = [x(a), x(b)];
+        const y = deCabecaParaBaixo ? height - ((i + 1) * height) / 16 : (i * height) / 16;
+        return new DOMRect(left + de, top + y, ate - de, height / 16);
+      });
+    };
+    const desenhos = [
+      caixa.getBoundingClientRect(),
+      ...[...caixa.querySelectorAll('svg')].filter((p) => p.checkVisibility()).flatMap(fatias),
+    ];
     const alvos = [
       ...[...figura.querySelectorAll('.quem-constroi-lugar')].map((lugar) => ({
         nome: lugar.getAttribute('aria-label') ?? '',
@@ -219,7 +237,7 @@ async function cobertosPeloBalao(pagina: Page): Promise<string[]> {
         .filter(
           (texto) =>
             !texto.matches('.quem-constroi-lugar, [role="status"] *, [aria-hidden="true"] *') &&
-            getComputedStyle(texto).visibility === 'visible',
+            texto.checkVisibility({ visibilityProperty: true }),
         )
         .map((texto) => ({
           nome: texto.textContent?.trim() ?? '',
@@ -268,6 +286,11 @@ test.describe('a carga da ilha', () => {
     const pedidos: string[] = [];
     page.on('request', (pedido) => {
       if (ARQUIVO_DA_ILHA.test(new URL(pedido.url()).pathname)) pedidos.push(pedido.url());
+    });
+    // Numa tela alta, a faixa já está a menos de uma tela de entrar na abertura.
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 1280 }),
+      height: 500,
     });
     await page.goto(`${site()}/pt/`);
     await page.evaluate(() => document.fonts.ready);
@@ -362,9 +385,10 @@ test.describe('o balão', () => {
         for (const width of larguras()) {
           await page.setViewportSize({ width, height: 900 });
           for (const nome of nomes) {
+            // O clique de verdade é o dos outros testes: aqui, 36 vezes, ele só esperaria quadros.
             await page
               .getByRole('button', { name: new RegExp(`(Bot ${nome}|${nome} bot)`) })
-              .click();
+              .dispatchEvent('click');
             await expect(balao(page)).toContainText(nome);
 
             expect(await cobertosPeloBalao(page), `${nome} em ${width} px, letra ${raiz}`).toEqual(
@@ -569,7 +593,7 @@ test.describe('o laço', () => {
 
   test('controle: acusa a peça que passa por cima do título', async ({ page }) => {
     await abrirAFaixa(page);
-    await acrescentarRegra(page, '.quem-constroi-peca { margin-bottom: 200px }');
+    await acrescentarRegra(page, '.quem-constroi-titulo { position: fixed; inset: 0 }');
 
     const { cobertos } = await textosCobertos(page, [2000]);
 
