@@ -64,6 +64,8 @@ describe('a imagem de prévia do link (R-07)', () => {
     'property="twitter:image"',
     'name="og:image"',
     'property="og:image:url"',
+    'property="og:image:secure_url"',
+    'name="twitter:image:src"',
     'property=" OG:image "',
   ])('acusa a que não existe em %s', (atributo) => {
     const html = comImagem('b.png').replace('property="og:image"', atributo);

@@ -1,6 +1,9 @@
 // A prévia do link e os buscadores (R-07), no HTML que o build gera, lido sem rodar nenhum
 // script: o que se afirma aqui vale também para quem só lê o HTML, como o robô do LinkedIn.
-import { describe, expect, it } from 'vitest';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { gerarPaginas } from '../gerar';
 import type { ImagensDaPrevia } from './imagem';
@@ -166,6 +169,40 @@ describe('dados estruturados (R-07)', () => {
       name: 'Pessoa Fictícia',
       url: 'https://portfolio.test',
     });
+  });
+});
+
+// Nas fixtures o título é igual nos dois idiomas, e a troca de um pelo outro não apareceria.
+describe('com um título em cada idioma', () => {
+  const IGUAIS = "titulo: { pt: 'Full Stack Developer', en: 'Full Stack Developer' }";
+  const DIFERENTES = "titulo: { pt: 'Pessoa Desenvolvedora', en: 'Developer' }";
+  let raiz: string;
+
+  beforeEach(() => {
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'titulos-')));
+    cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
+    const site = join(raiz, 'conteudo/site.ts');
+    writeFileSync(site, readFileSync(site, 'utf8').replace(IGUAIS, DIFERENTES));
+    vi.spyOn(process, 'cwd').mockReturnValue(raiz);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['pt/index.html', 'Pessoa Desenvolvedora'],
+    ['en/index.html', 'Developer'],
+  ])('%s usa o do idioma dela na aba, na prévia e nos dados', async (arquivo, titulo) => {
+    const imagens = { pt: PT, en: EN };
+    const paginas = await gerarPaginas(SITE, { ...ARQUIVOS, imagens }, 'conteudo');
+    const pagina = lerHtml(paginas.get(arquivo) ?? '');
+
+    expect(pagina.querySelector('title')?.textContent).toBe(`Pessoa Fictícia · ${titulo}`);
+    expect(metas(pagina, 'og:title')).toEqual([`Pessoa Fictícia · ${titulo}`]);
+    expect(metas(pagina, 'og:image:alt')).toEqual([`Pessoa Fictícia · ${titulo}`]);
+    expect(dados(pagina)).toMatchObject({ '@type': 'Person', jobTitle: titulo });
   });
 });
 

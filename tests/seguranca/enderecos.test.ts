@@ -188,6 +188,7 @@ describe('endereços do próprio site', () => {
     'og:image',
     'og:image:url',
     'og:image:secure_url',
+    'twitter:url',
     'twitter:image',
     'twitter:image:src',
     ' OG:Image ',

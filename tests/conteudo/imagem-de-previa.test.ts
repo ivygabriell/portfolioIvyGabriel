@@ -216,6 +216,13 @@ describe('as imagens que o build acha', () => {
     );
   });
 
+  it('recusa public/ como link simbólico, com a pasta das imagens dentro', () => {
+    renameSync(join(raiz, 'public'), join(raiz, 'fora'));
+    symlinkSync('fora', join(raiz, 'public'));
+
+    expect(() => lerImagensDaPrevia(raiz)).toThrow('sem link simbólico no caminho');
+  });
+
   it('gravar recusa public/ como link simbólico, mesmo sem a pasta das imagens', () => {
     rmSync(join(raiz, 'public'), { recursive: true });
     mkdirSync(join(raiz, 'fora'));
@@ -260,8 +267,12 @@ describe('as imagens do repositório', () => {
   });
 
   it('as duas são desenhos diferentes', () => {
-    const [pt, en] = ['pt', 'en'].map((i) => readFileSync(`public/midia/previa-${i}.png`));
+    // Só do desenho em diante: o campo de texto, que vem antes, já é diferente.
+    const [pt, en] = ['pt', 'en'].map((idioma) => {
+      const png = readFileSync(`public/midia/previa-${idioma}.png`);
+      return png.subarray(png.indexOf('IDAT')).toString('base64');
+    });
 
-    expect(pt?.equals(en ?? Buffer.alloc(0))).toBe(false);
+    expect(pt).not.toBe(en);
   });
 });
