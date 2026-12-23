@@ -59,6 +59,23 @@ export interface Textos {
     readonly rede: string;
     readonly redeCurta: string;
   };
+  readonly sobre: {
+    /** O rótulo da faixa do crachá (4B). */
+    readonly cracha: string;
+    /** O título da lista das soft skills. */
+    readonly acessos: string;
+    /** O estado de cada acesso; abaixo de 768 px, só para quem ouve. */
+    readonly liberado: string;
+    /** A colocação do prêmio: "1º", "1st". */
+    readonly ordinal: (colocacao: number) => string;
+    readonly lugar: string;
+    readonly verPost: string;
+    /** O fim do nome do link do prêmio, só para quem ouve. */
+    readonly sobreOPremio: string;
+    readonly certificacoes: string;
+    /** O total de um emissor: "60 horas de cursos". */
+    readonly horas: (quantas: number) => string;
+  };
   readonly contato: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
@@ -72,6 +89,7 @@ export interface Textos {
   /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema" e R4). */
   readonly pecas: {
     readonly api: string;
+    readonly autenticacao: string;
     readonly ci: string;
     readonly conteiner: string;
     readonly requisicao: string;
