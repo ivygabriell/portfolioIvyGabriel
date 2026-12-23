@@ -1,7 +1,9 @@
 // O currículo no build (R-12), no scripts/curriculo.mjs: a pasta sai da CONTEUDO, só entram os
 // arquivos pt.pdf e en.pdf, e o que vai para o dist/ é só o que foi conferido. No fim, o npm run
 // build de verdade, numa cópia do projeto: o PDF real não chega ao build das fixtures, o das
-// fixtures não chega ao build do repositório, e a verificação de dados pessoais lê os dois.
+// fixtures não chega ao build do repositório, e a verificação de dados pessoais lê os dois. O
+// telefone passa só no PDF de public/curriculo/ (issue #166), e um PDF em outra pasta de public/
+// derruba o build (issue #159).
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -22,9 +24,10 @@ import {
   gravarCurriculos,
   lerCurriculos,
   pastaDoCurriculo,
+  recusarPdfsForaDoCurriculo,
 } from '../../scripts/curriculo.mjs';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
-import { TELEFONE_FORMATADO } from '../fixtures/contato';
+import { EMAIL_DO_GIT_DE_TESTE, TELEFONE_FORMATADO } from '../fixtures/contato';
 import { criarPdf } from '../fixtures/documentos';
 
 const PDF = '%PDF-1.4\n';
@@ -164,6 +167,37 @@ describe('os arquivos da pasta', () => {
     expect(ler).toThrow(/outro\.pdf: [^\n]+\n.*pt\.pdf: não começa/);
   });
 
+  // Issue #159: o Vite copia public/ inteiro para o site.
+  it.each([
+    ['numa pasta de nome parecido', 'public/curriculos/pt.pdf', PDF],
+    ['na raiz de public/', 'public/cv.pdf', PDF],
+    ['com a extensão em maiúsculas', 'public/midia/cv.PDF', PDF],
+    ['escondido', 'public/.cv.pdf', PDF],
+    ['com outra extensão', 'public/midia/cv.txt', `texto antes\n${PDF}`],
+    ['só com a extensão', 'public/cv.pdf', 'texto'],
+  ])('um PDF %s falha, dizendo o arquivo', (_caso, arquivo, conteudo) => {
+    escrever(arquivo, conteudo);
+
+    expect(() => recusarPdfsForaDoCurriculo(raiz)).toThrow(`Tire de public/:\n${arquivo}`);
+  });
+
+  it('um link simbólico em public/, que pode levar a um PDF, falha', () => {
+    escrever('fora/pt.pdf', PDF);
+    mkdirSync(join(raiz, 'public'));
+    symlinkSync(join(raiz, 'fora'), join(raiz, 'public/docs'));
+
+    expect(() => recusarPdfsForaDoCurriculo(raiz)).toThrow('Tire de public/:\npublic/docs');
+  });
+
+  it('sem PDF fora da pasta, ou sem public/, não falha (controle)', () => {
+    expect(() => recusarPdfsForaDoCurriculo(raiz)).not.toThrow();
+
+    escrever('public/curriculo/pt.pdf', PDF);
+    escrever('public/fontes/OFL.txt', 'licença');
+
+    expect(() => recusarPdfsForaDoCurriculo(raiz)).not.toThrow();
+  });
+
   it('no dist/ fica só o que foi lido: o que o Vite copiou de public/ sai', () => {
     escrever('dist/index.html', 'página');
     escrever('dist/curriculo/en.pdf', 'copiado de public/');
@@ -206,7 +240,10 @@ describe('os arquivos da pasta', () => {
 
 describe('npm run build com o currículo', () => {
   const REAL = criarPdf({ paginas: [['Ivy Gabriel', 'PDF plantado em public']] });
-  const COM_TELEFONE = criarPdf({ paginas: [['Ivy Gabriel', TELEFONE_FORMATADO]] });
+  const COM_TELEFONE = criarPdf({
+    paginas: [['Ivy Gabriel', TELEFONE_FORMATADO]],
+    textoDasPaginas: 'comprimido',
+  });
   const DO_REPOSITORIO = { ...PREVIA, CONTEUDO: '' };
   let projeto: Projeto;
   let dasFixtures: Buffer;
@@ -303,20 +340,64 @@ describe('npm run build com o currículo', () => {
   });
 
   it.each([
-    ['das fixtures', 'tests/fixtures/curriculo/pt.pdf', PREVIA],
-    ['do repositório', 'public/curriculo/pt.pdf', DO_REPOSITORIO],
-  ])(
-    'a verificação de dados pessoais acusa o telefone no PDF do build %s',
-    (_caso, arquivo, variaveis) => {
-      escrever(arquivo, COM_TELEFONE, projeto.raiz);
-      construir(variaveis);
+    ['do repositório', DO_REPOSITORIO],
+    ['das fixtures', PREVIA],
+  ])('um PDF em outra pasta de public/ derruba o build %s (issue #159)', (_caso, variaveis) => {
+    escrever('public/curriculos/pt.pdf', REAL, projeto.raiz);
 
-      const r = projeto.npmRun('check:dados-pessoais');
+    const r = projeto.npmRun('build', variaveis);
+    rmSync(join(projeto.raiz, 'public/curriculos'), { recursive: true });
 
-      expect(r.codigo, r.saida).toBe(1);
-      expect(r.saida).toMatch(/dist\/curriculo\/pt\.pdf \(página 1\).*telefone/);
-    },
-  );
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('Tire de public/:\npublic/curriculos/pt.pdf');
+    expect(existsSync(noDist(''))).toBe(false);
+  });
+
+  it('a verificação de dados pessoais acusa o telefone no PDF do build das fixtures', () => {
+    escrever('tests/fixtures/curriculo/pt.pdf', COM_TELEFONE, projeto.raiz);
+    construir(PREVIA);
+
+    const r = projeto.npmRun('check:dados-pessoais');
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toMatch(/dist\/curriculo\/pt\.pdf \(página 1\).*telefone/);
+  });
+
+  // A prova da issue #166: o que a T18 vai fazer, com um PDF fictício. O PDF entra num commit, e
+  // o build e as quatro verificações passam.
+  it('o telefone no PDF de public/curriculo/ passa no build, na árvore e no histórico', () => {
+    const git = (...args: string[]) => {
+      const r = spawnSync('git', args, { cwd: projeto.raiz, encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    };
+    const rodar = (script: string, ...args: string[]) => {
+      const r = spawnSync(process.execPath, [resolve(`scripts/${script}.mjs`), ...args], {
+        cwd: projeto.raiz,
+        encoding: 'utf8',
+      });
+      return { codigo: r.status, saida: `${r.stdout}${r.stderr}` };
+    };
+    git('config', 'user.name', 'Teste');
+    git('config', 'user.email', EMAIL_DO_GIT_DE_TESTE);
+    git('add', '-A');
+    git('commit', '-qm', 'base');
+    git('branch', 'base');
+    escrever('public/curriculo/pt.pdf', COM_TELEFONE, projeto.raiz);
+    escrever('public/curriculo/en.pdf', COM_TELEFONE, projeto.raiz);
+    git('add', '-A');
+    git('commit', '-qm', 'currículo');
+    construir(DO_REPOSITORIO);
+
+    const conferencias = [
+      projeto.npmRun('check:build', DO_REPOSITORIO),
+      projeto.npmRun('check:dados-pessoais'),
+      rodar('dados-pessoais', 'historico', '--base', 'base'),
+      rodar('segredos', 'dir'),
+      rodar('segredos', 'historico', '--base', 'base'),
+    ];
+
+    expect(conferencias.filter(({ codigo }) => codigo !== 0)).toEqual([]);
+  });
 
   it('controle: com o PDF limpo das fixtures, a verificação passa e o leu', () => {
     construir(PREVIA);

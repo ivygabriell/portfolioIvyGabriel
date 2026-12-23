@@ -34,6 +34,10 @@
 //     regras-do-piso.mjs, aceita o fim até 40 anos depois do início) e uma faixa com hífen
 //     (4000-5000 chamados, Portas 3000-3010; ehFaixa, abaixo);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
+// - A exceção do telefone no currículo (decisão da pessoa em 2026-12-23, issue #166) é a opção
+//   telefones: um número daqui com o DDD não acusa, e vai para a lista de quem chamou, que
+//   confere o lugar e se é um número só (dados-pessoais.mjs). O número sem o DDD, o de outro
+//   país e o link de telefone acusam do mesmo jeito.
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
@@ -97,7 +101,7 @@
 //   endereço logo depois do outro; e o mesmo link, escrito de novo de forma codificada na
 //   mesma linha, passa.
 import { hostDaLista, linkDeCertificadoEm } from './link-de-certificado.mjs';
-import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
+import { contatoNaLinha, ehPeriodo, REGRAS_DE_CONTATO } from './regras-do-piso.mjs';
 
 // Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
 // separador de vogal mongol, que já foi Zs.
@@ -443,15 +447,76 @@ function ehFaixa(inicio, separador, fim) {
 }
 
 /** @param {string} texto */
-function temFixoSemDdd(texto) {
-  return [...texto.matchAll(FIXO_SEM_DDD)].some(
-    ([, inicio = '', separador = '', fim = '']) =>
-      !ehPeriodo(inicio, fim) && !ehFaixa(inicio, separador, fim),
-  );
+function fixosSemDdd(texto) {
+  return [...texto.matchAll(FIXO_SEM_DDD)]
+    .filter(
+      ([, inicio = '', separador = '', fim = '']) =>
+        !ehPeriodo(inicio, fim) && !ehFaixa(inicio, separador, fim),
+    )
+    .map(([achado]) => achado);
+}
+
+// As regras de um telefone escrito por extenso, que a opção telefones pode aceitar. As outras
+// de contato (o link com número, o id de certificado e o e-mail) ficam de fora.
+const DE_TELEFONE = REGRAS_DE_CONTATO.filter(({ id }) =>
+  ['telefone-br', 'telefone-e164'].includes(id),
+);
+const CELULARES_SEM_DDD = new RegExp(CELULAR_SEM_DDD, 'g');
+
+/** @param {string} escrito */
+function soDigitos(escrito) {
+  return escrito.replace(/[^0-9]/g, '');
 }
 
 /**
- * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, endereco?: boolean }} Opcoes
+ * O DDD e o número de um telefone daqui, só com dígitos e sem o 55 nem o zero da frente, para
+ * o mesmo número em dois formatos ser um só; null, se falta o DDD ou se é de outro país.
+ * @param {string} escrito
+ */
+function numeroComDdd(escrito) {
+  if (/\+(?!55)/.test(escrito)) return null;
+  const digitos = soDigitos(escrito);
+  const semPais = digitos.length > 11 && digitos.startsWith('55') ? digitos.slice(2) : digitos;
+  const numero = semPais.replace(/^0/, '');
+  return /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/.test(numero) ? numero : null;
+}
+
+/**
+ * Com a opção telefones: as regras de telefone que o texto ainda aciona. Todo telefone do texto
+ * é lido, e não só o primeiro. O que tem o DDD vai para `telefones`; um achado sem o DDD só
+ * passa se for o fim de um deles ("9NNNN-NNNN" dentro de "(DD) 9NNNN-NNNN").
+ * @param {string} caminho
+ * @param {string} texto
+ * @param {Set<string>} telefones
+ */
+function telefonesQueAcusam(caminho, texto, telefones) {
+  /** @type {string[]} */
+  const regras = [];
+  const doTexto = new Set();
+  for (const { id, padrao, permitido } of DE_TELEFONE) {
+    padrao.lastIndex = 0;
+    for (let achado = padrao.exec(texto); achado; achado = padrao.exec(texto)) {
+      const escrito = achado[1] ?? achado[0];
+      // O separador do fim de um achado pode ser o começo do próximo.
+      padrao.lastIndex -= 1;
+      if (permitido(escrito, caminho, texto, achado.index) === true) continue;
+      const numero = numeroComDdd(escrito);
+      if (numero) doTexto.add(numero);
+      else regras.push(id);
+    }
+  }
+  for (const numero of doTexto) telefones.add(numero);
+  /** @param {string} escrito */
+  const foraDosAceitos = (escrito) =>
+    ![...doTexto].some((numero) => numero.endsWith(soDigitos(escrito)));
+  const celulares = [...texto.matchAll(CELULARES_SEM_DDD)].map(([achado]) => achado);
+  if (celulares.some(foraDosAceitos)) regras.push('celular-sem-ddd');
+  if (fixosSemDdd(texto).some(foraDosAceitos)) regras.push('fixo-sem-ddd');
+  return regras;
+}
+
+/**
+ * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, endereco?: boolean, telefones?: Set<string> }} Opcoes
  * - publicado: a linha é texto que o site publica (as páginas, os PDFs e o conteúdo); nele,
  *   qualquer link de telefone acusa, e fora dele só o link com número.
  * - semDdd: aplica as regras do número sem DDD (padrão: sim). Os atributos numéricos de um
@@ -464,6 +529,8 @@ function temFixoSemDdd(texto) {
  * - endereco: a linha inteira é um endereço (um atributo, a URI de um link de PDF), e o
  *   link de certificado precisa ser ela toda, depois de tab, quebra de linha ou espaço no
  *   máximo (padrão: não).
+ * - telefones: aceita os telefones com o DDD e os guarda aqui, só com dígitos (padrão: nenhum
+ *   passa). Só para o texto das páginas do currículo.
  */
 
 /**
@@ -492,18 +559,22 @@ export function dadosNaLinha(
     decodificar = true,
     certificado = false,
     endereco = false,
+    telefones,
   } = {},
 ) {
   const regras = new Set();
   const decodificada = decodificar ? decodificarFormas(linha) : linha;
   for (const variante of decodificada === linha ? [linha] : [linha, decodificada]) {
     const texto = normalizar(variante);
-    for (const regra of contatoNaLinha(caminho, texto)) regras.add(regra);
+    for (const regra of contatoNaLinha(caminho, texto))
+      if (!telefones || !DE_TELEFONE.some(({ id }) => id === regra)) regras.add(regra);
+    if (telefones)
+      for (const regra of telefonesQueAcusam(caminho, texto, telefones)) regras.add(regra);
     const cpf = cpfNoTexto(linha, texto, certificado, endereco);
     if (cpf) regras.add(cpf);
-    if (semDdd && !caminho.startsWith(FIXTURES)) {
+    if (!telefones && semDdd && !caminho.startsWith(FIXTURES)) {
       if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
-      if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
+      if (fixosSemDdd(texto).length > 0) regras.add('fixo-sem-ddd');
     }
     if (publicado ? LINK_DE_TELEFONE.test(texto) : temLinkComNumero(texto))
       regras.add('link-de-telefone');
