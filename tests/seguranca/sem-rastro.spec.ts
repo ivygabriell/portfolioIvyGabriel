@@ -552,10 +552,11 @@ test.describe('controle positivo', () => {
     context,
     guarda,
   }) => {
-    const rede = await vigiarRede(context, enderecoDe('previa'));
-    await page.addInitScript(() => {
-      // O WebKit roda o script também na página em branco do começo, que não é do site.
-      if (location.protocol === 'about:') return;
+    const site = enderecoDe('previa');
+    const rede = await vigiarRede(context, site);
+    await page.addInitScript((doSite) => {
+      // O WebKit e o Firefox rodam o script também na página em branco do começo.
+      if (location.origin !== doSite) return;
       const pedir = () => {
         // Uma imagem segura o load, e por isso a troca de página nunca cancela o pedido. Com um
         // fetch, o Firefox conta o cancelado como erro da página.
@@ -563,7 +564,7 @@ test.describe('controle positivo', () => {
       };
       pedir();
       document.addEventListener('DOMContentLoaded', pedir);
-    });
+    }, site);
     await abrir(page, guarda, 'previa', '/pt/');
 
     await trocarDeIdioma(page);
