@@ -85,6 +85,7 @@ async function afirmarForaDoCabecalho(
   elemento: Locator,
   modo: 'fixo' | 'rola com a página' = 'fixo',
 ): Promise<void> {
+  const quem = await elemento.evaluate((alvo) => `${alvo.tagName} "${alvo.textContent.trim()}"`);
   await expect(async () => {
     const cabecalho = await pagina.getByRole('banner').boundingBox();
     const caixa = await elemento.boundingBox();
@@ -95,10 +96,12 @@ async function afirmarForaDoCabecalho(
       expect(cabecalho?.y, 'o cabeçalho rola com a página').toBeCloseTo(-rolada, 0);
     }
     const pe = Math.max(0, (cabecalho?.y ?? 0) + (cabecalho?.height ?? altura));
-    expect(caixa?.y ?? 0, 'abaixo do cabeçalho, com lugar para o anel').toBeGreaterThanOrEqual(
-      pe + ANEL,
-    );
-    expect(caixa?.y ?? altura, 'na tela').toBeLessThan(altura);
+    const lugar = `${quem}, com ${caixa?.height} px de altura`;
+    expect(
+      caixa?.y ?? 0,
+      `abaixo do cabeçalho, com lugar para o anel: ${lugar}`,
+    ).toBeGreaterThanOrEqual(pe + ANEL);
+    expect(caixa?.y ?? altura, `na tela: ${lugar}`).toBeLessThan(altura);
   }).toPass({ timeout: 5000 });
 }
 
@@ -517,6 +520,21 @@ test.describe('menu aberto, até 1023 px', () => {
       await page.setViewportSize(deitado);
       await expect(menu(page).getByRole('link').first(), `na vez ${vez + 1}`).toBeFocused();
     }
+  });
+
+  // O currículo só existe no menu aberto: some quando a tela alarga, como o botão (R-12).
+  test('girar o tablet com o foco no currículo do menu leva o foco ao primeiro link', async ({
+    page,
+  }) => {
+    const { deitado, emPe } = deitadoEEmPe();
+    await page.setViewportSize(emPe);
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+    await menu(page).getByRole('link', { name: 'Currículo (PDF)' }).focus();
+
+    await page.setViewportSize(deitado);
+
+    await expect(menu(page).getByRole('link').first()).toBeFocused();
   });
 
   test('girar o tablet e voltar não reabre o menu por cima da página', async ({ page }) => {

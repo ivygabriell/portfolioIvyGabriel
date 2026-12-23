@@ -159,11 +159,21 @@ test.describe('currículo (R-12)', () => {
 
 test.describe('copiar e-mail (R-06)', () => {
   test('copia o e-mail que está na página e avisa', async ({ page }) => {
+    const [caminho, botao, texto] = doProjeto({
+      celular: ['/pt/', 'Copiar e-mail', COPIADO],
+      tablet: ['/en/', 'Copy email', 'Email copied.'],
+      desktop: ['/pt/', 'Copiar e-mail', COPIADO],
+    } as const);
+    // Um e-mail só deste projeto: o que outro teste copiou não passaria por ele.
+    const email = `${test.info().project.name}@exemplo.test`;
     await permitirCopiar(page);
-    await page.goto(`${site()}/pt/`);
-    await copiar(page);
+    await page.goto(`${site()}${caminho}`);
+    await page.locator('#contato-email').evaluate((link, novo) => {
+      link.textContent = novo;
+    }, email);
+    await secao(page).getByRole('button', { name: botao }).click();
 
-    await expect(mensagem(page)).toHaveText(COPIADO);
+    await expect(mensagem(page)).toHaveText(texto);
     // Colar num campo mostra o que foi copiado, sem pedir a permissão de leitura.
     await page.evaluate(() => {
       const campo = document.createElement('textarea');
@@ -172,7 +182,7 @@ test.describe('copiar e-mail (R-06)', () => {
     });
     const campo = page.getByRole('textbox', { name: 'Colar aqui' });
     await campo.press('ControlOrMeta+V');
-    await expect(campo).toHaveValue(EMAIL);
+    await expect(campo).toHaveValue(email);
   });
 
   test('sem permissão, seleciona o e-mail e diz como copiar', async ({ page }) => {
@@ -299,6 +309,31 @@ test.describe('desenho da seção', () => {
     expect(achados).toContain(`E-mail × Copiar e-mail`);
   });
 
+  // Como nas telas: no celular, "Sistema completo" embaixo da frase; dali para cima, da peça.
+  test('a peça fica à direita do título, e "Sistema completo", no lugar do desenho', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    const caixa = async (seletor: string) => {
+      const achada = await secao(page).locator(seletor).boundingBox();
+      if (!achada) throw new Error(`sem ${seletor} na tela`);
+      return achada;
+    };
+    const [titulo, frase, peca, completo] = await Promise.all(
+      ['h2', '.inicio-frase', '.contato-peca svg', '.contato-completo'].map(caixa),
+    );
+    if (!titulo || !frase || !peca || !completo) throw new Error('faltou uma caixa');
+    const deCima = doProjeto({ celular: frase, tablet: peca, desktop: peca });
+
+    expect(peca.x, 'a peça à direita da frase').toBeGreaterThan(frase.x + 200);
+    expect(peca.y, 'a peça ao lado do título').toBeLessThan(titulo.y + titulo.height);
+    expect(completo.y, 'embaixo de quem o desenho manda').toBeGreaterThanOrEqual(
+      deCima.y + deCima.height,
+    );
+    const esquerda = doProjeto({ celular: true, tablet: false, desktop: false });
+    expect(completo.x < peca.x - 50, 'à esquerda só no celular').toBe(esquerda);
+  });
+
   // Quanto falta, em px, da ponta direita da linha da peça até o meio do trilho.
   const daLinhaAoTrilho = (pagina: Page) =>
     pagina.locator('.contato-peca').evaluate((peca) => {
@@ -330,8 +365,9 @@ test.describe('desenho da seção', () => {
 test.describe('acessibilidade da seção', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  // O que se lê na peça e na mensagem, contra o que está atrás dele: no alto contraste, o SVG não
-  // troca de cor sozinho.
+  // O que se lê na peça e na mensagem, contra o que está atrás dele, pela razão de contraste da
+  // WCAG: 3 para o desenho (1.4.11) e 4,5 para o texto (1.4.3). No alto contraste, o SVG não troca
+  // de cor sozinho.
   const semContraste = (pagina: Page) =>
     secao(pagina).evaluate((raiz) => {
       const cor = (seletor: string, qual: 'fill' | 'stroke') => {
@@ -339,16 +375,42 @@ test.describe('acessibilidade da seção', () => {
         if (!elemento) throw new Error(`sem ${seletor}`);
         return getComputedStyle(elemento)[qual];
       };
+      const luminancia = (lida: string) => {
+        const canais =
+          lida
+            .match(/[\d.]+/g)
+            ?.slice(0, 3)
+            .map(Number) ?? [];
+        if (!lida.startsWith('rgb') || canais.length !== 3) throw new Error(`cor ${lida}`);
+        const [r = 0, g = 0, b = 0] = canais
+          .map((canal) => canal / 255)
+          .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const razao = (uma: string, outra: string) => {
+        const [menor = 0, maior = 0] = [luminancia(uma), luminancia(outra)].sort((a, b) => a - b);
+        return (maior + 0.05) / (menor + 0.05);
+      };
       return (
         [
-          ['envelope', cor('.requisicao-envelope', 'stroke'), cor('.requisicao-envelope', 'fill')],
-          ['201', cor('.requisicao-codigo', 'fill'), cor('.requisicao-selo', 'fill')],
-          ['HTTP', cor('.requisicao-texto', 'fill'), cor('.requisicao-caixa-do-rotulo', 'fill')],
-          ['✓', cor('.copiar-email-selo path', 'stroke'), cor('.copiar-email-selo', 'fill')],
+          [
+            3,
+            'envelope',
+            cor('.requisicao-envelope', 'stroke'),
+            cor('.requisicao-envelope', 'fill'),
+          ],
+          [4.5, '201', cor('.requisicao-codigo', 'fill'), cor('.requisicao-selo', 'fill')],
+          [
+            4.5,
+            'HTTP',
+            cor('.requisicao-texto', 'fill'),
+            cor('.requisicao-caixa-do-rotulo', 'fill'),
+          ],
+          [3, '✓', cor('.copiar-email-selo path', 'stroke'), cor('.copiar-email-selo', 'fill')],
         ] as const
       )
-        .filter(([, frente, fundo]) => frente === fundo)
-        .map(([nome]) => nome);
+        .filter(([minimo, , frente, fundo]) => razao(frente, fundo) < minimo)
+        .map(([, nome]) => nome);
     });
 
   test('no alto contraste, a peça e o selo da mensagem se leem, no tema claro e no escuro', async ({
@@ -377,12 +439,12 @@ test.describe('acessibilidade da seção', () => {
     expect(cores[1], 'o fundo do envelope é o do sistema').toBe(cores[0]);
   });
 
-  test('controle: acusa o 201 da cor do selo', async ({ page }) => {
+  test('controle: acusa o 201 quase da cor do selo', async ({ page }) => {
     await permitirCopiar(page);
     await page.goto(`${site()}/pt/`);
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
-    await acrescentarRegra(page, '.requisicao-codigo { fill: var(--estado-ok) !important }');
+    await acrescentarRegra(page, '.requisicao-codigo { fill: rgb(20 90 60) !important }');
 
     expect(await semContraste(page)).toEqual(['201']);
   });
