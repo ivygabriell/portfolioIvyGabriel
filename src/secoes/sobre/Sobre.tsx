@@ -103,8 +103,8 @@ function CartaoDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor
         <EnfeitesDoCartao />
         <ul className="sobre-temas" aria-labelledby={linha}>
           {emissor.temas.map((tema) => (
-            <li key={tema.pt} className="sobre-tema">
-              {tema[idioma]}
+            <li key={tema} className="sobre-tema">
+              {tema}
             </li>
           ))}
         </ul>
@@ -117,7 +117,7 @@ export function Sobre({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo
   const { sobreMim } = conteudo.site;
   const { texto, softSkills, premio } = sobreMim;
   const comCracha = texto !== undefined || softSkills.length > 0;
-  const emissores = porEmissor(conteudo.certificacoes);
+  const emissores = porEmissor(conteudo.certificacoes, idioma);
   return (
     <div className="sobre">
       {(comCracha || premio) && (

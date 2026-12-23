@@ -103,6 +103,7 @@
 }
 
 .sobre-acessos {
+  container-type: inline-size;
   margin: var(--espaco-4) var(--espaco-5);
 }
 
@@ -349,6 +350,53 @@
   border-radius: 2px;
   background: var(--borda-forte);
   content: '';
+}
+
+/* Quando a palavra mais comprida não cabe entre a chave e o estado, o nome desce para uma linha só
+   dele, em vez de se partir. A conta é a da chave com os dois vãos (72 px), a palavra (8,5 vezes a
+   letra) e o estado: "✓ liberado" ou, no celular, só o "✓" (Troubleshooting e granted cabem). */
+@media (width >= 768px) {
+  @container (width < calc(72px + 14.5rem)) {
+    .sobre-acesso {
+      flex-wrap: wrap;
+      row-gap: var(--espaco-1);
+    }
+
+    .sobre-acesso + .sobre-acesso {
+      margin-top: var(--espaco-5);
+    }
+
+    .sobre-qualidade {
+      flex: 0 0 100%;
+      order: 1;
+    }
+
+    .sobre-liberado {
+      margin-left: auto;
+    }
+  }
+}
+
+@media (width < 768px) {
+  @container (width < calc(72px + 9rem)) {
+    .sobre-acesso {
+      flex-wrap: wrap;
+      row-gap: var(--espaco-1);
+    }
+
+    .sobre-acesso + .sobre-acesso {
+      margin-top: var(--espaco-5);
+    }
+
+    .sobre-qualidade {
+      flex: 0 0 100%;
+      order: 1;
+    }
+
+    .sobre-liberado {
+      margin-left: auto;
+    }
+  }
 }
 
 /* No celular, o crachá em cima da medalha. O cordão da peça desce da base dela até o visor, e o da

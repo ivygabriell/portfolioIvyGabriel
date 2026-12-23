@@ -492,6 +492,46 @@ test.describe('nada transborda nem se cobre', () => {
     expect(await respiro(page)).toBeLessThan(24);
   });
 
+  // As palavras das soft skills cortadas entre duas linhas: não transbordam, mas não se leem.
+  const palavrasPartidas = (pagina: Page) =>
+    pagina.locator('.sobre-qualidade').evaluateAll((nomes) =>
+      nomes.flatMap((nome) => {
+        const texto = nome.firstChild;
+        if (!texto?.nodeValue) throw new Error('a soft skill está vazia');
+        return [...texto.nodeValue.matchAll(/\S+/g)].flatMap(({ 0: palavra, index }) => {
+          const trecho = document.createRange();
+          trecho.setStart(texto, index);
+          trecho.setEnd(texto, index + palavra.length);
+          const linhas = new Set([...trecho.getClientRects()].map(({ top }) => Math.round(top)));
+          return linhas.size > 1 ? [palavra] : [];
+        });
+      }),
+    );
+
+  test('as palavras das soft skills ficam inteiras com a letra grande', async ({ page }) => {
+    const [idioma, larguras] = doProjeto<[string, readonly number[]]>({
+      celular: ['pt', [320, 360, 412, 640, 767]],
+      tablet: ['en', [768, 780, 800, 900, 1023]],
+      desktop: ['pt', [768, 800, 1024, 1200, 1280, 1920]],
+    });
+    await page.goto(`${site()}/${idioma}/`);
+    for (const raiz of ['16px', '20px', '22px', '24px', '32px']) {
+      await mudarALetra(page, raiz);
+      for (const width of larguras) {
+        await page.setViewportSize({ width, height: 720 });
+
+        expect(await palavrasPartidas(page), `${width} px, letra ${raiz}`).toEqual([]);
+      }
+    }
+  });
+
+  test('controle: acusa a soft skill sem lugar para a palavra', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    await acrescentarRegra(page, '.sobre-qualidade { max-width: 60px }');
+
+    expect(await palavrasPartidas(page)).toContain('Comunicação');
+  });
+
   test('uma palavra longa quebra dentro do crachá, da legenda e do cartão', async ({ page }) => {
     await abrirNaLargura(page, { celular: 320, tablet: 768, desktop: 1024 });
     await page
