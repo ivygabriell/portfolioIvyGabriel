@@ -787,8 +787,9 @@ test.describe('foco do link do prêmio', () => {
         link.focus();
         await doisQuadros();
         const { top, bottom } = link.getBoundingClientRect();
-        if (top < pe + anel || bottom + anel > window.innerHeight)
-          cobertos.push(`de ${lugar} px parou de ${top} a ${bottom} px`);
+        if (top < pe + anel) cobertos.push(`de ${lugar} px, embaixo do cabeçalho: ${top} px`);
+        if (bottom + anel > window.innerHeight)
+          cobertos.push(`de ${lugar} px, abaixo da tela: ${bottom} px`);
       }
       return cobertos;
     }, ANEL);
@@ -814,14 +815,18 @@ test.describe('foco do link do prêmio', () => {
     await acrescentarRegra(page, 'html { scroll-padding-top: 0 !important }');
     await acrescentarRegra(page, '.sobre-premio a { scroll-margin-top: 0 !important }');
 
-    expect(await focosCobertos(page)).not.toEqual([]);
+    expect((await focosCobertos(page)).join()).toContain('embaixo do cabeçalho');
   });
 
-  test('controle: acusa o link que recebe o foco e fica embaixo da tela', async ({ page }) => {
+  test('controle: acusa o link que recebe o foco e fica abaixo da tela', async ({ page }) => {
     await abrirBaixo(page);
-    await acrescentarRegra(page, '.sobre-premio a { scroll-margin-top: 400px !important }');
+    // Mais alto que a tela: não depende de como cada motor rola até o foco.
+    await acrescentarRegra(
+      page,
+      '.sobre-premio a { display: block !important; height: 400px !important }',
+    );
 
-    expect(await focosCobertos(page)).not.toEqual([]);
+    expect((await focosCobertos(page)).join()).toContain('abaixo da tela');
   });
 });
 
