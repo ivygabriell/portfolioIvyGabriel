@@ -505,8 +505,9 @@ test.describe('controle positivo', () => {
     await expect(trocarDeIdioma(page)).rejects.toThrow('idioma depois da troca');
   });
 
-  // A troca só termina com a página do outro idioma carregada: uma imagem lenta, pedida no
-  // começo de cada documento, segura o load, e o idioma já mudou muito antes dele.
+  // A troca só termina com a página do outro idioma carregada: uma imagem que a página em
+  // inglês pede no começo do documento fica presa aqui e segura o load. O idioma já mudou, e a
+  // troca só termina depois de a imagem sair.
   test('a troca de idioma só termina depois do load da página nova', async ({
     page,
     context,
@@ -514,8 +515,12 @@ test.describe('controle positivo', () => {
   }) => {
     const site = enderecoDe('previa');
     await vigiarRede(context, site);
-    await page.route(`${site}/lenta.svg`, async (rota) => {
-      await new Promise((pronto) => setTimeout(pronto, 500));
+    let soltarAImagem = () => {};
+    const imagemSolta = new Promise<void>((pronto) => {
+      soltarAImagem = pronto;
+    });
+    await page.route(`${site}/presa.svg`, async (rota) => {
+      await imagemSolta;
       await rota.fulfill({
         status: 200,
         contentType: 'image/svg+xml',
@@ -523,18 +528,26 @@ test.describe('controle positivo', () => {
       });
     });
     await page.addInitScript(() => {
-      new Image().src = '/lenta.svg';
+      if (location.pathname === '/en/') new Image().src = '/presa.svg';
     });
     await abrir(page, guarda, 'previa', '/pt/');
+    const ordem: string[] = [];
 
-    await trocarDeIdioma(page);
+    const troca = trocarDeIdioma(page).then(() => ordem.push('a troca terminou'));
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+    ordem.push('a imagem saiu');
+    soltarAImagem();
+    await troca;
 
-    expect(await page.evaluate(() => document.readyState)).toBe('complete');
+    expect(ordem).toEqual(['a imagem saiu', 'a troca terminou']);
   });
 
-  // Enquanto a troca espera o load, a rede continua vigiada: o pedido a outro domínio que a
-  // página nova faz no começo do documento, antes do load, é acusado como o da primeira página.
-  test('acusa o pedido a outro domínio que a página do outro idioma faz antes do load', async ({
+  // A rede é vigiada desde antes da troca, e a espera pelo load não muda isso. Cada página pede
+  // duas vezes a outro domínio: no começo do documento, antes de o idioma mudar, e no fim da
+  // leitura do HTML, entre o idioma novo e o load, que é o trecho que a espera cobre. Os quatro
+  // pedidos são acusados.
+  test('acusa os pedidos a outro domínio que a página do outro idioma faz antes do load', async ({
     page,
     context,
     guarda,
@@ -543,8 +556,12 @@ test.describe('controle positivo', () => {
     await page.addInitScript(() => {
       // O WebKit roda o script também na página em branco do começo, que não é do site.
       if (location.protocol === 'about:') return;
-      const pedido = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
-      void fetch(pedido, { mode: 'no-cors' });
+      const pedir = () => {
+        const pedido = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
+        void fetch(pedido, { mode: 'no-cors' });
+      };
+      pedir();
+      document.addEventListener('DOMContentLoaded', pedir);
     });
     await abrir(page, guarda, 'previa', '/pt/');
 
@@ -552,10 +569,12 @@ test.describe('controle positivo', () => {
 
     const pedidos = [
       'https://rastro.test/pixel?pagina=/pt/&estado=loading',
+      'https://rastro.test/pixel?pagina=/pt/&estado=interactive',
       'https://rastro.test/pixel?pagina=/en/&estado=loading',
+      'https://rastro.test/pixel?pagina=/en/&estado=interactive',
     ];
+    await expect.poll(() => rede.bloqueadas).toEqual(pedidos);
     expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual(pedidos);
-    expect(rede.bloqueadas).toEqual(pedidos);
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {
