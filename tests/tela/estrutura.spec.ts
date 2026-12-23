@@ -922,9 +922,9 @@ test.describe('o link focado aparece inteiro', () => {
   });
 });
 
-// A abertura das seções (Inicio.css), como nas telas: a peça sozinha fica ao lado do título em
-// toda largura; as duas das habilidades, no celular, ficam em cima dele.
-test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cima no celular', async ({
+// A abertura das seções (Inicio.css), como nas telas: a peça sozinha e o bot da experiência ficam ao
+// lado do título em toda largura; as duas das habilidades, no celular, ficam em cima dele.
+test('a peça ou o bot sozinho fica ao lado do título, e as duas das habilidades, em cima no celular', async ({
   page,
 }) => {
   await page.goto(`${site()}/pt/`);
@@ -933,7 +933,7 @@ test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cim
     aberturas.map((abertura) => {
       const titulo = abertura.querySelector('h2');
       const texto = abertura.querySelector('.inicio-abertura-texto')?.getBoundingClientRect();
-      const peca = abertura.querySelector('svg[role="img"]')?.getBoundingClientRect();
+      const peca = abertura.querySelector('svg')?.getBoundingClientRect();
       if (!titulo || !texto || !peca) throw new Error('faltou o título ou a peça');
       const lugar =
         peca.left >= texto.right ? 'ao lado' : peca.bottom <= texto.top ? 'em cima' : 'no texto';
@@ -944,6 +944,7 @@ test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cim
   expect(lugares).toEqual([
     'Projetos: ao lado',
     `Habilidades: ${doProjeto({ celular: 'em cima', tablet: 'ao lado', desktop: 'ao lado' })}`,
+    'Experiência: ao lado',
     'Contato: ao lado',
   ]);
 });

@@ -226,11 +226,12 @@ describe('impressora e papel (3A)', () => {
     expect(desenhos.filter((desenho) => !desenho.closest('[aria-hidden="true"]'))).toEqual([]);
   });
 
-  // Quem cria o contador, a barra e o LED é o JavaScript (design-system.md, 3A).
-  it('sem JavaScript, não há contador: o único texto da impressora é o rótulo da peça', async () => {
+  // Quem cria o contador e a barra é o JavaScript (design-system.md, 3A). O LED é desenho fixo.
+  it('sem JavaScript, não há contador nem barra: o único texto da impressora é o rótulo da peça', async () => {
     const pagina = await abrir('pt', [MINIMO]);
 
     expect(textos(pagina, '.experiencia-impressora')).toEqual(['Logs']);
+    expect(pagina.querySelectorAll('.experiencia-impressora > .experiencia-led')).toHaveLength(1);
     expect(pagina.body.textContent).not.toMatch(/\d+ de \d+/);
   });
 

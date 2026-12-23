@@ -143,9 +143,28 @@ describe('conteúdo de cada seção', () => {
     expect(secao?.querySelector('.inicio-frase')).toBeNull();
   });
 
+  it.each([
+    ['pt', 'Cada trabalho é um registro.'],
+    ['en', 'Each job is a log entry.'],
+  ] as const)(
+    'em %s, a abertura da experiência junta o h2, a frase e o bot, antes dos registros',
+    async (idioma, frase) => {
+      const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
+      const secao = pagina.querySelector('section[aria-labelledby="experiencia"]');
+      const abertura = secao?.querySelector(':scope > .inicio-abertura');
+
+      expect(secao?.querySelector('h2, h3, p, svg, li')?.id).toBe('experiencia');
+      expect(abertura?.querySelector('.inicio-frase')?.textContent).toBe(frase);
+      // A Revisão é enfeite: fica de pé na impressora, que vem logo depois da abertura.
+      expect(abertura?.querySelector('[aria-hidden="true"] [data-bot="revisao"]')).not.toBeNull();
+      expect(abertura?.nextElementSibling?.className).toBe('experiencia');
+      expect(secao?.querySelectorAll('ol > li > article')).toHaveLength(2);
+    },
+  );
+
   it('a seção que ainda não tem componente fica só com o título', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="experiencia"]');
+    const secao = pagina.querySelector('section[aria-labelledby="sobre-mim"]');
 
     expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
   });

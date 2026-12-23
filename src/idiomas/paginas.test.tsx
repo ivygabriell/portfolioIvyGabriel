@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
 import { gerarPaginas } from '../gerar';
-import { MENU, NOME_DO_IDIOMA, SIGLA, TEXTOS } from './textos';
+import { FREELANCE, MENU, NOME_DO_IDIOMA, SIGLA, TEXTOS } from './textos';
 import type { Idioma } from './tipos';
 
 const ARQUIVOS = {
@@ -94,6 +94,10 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
     expect(MENU).toBe('Menu');
   });
 
+  it('o vínculo freelance é "Freelance" nos dois idiomas', () => {
+    expect(FREELANCE).toBe('Freelance');
+  });
+
   it('controle: há textos que mudam de um idioma para o outro, do dicionário e do conteúdo', async () => {
     const lista = await pares();
 
@@ -145,7 +149,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
 // nomes dos dois serviços do contato, o "404", os nomes curtos de tecnologia e o código 201 nas
 // peças do sistema, que não se traduzem, e, no idioma da página, a contagem de itens das
-// habilidades, a frase da abertura dos projetos e o fim do nome dos links deles.
+// habilidades, a frase da abertura dos projetos, o fim do nome dos links deles e os períodos da
+// experiência.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -153,6 +158,12 @@ function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof par.pt === 'string' && typeof par.en === 'string') return [par[idioma] as string];
   return Object.values(valor).flatMap((filho) => textosDoConteudo(filho, idioma));
 }
+
+// Os meses das fixtures por extenso, e o que os liga.
+const PERIODOS: Readonly<Record<Idioma, readonly string[]>> = {
+  pt: ['janeiro de 2024', '– atual', 'fevereiro de 2021', 'a', 'dezembro de 2023'],
+  en: ['January 2024', 'to present', 'February 2021', 'to', 'December 2023'],
+};
 
 async function permitidos(idioma: Idioma): Promise<Set<string>> {
   const conteudo = await carregarConteudo(process.cwd(), FIXTURES, 'previa');
@@ -172,9 +183,12 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
       TEXTOS[idioma].projetos.abertura(i + 1),
     ]),
+    ...PERIODOS[idioma],
+    FREELANCE,
     'CI',
     'Docker',
     'HTTP',
+    'Logs',
     '201',
     'Spring',
   ]);

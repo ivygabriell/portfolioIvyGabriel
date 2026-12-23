@@ -42,7 +42,10 @@ export function Experiencia({ idioma, conteudo }: { idioma: Idioma; conteudo: Co
   );
 }
 
-/** A peça Logs em forma de impressora: a fenda, o rolo e o cabo até o eixo. */
+/**
+ * A peça Logs em forma de impressora: o rolo, a fenda, o LED e o cabo até o eixo. O LED apagado diz
+ * que está tudo impresso.
+ */
 function Impressora() {
   return (
     <div className="experiencia-impressora" aria-hidden="true" data-estado="ligada">
@@ -51,6 +54,7 @@ function Impressora() {
         <span className="experiencia-rotulo">Logs</span>
       </div>
       <div className="experiencia-fenda" />
+      <div className="experiencia-led" />
       <svg className="experiencia-cabo" viewBox="0 0 48 34" preserveAspectRatio="none">
         <path d="M0 32C20 22 18 2 48 2" />
       </svg>

@@ -99,6 +99,18 @@
   content: '';
 }
 
+.experiencia-led {
+  position: absolute;
+  right: var(--espaco-5);
+  bottom: var(--espaco-3);
+  box-sizing: border-box;
+  width: var(--espaco-4);
+  height: var(--espaco-4);
+  border: var(--traco-fino) solid var(--borda-forte);
+  border-radius: 50%;
+  background: var(--borda-linha);
+}
+
 .experiencia-cabo,
 .experiencia-eixo {
   display: none;
@@ -359,6 +371,17 @@
   .experiencia-impressora {
     min-height: 180px;
     padding-inline: var(--espaco-5);
+  }
+
+  /* A fenda na linha do rolo, e o LED embaixo dela, na do rótulo. */
+  .experiencia-fenda {
+    align-self: flex-start;
+    margin-top: var(--espaco-4);
+  }
+
+  .experiencia-led {
+    right: var(--espaco-6);
+    bottom: var(--espaco-6);
   }
 
   /* Quem se liga ao trilho é o eixo, e a impressora se liga a ele pelo cabo. */
