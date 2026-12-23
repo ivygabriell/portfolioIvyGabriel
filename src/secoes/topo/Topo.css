@@ -105,8 +105,8 @@
 }
 
 /* O nome passa na frente do avatar e dos desenhos, e com ele o anel do foco. As palavras ficam
-   em linhas que não quebram: no celular, a primeira numa linha e o resto na outra; a partir de
-   768 px, numa linha só. */
+   em linhas: no celular, a primeira numa linha e o resto na outra; a partir de 768 px, numa linha
+   só. */
 .topo-nome {
   position: relative;
   z-index: 1;
@@ -120,8 +120,11 @@
   overflow-wrap: normal;
 }
 
+/* A margem negativa é a folga até o trilho: um nome que passa uns pixels da caixa continua inteiro
+   na linha. Só quebra, até entre as letras, o que passa dela, como com o espaçamento de texto de
+   quem lê (WCAG 1.4.12). */
 .topo-linha {
-  white-space: nowrap;
+  margin-right: calc(-1 * var(--ate-o-trilho));
 }
 
 /* A primeira palavra ocupa a linha só quando há outra depois: um nome de uma palavra fica com a
@@ -136,12 +139,13 @@
 }
 
 /* A porta de sinal depois da última letra e a linha dela, que vai até o trilho do início
-   (Inicio.css): a margem negativa a leva pela distância até a borda de fora dele. */
+   (Inicio.css): a margem negativa a leva pela distância até a borda de fora dele. A da esquerda
+   desfaz a do nome, para a porta começar depois da última letra. */
 .topo-porta {
   position: relative;
   height: var(--traco-forte);
   flex: 1 0 0;
-  margin: 0 calc(-1 * var(--ate-o-trilho)) 0.16em 0;
+  margin: 0 calc(-1 * var(--ate-o-trilho)) 0.16em var(--ate-o-trilho);
   background: var(--destaque-linha-ligada);
 }
 
@@ -255,19 +259,17 @@
     padding-top: calc(var(--avatar) * 0.78 - var(--espaco-1));
   }
 
-  /* Numa linha só, sempre: no teto da regra (1290 px), o nome real deixa 1 px de folga, e a
-     letra em caixas perde parte do ajuste entre elas. Uma sobra assim cai na margem antes do
-     trilho, sem quebrar o nome em duas linhas. */
-  .topo-nome {
-    flex-wrap: nowrap;
-  }
-
+  /* Numa linha só: no teto da regra (1290 px), o nome real deixa 1 px de folga, e a letra em
+     caixas perde parte do ajuste entre elas. Uma sobra assim cabe na folga até o trilho, que é da
+     última palavra. */
   .topo-linha:has(+ .topo-linha) {
     flex-basis: auto;
+    margin-right: 0;
   }
 
-  /* O espaço entre as palavras é o da própria letra: o do texto fica fora da linha. */
-  .topo-linha + .topo-linha::before {
+  /* O espaço entre as palavras é o da própria letra: o do texto fica fora da linha. No fim da
+     primeira, ele não empurra a segunda quando ela desce. */
+  .topo-linha:has(+ .topo-linha)::after {
     content: ' ';
     content: ' ' / '';
     white-space: pre;

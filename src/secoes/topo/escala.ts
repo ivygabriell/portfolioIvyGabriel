@@ -67,7 +67,7 @@ function largura(texto: string): number {
 }
 
 // O maior passo em que o nome cabe. Um nome que não cabe nem em 25% (mais de quatro vezes a
-// largura do real) fica em 25% e transborda: é o limite conhecido desta regra.
+// largura do real) fica em 25% e quebra de linha, até no meio de uma palavra.
 function passo(doNome: number, cabe: number): Escala {
   return PASSOS.find((escala) => escala * doNome <= cabe * 100) ?? 25;
 }
