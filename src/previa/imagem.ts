@@ -1,12 +1,11 @@
-// A imagem de prévia de cada idioma (R-07), achada no build pelo scripts/imagem-de-previa.mjs.
+// A imagem de prévia de cada idioma (R-07), achada no build pelo scripts/png-da-previa.mjs.
 import type { Idioma } from '../idiomas/tipos';
-
-/** As medidas que o LinkedIn e o WhatsApp mostram sem cortar, em pixels. */
-export const LARGURA = 1200;
-export const ALTURA = 630;
 
 export interface ImagemDaPrevia {
   readonly endereco: string;
+  /** As medidas do arquivo, em pixels. */
+  readonly largura: number;
+  readonly altura: number;
   /** O que está escrito na imagem, guardado no próprio arquivo quando ela foi desenhada. */
   readonly textos: string;
 }

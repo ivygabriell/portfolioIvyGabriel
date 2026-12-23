@@ -17,7 +17,7 @@ import { Raiz } from './paginas/Raiz';
 import { pessoa, RAIZ, site as dadosDoSite } from './previa/buscadores';
 import type { ImagensDaPrevia } from './previa/imagem';
 import { PreviaDoLink } from './previa/PreviaDoLink';
-import { descricaoDoSite, tituloDoSite } from './previa/textos';
+import { descricaoDoSite, textosDaImagem, tituloDoSite } from './previa/textos';
 import { secoesExistentes } from './secoes/existentes';
 
 // O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
@@ -195,6 +195,22 @@ function conferirPastaDaProducao(site: Site, variavel: string | undefined): void
 }
 
 /**
+ * A trava da imagem de prévia (R-07): na produção real, a imagem precisa dizer o mesmo que o
+ * conteúdo. A do conteúdo de exemplo, que a produção já recusa, também não sai. Nos builds do CI,
+ * com as fixtures e no domínio .test, a imagem é a de conteudo/, e não a delas.
+ */
+function conferirImagens(site: Site, topo: Conteudo['site']['topo'], imagens: ImagensDaPrevia) {
+  if (site.ambiente !== 'producao' || enderecoDeTeste(site.siteUrl)) return;
+  for (const idioma of ['pt', 'en'] as const) {
+    const imagem = imagens[idioma];
+    if (imagem && imagem.textos !== textosDaImagem(topo, idioma).join('\n'))
+      throw new Error(
+        `public${imagem.endereco} não é do conteúdo publicado. Rode npm run imagem-de-previa e envie as imagens novas.`,
+      );
+  }
+}
+
+/**
  * O HTML de cada página, pelo caminho do arquivo dentro de dist/. Antes de tudo, o conteúdo:
  * com qualquer problema, o build falha com a lista inteira (R-04). Na produção real, só a pasta
  * conteudo/.
@@ -215,6 +231,7 @@ export async function gerarPaginas(
     curriculos: arquivos.curriculos ?? {},
     imagens: arquivos.imagens ?? {},
   };
+  conferirImagens(site, conteudo.valor.site.topo, partes.imagens);
   const paginas = new Map<string, string>();
   for (const [arquivo, montar] of Object.entries(PAGINAS)) {
     const pagina = montar(partes);

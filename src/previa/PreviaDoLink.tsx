@@ -4,7 +4,7 @@
 import { OUTRO } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 import { ALTERNATIVAS } from './buscadores';
-import { ALTURA, LARGURA, type ImagemDaPrevia } from './imagem';
+import type { ImagemDaPrevia } from './imagem';
 
 /** O Open Graph pede o idioma com o país. */
 const LOCALE: Readonly<Record<Idioma, string>> = { pt: 'pt_BR', en: 'en_US' };
@@ -29,7 +29,6 @@ export function PreviaDoLink({
   imagem,
 }: Propriedades) {
   const endereco = `${siteUrl}${caminho}`;
-  const enderecoDaImagem = imagem && `${siteUrl}${imagem.endereco}`;
   return (
     <>
       <meta name="description" content={descricao} />
@@ -49,13 +48,13 @@ export function PreviaDoLink({
       <meta property="og:locale" content={LOCALE[idioma]} />
       <meta property="og:locale:alternate" content={LOCALE[OUTRO[idioma]]} />
       <meta name="twitter:card" content={imagem ? 'summary_large_image' : 'summary'} />
-      {enderecoDaImagem && (
+      {imagem && (
         <>
-          <meta property="og:image" content={enderecoDaImagem} />
-          <meta property="og:image:width" content={String(LARGURA)} />
-          <meta property="og:image:height" content={String(ALTURA)} />
+          <meta property="og:image" content={`${siteUrl}${imagem.endereco}`} />
+          <meta property="og:image:width" content={String(imagem.largura)} />
+          <meta property="og:image:height" content={String(imagem.altura)} />
           <meta property="og:image:alt" content={titulo} />
-          <meta name="twitter:image" content={enderecoDaImagem} />
+          <meta name="twitter:image" content={`${siteUrl}${imagem.endereco}`} />
         </>
       )}
     </>

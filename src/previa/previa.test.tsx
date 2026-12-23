@@ -10,8 +10,8 @@ const ARQUIVOS = {
   idioma: '/assets/idioma-abc.js',
   estilos: '/assets/estilos-abc.css',
 };
-const PT = { endereco: '/midia/previa-pt.png', textos: '' };
-const EN = { endereco: '/midia/previa-en.png', textos: '' };
+const PT = { endereco: '/midia/previa-pt.png', largura: 1200, altura: 630, textos: '' };
+const EN = { endereco: '/midia/previa-en.png', largura: 1200, altura: 630, textos: '' };
 const SITE = { ambiente: 'previa', siteUrl: 'https://portfolio.test', token: null } as const;
 const FIXTURES = 'tests/fixtures/conteudo';
 
