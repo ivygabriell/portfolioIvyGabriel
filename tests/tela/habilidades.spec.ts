@@ -802,6 +802,8 @@ test.describe('fim da rede (2A)', () => {
     await page.goto(`${site()}/pt/`);
     const { vao, tapado } = await entreOItemEACobertura(page);
 
+    // O arredondamento do contorno deixa sempre menos de 1 px de vão: a sombra tapa pelo menos isso.
+    expect(tapado, 'a sombra do item').toBeGreaterThanOrEqual(1);
     expect(vao, 'a cobertura entra no contorno').toBeGreaterThan(-FOLGA);
     expect(vao, 'o vão que a sombra do item não tapa').toBeLessThanOrEqual(tapado + FOLGA);
   });
@@ -818,6 +820,7 @@ test.describe('fim da rede (2A)', () => {
       await page.goto(`${site()}/pt/`);
       const { vao, tapado } = await entreOItemEACobertura(page);
 
+      expect(tapado, 'a sombra do item').toBeGreaterThanOrEqual(1);
       expect(vao, 'a cobertura entra no contorno').toBeGreaterThan(-FOLGA);
       expect(vao, 'o vão que a sombra do item não tapa').toBeLessThanOrEqual(tapado + FOLGA);
     });
