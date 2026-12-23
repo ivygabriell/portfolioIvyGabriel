@@ -1,7 +1,7 @@
 # Como desenvolvemos este projeto
 
 Versão do método: 22.0.0
-Ferramenta: Claude Code (`claude-opus-5-5`), em todas as sessões
+Ferramenta: Claude Code (`claude-opus-5-6`), em todas as sessões
 Telas: FigCraft, arquivo "Site Ivy Gabriel.figcraft" na pasta de agentes do FigCraft (`~/Documents/ArtCraft/Agents/FigCraft`), importado do "New File 8" do Penpot em 2026-12-20 (issue #92); o registro em processo/telas/ é a fonte. O Penpot fica só como histórico
 
 Consulte o núcleo e os modelos pela skill `metodo:consultar`, do plugin `metodo`. Este documento registra o que vale neste projeto.
@@ -17,7 +17,7 @@ Consulte o núcleo e os modelos pela skill `metodo:consultar`, do plugin `metodo
 
 ## Sessões
 
-Todas as sessões rodam no Claude Code com `claude-opus-5-5`: a Lead, o Designer, as Builders e os revisores. No Orca: `--agent claude --model claude-opus-5-5`. Quando a cota acaba no meio de uma tarefa, a sessão faz commit, envia a branch e comenta na issue onde parou; a Lead abre outra sessão na mesma branch.
+Todas as sessões rodam no Claude Code com `claude-opus-5-6`: a Lead, o Designer, as Builders e os revisores. No Orca: `--agent claude --model claude-opus-5-6`. Quando a cota acaba no meio de uma tarefa, a sessão faz commit, envia a branch e comenta na issue onde parou; a Lead abre outra sessão na mesma branch.
 
 ## Aprovações
 
@@ -34,6 +34,7 @@ Uma decisão é da pessoa quando aciona pelo menos um gatilho. Ela muda **o que*
 
 Todo PR fora dessa lista a Lead integra sozinha, em qualquer trilha e mesmo fora do plano, e o lista no resumo por marco. No Profundo, isso vem depois do leque completo de personas. Cada PR começa com a linha `**Sua aprovação:** precisa | não precisa` e leva a etiqueta `precisa-da-sua-aprovacao` ou `lead-integra`. Assim você vê, na lista de PRs, quais esperam por você. Na dúvida, sobe para a pessoa. Para integrar, confira escopo, CI e validação. Se o merge publicar em produção, obtenha a autorização antes dele. Consulte "Portões de aprovação" no núcleo 01 e registre aqui as decisões específicas deste projeto.
 
+- 2026-12-23: todas as sessões, com as personas, rodam com `claude-opus-5-6`, a pedido da pessoa. O método 22.0.0 e o 23.0.0 dizem `claude-opus-5-5`; aqui vale o 5.6, também depois de atualizar o método.
 - 2026-12-20 (issue #92): o desenho sai do Penpot e vai para o FigCraft, a pedido da pessoa. O MCP do FigCraft só lê e grava na pasta de agentes dele (`~/Documents/ArtCraft/Agents/FigCraft`). Ele é registrado sem `--attach` e sem `--automation-allow-server`, e a lista de servidores permitidos do aplicativo fica vazia. Publicar no servidor de colaboração passa pela pessoa. O MCP fica registrado no Claude Code de cada máquina, fora do repositório: o `.mcp.json` fica no `.gitignore`. A foto e o conteúdo real da pessoa ficam só na pasta de agentes até a T04, e essa pasta, em `~/Documents`, sincroniza com o iCloud dela.
 - 2026-12-16 (PR #49): o desenho corre em paralelo com as fases 1 e 2 do plano. Aqui, a identidade e as telas são aprovadas e registradas antes da T09, e não antes do plano.
 - 2026-12-07 (PR #5): `processo/memoria-do-projeto.md` entra na área "regras" de `processo/aprovacoes.json`. O `CLAUDE.md` inclui a memória, e toda sessão a lê como instrução; mudá-la pede o mesmo aprovo que mudar o `CLAUDE.md` (achado Low do security-auditor no PR #4). Custo: todo PR que toca a memória é Profundo e espera a pessoa. Por isso a Lead atualiza a memória num PR próprio, ao fechar a fase ou o marco, e não dentro dos PRs de tarefa.
