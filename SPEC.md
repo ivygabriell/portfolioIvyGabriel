@@ -41,7 +41,7 @@ Versões estáveis em 2026-12-15. A tarefa de fundação fixa as versões exatas
 | Páginas | geradas no build com `prerenderToNodeStream`, de `react-dom/static` |
 | Interação | `hydrateRoot` só nas partes interativas ("ilhas") |
 | Conteúdo | um arquivo por item, validado no build com Zod 4 |
-| Estilo | CSS Modules e propriedades CSS geradas dos tokens do desenho |
+| Estilo | CSS comum, um arquivo por componente, com o nome dele como prefixo das classes (`src/estilos/regras-do-css.test.ts`), e propriedades CSS geradas dos tokens do desenho. O motivo de não usar CSS Modules está no PR #133 |
 | Testes | Vitest, Testing Library, Playwright e axe |
 | Qualidade | ESLint (com as regras de hooks e de acessibilidade do React), Prettier, gitleaks, osv-scanner e Lighthouse CI |
 

@@ -122,15 +122,16 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **História:** como líder técnico, quero ver em cada projeto o problema, o que a pessoa fez, a stack e os links, para julgar a capacidade dela.
 - **Regras de negócio:**
   - Cada projeto mostra título, o problema (até 2 frases), o que a Ivy fez, uma decisão técnica que ela tomou, o que aprendeu (uma frase), as tecnologias, uma imagem com texto alternativo e os links do repositório e da demonstração, quando existirem.
+  - **Campos que podem faltar** (decisão da pessoa em 2026-12-22): por enquanto, os projetos entram só com o que está no currículo dela, e ela completa depois. O título, o estado e pelo menos o problema ou o que ela fez são obrigatórios. Os outros campos (problema ou o que fez, decisão, aprendizado, tecnologias, imagem e data de início) são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
   - Cada projeto tem um estado visível: `em construção`, `concluído` ou `arquivado`. Sem link de demonstração, o projeto diz "sem demonstração online".
   - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
   - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques, e cada um diz, em uma linha, que problema de finanças resolve.
   - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
-  - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título.
+  - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título. Projeto sem data de início vem depois dos que têm.
   - Trabalho de freelance só cita o nome do cliente com o registro da autorização (data e forma); sem ele, o build falha.
 - **Casos de erro:** sem demonstração, o aviso entra no lugar do botão; sem repositório, só o botão do código some. Sem projetos, a seção e o item do menu somem.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Cada projeto mostra os campos acima nos dois idiomas, na ordem definida.
+  - [ ] `[auto]` Cada projeto mostra os campos que tem, nos dois idiomas, na ordem definida; sem um campo opcional, só ele some; sem um obrigatório, o build falha.
   - [ ] `[auto]` O estado aparece em cada projeto; sem demonstração, o aviso substitui o botão; sem repositório, só o botão do código some; sem projetos, a seção e o item do menu somem.
   - [ ] `[auto]` Nome de cliente sem autorização registrada faz o build falhar.
   - [ ] `[manual: pessoa]` Ela consegue explicar, sem consulta, cada afirmação de cada projeto.
