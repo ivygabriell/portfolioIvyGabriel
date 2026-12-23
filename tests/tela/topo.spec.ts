@@ -75,9 +75,13 @@ async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
 const CURRICULO = { pt: 'Currículo (PDF)', en: 'Résumé (PDF)' };
 const CONTATO = { pt: 'Contato', en: 'Contact' };
 
-// O botão do currículo, como o Topo.tsx o põe quando recebe o PDF: o principal, antes do
-// Contato, que passa a secundário.
+// O botão do currículo. Nas fixtures, só o português tem o PDF: em /pt/, ele é o do build. Em /en/,
+// entra como o Topo.tsx o põe: o principal, antes do Contato, que passa a secundário.
 async function porOCurriculo(pagina: Page, idioma: Idioma): Promise<void> {
+  if (idioma === 'pt') {
+    await expect(topoDe(pagina).getByRole('link', { name: CURRICULO.pt })).toBeVisible();
+    return;
+  }
   const contato = topoDe(pagina).getByRole('link', { name: CONTATO[idioma], exact: true });
   await contato.evaluate(
     (elemento, { texto, pdf }) => {

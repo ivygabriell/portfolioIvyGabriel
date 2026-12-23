@@ -49,10 +49,18 @@ export const en: Textos = {
     rede: 'linked in a network',
     redeCurta: 'networked',
   },
+  contato: {
+    abertura: 'Shall we talk about a role?',
+    completo: 'System complete',
+    copiar: 'Copy email',
+    copiado: 'Email copied.',
+    naoCopiado: 'Could not copy. Copy it by hand: the email is already selected.',
+  },
   pecas: {
     api: 'API in Java with Spring Boot: receives and validates the payment',
     ci: 'CI: tests, builds and publishes',
     conteiner: 'Docker container: where the API runs',
+    requisicao: 'HTTP request: the payment travels and comes back with the status',
     tela: 'Screen in React: the form of the sample payment',
   },
   rodape: {

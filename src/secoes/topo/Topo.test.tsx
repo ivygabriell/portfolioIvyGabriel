@@ -264,12 +264,18 @@ describe('atalhos (R-01 e R-12)', () => {
     ['en', '/curriculo/en.pdf', ['Résumé (PDF)', 'Contact']],
   ] as const)('em %s, com o PDF, o currículo é o botão principal', async (idioma, pdf, botoes) => {
     const pagina = await abrir(
-      <Topo idioma={idioma} topo={TOPO} contato={CONTATO} curriculo={pdf} />,
+      <Topo
+        idioma={idioma}
+        topo={TOPO}
+        contato={CONTATO}
+        curriculo={{ endereco: pdf, arquivo: 'nome-legivel' }}
+      />,
     );
 
     const [curriculo, contato] = pagina.querySelectorAll('.topo-acoes a');
     expect(textosDe(pagina, '.topo-acoes a')).toEqual(botoes);
     expect(curriculo?.getAttribute('href')).toBe(pdf);
+    expect(curriculo?.getAttribute('download')).toBe('nome-legivel');
     expect(curriculo?.className).toBe('botao botao-principal topo-curriculo');
     expect(contato?.className).toBe('botao topo-contato');
   });

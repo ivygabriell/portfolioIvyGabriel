@@ -4,6 +4,7 @@
 import { text } from 'node:stream/consumers';
 import type { ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
+import { curriculoDo, type EnderecosDosCurriculos } from './conteudo/curriculo';
 import type { Conteudo } from './conteudo/esquemas';
 import { carregarConteudo } from './conteudo/ler';
 import { TEXTOS } from './idiomas/textos';
@@ -12,6 +13,9 @@ import { Inicio } from './paginas/Inicio';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
 import { Raiz } from './paginas/Raiz';
 import { secoesExistentes } from './secoes/existentes';
+
+// O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
+export { pastaDoConteudo } from './conteudo/ler';
 
 interface Site {
   ambiente: 'previa' | 'producao';
@@ -24,6 +28,8 @@ interface Arquivos {
   ilhas: string;
   idioma: string;
   estilos: string;
+  /** O PDF de cada idioma que tem um, achado pelo scripts/curriculo.mjs (R-12). */
+  curriculos?: EnderecosDosCurriculos;
 }
 
 interface Pagina {
@@ -42,24 +48,38 @@ const temProjetos = (conteudo: Conteudo) => secoesExistentes(conteudo).includes(
 // Cada arquivo de dist/ e a página dele (Estratégia como mapa). A 404 da raiz vale para
 // qualquer endereço fora de /en/, e a de en/ para os de dentro: a hospedagem serve o 404.html
 // mais próximo do endereço pedido (SPEC.md, "Página não encontrada").
-const PAGINAS: Readonly<Record<string, (conteudo: Conteudo) => Pagina>> = {
+const PAGINAS: Readonly<
+  Record<string, (conteudo: Conteudo, curriculos: EnderecosDosCurriculos) => Pagina>
+> = {
   'index.html': ({ site }) => ({
     lang: 'pt-BR',
     titulo: site.topo.nome,
     semMedicao: true,
     corpo: <Raiz topo={site.topo} />,
   }),
-  'pt/index.html': (conteudo) => ({
+  'pt/index.html': (conteudo, curriculos) => ({
     lang: TEXTOS.pt.lang,
     titulo: `${conteudo.site.topo.nome} · ${conteudo.site.topo.titulo.pt}`,
     comIlhas: true,
-    corpo: <Inicio idioma="pt" conteudo={conteudo} />,
+    corpo: (
+      <Inicio
+        idioma="pt"
+        conteudo={conteudo}
+        curriculo={curriculoDo('pt', conteudo.site.topo.nome, curriculos)}
+      />
+    ),
   }),
-  'en/index.html': (conteudo) => ({
+  'en/index.html': (conteudo, curriculos) => ({
     lang: TEXTOS.en.lang,
     titulo: `${conteudo.site.topo.nome} · ${conteudo.site.topo.titulo.en}`,
     comIlhas: true,
-    corpo: <Inicio idioma="en" conteudo={conteudo} />,
+    corpo: (
+      <Inicio
+        idioma="en"
+        conteudo={conteudo}
+        curriculo={curriculoDo('en', conteudo.site.topo.nome, curriculos)}
+      />
+    ),
   }),
   '404.html': (conteudo) => ({
     lang: TEXTOS.pt.lang,
@@ -151,7 +171,7 @@ export async function gerarPaginas(
 
   const paginas = new Map<string, string>();
   for (const [arquivo, montar] of Object.entries(PAGINAS)) {
-    const pagina = montar(conteudo.valor);
+    const pagina = montar(conteudo.valor, arquivos.curriculos ?? {});
     const documento = (
       <Documento
         lang={pagina.lang}

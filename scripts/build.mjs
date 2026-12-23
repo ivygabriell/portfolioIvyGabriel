@@ -13,6 +13,13 @@ import { build } from 'vite';
 import { lerAmbiente } from './ambiente.mjs';
 import { mensagem } from './apoio.mjs';
 import { gerarCabecalhos } from './cabecalhos.mjs';
+import {
+  enderecosDosCurriculos,
+  gravarCurriculos,
+  lerCurriculos,
+  PASTA_DO_REPOSITORIO,
+  pastaDoCurriculo,
+} from './curriculo.mjs';
 
 const SAIDA = 'dist';
 const SAIDA_DO_GERADOR = 'dist-ssr';
@@ -50,9 +57,18 @@ try {
   // O React publicado é sempre o de produção, mesmo que quem chama use outro NODE_ENV.
   process.env.NODE_ENV = 'production';
 
+  const { gerarPaginas, pastaDoConteudo } = await carregarGerador();
+  const conteudo = pastaDoConteudo(process.cwd(), process.env.CONTEUDO);
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  // Antes do Vite, que copia public/ inteiro: um arquivo errado ali não chega ao dist/.
+  lerCurriculos(process.cwd(), PASTA_DO_REPOSITORIO);
+  const pdfs = lerCurriculos(process.cwd(), pastaDoCurriculo(conteudo.valor));
   const arquivos = await gerarArquivosDoNavegador();
-  const { gerarPaginas } = await carregarGerador();
-  for (const [arquivo, html] of await gerarPaginas(site, arquivos)) {
+  const curriculos = enderecosDosCurriculos(pdfs);
+  const paginas = await gerarPaginas(site, { ...arquivos, curriculos });
+  // Só depois das páginas: a trava da produção para o build antes de um PDF das fixtures entrar.
+  gravarCurriculos(process.cwd(), pdfs);
+  for (const [arquivo, html] of paginas) {
     const destino = join(SAIDA, arquivo);
     mkdirSync(dirname(destino), { recursive: true });
     writeFileSync(destino, html);
@@ -62,4 +78,6 @@ try {
 } catch (erro) {
   console.error(`Build: ${mensagem(erro)}`);
   process.exitCode = 1;
+  // O que já saiu também se apaga: um dist/ pela metade teria o que o Vite copiou de public/.
+  rmSync(SAIDA, { recursive: true, force: true });
 }

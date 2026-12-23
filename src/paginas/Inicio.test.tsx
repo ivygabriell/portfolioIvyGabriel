@@ -145,9 +145,38 @@ describe('conteúdo de cada seção', () => {
 
   it('a seção que ainda não tem componente fica só com o título', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="contato"]');
+    const secao = pagina.querySelector('section[aria-labelledby="experiencia"]');
 
     expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
+  });
+});
+
+describe('currículo (R-12)', () => {
+  const CURRICULO = { endereco: '/curriculo/pt.pdf', arquivo: 'pessoa-ficticia-curriculo-pt' };
+  const LINKS = 'a[href^="/curriculo/"]';
+
+  it('com o PDF, o botão está no menu, no topo e no contato, e os três baixam o mesmo arquivo', async () => {
+    const conteudo = await conteudoFicticio();
+
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} curriculo={CURRICULO} />);
+
+    const links = [...pagina.querySelectorAll(LINKS)];
+    expect(
+      links.map((link) => link.closest('.menu, .topo, .contato')?.className.split(' ')[0]),
+    ).toEqual(['menu', 'topo', 'contato']);
+    for (const link of links) {
+      expect(link.textContent).toBe('Currículo (PDF)');
+      expect(link.getAttribute('href')).toBe(CURRICULO.endereco);
+      expect(link.getAttribute('download')).toBe(CURRICULO.arquivo);
+    }
+  });
+
+  it('sem o PDF, o botão some nos três lugares, e Contato vira o principal no topo', async () => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+
+    expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
+    expect(pagina.querySelector('.menu-curriculo')).toBeNull();
+    expect(textosDe(pagina, 'main .botao-principal')).toEqual(['Contato']);
   });
 });
 
