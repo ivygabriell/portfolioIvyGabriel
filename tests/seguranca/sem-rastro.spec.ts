@@ -557,8 +557,9 @@ test.describe('controle positivo', () => {
       // O WebKit roda o script também na página em branco do começo, que não é do site.
       if (location.protocol === 'about:') return;
       const pedir = () => {
-        const pedido = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
-        void fetch(pedido, { mode: 'no-cors' });
+        // Uma imagem segura o load, e por isso a troca de página nunca cancela o pedido. Com um
+        // fetch, o Firefox conta o cancelado como erro da página.
+        new Image().src = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
       };
       pedir();
       document.addEventListener('DOMContentLoaded', pedir);
