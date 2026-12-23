@@ -14,15 +14,30 @@ export default {
     },
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
   },
+  // O tamanho do texto e das listas é o das telas 4B; o prêmio tem link.
   sobreMim: {
     texto: {
-      pt: 'Texto fictício sobre quem eu sou e como trabalho.',
-      en: 'Sample text about who I am and how I work.',
+      pt: 'Texto fictício sobre quem eu sou e como trabalho. Tem o tamanho do parágrafo da tela, para mostrar como o crachá acomoda algumas linhas, e será trocado pelo texto real antes de publicar.',
+      en: 'Sample text about who I am and how I work. It is as long as the paragraph in the design, to show how the badge fits a few lines, and will be replaced by the real text before publishing.',
     },
     softSkills: [
       { pt: 'Comunicação', en: 'Communication' },
       { pt: 'Diagnóstico de problemas', en: 'Troubleshooting' },
+      { pt: 'Organização', en: 'Organization' },
+      { pt: 'Trabalho em equipe', en: 'Teamwork' },
+      { pt: 'Curiosidade', en: 'Curiosity' },
     ],
+    premio: {
+      colocacao: 2,
+      evento: { pt: 'no Evento Fictício', en: 'at the Sample Event' },
+      duracao: { pt: '24 horas', en: '24 hours' },
+      valor: { pt: 'Prêmio fictício', en: 'Sample prize' },
+      frase: {
+        pt: 'frase fictícia no lugar da descrição.',
+        en: 'a sample sentence instead of the description.',
+      },
+      link: 'https://exemplo.test/publicacao',
+    },
   },
   contato: {
     email: 'contato@exemplo.test',

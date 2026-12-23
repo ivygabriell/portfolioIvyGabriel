@@ -30,6 +30,14 @@ const link = z
   });
 
 /**
+ * O link do prêmio, sem nada depois do "?" ou do "#": ali ficam os parâmetros de rastreamento
+ * que as redes põem ao copiar o endereço (R-19), e um deles pode dizer quem o copiou.
+ */
+const linkSemRastro = link.refine((valor) => !/[?#]/.test(valor), {
+  error: 'apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
+});
+
+/**
  * Um id: letras minúsculas, números e hífen, sem hífen nas pontas nem dobrado. É o formato do
  * nome do arquivo de cada item e do id de cada categoria.
  */
@@ -129,6 +137,21 @@ export function chaveDoNome(nome: string): string {
   return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 }
 
+/**
+ * O prêmio (R-19). O nome do time não tem campo, porque a página não o mostra: o esquema estrito
+ * recusa quem tentar escrevê-lo.
+ */
+const premio = z.strictObject({
+  /** 1 vira "1º lugar" em português e "1st place" em inglês. */
+  colocacao: inteiroMaiorQueZero,
+  /** Continua a colocação no título, com a preposição: "no Evento", "na Maratona". */
+  evento: textoNosDoisIdiomas,
+  duracao: textoNosDoisIdiomas,
+  valor: textoNosDoisIdiomas,
+  frase: textoNosDoisIdiomas,
+  link: linkSemRastro.optional(),
+});
+
 /** O projeto diz pelo menos o problema ou o que a pessoa fez (R-03); os dois podem vir juntos. */
 function problemaOuOQueFiz(
   projeto: { problema?: unknown; oQueFiz?: unknown },
@@ -172,9 +195,11 @@ export const esquemaDoSite = z.strictObject({
     frase: textoNosDoisIdiomas,
     foco: textoNosDoisIdiomas,
   }),
+  // O que falta aqui some da página (R-19).
   sobreMim: z.strictObject({
-    texto: textoNosDoisIdiomas,
+    texto: textoNosDoisIdiomas.optional(),
     softSkills: z.array(textoNosDoisIdiomas),
+    premio: premio.optional(),
   }),
   // Sem e-mail, o site não vai ao ar (R-04).
   contato: z.strictObject({
@@ -246,9 +271,11 @@ export const esquemaDaCertificacao = z.strictObject({
   exemplo,
   nome: textoNosDoisIdiomas,
   emissor: texto,
-  horas: inteiroMaiorQueZero,
-  temas: z.array(textoNosDoisIdiomas),
-  concluidaEm: mes,
+  /** As horas somam por emissor; sem elas, a página mostra só o emissor. */
+  horas: inteiroMaiorQueZero.optional(),
+  temas: z.array(textoNosDoisIdiomas).min(1),
+  /** Opcional: a pessoa pode ter só o total por emissor. */
+  concluidaEm: mes.optional(),
   link: link.optional(),
 });
 
@@ -267,6 +294,7 @@ export type Projeto = ComId<z.output<typeof esquemaDoProjeto>>;
 export type Experiencia = ComId<z.output<typeof esquemaDaExperiencia>>;
 export type Habilidade = ComId<z.output<typeof esquemaDaHabilidade>>;
 export type Certificacao = ComId<z.output<typeof esquemaDaCertificacao>>;
+export type Premio = NonNullable<Site['sobreMim']['premio']>;
 export type Categoria = Site['habilidades']['categorias'][number];
 
 export interface Conteudo {
