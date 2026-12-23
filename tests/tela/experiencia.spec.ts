@@ -104,6 +104,24 @@ async function abrirNoEstado(pagina: Page, estado: Estado, caminho = '/pt/'): Pr
   await expect(secao(pagina).getByRole('article').last()).toBeVisible();
 }
 
+// O que esconde texto sem mudar a posição das letras, e que o toBeVisible() não percebe: a caixa que
+// corta ou rola por dentro, o recorte, a máscara e a transparência.
+const esconderijos = (pagina: Page) =>
+  secao(pagina).evaluate((raiz) =>
+    [raiz, ...raiz.querySelectorAll('*')]
+      .filter((parte) => !parte.closest('svg'))
+      .flatMap((parte) => {
+        const estilo = getComputedStyle(parte);
+        const nome = parte.className || parte.tagName;
+        return [
+          [estilo.overflowX !== 'visible' || estilo.overflowY !== 'visible', 'corte'],
+          [estilo.clipPath !== 'none', 'recorte'],
+          [estilo.maskImage !== 'none', 'máscara'],
+          [Number(estilo.opacity) < 1, 'transparência'],
+        ].flatMap(([esconde, como]) => (esconde ? [`${nome}: ${como}`] : []));
+      }),
+  );
+
 test.describe('registros à vista (R-05)', () => {
   const PT = [
     ['Desenvolvedora fictícia', 'Desenvolvimento', 'janeiro de 2024 – atual', 'Freelance'],
@@ -125,7 +143,20 @@ test.describe('registros à vista (R-05)', () => {
         await expect(artigo.getByText(texto, { exact: true })).toBeVisible();
       await expect(artigo.locator('.experiencia-descricao')).toBeVisible();
     }
+    expect(await esconderijos(pagina)).toEqual([]);
   }
+
+  test('controle: acusa o papel recortado, mascarado ou transparente', async ({ page }) => {
+    const [regra, como] = doProjeto({
+      celular: ['clip-path: inset(0 0 100% 0)', 'recorte'],
+      tablet: ['mask-image: linear-gradient(transparent, transparent)', 'máscara'],
+      desktop: ['opacity: 0', 'transparência'],
+    } as const);
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, `.experiencia-papel { ${regra} }`);
+
+    expect(await esconderijos(page)).toEqual([`experiencia-papel: ${como}`]);
+  });
 
   test('sem JavaScript, todos os registros aparecem, na ordem, sem contador', async ({ page }) => {
     const [caminho, registros] = doProjeto({
@@ -159,18 +190,40 @@ test.describe('registros à vista (R-05)', () => {
   });
 
   test('o leitor de tela recebe a lista, sem a impressora, o eixo e o picote', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
+    const [estado, caminho, titulo, frase, cargos] = doProjeto({
+      celular: [
+        'das fixtures',
+        '/pt/',
+        'Experiência',
+        'Cada trabalho é um registro.',
+        ['Desenvolvedora fictícia', 'Suporte fictício'],
+      ],
+      tablet: [
+        'das fixtures',
+        '/en/',
+        'Experience',
+        'Each job is a log entry.',
+        ['Sample developer', 'Sample support role'],
+      ],
+      desktop: [
+        'um registro só, com o mínimo',
+        '/pt/',
+        'Experiência',
+        'Cada trabalho é um registro.',
+        ['Suporte fictício'],
+      ],
+    } as const);
+    await abrirNoEstado(page, estado, caminho);
 
-    await expect(secao(page)).toMatchAriaSnapshot(`
-      - region "Experiência":
-        - heading "Experiência" [level=2]
-        - paragraph: Cada trabalho é um registro.
-        - list:
-          - listitem:
-            - article "Desenvolvedora fictícia"
-          - listitem:
-            - article "Suporte fictício"
-    `);
+    await expect(secao(page)).toMatchAriaSnapshot(
+      [
+        `- region "${titulo}":`,
+        `  - heading "${titulo}" [level=2]`,
+        `  - paragraph: ${frase}`,
+        '  - list:',
+        ...cargos.flatMap((cargo) => ['    - listitem:', `      - article "${cargo}"`]),
+      ].join('\n'),
+    );
     await expect(secao(page).getByText('Logs')).toBeVisible();
     expect(await secao(page).ariaSnapshot()).not.toContain('Logs');
   });
@@ -202,7 +255,7 @@ async function partesDaSecao(pagina: Page) {
     });
     const desenhos = [
       ...raiz.querySelectorAll(
-        '.experiencia-bot, .experiencia-impressora, .experiencia-eixo, .experiencia-rolo, .experiencia-fenda, .experiencia-led, .experiencia-forma, .experiencia-picote, .experiencia-selo',
+        '.experiencia-bot, .experiencia-impressora, .experiencia-cabo, .experiencia-eixo, .experiencia-rolo, .experiencia-fenda, .experiencia-led, .experiencia-forma, .experiencia-picote, .experiencia-selo',
       ),
     ]
       .filter((desenho) => desenho.getClientRects().length > 0)
@@ -250,20 +303,6 @@ async function defeitos(pagina: Page): Promise<string[]> {
   ];
 }
 
-// Uma caixa que corta ou rola por dentro esconderia texto sem mudar a posição das letras.
-const cortes = (pagina: Page) =>
-  secao(pagina)
-    .locator('.experiencia, .experiencia *')
-    .evaluateAll((partes) =>
-      partes
-        .filter((parte) => !parte.closest('svg'))
-        .filter((parte) => {
-          const { overflowX, overflowY } = getComputedStyle(parte);
-          return overflowX !== 'visible' || overflowY !== 'visible';
-        })
-        .map((parte) => parte.className),
-    );
-
 // Quanto falta, em px, dos pés da Revisão até a borda de cima de quem a segura: a impressora ou, a
 // partir de 1024 px, o eixo.
 const dosPesAoApoio = (pagina: Page) =>
@@ -279,19 +318,60 @@ const dosPesAoApoio = (pagina: Page) =>
     return top - bot.bottom;
   });
 
+// Os desenhos com caixa e à vista, pelo nome, em ordem alfabética.
+const desenhosNaTela = (pagina: Page) =>
+  secao(pagina).evaluate((raiz) =>
+    [
+      'bot',
+      'cabo',
+      'eixo',
+      'fenda',
+      'forma',
+      'impressora',
+      'led',
+      'picote',
+      'rolo',
+      'selo',
+    ].flatMap((nome) =>
+      [...raiz.querySelectorAll(`.experiencia-${nome}`)]
+        .filter((desenho) => {
+          const { width, height } = desenho.getBoundingClientRect();
+          const { visibility, opacity } = getComputedStyle(desenho);
+          return width > 0 && height > 0 && visibility === 'visible' && Number(opacity) > 0;
+        })
+        .map(() => nome),
+    ),
+  );
+
+// O cabo e o eixo só existem a partir de 1024 px, e cada registro tem a forma do nível dele.
+const desenhosEsperados = (largura: number, registros: number) => [
+  'bot',
+  ...(largura >= 1024 ? ['cabo', 'eixo'] : []),
+  'fenda',
+  ...Array.from({ length: registros }, () => 'forma'),
+  'impressora',
+  'led',
+  'picote',
+  'rolo',
+  'selo',
+];
+
 test.describe('desenho da seção (3A)', () => {
   for (const estado of Object.keys(ESTADOS) as Estado[])
     test(`${estado}: nada se cobre, sai do papel nem é cortado, com a letra em 16, 20 e 32 px`, async ({
       page,
     }) => {
       await abrirNoEstado(page, estado);
-      expect(await cortes(page)).toEqual([]);
       for (const raiz of LETRAS) {
         await mudarALetra(page, raiz);
         for (const width of doProjeto<readonly number[]>(LARGURAS)) {
           await page.setViewportSize({ width, height: 720 });
 
           expect(await defeitos(page), `${width} px, letra ${raiz}`).toEqual([]);
+          expect(await esconderijos(page), `${width} px, letra ${raiz}`).toEqual([]);
+          expect(await desenhosNaTela(page), `${width} px, letra ${raiz}`).toEqual(
+            desenhosEsperados(width, ESTADOS[estado].quantos),
+          );
           expect(
             Math.abs(await dosPesAoApoio(page)),
             `os pés da Revisão em ${width} px, letra ${raiz}`,
@@ -319,7 +399,28 @@ test.describe('desenho da seção (3A)', () => {
     expect(achados).toContain('experiencia-selo × O que fiz e o resultado, em uma a três frases.');
     expect(achados).toContain('janeiro de 2024 – atual fora da tela');
     expect(achados).toContain('Suporte fictício fora do papel');
-    expect(await cortes(page)).toEqual(['experiencia-papel']);
+    expect(await esconderijos(page)).toEqual(['experiencia-papel: corte']);
+  });
+
+  test('controle: acusa um texto em cima do outro', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.experiencia-texto { grid-area: cargo; margin-top: 0 }');
+
+    expect(await defeitos(page)).toContain('Desenvolvedora fictícia × Freelance');
+  });
+
+  test('controle: acusa o desenho que some', async ({ page }) => {
+    const [some, regra] = doProjeto({
+      celular: ['led', 'display: none'],
+      tablet: ['picote', 'height: 0'],
+      desktop: ['cabo', 'visibility: hidden'],
+    } as const);
+    await page.goto(`${site()}/pt/`);
+    const antes = await desenhosNaTela(page);
+    await acrescentarRegra(page, `.experiencia-${some} { ${regra} !important }`);
+
+    expect(antes).toContain(some);
+    expect(await desenhosNaTela(page)).toEqual(antes.filter((nome) => nome !== some));
   });
 
   test('controle: acusa a Revisão no ar', async ({ page }) => {
@@ -329,10 +430,8 @@ test.describe('desenho da seção (3A)', () => {
     expect(await dosPesAoApoio(page)).toBeGreaterThan(1);
   });
 
-  // Como nas telas: em 360, o nível em cima do cargo; em 768 e 1280, na mesma linha.
-  test('o nível é a primeira linha do registro, no lugar do desenho', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    const lugares = await secao(page)
+  const lugaresDoNivel = (pagina: Page) =>
+    secao(pagina)
       .getByRole('article')
       .evaluateAll((artigos) =>
         artigos.map((artigo) => {
@@ -346,17 +445,29 @@ test.describe('desenho da seção (3A)', () => {
         }),
       );
 
+  // Como nas telas: em 360, o nível em cima do cargo; em 768 e 1280, na mesma linha.
+  test('o nível é a primeira linha do registro, no lugar do desenho', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+
     const lugar = doProjeto({
       celular: 'em cima',
       tablet: 'na mesma linha',
       desktop: 'na mesma linha',
     });
-    expect(lugares).toEqual([lugar, lugar]);
+    expect(await lugaresDoNivel(page)).toEqual([lugar, lugar]);
   });
 
-  test('sem período, vínculo e empresa, o resto sobe e não sobra buraco', async ({ page }) => {
-    await abrirNoEstado(page, 'um registro só, com o mínimo');
-    const vaos = await secao(page)
+  test('controle: acusa o nível abaixo do cargo', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.experiencia-lado { position: relative; top: 6rem }');
+
+    expect(await lugaresDoNivel(page)).toEqual(['fora do lugar', 'fora do lugar']);
+  });
+
+  // Os vãos, em px, de um registro sem período, vínculo e empresa. Lado a lado, o nível e o cargo
+  // começam juntos, e a conta do primeiro dá negativo.
+  const vaosDoMinimo = (pagina: Page) =>
+    secao(pagina)
       .getByRole('article')
       .evaluate((artigo) => {
         const caixa = (seletor: string) => {
@@ -364,37 +475,92 @@ test.describe('desenho da seção (3A)', () => {
           if (!achada) throw new Error(`sem ${seletor}`);
           return achada;
         };
-        const [nivel, cargo, descricao] = [
-          caixa('[data-nivel]'),
-          caixa('h3'),
-          caixa('.experiencia-descricao'),
-        ];
+        const cargo = caixa('h3');
         return {
-          // Lado a lado, os dois começam juntos, e a conta dá negativo.
-          doNivelAoCargo: cargo.top - nivel.bottom,
-          doCargoADescricao: descricao.top - cargo.bottom,
+          doNivelAoCargo: cargo.top - caixa('[data-nivel]').bottom,
+          doCargoADescricao: caixa('.experiencia-descricao').top - cargo.bottom,
         };
       });
+
+  test('sem período, vínculo e empresa, o resto sobe e não sobra buraco', async ({ page }) => {
+    await abrirNoEstado(page, 'um registro só, com o mínimo');
+    const vaos = await vaosDoMinimo(page);
 
     expect(vaos.doNivelAoCargo).toBeLessThanOrEqual(8);
     expect(vaos.doCargoADescricao).toBeLessThanOrEqual(8);
   });
 
-  // Quanto falta, em px, da ponta da linha até o meio do trilho. Quem se liga é a impressora ou, a
-  // partir de 1024 px, o eixo.
-  const daLinhaAoTrilho = (pagina: Page) =>
+  test('controle: acusa o buraco', async ({ page }) => {
+    const [regra, onde] = doProjeto({
+      celular: ['.experiencia-nivel { margin-bottom: 1rem }', 'doNivelAoCargo'],
+      tablet: ['.experiencia-texto { margin-top: 1.5rem }', 'doCargoADescricao'],
+      desktop: ['.experiencia-descricao { margin-top: 1rem }', 'doCargoADescricao'],
+    } as const);
+    await abrirNoEstado(page, 'um registro só, com o mínimo');
+    await acrescentarRegra(page, regra);
+
+    expect((await vaosDoMinimo(page))[onde]).toBeGreaterThan(8);
+  });
+
+  // Com o papel estreito para a letra, o selo sai do lado do cargo, que fica com a largura toda.
+  test('o selo fica ao lado do cargo e, no papel estreito, embaixo do texto', async ({ page }) => {
+    const [width, raiz, lugar] = doProjeto({
+      celular: [320, '32px', 'embaixo do texto'],
+      tablet: [768, '32px', 'ao lado do cargo'],
+      desktop: [1024, '16px', 'ao lado do cargo'],
+    } as const);
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`${site()}/pt/`);
+    await mudarALetra(page, raiz);
+    const achado = await secao(page)
+      .getByRole('article')
+      .last()
+      .evaluate((artigo) => {
+        const caixa = (seletor: string) => artigo.querySelector(seletor)?.getBoundingClientRect();
+        const [selo, cargo, texto] = [
+          caixa('.experiencia-selo'),
+          caixa('h3'),
+          caixa('.experiencia-texto'),
+        ];
+        if (!selo || !cargo || !texto) throw new Error('faltou o selo, o cargo ou o texto');
+        if (selo.top >= texto.bottom) return 'embaixo do texto';
+        return selo.left >= cargo.right ? 'ao lado do cargo' : 'fora do lugar';
+      });
+
+    expect(achado).toBe(lugar);
+  });
+
+  // O que falta para a peça estar ligada: a linha à vista, até o meio do trilho, saindo da impressora
+  // ou, a partir de 1024 px, do eixo; e ali, o cabo da impressora ao eixo. A folga é de 2 px.
+  const pontasSoltas = (pagina: Page) =>
     secao(pagina).evaluate((raiz) => {
       const eixo = raiz.querySelector('.experiencia-eixo');
       const peca = raiz.querySelector('.experiencia-impressora');
+      const cabo = raiz.querySelector('.experiencia-cabo');
       const trilho = document.querySelector('main [data-trilho]');
-      if (!eixo || !peca || !trilho) throw new Error('faltou o eixo, a impressora ou o trilho');
-      const [dono, linha] = eixo.getClientRects().length
-        ? [eixo, getComputedStyle(eixo, '::after')]
-        : [peca, getComputedStyle(peca, '::before')];
-      if (linha.content === 'none') throw new Error('sem a linha');
+      if (!eixo || !peca || !cabo || !trilho)
+        throw new Error('faltou o eixo, a impressora, o cabo ou o trilho');
+      const comEixo = eixo.getClientRects().length > 0;
+      const dono = comEixo ? eixo : peca;
+      const linha = getComputedStyle(dono, comEixo ? '::after' : '::before');
       const traco = parseFloat(getComputedStyle(trilho).borderRightWidth);
       const ponta = dono.getBoundingClientRect().right + parseFloat(linha.width);
-      return trilho.getBoundingClientRect().right - traco / 2 - ponta;
+      const meio = trilho.getBoundingClientRect().right - traco / 2;
+      const aVista =
+        linha.content !== 'none' &&
+        linha.borderTopStyle === 'solid' &&
+        parseFloat(linha.borderTopWidth) > 0 &&
+        linha.borderTopColor !== 'rgba(0, 0, 0, 0)';
+      const { left, right } = cabo.getBoundingClientRect();
+      return [
+        ...(aVista ? [] : ['a linha não aparece']),
+        ...(Math.abs(meio - ponta) <= 2 ? [] : ['a linha não chega ao trilho']),
+        ...(!comEixo ||
+        (Math.abs(left - peca.getBoundingClientRect().right) <= 2 &&
+          Math.abs(right - eixo.getBoundingClientRect().left) <= 2)
+          ? []
+          : ['o cabo não liga a impressora ao eixo']),
+      ];
     });
 
   test('a peça sai ligada, e a linha chega ao trilho em todas as larguras (R-36)', async ({
@@ -408,18 +574,23 @@ test.describe('desenho da seção (3A)', () => {
     for (const width of doProjeto<readonly number[]>(LARGURAS)) {
       await page.setViewportSize({ width, height: 720 });
 
-      expect(Math.abs(await daLinhaAoTrilho(page)), `${width} px`).toBeLessThanOrEqual(2);
+      expect(await pontasSoltas(page), `${width} px`).toEqual([]);
     }
   });
 
-  test('controle: acusa a linha que para antes do trilho', async ({ page }) => {
+  test('controle: acusa a linha curta, a apagada e o cabo solto', async ({ page }) => {
+    const [regra, acusado] = doProjeto({
+      celular: ['.experiencia-impressora::before { width: 4px }', 'a linha não chega ao trilho'],
+      tablet: [
+        '.experiencia-impressora::before { border-color: transparent }',
+        'a linha não aparece',
+      ],
+      desktop: ['.experiencia-cabo { width: 4px }', 'o cabo não liga a impressora ao eixo'],
+    } as const);
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(
-      page,
-      '.experiencia-impressora::before, .experiencia-eixo::after { width: 4px !important }',
-    );
+    await acrescentarRegra(page, regra);
 
-    expect(await daLinhaAoTrilho(page)).toBeGreaterThan(2);
+    expect(await pontasSoltas(page)).toEqual([acusado]);
   });
 });
 
@@ -445,13 +616,16 @@ test.describe('acessibilidade da seção', () => {
         if (!elemento) throw new Error(`sem ${seletor}`);
         return getComputedStyle(elemento);
       };
+      const segundo = raiz.querySelector('.experiencia-registro + .experiencia-registro');
+      if (!segundo) throw new Error('sem o segundo registro');
+      const dobra = getComputedStyle(segundo, '::before');
       const temBorda = (qual: CSSStyleDeclaration) =>
         qual.borderLeftStyle !== 'none' && parseFloat(qual.borderLeftWidth) > 0;
       const quadrado = estilo('[data-nivel="desenvolvimento"] .experiencia-forma');
       const circulo = estilo('[data-nivel="suporte"] .experiencia-forma');
       const visiveis = {
         rolo:
-          estilo('.rolo').stroke === doSistema &&
+          ['.rolo', '.rolo-linha'].every((parte) => estilo(parte).stroke === doSistema) &&
           ['.rolo-papel', '.rolo-eixo'].every((parte) => estilo(parte).fill === doFundo) &&
           ['.rolo-ok', '.rolo-atencao', '.rolo-erro'].every(
             (marca) => estilo(marca).fill === doSistema,
@@ -460,6 +634,7 @@ test.describe('acessibilidade da seção', () => {
         cabo: estilo('.experiencia-cabo').stroke === doSistema,
         fenda: temBorda(estilo('.experiencia-fenda')),
         papel: temBorda(estilo('.experiencia-papel')),
+        dobra: dobra.borderTopStyle === 'dashed' && parseFloat(dobra.borderTopWidth) > 0,
         picote: estilo('.experiencia-picote').backgroundImage.includes(doSistema),
         nivel:
           temBorda(quadrado) &&
@@ -471,7 +646,27 @@ test.describe('acessibilidade da seção', () => {
         .map(([nome]) => nome);
     });
 
-  test('no alto contraste, o papel, a impressora e a forma do nível continuam à vista', async ({
+  // Os textos que saem das cores do sistema ou ficam da cor do fundo.
+  const textosPerdidos = (pagina: Page) =>
+    secao(pagina)
+      .locator('h2, h3, p, .experiencia-rotulo')
+      .evaluateAll((textos) => {
+        const fundoDe = (elemento: Element | null): string => {
+          if (!elemento) throw new Error('a página não tem fundo');
+          const { backgroundColor } = getComputedStyle(elemento);
+          return backgroundColor === 'rgba(0, 0, 0, 0)'
+            ? fundoDe(elemento.parentElement)
+            : backgroundColor;
+        };
+        return textos
+          .filter((texto) => {
+            const { color, forcedColorAdjust } = getComputedStyle(texto);
+            return forcedColorAdjust === 'none' || color === fundoDe(texto);
+          })
+          .map((texto) => texto.textContent);
+      });
+
+  test('no alto contraste, os textos, o papel, a impressora e a forma do nível continuam à vista', async ({
     page,
   }) => {
     await page.emulateMedia({
@@ -480,21 +675,51 @@ test.describe('acessibilidade da seção', () => {
     });
     await page.goto(`${site()}/pt/`);
 
+    expect(await textosPerdidos(page)).toEqual([]);
     expect(await apagados(page)).toEqual([]);
   });
 
-  test('controle: acusa o picote e o nível sem a cor do sistema', async ({ page }) => {
+  // O WebKit não tem forced-color-adjust: ali, a prova é o texto da cor do fundo.
+  test('controle: no alto contraste, acusa o texto fora das cores do sistema', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      test.info().project.name.startsWith('webkit')
+        ? '.experiencia-registro:last-child .experiencia-descricao { color: var(--superficie-pagina) }'
+        : '.experiencia-registro:last-child .experiencia-descricao { forced-color-adjust: none }',
+    );
+
+    expect(await textosPerdidos(page)).toHaveLength(1);
+  });
+
+  test('controle: acusa a dobra, o picote e o nível apagados', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(page, '.experiencia-picote { background: none !important }');
     await acrescentarRegra(page, '.experiencia-forma { border-radius: 0 !important }');
+    await acrescentarRegra(page, '.experiencia-registro::before { border: 0 !important }');
 
-    expect(await apagados(page)).toEqual(['picote', 'nivel']);
+    expect(await apagados(page)).toEqual(['dobra', 'picote', 'nivel']);
   });
 
-  const analisar = async (pagina: Page) =>
-    (await new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze())
-      .violations;
+  // O contraste que o axe não consegue medir (um texto sobre um degradê, por exemplo) também conta:
+  // sem isso, um registro inteiro ficaria sem medida.
+  const analisar = async (pagina: Page) => {
+    const { violations, incomplete } = await new AxeBuilder({ page: pagina })
+      .include(SECAO)
+      .withTags(TAGS_DO_AXE)
+      .analyze();
+    const emLinhas = (achados: typeof violations, como: string) =>
+      achados.flatMap(({ id, nodes }) => nodes.map(({ target }) => `${como}: ${id} ${target}`));
+    return [
+      ...emLinhas(violations, 'violação'),
+      ...emLinhas(
+        incomplete.filter(({ id }) => id === 'color-contrast'),
+        'sem medida',
+      ),
+    ];
+  };
 
   for (const estado of Object.keys(ESTADOS) as Estado[])
     test(`o axe não acusa nada: ${estado}`, async ({ page }) => {
@@ -507,11 +732,33 @@ test.describe('acessibilidade da seção', () => {
       expect(await analisar(page)).toEqual([]);
     });
 
-  test('controle: o axe acusa a descrição sem contraste', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await expect(secao(page).getByRole('article')).toHaveCount(2);
-    await acrescentarRegra(page, '.experiencia-descricao { color: var(--superficie-peca) }');
+  test('controle: o axe acusa a descrição sem contraste, em qualquer registro', async ({
+    page,
+  }) => {
+    const [estado, qual] = doProjeto({
+      celular: ['das fixtures', 1],
+      tablet: ['das fixtures', 2],
+      desktop: ['cinco registros, com os textos no limite', 4],
+    } as const);
+    await abrirNoEstado(page, estado);
+    await acrescentarRegra(
+      page,
+      `.experiencia-registro:nth-child(${qual}) .experiencia-descricao { color: var(--superficie-peca) }`,
+    );
+    const achados = await analisar(page);
 
-    expect((await analisar(page)).map(({ id }) => id)).toContain('color-contrast');
+    expect(achados).toHaveLength(1);
+    expect(achados[0]).toContain('violação: color-contrast');
+  });
+
+  // Um degradê atrás do texto: o axe não mede, e o teste não pode passar calado.
+  test('controle: acusa o contraste que o axe não mede', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '.experiencia-registro:last-child { background: linear-gradient(#fff, #eee) }',
+    );
+
+    expect((await analisar(page)).join()).toContain('sem medida: color-contrast');
   });
 });

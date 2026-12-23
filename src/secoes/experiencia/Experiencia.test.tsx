@@ -3,7 +3,7 @@
 // ordem dos registros, em src/conteudo/validar.test.ts.
 import { text } from 'node:stream/consumers';
 import { prerenderToNodeStream } from 'react-dom/static';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Conteudo, Experiencia as Registro } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
@@ -160,6 +160,22 @@ describe('período (R-05)', () => {
     expect(await periodo('pt', {})).toEqual([]);
   });
 
+  // O mês vem sem dia nem fuso: a leste ou a oeste de Greenwich, ele não pode voltar nem avançar.
+  it.each(['America/Sao_Paulo', 'Asia/Tokyo'])(
+    'com o build em %s, o mês é o mesmo',
+    async (fuso) => {
+      vi.stubEnv('TZ', fuso);
+      try {
+        expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(fuso);
+        const pagina = await abrir('pt', [{ ...MINIMO, inicio: '2021-02', fim: '2023-12' }]);
+
+        expect(textos(pagina, 'time')).toEqual(['fevereiro de 2021', 'dezembro de 2023']);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it('cada mês fica num time, com a data que a máquina lê', async () => {
     const pagina = await abrir('pt', [{ ...MINIMO, inicio: '2021-02', fim: '2023-12' }]);
     const meses = [...pagina.querySelectorAll('time')].map((mes) => [
@@ -220,7 +236,8 @@ describe('o que falta não deixa buraco (R-05)', () => {
 
       expect(pagina.querySelectorAll('ol > li')).toHaveLength(quantos);
       expect(pagina.querySelectorAll('.experiencia-selo')).toHaveLength(1);
-      expect(pagina.querySelector('li:last-child .experiencia-selo')).not.toBeNull();
+      // O círculo e o ✓ dentro dele.
+      expect(pagina.querySelectorAll('li:last-child .experiencia-selo > *')).toHaveLength(2);
     },
   );
 });

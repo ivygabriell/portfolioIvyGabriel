@@ -133,21 +133,29 @@
 }
 
 .experiencia-registro {
-  padding: var(--espaco-5) var(--espaco-1) var(--espaco-7);
+  --experiencia-recuo: var(--espaco-1);
+
+  padding: var(--espaco-5) var(--experiencia-recuo) var(--espaco-7);
 }
 
 .experiencia-registro:last-child {
   padding-bottom: var(--espaco-5);
 }
 
-/* A dobra tracejada entre dois registros. */
-.experiencia-registro + .experiencia-registro {
+/* A dobra tracejada entre dois registros: um fio na borda de cima, por fora do recuo. Ela não é o fundo
+   do registro nem sai do fluxo, porque o axe não mede o contraste do texto em cima de um degradê nem
+   de um pseudo-elemento posicionado. */
+.experiencia-registro + .experiencia-registro::before {
+  display: block;
+  height: var(--traco-fino);
+  margin: calc(-1 * var(--espaco-5)) calc(-1 * var(--experiencia-recuo))
+    calc(var(--espaco-5) - var(--traco-fino));
   background: repeating-linear-gradient(
-      90deg,
-      var(--borda-suave) 0 var(--espaco-3),
-      transparent 0 var(--espaco-5)
-    )
-    top / 100% var(--traco-fino) no-repeat;
+    90deg,
+    var(--borda-suave) 0 var(--espaco-3),
+    transparent 0 var(--espaco-5)
+  );
+  content: '';
 }
 
 /* Um registro. Estreito, numa coluna: o nível e o período, o cargo e o resto, com o selo do último
@@ -298,7 +306,9 @@
    letra do papel, e as colunas se desfazem quando ela cresce. */
 @container (width >= 28em) {
   .experiencia-registro {
-    padding: var(--espaco-5) var(--espaco-3) var(--espaco-8);
+    --experiencia-recuo: var(--espaco-3);
+
+    padding-bottom: var(--espaco-8);
   }
 
   .experiencia-registro:last-child {
@@ -429,7 +439,8 @@
     stroke: CanvasText;
   }
 
-  .experiencia-registro + .experiencia-registro {
+  .experiencia-registro + .experiencia-registro::before {
+    height: 0;
     border-top: var(--traco-fino) dashed CanvasText;
   }
 
