@@ -24,6 +24,19 @@ export const TELEFONE_SO_DIGITOS = [DDD, PRIMEIRA, SEGUNDA].join('');
 export const TELEFONE_E164 = ['+55', DDD, PRIMEIRA, SEGUNDA].join('');
 export const LINK_WHATSAPP = `https://wa.me/${['55', DDD, PRIMEIRA, SEGUNDA].join('')}`;
 
+// O mesmo número dos exemplos acima em outros formatos, e outro número: a exceção do currículo
+// (issue #166) aceita um número só, em qualquer formato com o DDD.
+export const MESMO_TELEFONE_EM_OUTROS_FORMATOS = [
+  `+55 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+55 ${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `(0${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `${DDD} ${PRIMEIRA} ${SEGUNDA}`,
+  `(${DDD}) 9 ${PRIMEIRA.slice(1)}-${SEGUNDA}`,
+];
+export const OUTRO_TELEFONE = `(${DDD}) ${PRIMEIRA}-4322`;
+/** De outro país (+1), com onze dígitos que, sem o "+", teriam a forma de um celular daqui. */
+export const TELEFONE_DE_OUTRO_PAIS = ['+1', '6', '93456', '7890'].join('');
+
 // Formatos comuns que a regra telefone-br também acusa.
 export const TELEFONES_EM_FORMATOS_COMUNS = [
   `${DDD} ${PRIMEIRA}${SEGUNDA}`,

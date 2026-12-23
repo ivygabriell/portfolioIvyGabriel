@@ -84,6 +84,7 @@ import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { git, mensagem, opcao } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
+import { ehPdf, PASTA_DO_REPOSITORIO, pdfsForaDoCurriculo } from './curriculo.mjs';
 import { lerHtml, lerXml } from './ler-html.mjs';
 import {
   formatoDaImagem,
@@ -101,7 +102,12 @@ import {
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
 const carregar = createRequire(join(process.cwd(), 'package.json'));
-const CURRICULO = 'public/curriculo/';
+const CURRICULO = `${PASTA_DO_REPOSITORIO}/`;
+// Os únicos arquivos com um telefone permitido, e só no texto das páginas (decisão da pessoa em
+// 2026-12-23, issue #166).
+const COM_TELEFONE = [`${CURRICULO}pt.pdf`, `${CURRICULO}en.pdf`];
+const TELEFONES_DIFERENTES =
+  'telefones diferentes: o currículo aceita um número só, o mesmo no pt.pdf e no en.pdf';
 const CONTEUDO = 'conteudo/';
 // Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
@@ -145,11 +151,13 @@ class NaoAbre extends Falha {}
 /**
  * - citados: o caminho no site de cada PDF citado, e onde foi citado.
  * - comNome: para cada PDF lido, se o texto traz o nome da Ivy.
+ * - telefones: cada telefone aceito no texto de um currículo, e os PDFs em que está.
  * - ocultos: cada caminho com dado pessoal no nome, e como a saída o mostra (mascarado).
  * @typedef {{ local: string, regra: string }} Achado
  * @typedef {{
  *   achados: Achado[], falhas: string[], origens: Set<string>,
  *   citados: Map<string, string>, comNome: Map<string, boolean>, ocultos: Map<string, string>,
+ *   telefones: Map<string, Set<string>>,
  *   paginas: number, pdfs: number, imagens: number, textos: number,
  * }} Resultado
  */
@@ -163,6 +171,7 @@ function novoResultado() {
     citados: new Map(),
     comNome: new Map(),
     ocultos: new Map(),
+    telefones: new Map(),
     paginas: 0,
     pdfs: 0,
     imagens: 0,
@@ -357,11 +366,30 @@ function conferirMarcacao(resultado, caminho, formato) {
 }
 
 /**
- * Os leitores de PDF aceitam o cabeçalho em qualquer lugar do primeiro quilobyte.
+ * Se o texto das páginas deste PDF pode trazer o telefone: o pt.pdf e o en.pdf do currículo e,
+ * no dist/, só a cópia igual a um deles.
+ * @param {string} caminho
  * @param {Buffer} bytes
  */
-function ehPdf(bytes) {
-  return bytes.subarray(0, 1024).includes('%PDF-');
+function aceitaTelefone(caminho, bytes) {
+  if (COM_TELEFONE.includes(caminho)) return true;
+  const original = caminho.replace(/^dist\//, 'public/');
+  return (
+    COM_TELEFONE.includes(original) &&
+    lstatSync(original, { throwIfNoEntry: false })?.isFile() === true &&
+    readFileSync(original).equals(bytes)
+  );
+}
+
+/**
+ * Os telefones aceitos precisam ser um só, somando todos os currículos lidos (e, no histórico,
+ * todas as versões do PR).
+ * @param {Resultado} resultado
+ */
+function conferirUmTelefoneSo(resultado) {
+  if (resultado.telefones.size < 2) return;
+  for (const caminhos of resultado.telefones.values())
+    for (const local of caminhos) resultado.achados.push({ local, regra: TELEFONES_DIFERENTES });
 }
 
 /**
@@ -728,6 +756,8 @@ async function conferirPdf(resultado, caminho, bytes) {
       resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
 
     let texto = '';
+    /** @type {Set<string> | undefined} */
+    const telefones = aceitaTelefone(caminho, bytes) ? new Set() : undefined;
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
       const { coladas: linhas, separadas } = await linhasDaPagina(pagina);
@@ -743,6 +773,7 @@ async function conferirPdf(resultado, caminho, bytes) {
         for (const { regra } of dadosNasLinhas(caminho, versao, {
           publicado: true,
           certificado: true,
+          ...(telefones && { telefones }),
         }))
           resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
@@ -753,6 +784,12 @@ async function conferirPdf(resultado, caminho, bytes) {
       conferirTextos(resultado, local, caminho, textosDe(anotacoes), { endereco: true });
       conferirTextos(resultado, local, caminho, enderecosDe(anotacoes), { endereco: true });
     }
+
+    for (const telefone of telefones ?? [])
+      resultado.telefones.set(
+        telefone,
+        (resultado.telefones.get(telefone) ?? new Set()).add(caminho),
+      );
 
     const xmp = metadata?.getRaw() ?? '';
     const local = `${caminho} (metadados)`;
@@ -1010,6 +1047,15 @@ async function conferirArvore() {
       resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
     else await conferirArquivo(resultado, caminho, readFileSync(caminho));
 
+  conferirUmTelefoneSo(resultado);
+  for (const caminho of pdfsForaDoCurriculo('.')) {
+    conferirNome(resultado, caminho, 'nome de arquivo');
+    resultado.achados.push({
+      local: caminho,
+      regra: `PDF fora de ${CURRICULO}, ou link simbólico`,
+    });
+  }
+
   // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
   // caminho vem de um URL, já normalizado: nunca sai do dist/.
   for (const [citado, onde] of resultado.citados) {
@@ -1187,6 +1233,7 @@ async function conferirHistorico() {
       });
     else resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
   }
+  conferirUmTelefoneSo(resultado);
   return {
     resultado,
     escopo: `${commits.length} commit(s) de ${intervalo}: ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.textos} arquivo(s) de texto`,

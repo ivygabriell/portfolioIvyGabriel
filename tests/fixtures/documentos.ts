@@ -11,13 +11,16 @@ export interface ItemDaLinha {
 }
 
 /** Os operadores de uma linha: o texto e, no fim, a volta para o começo da linha seguinte. */
-function operadoresDaLinha(linha: string | ItemDaLinha[]): string {
-  if (typeof linha === 'string') return `${cadeia(linha)} Tj 0 -20 Td`;
+function operadoresDaLinha(
+  linha: string | ItemDaLinha[],
+  escrever: (texto: string) => string,
+): string {
+  if (typeof linha === 'string') return `${escrever(linha)} Tj 0 -20 Td`;
   let x = 0;
   const itens = linha.map((item) => {
     const passo = item.x - x;
     x = item.x;
-    return `${passo} 0 Td ${cadeia(item.texto)} Tj`;
+    return `${passo} 0 Td ${escrever(item.texto)} Tj`;
   });
   return `${itens.join(' ')} ${-x} -20 Td`;
 }
@@ -46,6 +49,8 @@ interface OpcoesDoPdf {
   link?: string;
   /** O texto de um comentário na primeira página. */
   comentario?: string;
+  /** O valor preenchido num campo de formulário da primeira página. */
+  campoDeFormulario?: string;
   /** Os campos do dicionário de informações, como Title e Author. */
   informacoes?: Record<string, string>;
   /** O XML dos metadados XMP. */
@@ -83,6 +88,11 @@ interface OpcoesDoPdf {
    * formas que os leitores aceitam. A sobra são os espaços a mais no fim dele, em bytes.
    */
   comprimido?: { filtro?: FiltroDosObjetos; sobra?: number };
+  /**
+   * Como o texto das páginas é gravado: comprimido (FlateDecode), como os programas exportam,
+   * ou legível nos bytes do arquivo. Sem a opção, em hexadecimal.
+   */
+  textoDasPaginas?: 'comprimido' | 'legível';
 }
 
 // O preenchimento da senha vazia no algoritmo padrão (ISO 32000-1, 7.6.3.3).
@@ -119,6 +129,11 @@ function rc4(chave: Buffer, dados: Buffer): Buffer {
 // Uma cadeia de texto do PDF, em hexadecimal, para não precisar de escapes.
 function cadeia(texto: string | Buffer): string {
   return `<${Buffer.from(texto as string, 'latin1').toString('hex')}>`;
+}
+
+/** A mesma cadeia entre parênteses, legível nos bytes do arquivo. */
+function cadeiaLegivel(texto: string): string {
+  return `(${texto.replace(/[()\\]/g, '\\$&')})`;
 }
 
 /** O texto como o PDF o guarda: em latin1, ou com a marca da codificação pedida. */
@@ -222,6 +237,7 @@ export function criarPdf({
   paginas = [['Ivy Gabriel', 'Full Stack Developer']],
   link,
   comentario,
+  campoDeFormulario,
   informacoes = { Title: 'Currículo', CreationDate: "D:20261215103045-03'00'" },
   xmp,
   anexo,
@@ -237,6 +253,7 @@ export function criarPdf({
   indiceEmNiveis,
   codificacao,
   comprimido,
+  textoDasPaginas,
 }: OpcoesDoPdf = {}): Buffer {
   const objetos: Array<Buffer | null> = [];
   const fluxos = new Set<number>();
@@ -313,6 +330,16 @@ export function criarPdf({
       gravar(numero, `<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ${texto} >>`),
     );
   }
+  if (campoDeFormulario !== undefined) {
+    const numero = reservar();
+    const valor = textoNoObjeto(numero, campoDeFormulario);
+    anotacoes.push(
+      gravar(
+        numero,
+        `<< /Type /Annot /Subtype /Widget /FT /Tx /T (contato) /V ${valor} /Rect [0 0 9 9] >>`,
+      ),
+    );
+  }
   if (acoesDoLink !== undefined) {
     const primeira = gravarAcoes(acoesDoLink.acoes, acoesDoLink.circular);
     anotacoes.push(
@@ -339,15 +366,17 @@ export function criarPdf({
     );
   }
   const folhas = paginas.map((linhas, i) => {
-    const texto = linhas.map(operadoresDaLinha).join('\n');
-    const conteudo = fluxo(
-      '',
-      Buffer.from(
-        linhas.length
-          ? `BT /F1 12 Tf ${espacamento === undefined ? '' : `${espacamento} Tc `}72 700 Td\n${texto}\nET`
-          : '0 0 99 99 re f',
-      ),
+    const escrever = textoDasPaginas === undefined ? cadeia : cadeiaLegivel;
+    const texto = linhas.map((linha) => operadoresDaLinha(linha, escrever)).join('\n');
+    const operadores = Buffer.from(
+      linhas.length
+        ? `BT /F1 12 Tf ${espacamento === undefined ? '' : `${espacamento} Tc `}72 700 Td\n${texto}\nET`
+        : '0 0 99 99 re f',
     );
+    const conteudo =
+      textoDasPaginas === 'comprimido'
+        ? fluxo('/Filter /FlateDecode', deflateSync(operadores))
+        : fluxo('', operadores);
     const daPagina = i === 0 && anotacoes.length ? anotacoes.map((n) => `${n} 0 R`).join(' ') : '';
     return gravar(
       reservar(),
