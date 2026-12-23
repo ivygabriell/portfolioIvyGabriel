@@ -531,16 +531,16 @@ test.describe('controle positivo', () => {
       if (location.pathname === '/en/') new Image().src = '/presa.svg';
     });
     await abrir(page, guarda, 'previa', '/pt/');
-    const ordem: string[] = [];
 
-    const troca = trocarDeIdioma(page).then(() => ordem.push('a troca terminou'));
+    const troca = trocarDeIdioma(page).then(() => 'a troca terminou');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
-    ordem.push('a imagem saiu');
+    // Sem a espera, a troca terminaria logo depois de o idioma mudar, que ela consulta a cada
+    // segundo, no máximo. Com a espera, o tempo aqui não muda o resultado.
+    const prazo = new Promise((pronto) => setTimeout(pronto, 1500, 'a troca segue presa'));
+    expect(await Promise.race([troca, prazo])).toBe('a troca segue presa');
     soltarAImagem();
-    await troca;
 
-    expect(ordem).toEqual(['a imagem saiu', 'a troca terminou']);
+    expect(await troca).toBe('a troca terminou');
   });
 
   // A rede é vigiada desde antes da troca, e a espera pelo load não muda isso. Cada página pede
