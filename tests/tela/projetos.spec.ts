@@ -190,6 +190,53 @@ test.describe('botão "Detalhes"', () => {
     await expect(segundo.locator('details')).toHaveAttribute('open');
   });
 
+  // O foco que chega com o botão já à vista, perto do cabeçalho: o Firefox só rola quando sobra
+  // menos de uma linha dele abaixo da folga, e o anel ficaria embaixo do cabeçalho (WCAG 2.4.11).
+  // Devolve os lugares de onde o botão não saiu para baixo do cabeçalho com lugar para o anel.
+  async function focosCobertos(pagina: Page): Promise<string[]> {
+    return pagina
+      .locator(`${PROJETOS} summary`)
+      .first()
+      .evaluate((botao: HTMLElement, anel) => {
+        const pe = document.querySelector('header')?.getBoundingClientRect().bottom ?? NaN;
+        const topo = () => botao.getBoundingClientRect().top;
+        const lugares = Array.from({ length: 40 }, (_, i) => pe - 48 + i * 2);
+        return lugares.flatMap((lugar) => {
+          botao.blur();
+          window.scrollBy({ top: topo() - lugar, behavior: 'instant' });
+          botao.focus();
+          return topo() >= pe + anel ? [] : [`de ${lugar} px parou em ${topo()} px`];
+        });
+      }, ANEL);
+  }
+
+  async function abrirBaixo(pagina: Page): Promise<void> {
+    await pagina.emulateMedia({ reducedMotion: 'reduce' });
+    await pagina.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 1280 }),
+      height: 300,
+    });
+    await pagina.goto(`${site()}/pt/`);
+  }
+
+  test('o botão que recebe o foco perto do cabeçalho aparece inteiro, com o anel', async ({
+    page,
+  }) => {
+    await abrirBaixo(page);
+
+    expect(await focosCobertos(page)).toEqual([]);
+  });
+
+  test('controle: acusa o botão que recebe o foco e fica embaixo do cabeçalho', async ({
+    page,
+  }) => {
+    await abrirBaixo(page);
+    await acrescentarRegra(page, 'html { scroll-padding-top: 0 !important }');
+    await acrescentarRegra(page, '.projetos-botao { scroll-margin-top: 0 !important }');
+
+    expect(await focosCobertos(page)).not.toEqual([]);
+  });
+
   test('o projeto sem mais nada a dizer não tem o botão', async ({ page }) => {
     await page.goto(`${site()}/${doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' })}/`);
     const linha = page.locator(PROJETOS).last();
@@ -252,6 +299,9 @@ async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]>
     );
 }
 
+// O Firefox dá as medidas em 32 bits: duas caixas coladas parecem se cruzar por até 0,0001 px.
+const ARREDONDAMENTO = 0.01;
+
 /** Os pares de caixas que se cruzam. */
 function cruzamentos(caixas: Caixa[]): string[] {
   return caixas.flatMap((uma, i) =>
@@ -259,10 +309,10 @@ function cruzamentos(caixas: Caixa[]): string[] {
       .slice(i + 1)
       .filter(
         (outra) =>
-          uma.x < outra.x + outra.largura &&
-          outra.x < uma.x + uma.largura &&
-          uma.y < outra.y + outra.altura &&
-          outra.y < uma.y + uma.altura,
+          uma.x + ARREDONDAMENTO < outra.x + outra.largura &&
+          outra.x + ARREDONDAMENTO < uma.x + uma.largura &&
+          uma.y + ARREDONDAMENTO < outra.y + outra.altura &&
+          outra.y + ARREDONDAMENTO < uma.y + uma.altura,
       )
       .map((outra) => `${uma.nome} × ${outra.nome}`),
   );

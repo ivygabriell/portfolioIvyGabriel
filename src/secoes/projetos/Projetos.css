@@ -187,6 +187,13 @@
   display: none;
 }
 
+/* Um rem a mais que a margem comum (base.css). No foco, o Firefox não rola quando sobra mais de uma
+   linha do alvo abaixo da folga: com 2rem, o botão de 48 px podia parar com o anel embaixo do
+   cabeçalho. */
+.projetos-detalhes > .projetos-botao {
+  scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 3rem);
+}
+
 .projetos-detalhes[open] > .projetos-botao {
   background: var(--superficie-recuo);
 }
