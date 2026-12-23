@@ -33,6 +33,16 @@ export function Documento({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {foraDosBuscadores && <meta name="robots" content="noindex" />}
         <title>{titulo}</title>
+        {/* A fonte dos títulos (src/estilos/fontes.css) chega junto com a folha de estilo. No
+            WebKit, cada troca de fonte devolve a página aberta com âncora à âncora; com a fonte
+            cedo, a troca acontece antes de alguém rolar. */}
+        <link
+          rel="preload"
+          href="/fontes/bricolage-grotesque/800.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin=""
+        />
         <link rel="stylesheet" href={estilos} />
         <DadosEstruturados
           dados={{ '@context': 'https://schema.org', '@type': 'WebSite', name: nome, url: siteUrl }}

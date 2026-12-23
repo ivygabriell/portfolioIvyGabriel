@@ -64,6 +64,30 @@ describe('páginas geradas', () => {
     );
   });
 
+  // A fonte dos títulos chega com a folha de estilo, e não depois dela: no WebKit, a troca
+  // da fonte devolve a página aberta com âncora (#topo) à âncora, desfazendo a rolagem de quem
+  // já rolou (PR #147). Todas as páginas têm um h1 ou h2 nessa fonte.
+  it.each(['index.html', 'pt/index.html', 'en/index.html', '404.html', 'en/404.html'])(
+    '%s pré-carrega a fonte dos títulos',
+    async (arquivo) => {
+      const pagina = await abrir(arquivo, PREVIA);
+      const links = [...pagina.querySelectorAll('link[rel="preload"]')].map((link) => ({
+        href: link.getAttribute('href'),
+        as: link.getAttribute('as'),
+        type: link.getAttribute('type'),
+        crossorigin: link.getAttribute('crossorigin'),
+      }));
+      expect(links).toEqual([
+        {
+          href: '/fontes/bricolage-grotesque/800.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: '',
+        },
+      ]);
+    },
+  );
+
   it('o lugar do menu já traz os links, e o botão só vem com a ilha', async () => {
     const lugar = (await abrir('pt/index.html', PREVIA)).querySelector('[data-ilha="menu"]');
     expect(lugar?.querySelectorAll('a')).toHaveLength(5);
