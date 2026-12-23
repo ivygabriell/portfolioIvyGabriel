@@ -3,10 +3,12 @@
 // currículo e o contato (R-12), os atalhos do GitHub e do LinkedIn, o Lead parado e a peça
 // Tela ligada ao trilho. Não tem ilha: o movimento é só CSS (design-system.md, "Movimento").
 import { Fragment } from 'react';
+import type { Curriculo } from '../../conteudo/curriculo';
 import type { Site } from '../../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
 import { Bot } from '../../paginas/Bot';
+import { LinkDoCurriculo } from '../../paginas/LinkDoCurriculo';
 import { PecaTela } from '../../pecas/PecaTela';
 import { Avatar } from './Avatar';
 import { escalaDoNome, linhasDoNome } from './escala';
@@ -15,8 +17,8 @@ interface Propriedades {
   idioma: Idioma;
   topo: Site['topo'];
   contato: Site['contato'];
-  /** O endereço do PDF do currículo no idioma. Sem ele, o botão some (R-12). */
-  curriculo?: string;
+  /** O PDF do currículo no idioma. Sem ele, o botão some (R-12). */
+  curriculo?: Curriculo;
 }
 
 /** Cada letra numa caixa, para subir sozinha; os espaços ficam como texto entre elas. */
@@ -108,9 +110,11 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
       <div className="topo-atalhos">
         <div className="topo-acoes">
           {curriculo && (
-            <a className="botao botao-principal topo-curriculo" href={curriculo}>
-              {textos.topo.curriculo}
-            </a>
+            <LinkDoCurriculo
+              curriculo={curriculo}
+              texto={textos.topo.curriculo}
+              className="botao botao-principal topo-curriculo"
+            />
           )}
           <a className={`botao${curriculo ? '' : ' botao-principal'} topo-contato`} href="#contato">
             {textos.secoes.contato}

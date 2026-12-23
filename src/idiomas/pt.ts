@@ -52,10 +52,18 @@ export const pt: Textos = {
     rede: 'ligados em rede',
     redeCurta: 'em rede',
   },
+  contato: {
+    abertura: 'Vamos conversar sobre uma vaga?',
+    completo: 'Sistema completo',
+    copiar: 'Copiar e-mail',
+    copiado: 'E-mail copiado.',
+    naoCopiado: 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.',
+  },
   pecas: {
     api: 'API em Java com Spring Boot: recebe e valida o pagamento',
     ci: 'CI: testa, gera o build e publica',
     conteiner: 'Contêiner Docker: onde a API roda',
+    requisicao: 'Requisição HTTP: o pagamento viaja e volta com o status',
     tela: 'Tela em React: formulário do pagamento fictício',
   },
   rodape: {

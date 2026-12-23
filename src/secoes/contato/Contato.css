@@ -1,0 +1,156 @@
+/* A seção de contato. O celular vem primeiro: tudo numa coluna, com os botões na largura toda. */
+
+/* No celular, a peça fica ao lado do título e "Sistema completo", embaixo da frase: os dois
+   entram direto na abertura (Inicio.css), que enche as linhas de baixo para cima. */
+.contato-pecas {
+  display: contents;
+}
+
+.contato-peca {
+  position: relative;
+  width: 60px;
+  margin-left: auto;
+}
+
+.contato-peca svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A linha da porta direita da peça até o trilho. */
+.contato-peca::after {
+  position: absolute;
+  top: calc(50% - var(--traco-forte) / 2);
+  left: 100%;
+  width: calc(var(--ate-o-trilho) - var(--traco-forte) / 2);
+  height: var(--traco-forte);
+  background: var(--destaque-linha-ligada);
+  content: '';
+}
+
+.contato-completo {
+  flex: 0 0 100%;
+  order: -1;
+  color: var(--estado-ok);
+}
+
+.contato-completo::before {
+  content: '✓ ';
+  content: '✓ ' / '';
+}
+
+.contato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--espaco-5);
+  gap: var(--espaco-4);
+}
+
+.contato-endereco {
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.contato-rotulo {
+  margin-bottom: var(--espaco-1);
+  color: var(--texto-secundario);
+}
+
+/* Um e-mail comprido quebra em qualquer letra, em vez de passar da tela. */
+.contato-email {
+  max-width: 100%;
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-nome);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* O botão e a mensagem da ilha (CopiarEmail.css) entram direto na fila, até 1023 px. Sem
+   JavaScript, o lugar fica vazio e não ocupa nada. */
+.contato-copiar {
+  display: contents;
+}
+
+.contato-curriculo {
+  flex: 1 1 100%;
+}
+
+.contato-links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-4);
+  gap: var(--espaco-4) var(--espaco-7);
+}
+
+@media (width >= 768px) {
+  .contato-pecas {
+    display: grid;
+    /* A peça encosta à direita, de onde sai a linha, mesmo com a legenda mais larga que ela. */
+    justify-items: end;
+    margin-left: auto;
+    row-gap: var(--espaco-2);
+  }
+
+  .contato-peca {
+    width: 168px;
+    margin-left: 0;
+  }
+
+  .contato-completo {
+    order: 0;
+  }
+
+  .contato {
+    margin-top: var(--espaco-3);
+  }
+
+  .contato-email {
+    font-size: var(--tamanho-6);
+  }
+
+  .contato-curriculo {
+    min-width: 11.5rem;
+    flex: 0 1 auto;
+  }
+
+  .contato-links {
+    margin: 0 0 0 var(--espaco-5);
+  }
+}
+
+/* Duas colunas: o e-mail e os perfis de um lado, e os dois botões do outro, com a mensagem do
+   copiar à direita do botão dela. Um e-mail comprido quebra antes de apertar os botões. */
+@media (width >= 1024px) {
+  .contato {
+    display: grid;
+    align-items: end;
+    gap: var(--espaco-6);
+    grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+  }
+
+  .contato-endereco {
+    grid-area: 1 / 1;
+  }
+
+  .contato-copiar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-2) var(--espaco-4);
+    grid-area: 1 / 2;
+  }
+
+  .contato-curriculo {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+
+  .contato-links {
+    align-self: center;
+    margin: 0;
+    grid-area: 2 / 1;
+  }
+}

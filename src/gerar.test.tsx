@@ -38,6 +38,18 @@ describe('páginas geradas', () => {
     ]);
   });
 
+  // Um idioma com o PDF e o outro sem (R-12): o botão some só no que não tem.
+  it('o currículo só aparece na página do idioma que tem o PDF', async () => {
+    const arquivos = { ...ARQUIVOS, curriculos: { en: '/curriculo/en.pdf' } };
+
+    const paginas = await gerarPaginas(PREVIA, arquivos, FIXTURES);
+
+    expect(paginas.get('en/index.html')?.match(/href="\/curriculo\/en\.pdf"/g)).toHaveLength(3);
+    expect(paginas.get('en/index.html')).toContain('download="pessoa-ficticia-resume-en"');
+    for (const arquivo of ['index.html', 'pt/index.html', '404.html', 'en/404.html'])
+      expect(paginas.get(arquivo), arquivo).not.toContain('/curriculo/');
+  });
+
   it('gera um documento HTML inteiro', async () => {
     const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get('pt/index.html');
     expect(html).toMatch(/^<!DOCTYPE html><html lang="pt-BR">.*<\/html>$/s);

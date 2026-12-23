@@ -4,6 +4,7 @@
 @import './fontes.css';
 @import './base.css';
 @import './comuns.css';
+@import '../ilhas/CopiarEmail.css';
 @import '../ilhas/Menu.css';
 @import '../paginas/Bot.css';
 @import '../paginas/Cabecalho.css';
@@ -17,6 +18,8 @@
 @import '../pecas/CI.css';
 @import '../pecas/Conteiner.css';
 @import '../pecas/PecaTela.css';
+@import '../pecas/Requisicao.css';
+@import '../secoes/contato/Contato.css';
 @import '../secoes/habilidades/Habilidades.css';
 @import '../secoes/projetos/Projetos.css';
 @import '../secoes/topo/Topo.css';

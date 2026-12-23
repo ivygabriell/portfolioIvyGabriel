@@ -59,6 +59,8 @@ html:has(.cabecalho :focus) {
 
 :is(main, footer) :is(h1, h2, a, button, input, select, textarea, summary, [tabindex]) {
   scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 2rem);
+  /* No pé da tela, só o lugar do anel de foco. */
+  scroll-margin-bottom: calc(var(--traco-forte) + 3px);
 }
 
 /* O menu aberto cobre a tela: a página de trás não rola. */
