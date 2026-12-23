@@ -13,7 +13,17 @@ export const pt: Textos = {
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
   topo: { avatarADefinir: 'avatar a definir', curriculo: 'Currículo (PDF)' },
-  pecas: { tela: 'Tela em React: formulário do pagamento fictício' },
+  habilidades: {
+    abertura: 'As peças com que eu construo.',
+    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
+    rede: 'ligados em rede',
+    redeCurta: 'em rede',
+  },
+  pecas: {
+    ci: 'CI: testa, gera o build e publica',
+    conteiner: 'Contêiner Docker: onde a API roda',
+    tela: 'Tela em React: formulário do pagamento fictício',
+  },
   rodape: {
     focoEm: 'foco em',
     email: 'E-mail',

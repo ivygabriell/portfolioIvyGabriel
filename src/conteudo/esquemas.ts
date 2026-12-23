@@ -75,6 +75,33 @@ const nomeAutorizado = z
   })
   .transform(({ nome }) => ({ nome }));
 
+/**
+ * Os ícones desenhados para as categorias de habilidades (design-system.md, 2A). Sem ícone, a
+ * categoria usa um neutro.
+ */
+export const ICONES = [
+  'chaves',
+  'blocos',
+  'banco',
+  'engrenagem',
+  'lupa',
+  'quadro',
+  'idiomas',
+  'grafo',
+] as const;
+export type Icone = (typeof ICONES)[number];
+
+/**
+ * Uma categoria de habilidades. A marcada com rede: true vira o módulo escuro, com os itens
+ * ligados em rede (2A); só uma pode ter a marca, e validar.ts acusa a segunda.
+ */
+const categoria = z.strictObject({
+  id: idDeCategoria,
+  nome: textoNosDoisIdiomas,
+  icone: z.enum(ICONES).optional(),
+  rede: z.literal(true, { error: seVeio('use rede: true, ou apague a linha') }).optional(),
+});
+
 const inteiroMaiorQueZero = z
   .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
   .positive({ error: 'precisa ser um número inteiro maior que zero' });
@@ -115,7 +142,7 @@ export const esquemaDoSite = z.strictObject({
     github: link.optional(),
   }),
   habilidades: z.strictObject({
-    categorias: z.array(z.strictObject({ id: idDeCategoria, nome: textoNosDoisIdiomas })),
+    categorias: z.array(categoria),
   }),
 });
 
@@ -193,6 +220,7 @@ export type Projeto = ComId<z.output<typeof esquemaDoProjeto>>;
 export type Experiencia = ComId<z.output<typeof esquemaDaExperiencia>>;
 export type Habilidade = ComId<z.output<typeof esquemaDaHabilidade>>;
 export type Certificacao = ComId<z.output<typeof esquemaDaCertificacao>>;
+export type Categoria = Site['habilidades']['categorias'][number];
 
 export interface Conteudo {
   readonly site: Site;

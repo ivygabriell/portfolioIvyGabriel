@@ -13,5 +13,8 @@
 @import '../paginas/NaoEncontrada.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';
+@import '../pecas/CI.css';
+@import '../pecas/Conteiner.css';
 @import '../pecas/PecaTela.css';
+@import '../secoes/habilidades/Habilidades.css';
 @import '../secoes/topo/Topo.css';

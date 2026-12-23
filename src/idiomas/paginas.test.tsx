@@ -63,7 +63,7 @@ function paresDoConteudo(valor: unknown): Par[] {
   return Object.values(valor).flatMap(paresDoConteudo);
 }
 
-// Os campos iguais nos dois idiomas, como "Back-end", são os não traduzíveis.
+// Os campos iguais nos dois idiomas, como "Frameworks", são os não traduzíveis.
 async function pares(): Promise<Par[]> {
   const conteudo = await carregarConteudo(process.cwd(), FIXTURES, 'previa');
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
@@ -99,7 +99,7 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
     expect(lista).toContainEqual(['Esta página não existe.', 'This page does not exist.']);
     expect(lista).toContainEqual(['sistemas financeiros', 'financial systems']);
-    expect(lista).not.toContainEqual(['Back-end', 'Back-end']);
+    expect(lista).not.toContainEqual(['Frameworks', 'Frameworks']);
   });
 
   it.each(['en/index.html', 'en/404.html'])('%s não tem texto em português', async (arquivo) => {
@@ -143,7 +143,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
-// nomes dos dois serviços do contato e o "404".
+// nomes dos dois serviços do contato, o "404", a contagem de itens das habilidades no idioma e
+// os nomes curtos de tecnologia nas peças do sistema, que não se traduzem.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -165,6 +166,9 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     'LinkedIn',
     'GitHub',
     '404',
+    ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
+    'CI',
+    'Docker',
   ]);
 }
 
@@ -271,7 +275,9 @@ describe('início de cada idioma (R-02)', () => {
 
   it('as âncoras das seções são as mesmas nos dois idiomas, na mesma ordem', async () => {
     const ancoras = async (arquivo: string) =>
-      [...(await abrir(arquivo)).querySelectorAll('section > h2[id]')].map((titulo) => titulo.id);
+      [...(await abrir(arquivo)).querySelectorAll('main > section h2[id]')].map(
+        (titulo) => titulo.id,
+      );
 
     expect(await ancoras('pt/index.html')).toEqual([
       'projetos',
@@ -291,7 +297,7 @@ describe('início de cada idioma (R-02)', () => {
 
   // A âncora é o próprio h2: o navegador leva a rolagem e o foco até ele, com e sem JavaScript.
   it('o h2 de cada seção aceita o foco sem entrar na ordem do Tab', async () => {
-    const titulos = [...(await abrir('pt/index.html')).querySelectorAll('section > h2')];
+    const titulos = [...(await abrir('pt/index.html')).querySelectorAll('main > section h2')];
 
     expect(titulos.map((titulo) => titulo.getAttribute('tabindex'))).toEqual(
       Array.from({ length: 5 }, () => '-1'),
@@ -300,7 +306,7 @@ describe('início de cada idioma (R-02)', () => {
 
   it('cada seção leva o nome do próprio h2, para o leitor de tela', async () => {
     const pagina = await abrir('en/index.html');
-    const nomes = [...pagina.querySelectorAll('section')].map((secao) => {
+    const nomes = [...pagina.querySelectorAll('main > section')].map((secao) => {
       const titulo = pagina.getElementById(secao.getAttribute('aria-labelledby') ?? '');
       return [titulo?.id, titulo?.tagName, titulo?.textContent];
     });

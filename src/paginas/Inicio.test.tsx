@@ -87,6 +87,42 @@ describe('seção vazia (R-01 e R-36)', () => {
   });
 });
 
+describe('conteúdo de cada seção', () => {
+  it('na seção de habilidades, o h2 vem primeiro no HTML, antes da frase, das peças e dos módulos', async () => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector('section[aria-labelledby="habilidades"]');
+
+    expect(secao?.querySelector('h2, h3, p, svg, li')?.tagName).toBe('H2');
+    expect(secao?.querySelectorAll('h3').length).toBeGreaterThan(0);
+  });
+
+  // A abertura da seção (2A): o h2 e a frase, à esquerda, e as peças, que o CSS põe à direita,
+  // na altura do título.
+  it.each([
+    ['pt', 'As peças com que eu construo.'],
+    ['en', 'The pieces I build with.'],
+  ] as const)(
+    'em %s, a abertura de habilidades junta o h2, a frase e as peças',
+    async (idioma, frase) => {
+      const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
+      const abertura = pagina.querySelector(
+        'section[aria-labelledby="habilidades"] > .inicio-abertura',
+      );
+
+      expect(abertura?.querySelector('h2')?.id).toBe('habilidades');
+      expect(abertura?.querySelector('.inicio-frase')?.textContent).toBe(frase);
+      expect(abertura?.querySelectorAll('svg[role="img"]')).toHaveLength(2);
+    },
+  );
+
+  it('a seção que ainda não tem componente fica só com o título', async () => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector('section[aria-labelledby="contato"]');
+
+    expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
+  });
+});
+
 describe('contato do rodapé', () => {
   it.each([
     ['linkedin', ['E-mail', 'GitHub']],

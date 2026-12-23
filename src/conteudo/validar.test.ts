@@ -617,6 +617,61 @@ describe('habilidades (R-11)', () => {
   });
 });
 
+describe('ícone e rede da categoria (R-11, 2A)', () => {
+  /** O site.ts com as categorias do caso. */
+  const comCategorias = (categorias: readonly Record<string, unknown>[]) => ({
+    ...SITE,
+    habilidades: { categorias },
+  });
+  const BACK_END = { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } };
+  const IA = { id: 'ia', nome: { pt: 'IA', en: 'AI' } };
+
+  it('aceita um ícone da lista e a marca da rede, e os passa às páginas', () => {
+    const site = comCategorias([
+      { ...BACK_END, icone: 'engrenagem' },
+      { ...IA, icone: 'grafo', rede: true },
+    ]);
+
+    const resultado = validarConteudo(PASTA, arquivos({ 'site.ts': site }));
+
+    expect(resultado.ok && resultado.valor.site.habilidades.categorias).toEqual([
+      { ...BACK_END, icone: 'engrenagem' },
+      { ...IA, icone: 'grafo', rede: true },
+    ]);
+  });
+
+  it('sem ícone e sem rede, a categoria continua válida', () => {
+    expect(erros(arquivos({ 'site.ts': comCategorias([BACK_END]) }))).toEqual([]);
+  });
+
+  it('recusa o ícone fora da lista e diz quais existem', () => {
+    const site = comCategorias([{ ...BACK_END, icone: 'foguete' }]);
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[0].icone: precisa ser um destes: "chaves", "blocos", "banco", "engrenagem", "lupa", "quadro", "idiomas", "grafo"',
+    ]);
+  });
+
+  it('recusa rede: false, que não marca nada', () => {
+    const site = comCategorias([{ ...BACK_END, rede: false }]);
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[0].rede: use rede: true, ou apague a linha',
+    ]);
+  });
+
+  it('acusa a segunda categoria com rede, que a página não sabe mostrar', () => {
+    const site = comCategorias([
+      { ...BACK_END, rede: true },
+      { ...IA, rede: true },
+    ]);
+
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: habilidades.categorias[1].rede: só uma categoria pode ter rede: true, e "back-end" já tem',
+    ]);
+  });
+});
+
 describe('ordem dos projetos (R-03)', () => {
   /** Os ids dos projetos na ordem da página; com o conteúdo inválido, os erros, para a falha dizer o motivo. */
   function idsNaPagina(projetos: Record<string, Record<string, unknown>>): readonly string[] {
