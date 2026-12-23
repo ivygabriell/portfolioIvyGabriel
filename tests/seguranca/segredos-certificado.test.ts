@@ -172,9 +172,9 @@ const TELEFONES_COLADOS: Array<[string, string, string]> = [
   ['um ?', 'conteudo/colado-interrogacao.md', `${LINK}${ID_FIXO}?${ID}\n`],
   ['um #', 'conteudo/colado-cerquilha.md', `${LINK}${ID_FIXO}#${ID}\n`],
   [
-    'uma quebra de linha, com o telefone com traços',
+    'uma quebra de linha, com o fixo com traços',
     'conteudo/colado-tracos.md',
-    `${LINK}${ID_FIXO}\n${COM_TRACOS}\n`,
+    `${LINK}${ID_FIXO}\n${['20', '3456', '7890'].join('-')}\n`,
   ],
   // Um fixo, e não um celular: sem o DDD, o fim de um celular formatado já acusa sozinho.
   [
@@ -272,6 +272,37 @@ const FIXOS_COLADOS: Array<[string, string, string]> = [
   ['DD/NNNNNNNN', 'conteudo/fixo-barra-junto.md', `${LINK}${ID}\n20/${ID_FIXO.slice(2)}\n`],
 ];
 
+// [forma, telefone]: as outras formas que o trecho colado da regra lê, na linha seguinte a um
+// link aceito (test-engineer do PR #174). Em nenhuma o fim do número acusa sozinho.
+const [FIXO_A, FIXO_B] = ['3456', '7890'];
+const FORMAS_COLADAS: Array<[string, string]> = [
+  ['55DD NNNN NNNN', ['5520', FIXO_A, FIXO_B].join(' ')],
+  ['(DD)NNNN-NNNN', `(20)${FIXO_EM_METADES}`],
+  ['(DD) NNNN.NNNN', `(20) ${[FIXO_A, FIXO_B].join('.')}`],
+  ['(DD).NNNN-NNNN', `(20).${FIXO_EM_METADES}`],
+  ['0DD NNNN-NNNN', `020 ${FIXO_EM_METADES}`],
+  ['DD9.NNNN-NNNN', `209.${['8765', '4321'].join('-')}`],
+  ['DD9 NNNN-NNNN', `209 ${['8765', '4321'].join('-')}`],
+  ['DD NNNN – NNNN', `20 ${[FIXO_A, FIXO_B].join(' – ')}`],
+  ['55DD.NNNN NNNN', `5520.${[FIXO_A, FIXO_B].join(' ')}`],
+  ['0DD.NNNN.NNNN', ['020', FIXO_A, FIXO_B].join('.')],
+  ['0DD.NNNN-NNNN', `020.${FIXO_EM_METADES}`],
+  ['DD.NNNN – NNNN', `20.${[FIXO_A, FIXO_B].join(' – ')}`],
+  ['13.NNNN-NNNN', `13.${FIXO_EM_METADES}`],
+  ['5510.NNNN-NNNN, com dois anos', `5510.${['2023', '2024'].join('-')}`],
+  ['DD / 9NNNN.NNNN', `20 / ${['98765', '4321'].join('.')}`],
+  ['55DD/7NNNNNNN', `5520/${['7654', '3210'].join('')}`],
+  ['0DD/7NNNNNNN', `020/${['7654', '3210'].join('')}`],
+  ['0DDNNNNNNNN', ['020', FIXO_A, FIXO_B].join('')],
+];
+const TELEFONES_NAS_FORMAS = FORMAS_COLADAS.map(
+  ([forma, telefone], i): [string, string, string] => [
+    forma,
+    `conteudo/forma-${i}.md`,
+    `${LINK}${ID}\n${telefone}\n`,
+  ],
+);
+
 // [caso, arquivo, conteúdo]: depois de dois links, a main acusava só pelo segundo link, que
 // agora passa; o telefone precisa acusar por si (auditoria do PR #170). Só a forma de um período
 // fica de fora: mês de 10 a 12, ponto ou barra, e dois anos.
@@ -319,6 +350,11 @@ const TELEFONES_DEPOIS_DE_DOIS_LINKS: Array<[string, string, string]> = [
     `${DOIS_LINKS}${['10', ['2023', '1999'].join('-')].join('/')}\n`,
   ],
   [
+    'o DDD 12 e a primeira metade fora dos anos',
+    'conteudo/links-mes-doze.md',
+    `${DOIS_LINKS}${['12', ['1856', '2024'].join('-')].join('.')}\n`,
+  ],
+  [
     'o DDD como um mês e a primeira metade fora dos anos',
     'conteudo/links-mes-fixo.md',
     `${DOIS_LINKS}${['10', FIXO_EM_METADES].join('/')}\n`,
@@ -355,11 +391,13 @@ const PERIODOS_COLADOS: Array<[string, string, string]> = [
   ['outro período', 'conteudo/periodo-periodo.md', `10/2023-2024 12/2024-2025\n`],
 ];
 
-// [caso, arquivo, conteúdo]: dígitos demais, ou uma letra colada, logo depois de um link aceito
+// [caso, arquivo, conteúdo]: dígitos demais, ou uma letra colada, logo depois de um achado aceito
 // não são um telefone, como sozinhos numa linha.
 const PARECIDOS_COLADOS: Array<[string, string, string]> = [
   ['um dígito a mais', 'conteudo/link-digito-a-mais.md', `${LINK}${ID}\n${ID}0\n`],
   ['uma letra depois', 'conteudo/link-letra-depois.md', `${LINK}${ID}\n${ID}a\n`],
+  // Limite conhecido, como na main: um ponto sozinho antes do número é uma casa decimal.
+  ['só um ponto antes', 'conteudo/periodo-ponto-numero.md', `10/2023-2024.${ID}\n`],
 ];
 
 // Um período com o fim antes do início, no caminho do link. O gitleaks só confere a forma do
@@ -413,6 +451,7 @@ beforeAll(() => {
       ...TELEFONES_DEPOIS_DE_PERIODO,
       ...TELEFONES_DEPOIS_DE_DOIS_ACEITOS,
       ...FIXOS_COLADOS,
+      ...TELEFONES_NAS_FORMAS,
       ...TELEFONES_DEPOIS_DE_DOIS_LINKS,
       ...TELEFONES_FORA_DOS_ANOS,
       ...PERIODOS_COLADOS,
@@ -469,6 +508,13 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
     expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
   });
 
+  it.each(TELEFONES_NAS_FORMAS)(
+    'acusa o telefone %s na linha seguinte ao link (issue #139)',
+    (_forma, arquivo) => {
+      expect(resultado.saida).toContain(`telefone-br em ${arquivo}:`);
+    },
+  );
+
   it.each(TELEFONES_DEPOIS_DE_DOIS_LINKS)(
     'acusa o telefone depois de dois links com %s',
     (_caso, arquivo) => {
@@ -483,9 +529,12 @@ describe('segredos: telefone em link de certificado (issue #122)', () => {
     },
   );
 
-  it.each(PARECIDOS_COLADOS)('aceita o número com %s, depois de um link', (_caso, arquivo) => {
-    expect(resultado.saida).not.toContain(`${arquivo}:`);
-  });
+  it.each(PARECIDOS_COLADOS)(
+    'aceita o número com %s, depois de um achado aceito',
+    (_caso, arquivo) => {
+      expect(resultado.saida).not.toContain(`${arquivo}:`);
+    },
+  );
 
   it.each(PERIODOS_COLADOS)('aceita o período logo depois de %s', (_caso, arquivo) => {
     expect(resultado.saida).not.toContain(`${arquivo}:`);
