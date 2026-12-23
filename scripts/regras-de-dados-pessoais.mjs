@@ -462,6 +462,12 @@ const DE_TELEFONE = REGRAS_DE_CONTATO.filter(({ id }) =>
   ['telefone-br', 'telefone-e164'].includes(id),
 );
 const CELULARES_SEM_DDD = new RegExp(CELULAR_SEM_DDD, 'g');
+// O código de outro país logo antes do número: "+1 (DD) ...".
+const OUTRO_PAIS_ANTES = /\+\s*(?!55(?![0-9]))[0-9]{1,3}[\s).-]*$/;
+// O fim de um segundo número logo depois do primeiro ("(DD) 9NNNN-NNNN/NN", "... ou NNNN"): não
+// tem a forma de um telefone, e a contagem não o veria.
+const OUTRO_FIM_DEPOIS =
+  /^\s*(?:\/\s*[0-9]{1,4}|(?:[,;-]|(?:ou|e|or|and|a)\s)\s*[0-9]{4})(?![0-9])/i;
 
 /** @param {string} escrito */
 function soDigitos(escrito) {
@@ -484,7 +490,8 @@ function numeroComDdd(escrito) {
 /**
  * Com a opção telefones: as regras de telefone que o texto ainda aciona. Todo telefone do texto
  * é lido, e não só o primeiro. O que tem o DDD vai para `telefones`; um achado sem o DDD só
- * passa se for o fim de um deles ("9NNNN-NNNN" dentro de "(DD) 9NNNN-NNNN").
+ * passa se for o fim de um dos que já estão lá ("9NNNN-NNNN" de "(DD) 9NNNN-NNNN"): não
+ * acrescenta nenhum dado.
  * @param {string} caminho
  * @param {string} texto
  * @param {Set<string>} telefones
@@ -492,7 +499,8 @@ function numeroComDdd(escrito) {
 function telefonesQueAcusam(caminho, texto, telefones) {
   /** @type {string[]} */
   const regras = [];
-  const doTexto = new Set();
+  /** @type {Array<{ id: string, escrito: string }>} */
+  const semDdd = [];
   for (const { id, padrao, permitido } of DE_TELEFONE) {
     padrao.lastIndex = 0;
     for (let achado = padrao.exec(texto); achado; achado = padrao.exec(texto)) {
@@ -500,15 +508,20 @@ function telefonesQueAcusam(caminho, texto, telefones) {
       // O separador do fim de um achado pode ser o começo do próximo.
       padrao.lastIndex -= 1;
       if (permitido(escrito, caminho, texto, achado.index) === true) continue;
+      const inicio = achado.index + achado[0].indexOf(escrito);
+      // O achado pode levar junto o separador colado no fim dele: o número acaba no último dígito.
+      const fim = inicio + escrito.replace(/[^0-9]+$/, '').length;
       const numero = numeroComDdd(escrito);
-      if (numero) doTexto.add(numero);
-      else regras.push(id);
+      if (OUTRO_PAIS_ANTES.test(texto.slice(0, inicio)) || OUTRO_FIM_DEPOIS.test(texto.slice(fim)))
+        regras.push(id);
+      else if (numero) telefones.add(numero);
+      else semDdd.push({ id, escrito });
     }
   }
-  for (const numero of doTexto) telefones.add(numero);
   /** @param {string} escrito */
   const foraDosAceitos = (escrito) =>
-    ![...doTexto].some((numero) => numero.endsWith(soDigitos(escrito)));
+    ![...telefones].some((numero) => numero.endsWith(soDigitos(escrito)));
+  for (const { id, escrito } of semDdd) if (foraDosAceitos(escrito)) regras.push(id);
   const celulares = [...texto.matchAll(CELULARES_SEM_DDD)].map(([achado]) => achado);
   if (celulares.some(foraDosAceitos)) regras.push('celular-sem-ddd');
   if (fixosSemDdd(texto).some(foraDosAceitos)) regras.push('fixo-sem-ddd');
@@ -530,7 +543,8 @@ function telefonesQueAcusam(caminho, texto, telefones) {
  *   link de certificado precisa ser ela toda, depois de tab, quebra de linha ou espaço no
  *   máximo (padrão: não).
  * - telefones: aceita os telefones com o DDD e os guarda aqui, só com dígitos (padrão: nenhum
- *   passa). Só para o texto das páginas do currículo.
+ *   passa). O fim de um número que já está aqui também passa. Só para o texto das páginas do
+ *   currículo.
  */
 
 /**

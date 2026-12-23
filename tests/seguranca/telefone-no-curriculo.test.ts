@@ -123,6 +123,34 @@ describe('o telefone numa linha do currículo', () => {
     expect(telefones.size).toBe(1);
   });
 
+  it('aceita o fim do número já guardado, sem o DDD (a segunda linha de um número quebrado)', () => {
+    expect(ler([CELULAR_SEM_DDD], new Set([TELEFONE_SO_DIGITOS]))).toEqual([]);
+    expect(ler([TELEFONE_FORMATADO.slice(5)], new Set([TELEFONE_SO_DIGITOS]))).toEqual([]);
+  });
+
+  // O segundo número escrito só com o fim: a contagem não o vê, então ele acusa.
+  it.each(['/', ' / ', ', ', '; ', ' ou ', ' e ', ' or ', ' and ', ' a '])(
+    'acusa o fim de um segundo número depois de "%s"',
+    (separador) => {
+      expect(ler([`${TELEFONE_FORMATADO}${separador}4322`], new Set())).toContain('telefone-br');
+    },
+  );
+
+  it.each(['/22', ' / 22', '-4322', ' - 4322'])('acusa também "%s"', (fim) => {
+    expect(ler([`${TELEFONE_FORMATADO}${fim}`], new Set())).toContain('telefone-br');
+  });
+
+  it.each([' | 2024', ' - ramal 12', ', 25 anos', ' e 2 idiomas'])(
+    'aceita "%s" depois do número (controle)',
+    (depois) => {
+      expect(ler([`${TELEFONE_FORMATADO}${depois}`], new Set())).toEqual([]);
+    },
+  );
+
+  it.each(['+1 ', '+351 ', '+44-'])('acusa o número depois do código de outro país, %s', (pais) => {
+    expect(ler([`${pais}${TELEFONE_FORMATADO}`], new Set())).toContain('telefone-br');
+  });
+
   it('guarda os dois números de uma linha', () => {
     const telefones = new Set<string>();
 
@@ -168,6 +196,29 @@ describe('o telefone no texto do pt.pdf e do en.pdf', () => {
     expect(r.codigo, r.saida).toBe(0);
     expect(r.saida).toContain('4 PDF(s)');
     semOsNumeros(r.saida);
+  });
+
+  it.each([
+    [
+      'com o rótulo colado, em outro item',
+      [
+        { texto: 'Fone', x: 0 },
+        { texto: TELEFONE_FORMATADO, x: 23 },
+      ],
+    ],
+    ['com espaço entre as letras', TELEFONE_FORMATADO.split('').join(' ')],
+  ])('passa %s', (_caso, linha) => {
+    const r = conferir({ [PT]: criarPdf({ paginas: [['Ivy Gabriel', linha]] }) });
+
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('passa quebrado em duas linhas, depois do DDD', () => {
+    const r = conferir({
+      [PT]: curriculo(TELEFONE_FORMATADO.slice(0, 4), TELEFONE_FORMATADO.slice(5)),
+    });
+
+    expect(r.codigo, r.saida).toBe(0);
   });
 
   it('acusa dois números diferentes, um em cada PDF, e diz os dois arquivos', () => {

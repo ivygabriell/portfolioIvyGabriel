@@ -3,6 +3,12 @@
 // CPF, link de telefone, e-mail fora da lista nem foto com localização. Mudar este script
 // para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
+// Uma exceção (decisão da pessoa em 2026-12-23, issue #166): um telefone com o DDD, só no texto
+// das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Precisa ser
+// um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do PDF
+// (links, metadados, comentários, formulários, objetos) e os outros dados acusam como antes. O
+// número não está escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
+//
 // Uso:
 //   node scripts/dados-pessoais.mjs                       o dist/ e os arquivos do repositório
 //   node scripts/dados-pessoais.mjs historico [--base <ref>]
@@ -42,6 +48,8 @@
 //   linearizado também cai aqui), com uma página sem texto (só imagem) ou com arquivo anexado
 //   não passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
 //   no texto: é a prova de que o texto extraído é o que se lê na página;
+// - public/ inteiro, também o que o .gitignore esconde: um PDF fora de public/curriculo/ (pela
+//   extensão ou pelo conteúdo) é acusado (issue #159);
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
@@ -56,6 +64,10 @@
 //   "Update branch"; no autor e na mensagem, não;
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
+// Limites da exceção do telefone: "Tel:" e "WhatsApp:" no texto da página acusam, porque têm a
+// forma de um link; um ano logo depois do número ("..., 2024") acusa, porque tem a forma do fim
+// de um segundo número; e no histórico os segredos (segredos.mjs) acusam um PDF com o texto sem
+// compressão, que os programas comuns não exportam.
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
 // endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;
@@ -769,12 +781,12 @@ async function conferirPdf(resultado, caminho, bytes) {
       const versoes = new Map();
       for (const versao of [linhas, linhas.map(juntarLetras), separadas])
         versoes.set(versao.join('\n'), versao);
+      const opcoes = { publicado: true, certificado: true, ...(telefones && { telefones }) };
+      // No currículo, uma primeira leitura só guarda os números com o DDD: numa versão ou numa
+      // linha, o número pode vir partido, e só outra o traz inteiro.
+      if (telefones) for (const versao of versoes.values()) dadosNasLinhas(caminho, versao, opcoes);
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, {
-          publicado: true,
-          certificado: true,
-          ...(telefones && { telefones }),
-        }))
+        for (const { regra } of dadosNasLinhas(caminho, versao, opcoes))
           resultado.achados.push({ local, regra });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
