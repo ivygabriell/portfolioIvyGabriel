@@ -173,8 +173,9 @@ function literal(texto: string): string {
 // A raiz salta para o idioma do navegador (R-02). O goto pode voltar antes do salto (o WebKit
 // do CI volta), e o percurso rodaria no meio da navegação: espera o destino, que é exatamente
 // /pt/ ou /en/, e o load dele. Só com o endereço, a troca de idioma podia sair da página antes de
-// o script da medição chegar, e o navegador o cancelava (issue #152). O primeiro pedido da página é o da raiz, e a resposta não veio de um
-// redirecionamento do servidor: a raiz foi mesmo vista, e quem saltou foi o script.
+// o script da medição chegar, e o navegador o cancelava (issue #152). O primeiro pedido da página
+// é o da raiz, e a resposta não veio de um redirecionamento do servidor: a raiz foi mesmo vista,
+// e quem saltou foi o script.
 async function afirmarOSaltoDaRaiz(
   pagina: Page,
   site: string,
