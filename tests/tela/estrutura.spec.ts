@@ -379,6 +379,12 @@ test.describe('enquanto a ilha não monta', () => {
   test('com a letra do navegador, montar não mexe a página', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
     const soltar = await abrirDevagar(page);
+    // Com a letra de reserva, mais larga, os links sem a ilha ocupam uma linha a mais. O estado
+    // das fontes também vale "loaded" antes de a primeira ser pedida: pede todas e espera.
+    await page.evaluate(async () => {
+      await Promise.all([...document.fonts].map((fonte) => fonte.load()));
+    });
+    await letrasProntas(page);
     const h1 = page.getByRole('heading', { level: 1 });
     const antes = (await h1.boundingBox())?.y ?? 0;
     expect(antes).toBeGreaterThan(64);
@@ -947,8 +953,9 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu, o outro idioma e os seis do rodapé.
-    expect(aberto.medidos).toBe(13);
+    // O botão, os cinco links do menu, o outro idioma, os três do topo (Contato, GitHub e
+    // LinkedIn) e os seis do rodapé.
+    expect(aberto.medidos).toBe(16);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {

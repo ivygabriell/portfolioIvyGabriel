@@ -1,10 +1,11 @@
 // O início de um idioma: o cabeçalho com o menu, o topo, o lugar de cada seção, com a mesma
 // âncora nos dois idiomas (R-02), e o rodapé. O conteúdo das seções entra nas tarefas delas.
 import type { Conteudo } from '../conteudo/esquemas';
-import { langDoTexto, TEXTOS } from '../idiomas/textos';
+import { TEXTOS } from '../idiomas/textos';
 import type { Idioma, Secao } from '../idiomas/tipos';
 import { secoesExistentes } from '../secoes/existentes';
 import { Habilidades, PecasDeHabilidades } from '../secoes/habilidades/Habilidades';
+import { Topo } from '../secoes/topo/Topo';
 import { Cabecalho } from './Cabecalho';
 import { IDIOMAS } from './Idiomas';
 import { LugarDoMenu } from './LugarDoMenu';
@@ -44,19 +45,7 @@ export function Inicio({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteud
       <main className="inicio">
         {/* O trilho da direita, que desce até a estação do rodapé (Estacao.tsx). */}
         <div className="inicio-trilho" aria-hidden="true" data-trilho />
-        <div className="inicio-topo">
-          <h1 id="topo" tabIndex={-1}>
-            {topo.nome}
-          </h1>
-          <p className="inicio-titulo" lang={langDoTexto(topo.titulo)}>
-            {topo.titulo[idioma]}
-          </p>
-          <p>
-            {topo.nivel[idioma]} · {topo.modalidade[idioma]}
-          </p>
-          <p>{topo.frase[idioma]}</p>
-          <p>{topo.foco[idioma]}</p>
-        </div>
+        <Topo idioma={idioma} topo={topo} contato={contato} />
         {secoes.map((secao) => {
           const { frase, Pecas, Corpo } = PARTES_DA_SECAO[secao] ?? {};
           // A âncora é o h2: o navegador leva até ele a rolagem e o foco. Ele vem primeiro no

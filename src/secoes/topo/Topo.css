@@ -1,0 +1,433 @@
+/* O topo (R-01): o nome gigante com o avatar, o texto, os atalhos, o Lead e a peça Tela.
+   O celular vem primeiro, e as telas maiores só acrescentam. As medidas dos desenhos vêm de
+   "Ajustes finais" no design-system.md. */
+.topo {
+  /* A regra fluida do nome (design-system.md, "O nome é fluido"), em px e vw: a letra do
+     navegador não a muda. A escala de cada nome vem das classes abaixo (Topo.tsx). */
+  --nome: calc(var(--escala-celular) * clamp(72px, 29.5vw - 15px, 88px));
+  --avatar: min(190px, 52.8vw);
+
+  position: relative;
+
+  /* A ordem dos desenhos e do nome vale só aqui dentro: o cabeçalho e o menu aberto continuam
+     por cima de tudo. */
+  isolation: isolate;
+
+  /* O h1 começa abaixo do cabeçalho com lugar para o anel do foco (3 px, afastado 3 px). */
+  padding: var(--espaco-2) 0 var(--espaco-8);
+}
+
+.topo-escala-celular-100 {
+  --escala-celular: 1;
+}
+
+.topo-escala-celular-85 {
+  --escala-celular: 0.85;
+}
+
+.topo-escala-celular-70 {
+  --escala-celular: 0.7;
+}
+
+.topo-escala-celular-55 {
+  --escala-celular: 0.55;
+}
+
+.topo-escala-celular-40 {
+  --escala-celular: 0.4;
+}
+
+.topo-escala-celular-25 {
+  --escala-celular: 0.25;
+}
+
+.topo-escala-desktop-100 {
+  --escala-desktop: 1;
+}
+
+.topo-escala-desktop-85 {
+  --escala-desktop: 0.85;
+}
+
+.topo-escala-desktop-70 {
+  --escala-desktop: 0.7;
+}
+
+.topo-escala-desktop-55 {
+  --escala-desktop: 0.55;
+}
+
+.topo-escala-desktop-40 {
+  --escala-desktop: 0.4;
+}
+
+.topo-escala-desktop-25 {
+  --escala-desktop: 0.25;
+}
+
+/* O avatar fica atrás das letras: no celular, à direita da primeira palavra. */
+.topo-avatar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--avatar);
+}
+
+.topo-avatar-desenho {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.topo-avatar-circulo {
+  fill: var(--destaque-sinal);
+}
+
+.topo-avatar-silhueta {
+  fill: var(--superficie-recuo);
+  stroke: var(--borda-forte);
+  stroke-width: 0.6;
+}
+
+.topo-avatar-marcador {
+  fill: var(--texto-principal);
+  font-family: var(--fonte-texto);
+  font-size: 4.2px;
+  font-weight: var(--peso-negrito);
+  letter-spacing: 0.15px;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+/* A ligação do avatar à peça e o Lead só aparecem a partir de 1024 px, como na tela. */
+.topo-ligacao {
+  display: none;
+}
+
+/* O nome passa na frente do avatar e dos desenhos, e com ele o anel do foco. As palavras ficam
+   em linhas que não quebram: no celular, a primeira numa linha e o resto na outra; a partir de
+   768 px, numa linha só. */
+.topo-nome {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  padding-top: calc(var(--avatar) * 0.66 - var(--espaco-2));
+  font-size: var(--nome);
+  letter-spacing: -0.03em;
+  line-height: 0.86;
+  overflow-wrap: normal;
+}
+
+.topo-linha {
+  white-space: nowrap;
+}
+
+/* A primeira palavra ocupa a linha só quando há outra depois: um nome de uma palavra fica com a
+   porta ao lado. */
+.topo-linha:has(+ .topo-linha) {
+  flex-basis: 100%;
+}
+
+/* Em caixa, para o movimento: um elemento em linha não se move com transform. */
+.topo-letra {
+  display: inline-block;
+}
+
+/* A porta de sinal depois da última letra e a linha dela, que vai até o trilho do início
+   (Inicio.css): a margem negativa a leva pela distância até a borda de fora dele. */
+.topo-porta {
+  position: relative;
+  height: var(--traco-forte);
+  flex: 1 0 0;
+  margin: 0 calc(-1 * var(--ate-o-trilho)) 0.16em 0;
+  background: var(--destaque-linha-ligada);
+}
+
+.topo-porta::before {
+  position: absolute;
+  top: 50%;
+  left: 0.06em;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: var(--traco-medio) solid var(--borda-forte);
+  border-radius: 50%;
+  background: var(--destaque-sinal);
+  content: '';
+  translate: 0 -50%;
+}
+
+.topo-texto {
+  margin-top: var(--espaco-4);
+}
+
+.topo-titulo {
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-negrito);
+  line-height: 1.1;
+}
+
+.topo-nivel {
+  margin-top: var(--espaco-2);
+  color: var(--texto-secundario);
+}
+
+.topo-frase {
+  margin-top: var(--espaco-1);
+}
+
+.topo-foco {
+  color: var(--texto-destaque);
+}
+
+.topo-atalhos {
+  margin-top: var(--espaco-5);
+}
+
+.topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-4);
+}
+
+.topo-acoes a {
+  flex: 1 1 auto;
+}
+
+/* Os atalhos de fora e, no celular, a peça Tela, que vai para a direita e se liga ao trilho. */
+.topo-fora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--espaco-4);
+  gap: var(--espaco-4) var(--espaco-6);
+}
+
+.topo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-4) var(--espaco-6);
+}
+
+.topo-peca {
+  position: relative;
+  width: 58px;
+  margin-left: auto;
+}
+
+.topo-peca svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A linha da porta direita da peça até o trilho. */
+.topo-peca::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: var(--ate-o-trilho);
+  border-top: var(--traco-forte) solid var(--destaque-linha-ligada);
+  content: '';
+  translate: 0 -50%;
+}
+
+@media (width >= 768px) {
+  .topo {
+    --nome: calc(var(--escala-desktop) * clamp(112px, 20vw - 26px, 232px));
+    --avatar: 290px;
+
+    /* O avatar fica atrás de "Ga", no nome real: o meio dele a 2,16 vezes a letra do nome. */
+    --avatar-esquerda: max(0px, 2.16 * var(--nome) - var(--avatar) / 2);
+  }
+
+  .topo-avatar {
+    top: var(--espaco-1);
+    right: auto;
+    left: var(--avatar-esquerda);
+  }
+
+  /* Os ombros terminam na linha de cima da caixa do nome; o círculo continua atrás das letras. */
+  .topo-nome {
+    padding-top: calc(var(--avatar) * 0.78 - var(--espaco-1));
+  }
+
+  /* Numa linha só, sempre: no teto da regra (1290 px), o nome real deixa 1 px de folga, e a
+     letra em caixas perde parte do ajuste entre elas. Uma sobra assim cai na margem antes do
+     trilho, sem quebrar o nome em duas linhas. */
+  .topo-nome {
+    flex-wrap: nowrap;
+  }
+
+  .topo-linha:has(+ .topo-linha) {
+    flex-basis: auto;
+  }
+
+  /* O espaço entre as palavras é o da própria letra: o do texto fica fora da linha. */
+  .topo-linha + .topo-linha::before {
+    content: ' ';
+    content: ' ' / '';
+    white-space: pre;
+  }
+
+  .topo-titulo {
+    font-size: var(--tamanho-5);
+  }
+
+  .topo-texto {
+    margin-top: var(--espaco-5);
+  }
+
+  .topo-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-4) var(--espaco-7);
+  }
+
+  .topo-acoes a {
+    min-width: 9rem;
+    flex: 0 1 auto;
+  }
+
+  .topo-fora {
+    margin-top: 0;
+  }
+
+  /* A peça pequena, no alto, à direita do avatar. */
+  .topo-peca {
+    position: absolute;
+    top: 78px;
+    right: 0;
+  }
+}
+
+@media (width >= 1024px) {
+  .topo {
+    --avatar: clamp(290px, 33.2vw - 50px, 375px);
+    --peca: 168px;
+
+    /* A altura da ligação tracejada, no meio da peça. */
+    --ligacao: calc(var(--espaco-1) + var(--avatar) * 0.445);
+
+    display: grid;
+    align-items: start;
+    column-gap: var(--espaco-8);
+    grid-template-columns: 1fr auto;
+  }
+
+  .topo-nome {
+    grid-column: 1 / -1;
+  }
+
+  .topo-texto,
+  .topo-frase,
+  .topo-nivel {
+    font-size: var(--tamanho-3);
+  }
+
+  .topo-atalhos {
+    display: grid;
+    justify-items: start;
+    margin-top: var(--espaco-5);
+    row-gap: var(--espaco-5);
+  }
+
+  .topo-acoes a {
+    min-width: 11.5rem;
+  }
+
+  .topo-fora {
+    padding-left: var(--espaco-2);
+  }
+
+  /* A ligação tracejada vai da borda do avatar até a porta esquerda da peça. */
+  .topo-ligacao {
+    position: absolute;
+    top: var(--ligacao);
+    right: var(--peca);
+    left: calc(var(--avatar-esquerda) + var(--avatar));
+    display: block;
+    border-top: var(--traco-fino) dashed var(--destaque-linha-solta);
+  }
+
+  /* O Lead parado no meio da ligação, com os pés sobre ela. */
+  .topo-lead {
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    width: 76px;
+    height: 148px;
+    translate: -50% 0;
+  }
+
+  .topo-peca {
+    top: calc(var(--ligacao) - var(--peca) / 2);
+    width: var(--peca);
+  }
+}
+
+/* Os efeitos 1 e 2 do design-system.md ("Movimento"), só com CSS e uma vez. As letras e o
+   avatar nunca começam invisíveis: só descem e sobem. Com menos movimento, nada se mexe. */
+@media (prefers-reduced-motion: no-preference) {
+  .topo-letra {
+    --ordem: 0;
+    --atraso-da-linha: 0ms;
+
+    animation: topo-sobe calc(var(--duracao-nome) / 2) var(--curva-saida) backwards;
+    animation-delay: calc(var(--atraso-da-linha) + var(--ordem) * var(--duracao-nome-letra));
+  }
+
+  /* A segunda linha começa depois da primeira palavra do nome real, que tem três letras. */
+  .topo-linha + .topo-linha .topo-letra {
+    --atraso-da-linha: calc(3 * var(--duracao-nome-letra));
+  }
+
+  .topo-letra:nth-child(2) {
+    --ordem: 1;
+  }
+
+  .topo-letra:nth-child(3) {
+    --ordem: 2;
+  }
+
+  .topo-letra:nth-child(4) {
+    --ordem: 3;
+  }
+
+  .topo-letra:nth-child(5) {
+    --ordem: 4;
+  }
+
+  .topo-letra:nth-child(6) {
+    --ordem: 5;
+  }
+
+  .topo-letra:nth-child(7) {
+    --ordem: 6;
+  }
+
+  .topo-letra:nth-child(n + 8) {
+    --ordem: 7;
+  }
+
+  /* O avatar espia depois do nome, sem a inclinação, que é da ilha (R-36 a R-39). */
+  .topo-avatar {
+    animation: topo-espia var(--duracao-avatar) var(--curva-saida) 500ms backwards;
+  }
+}
+
+@keyframes topo-sobe {
+  from {
+    transform: translateY(0.35em);
+  }
+}
+
+@keyframes topo-espia {
+  from {
+    transform: translateY(24px);
+  }
+}

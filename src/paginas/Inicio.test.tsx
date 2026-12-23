@@ -138,18 +138,3 @@ describe('contato do rodapé', () => {
     expect(textosDe(pagina, 'footer .rodape-contato a')).toEqual(links);
   });
 });
-
-describe('título profissional', () => {
-  it('diferente nos dois idiomas, fica no idioma da página', async () => {
-    const conteudo = await conteudoFicticio();
-    const topo = { ...conteudo.site.topo, titulo: { pt: 'Pessoa dev', en: 'Developer' } };
-
-    const pagina = await abrir(
-      <Inicio idioma="pt" conteudo={{ ...conteudo, site: { ...conteudo.site, topo } }} />,
-    );
-
-    const titulo = pagina.querySelector('.inicio-titulo');
-    expect(titulo?.textContent).toBe('Pessoa dev');
-    expect(titulo?.hasAttribute('lang')).toBe(false);
-  });
-});

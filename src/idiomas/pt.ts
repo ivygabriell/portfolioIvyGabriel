@@ -12,6 +12,7 @@ export const pt: Textos = {
   },
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
+  topo: { avatarADefinir: 'avatar a definir', curriculo: 'Currículo (PDF)' },
   habilidades: {
     abertura: 'As peças com que eu construo.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
@@ -21,6 +22,7 @@ export const pt: Textos = {
   pecas: {
     ci: 'CI: testa, gera o build e publica',
     conteiner: 'Contêiner Docker: onde a API roda',
+    tela: 'Tela em React: formulário do pagamento fictício',
   },
   rodape: {
     focoEm: 'foco em',

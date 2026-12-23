@@ -188,11 +188,16 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
     return !idioma || partes.some((parte) => parte !== '' && !listas[idioma].has(parte));
   };
   const achados = fora(pagina.title, pagina.documentElement) ? [pagina.title] : [];
+  // O h1 conta inteiro: o nome do topo tem uma letra por caixa, para o movimento.
+  for (const titulo of pagina.querySelectorAll('h1')) {
+    const texto = titulo.textContent ?? '';
+    if (texto.trim() !== '' && fora(texto, titulo)) achados.push(texto);
+  }
   const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
   for (let no = caminhante.nextNode(); no; no = caminhante.nextNode()) {
     const pai = no.parentElement;
     const texto = no.textContent ?? '';
-    if (pai && !pai.closest('script, style') && texto.trim() !== '' && fora(texto, pai))
+    if (pai && !pai.closest('script, style, h1') && texto.trim() !== '' && fora(texto, pai))
       achados.push(texto);
   }
   for (const elemento of pagina.querySelectorAll('[aria-label], [alt], [title]'))
@@ -232,6 +237,14 @@ describe('cada idioma só com o texto da lista dele (R-02)', () => {
 
     expect(antes).toEqual([]);
     expect(await foraDaLista(pagina)).toEqual([acusado]);
+  });
+
+  it('controle: acusa o h1 fora da lista, com as letras separadas', async () => {
+    const pagina = await abrir('en/index.html');
+    const titulo = pagina.querySelector('h1');
+    for (const letra of 'Olá') titulo?.append(pagina.createElement('span'), letra);
+
+    expect(await foraDaLista(pagina)).toEqual(['Pessoa FictíciaOlá']);
   });
 
   it('controle: acusa uma parte do título fora da lista', async () => {

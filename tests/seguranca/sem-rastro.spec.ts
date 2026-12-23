@@ -135,7 +135,11 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
 }
 
 // Troca de idioma pelo primeiro link de idioma (o do cabeçalho) e espera a página do outro
-// idioma. Falha se a página não tiver o link ou se o idioma não mudar.
+// idioma acabar de carregar. Falha se a página não tiver o link ou se o idioma não mudar.
+// O load importa no WebKit: a página aberta com âncora (/en/#topo) volta à âncora até duas vezes
+// seguidas enquanto carrega, logo depois de pôr o foco no alvo, e o percurso que começa antes
+// disso vê as duas e acusa uma página que rola (PR #147). A tolerância do percorrer() não
+// muda, e a rede é vigiada desde antes da troca: o que a página pede durante a espera é visto.
 async function trocarDeIdioma(pagina: Page): Promise<void> {
   const links = pagina.locator('a[data-trocar-idioma]');
   await expect(links, 'links de idioma na página').not.toHaveCount(0);
@@ -144,6 +148,7 @@ async function trocarDeIdioma(pagina: Page): Promise<void> {
   await links.first().click();
 
   await expect(pagina.locator('html'), 'idioma depois da troca').not.toHaveAttribute('lang', antes);
+  await pagina.waitForLoadState('load');
 }
 
 async function percorrerEUsarAsIlhas(pagina: Page): Promise<void> {
@@ -498,6 +503,80 @@ test.describe('controle positivo', () => {
     });
 
     await expect(trocarDeIdioma(page)).rejects.toThrow('idioma depois da troca');
+  });
+
+  // A troca só termina com a página do outro idioma carregada: uma imagem que a página em
+  // inglês pede no começo do documento fica presa aqui e segura o load. O idioma já mudou, e a
+  // troca só termina depois de a imagem sair.
+  test('a troca de idioma só termina depois do load da página nova', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const site = enderecoDe('previa');
+    await vigiarRede(context, site);
+    let soltarAImagem = () => {};
+    const imagemSolta = new Promise<void>((pronto) => {
+      soltarAImagem = pronto;
+    });
+    await page.route(`${site}/presa.svg`, async (rota) => {
+      await imagemSolta;
+      await rota.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+      });
+    });
+    await page.addInitScript(() => {
+      if (location.pathname === '/en/') new Image().src = '/presa.svg';
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    const troca = trocarDeIdioma(page).then(() => 'a troca terminou');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    // Sem a espera, a troca terminaria logo depois de o idioma mudar, que ela consulta a cada
+    // segundo, no máximo. Com a espera, o tempo aqui não muda o resultado.
+    const prazo = new Promise((pronto) => setTimeout(pronto, 1500, 'a troca segue presa'));
+    expect(await Promise.race([troca, prazo])).toBe('a troca segue presa');
+    soltarAImagem();
+
+    expect(await troca).toBe('a troca terminou');
+  });
+
+  // A rede é vigiada desde antes da troca, e a espera pelo load não muda isso. Cada página pede
+  // duas vezes a outro domínio: no começo do documento, antes de o idioma mudar, e no fim da
+  // leitura do HTML, entre o idioma novo e o load, que é o trecho que a espera cobre. Os quatro
+  // pedidos são acusados.
+  test('acusa os pedidos a outro domínio que a página do outro idioma faz antes do load', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const site = enderecoDe('previa');
+    const rede = await vigiarRede(context, site);
+    await page.addInitScript((doSite) => {
+      // O WebKit e o Firefox rodam o script também na página em branco do começo.
+      if (location.origin !== doSite) return;
+      const pedir = () => {
+        // Uma imagem segura o load, e por isso a troca de página nunca cancela o pedido. Com um
+        // fetch, o Firefox conta o cancelado como erro da página.
+        new Image().src = `https://rastro.test/pixel?pagina=${location.pathname}&estado=${document.readyState}`;
+      };
+      pedir();
+      document.addEventListener('DOMContentLoaded', pedir);
+    }, site);
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await trocarDeIdioma(page);
+
+    const pedidos = [
+      'https://rastro.test/pixel?pagina=/pt/&estado=loading',
+      'https://rastro.test/pixel?pagina=/pt/&estado=interactive',
+      'https://rastro.test/pixel?pagina=/en/&estado=loading',
+      'https://rastro.test/pixel?pagina=/en/&estado=interactive',
+    ];
+    await expect.poll(() => rede.bloqueadas).toEqual(pedidos);
+    expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual(pedidos);
   });
 
   test('acusa um envio da medição que não é o interceptado', async ({ page, context, guarda }) => {

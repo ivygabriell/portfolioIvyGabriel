@@ -2,8 +2,8 @@
 // (processo/telas/tela-404-*.png). Não tem ilha: funciona igual sem JavaScript.
 import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
+import { PecaTela } from '../pecas/PecaTela';
 import { Cabecalho } from './Cabecalho';
-import { PecaTela } from './PecaTela';
 
 interface Propriedades {
   idioma: Idioma;
@@ -26,7 +26,19 @@ export function NaoEncontrada({ idioma, nome, temProjetos }: Propriedades) {
           404
         </p>
         <div className="nao-encontrada-peca" aria-hidden="true">
-          <PecaTela />
+          <PecaTela
+            pequenaAte={767}
+            atras={<path className="nao-encontrada-cabo" d="M172 88 200 122" />}
+            frente={
+              <g className="nao-encontrada-selo">
+                <circle className="nao-encontrada-erro" cx="6" cy="14" r="23" />
+                <path className="nao-encontrada-x" d="M0-4 12 8M12-4 0 8" />
+                <text className="nao-encontrada-selo-numero" x="6" y="25">
+                  404
+                </text>
+              </g>
+            }
+          />
         </div>
         <div className="nao-encontrada-texto">
           <h1 className="nao-encontrada-mensagem">{textos.mensagem}</h1>

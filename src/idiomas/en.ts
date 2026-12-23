@@ -12,6 +12,7 @@ export const en: Textos = {
   },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
+  topo: { avatarADefinir: 'avatar to come', curriculo: 'Résumé (PDF)' },
   habilidades: {
     abertura: 'The pieces I build with.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
@@ -21,6 +22,7 @@ export const en: Textos = {
   pecas: {
     ci: 'CI: tests, builds and publishes',
     conteiner: 'Docker container: where the API runs',
+    tela: 'Screen in React: the form of the sample payment',
   },
   rodape: {
     focoEm: 'focused on',
