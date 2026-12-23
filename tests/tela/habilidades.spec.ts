@@ -363,7 +363,7 @@ test.describe('grade da bancada (2A)', () => {
       expect(rede.width).toBeCloseTo(bancada.width, 0);
       expect(depois.width, 'Idiomas, sozinho na linha').toBeCloseTo(bancada.width, 0);
     } else {
-      // Perto de 1 px: o Firefox arredonda as caixas da grade em frações de pixel.
+      // A menos de meio pixel: o Firefox arredonda as caixas da grade em frações de pixel.
       expect(antes.left).toBeCloseTo(bancada.left, 0);
       expect(depois.left).toBeCloseTo(bancada.left, 0);
       expect(rede.left).toBeGreaterThan(antes.right);
@@ -435,8 +435,9 @@ async function cabecalhoSobreAPorta(pagina: Page): Promise<boolean> {
     const porta = getComputedStyle(origem, '::before');
     const tamanho = parseFloat(porta.height);
     const meioDoCabecalho = cabecalho.top + cabecalho.height / 2;
+    // A posição do ::before conta da borda de dentro do módulo, nos dois eixos.
     const caixa = origem.getBoundingClientRect();
-    const y = caixa.top + parseFloat(porta.top) + tamanho / 2;
+    const y = caixa.top + origem.clientTop + parseFloat(porta.top) + tamanho / 2;
     window.scrollBy({ top: y - meioDoCabecalho, behavior: 'instant' });
     const depois = origem.getBoundingClientRect();
     const x = depois.left + origem.clientLeft + parseFloat(porta.left) + tamanho / 2;
@@ -565,6 +566,8 @@ test.describe('peças da seção (R-36)', () => {
     return esquerda > titulo.direita ? 'ao lado' : 'outro';
   }
 
+  // Em 768, o título e a frase cabem ao lado das peças com pouca folga: uma frase mais longa
+  // faz as peças descerem, como o CSS prevê, e este caso muda.
   test('as peças ficam ao lado do título, na altura dele, e acima dele no celular', async ({
     page,
   }) => {
