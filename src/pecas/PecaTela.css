@@ -43,9 +43,20 @@
   }
 }
 
-/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+/* No alto contraste, o navegador não troca as cores do SVG: o contorno, o que está escrito e o
+   fundo passam às do sistema, para o formulário e o rótulo se lerem no tema claro e no escuro. */
 @media (forced-colors: active) {
-  .peca-tela {
+  .peca-tela,
+  .peca-tela-campo {
     stroke: CanvasText;
+  }
+
+  .peca-tela-corpo,
+  .peca-tela-janela {
+    fill: Canvas;
+  }
+
+  .peca-tela-texto {
+    fill: CanvasText;
   }
 }

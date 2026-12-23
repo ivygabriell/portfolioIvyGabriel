@@ -53,9 +53,22 @@
   }
 }
 
-/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+/* No alto contraste, o navegador não troca as cores do SVG: o contorno, o que está escrito e o
+   fundo passam às do sistema, para a esteira e os conferidos se lerem no tema claro e no escuro. */
 @media (forced-colors: active) {
-  .ci {
+  .ci,
+  .ci-marca {
     stroke: CanvasText;
+  }
+
+  .ci-corpo,
+  .ci-ok,
+  .ci-roda,
+  .ci-caixa-do-rotulo {
+    fill: Canvas;
+  }
+
+  .ci-texto {
+    fill: CanvasText;
   }
 }
