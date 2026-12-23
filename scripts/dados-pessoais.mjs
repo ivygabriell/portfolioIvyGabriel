@@ -3,11 +3,13 @@
 // CPF, link de telefone, e-mail fora da lista nem foto com localização. Mudar este script
 // para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
-// Uma exceção (decisão da pessoa em 2026-12-23, issue #166): um telefone com o DDD, só no texto
-// das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Precisa ser
-// um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do PDF
-// (links, metadados, comentários, formulários, objetos) e os outros dados acusam como antes. O
-// número não está escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
+// Uma exceção (decisão da pessoa em 2026-12-23, issue #166): um celular com o DDD, só no texto
+// das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Ele só vale
+// em quatro formas (trocarTelefones, em regras-de-dados-pessoais.mjs), sai do texto antes das
+// regras, e o resto passa pelas mesmas regras de todo arquivo, sem exceção perto dele. Precisa
+// ser um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do
+// PDF (links, metadados, comentários, formulários, objetos) acusa como antes. O número não está
+// escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
 //
 // Uso:
 //   node scripts/dados-pessoais.mjs                       o dist/ e os arquivos do repositório
@@ -64,10 +66,15 @@
 //   "Update branch"; no autor e na mensagem, não;
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
-// Limites da exceção do telefone: "Tel:" e "WhatsApp:" no texto da página acusam, porque têm a
-// forma de um link; um ano logo depois do número ("..., 2024") acusa, porque tem a forma do fim
-// de um segundo número; e no histórico os segredos (segredos.mjs) acusam um PDF com o texto sem
-// compressão, que os programas comuns não exportam.
+// Limites da exceção do telefone:
+// - no currículo acusam, e o jeito é reescrever: o número em outra forma (só com dígitos, com o
+//   +55 dentro dos parênteses, quebrado em duas linhas), e "Tel:" e "WhatsApp:", que têm a forma
+//   de um link;
+// - o que as regras não acusam em lugar nenhum também passa ao lado do número: um fixo sem o
+//   DDD escrito "NNNN NNNN" ou "NNNNNNNN", só o fim de um número ("ou NNNN") e um número de
+//   outro país com espaços. A pessoa confere o texto do PDF antes do envio (R-12);
+// - no histórico, os segredos (segredos.mjs) acusam um PDF com o texto sem compressão, que os
+//   programas comuns não exportam.
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
 // endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;
@@ -108,8 +115,12 @@ import {
   dadosNaLinha,
   dadosNasLinhas,
   decodificar,
+  FORMAS_DO_TELEFONE,
   juntarLetras,
+  mascarar,
   temRotuloDeCpf,
+  trocarConhecidos,
+  trocarTelefones,
 } from './regras-de-dados-pessoais.mjs';
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
@@ -118,6 +129,8 @@ const CURRICULO = `${PASTA_DO_REPOSITORIO}/`;
 // Os únicos arquivos com um telefone permitido, e só no texto das páginas (decisão da pessoa em
 // 2026-12-23, issue #166).
 const COM_TELEFONE = [`${CURRICULO}pt.pdf`, `${CURRICULO}en.pdf`];
+// Os achados que podem ser o telefone do currículo escrito de outra forma.
+const REGRAS_DE_TELEFONE = ['telefone-br', 'telefone-e164', 'celular-sem-ddd', 'fixo-sem-ddd'];
 const TELEFONES_DIFERENTES =
   'telefones diferentes: o currículo aceita um número só, o mesmo no pt.pdf e no en.pdf';
 const CONTEUDO = 'conteudo/';
@@ -779,15 +792,28 @@ async function conferirPdf(resultado, caminho, bytes) {
       const local = `${caminho} (página ${numero})`;
       // Com espaço entre as letras, o texto vem "T e l e f o n e": confere também juntado.
       const versoes = new Map();
-      for (const versao of [linhas, linhas.map(juntarLetras), separadas])
-        versoes.set(versao.join('\n'), versao);
-      const opcoes = { publicado: true, certificado: true, ...(telefones && { telefones }) };
-      // No currículo, uma primeira leitura só guarda os números com o DDD: numa versão ou numa
-      // linha, o número pode vir partido, e só outra o traz inteiro.
-      if (telefones) for (const versao of versoes.values()) dadosNasLinhas(caminho, versao, opcoes);
+      for (const versao of [linhas, linhas.map(juntarLetras), separadas]) {
+        // No currículo, o telefone aceito sai do texto, e as regras leem o resto.
+        const lida = telefones
+          ? versao.map((/** @type {string} */ linha) => {
+              const resto = trocarTelefones(linha, telefones);
+              return versao === separadas ? trocarConhecidos(resto, telefones) : resto;
+            })
+          : versao;
+        versoes.set(lida.join('\n'), lida);
+      }
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, opcoes))
-          resultado.achados.push({ local, regra });
+        for (const { regra } of dadosNasLinhas(caminho, versao, {
+          publicado: true,
+          certificado: true,
+        }))
+          resultado.achados.push({
+            local,
+            regra:
+              telefones && REGRAS_DE_TELEFONE.includes(regra)
+                ? `${regra} (no currículo, o número só vale como ${FORMAS_DO_TELEFONE})`
+                : regra,
+          });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
         resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
@@ -970,17 +996,6 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
   } catch (erro) {
     resultado.falhas.push(`${caminho}: ${mensagem(erro)}`);
   }
-}
-
-/**
- * O caminho com cada parte que traz um dado trocada por "***". Se o dado atravessa a "/" e
- * nenhuma parte sozinha o traz, fica só a primeira pasta.
- * @param {string} caminho
- */
-function mascarar(caminho) {
-  const partes = caminho.split('/');
-  const mascaradas = partes.map((parte) => (dadosNaLinha(caminho, parte).length ? '***' : parte));
-  return mascaradas.includes('***') ? mascaradas.join('/') : `${partes[0]}/***`;
 }
 
 /**

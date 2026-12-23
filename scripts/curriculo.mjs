@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
+import { caminhoParaMostrar } from './regras-de-dados-pessoais.mjs';
 
 /**
  * Os bytes do PDF de cada idioma que tem um.
@@ -99,7 +100,7 @@ export function lerCurriculos(raiz, pasta) {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
   const problemas = itens.flatMap((item) => {
     const problema = problemaDe(join(caminho, item.name), item);
-    return problema ? [`${pasta}/${item.name}: ${problema}`] : [];
+    return problema ? [`${caminhoParaMostrar(`${pasta}/${item.name}`)}: ${problema}`] : [];
   });
   if (problemas.length > 0) throw new Error(`o currículo tem problemas:\n${problemas.join('\n')}`);
   return Object.fromEntries(
@@ -145,7 +146,7 @@ export function recusarPdfsForaDoCurriculo(raiz) {
   const fora = pdfsForaDoCurriculo(raiz);
   if (fora.length > 0)
     throw new Error(
-      `PDF (ou link simbólico) fora de ${PASTA_DO_REPOSITORIO}/, que iria para o site sem conferência. Tire de public/:\n${fora.join('\n')}`,
+      `PDF (ou link simbólico) fora de ${PASTA_DO_REPOSITORIO}/, que iria para o site sem conferência. Tire de public/:\n${fora.map(caminhoParaMostrar).join('\n')}`,
     );
 }
 

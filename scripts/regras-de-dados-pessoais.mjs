@@ -34,10 +34,9 @@
 //     regras-do-piso.mjs, aceita o fim até 40 anos depois do início) e uma faixa com hífen
 //     (4000-5000 chamados, Portas 3000-3010; ehFaixa, abaixo);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
-// - A exceção do telefone no currículo (decisão da pessoa em 2026-12-23, issue #166) é a opção
-//   telefones: um número daqui com o DDD não acusa, e vai para a lista de quem chamou, que
-//   confere o lugar e se é um número só (dados-pessoais.mjs). O número sem o DDD, o de outro
-//   país e o link de telefone acusam do mesmo jeito.
+// - A exceção do telefone no currículo (decisão da pessoa em 2026-12-23, issue #166) não muda
+//   nenhuma regra: o dados-pessoais.mjs troca o número aceito por uma palavra
+//   (trocarTelefones) antes de aplicar as mesmas regras ao resto do texto.
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
@@ -101,7 +100,7 @@
 //   endereço logo depois do outro; e o mesmo link, escrito de novo de forma codificada na
 //   mesma linha, passa.
 import { hostDaLista, linkDeCertificadoEm } from './link-de-certificado.mjs';
-import { contatoNaLinha, ehPeriodo, REGRAS_DE_CONTATO } from './regras-do-piso.mjs';
+import { contatoNaLinha, ehPeriodo } from './regras-do-piso.mjs';
 
 // Toda a categoria Unicode Cf (formatação: largura zero, marcas de direção, etiquetas) e o
 // separador de vogal mongol, que já foi Zs.
@@ -293,6 +292,58 @@ export function juntarLetras(texto) {
   return texto.replace(/(?<!\S)\S(?: \S)+(?!\S)/g, (trecho) => trecho.replace(/ /g, ''));
 }
 
+// O telefone que o currículo pode trazer (issue #166), numa forma fechada: um celular daqui, com
+// o DDD, com ou sem o +55 e os parênteses. Junto dos parênteses, o espaço é opcional. O espaço e o hífen valem também na forma que não
+// quebra a linha. Nas fronteiras, nada de letra, dígito ou código de outro país colado, nem um
+// dígito depois de uma pontuação ("9NNNN-NNNN/22"). O DDD tem a forma das outras regras, e não
+// a lista dos que existem: os testes usam um que não existe.
+const ESPACO_ACEITO = '[ \\u00a0]';
+const TELEFONE_ACEITO = new RegExp(
+  [
+    '(?<!(?:\\+|(?<![0-9])00)\\s?[0-9][0-9\\s().-]{0,11})',
+    `(?:(?<![\\p{L}0-9_+]|[0-9][.,/-])(?:\\+55(?:${ESPACO_ACEITO}{1,3}|(?=\\()))?|(?<![0-9+]|[0-9][.,/-])(?=\\())`,
+    `(?:\\([1-9][0-9]\\)${ESPACO_ACEITO}{0,3}|[1-9][0-9]${ESPACO_ACEITO}{1,3})9[0-9]{4}[-\\u2010\\u2011][0-9]{4}`,
+    '(?![\\p{L}0-9_]|[-.,/][0-9])',
+  ].join(''),
+  'gu',
+);
+/** Como o telefone do currículo pode ser escrito, para as mensagens. */
+export const FORMAS_DO_TELEFONE =
+  '"(DD) 9NNNN-NNNN", "DD 9NNNN-NNNN", "+55 (DD) 9NNNN-NNNN" ou "+55 DD 9NNNN-NNNN"';
+const NO_LUGAR_DO_TELEFONE = ' aceito ';
+
+/**
+ * O texto com cada telefone na forma aceita trocado por uma palavra. O número, só com o DDD e
+ * os dígitos, vai para `telefones`: quem chama confere se é um só.
+ * @param {string} texto
+ * @param {Set<string>} telefones
+ */
+export function trocarTelefones(texto, telefones) {
+  return texto.replace(TELEFONE_ACEITO, (achado) => {
+    telefones.add(achado.replace('+55', '').replace(/[^0-9]/g, ''));
+    return NO_LUGAR_DO_TELEFONE;
+  });
+}
+
+/**
+ * O texto sem os telefones já aceitos, mesmo com espaços no meio. Só para a leitura que separa
+ * os itens de um PDF com um espaço, que parte um número escrito em dois itens; a que os junta
+ * confere a forma.
+ * @param {string} texto
+ * @param {Set<string>} telefones
+ */
+export function trocarConhecidos(texto, telefones) {
+  let trocado = texto;
+  for (const telefone of telefones) {
+    const digitos = telefone.split('').join('[\\s()\\u2010\\u2011-]{0,6}');
+    trocado = trocado.replace(
+      new RegExp(`(?<![0-9])${digitos}(?![0-9])`, 'g'),
+      NO_LUGAR_DO_TELEFONE,
+    );
+  }
+  return trocado;
+}
+
 /** @param {string} texto */
 export function normalizar(texto) {
   return texto.normalize('NFKC').replace(INVISIVEIS, '').replace(ESPACOS_ESPECIAIS, ' ');
@@ -447,95 +498,15 @@ function ehFaixa(inicio, separador, fim) {
 }
 
 /** @param {string} texto */
-function fixosSemDdd(texto) {
-  return [...texto.matchAll(FIXO_SEM_DDD)]
-    .filter(
-      ([, inicio = '', separador = '', fim = '']) =>
-        !ehPeriodo(inicio, fim) && !ehFaixa(inicio, separador, fim),
-    )
-    .map(([achado]) => achado);
-}
-
-// As regras de um telefone escrito por extenso, que a opção telefones pode aceitar. As outras
-// de contato (o link com número, o id de certificado e o e-mail) ficam de fora.
-const DE_TELEFONE = REGRAS_DE_CONTATO.filter(({ id }) =>
-  ['telefone-br', 'telefone-e164'].includes(id),
-);
-const CELULARES_SEM_DDD = new RegExp(CELULAR_SEM_DDD, 'g');
-// O código de outro país logo antes do número: "+1 (DD) ...".
-const OUTRO_PAIS_ANTES = /\+\s*(?!55(?![0-9]))[0-9]{1,3}[\s).-]*$/;
-// Quanto do texto se lê antes do número à procura dele: a linha inteira, a cada número, seria
-// quadrático.
-const ANTES_DO_NUMERO = 40;
-// O fim de um segundo número logo depois do primeiro ("(DD) 9NNNN-NNNN/NN", "... ou NNNN"): não
-// tem a forma de um telefone, e a contagem não o veria.
-const OUTRO_FIM_DEPOIS =
-  /^\s*(?:\/\s*[0-9]{1,4}|(?:[,;-]|(?:ou|e|or|and|a)\s)\s*[0-9]{4})(?![0-9])/i;
-
-/** @param {string} escrito */
-function soDigitos(escrito) {
-  return escrito.replace(/[^0-9]/g, '');
+function temFixoSemDdd(texto) {
+  return [...texto.matchAll(FIXO_SEM_DDD)].some(
+    ([, inicio = '', separador = '', fim = '']) =>
+      !ehPeriodo(inicio, fim) && !ehFaixa(inicio, separador, fim),
+  );
 }
 
 /**
- * O DDD e o número de um telefone daqui, só com dígitos e sem o 55 nem o zero da frente, para
- * o mesmo número em dois formatos ser um só; null, se falta o DDD ou se é de outro país.
- * @param {string} escrito
- */
-function numeroComDdd(escrito) {
-  if (/\+(?!55)/.test(escrito)) return null;
-  const digitos = soDigitos(escrito);
-  const semPais = digitos.length > 11 && digitos.startsWith('55') ? digitos.slice(2) : digitos;
-  const numero = semPais.replace(/^0/, '');
-  return /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/.test(numero) ? numero : null;
-}
-
-/**
- * Com a opção telefones: as regras de telefone que o texto ainda aciona. Todo telefone do texto
- * é lido, e não só o primeiro. O que tem o DDD vai para `telefones`; um achado sem o DDD só
- * passa se for o fim de um dos que já estão lá ("9NNNN-NNNN" de "(DD) 9NNNN-NNNN"): não
- * acrescenta nenhum dado.
- * @param {string} caminho
- * @param {string} texto
- * @param {Set<string>} telefones
- */
-function telefonesQueAcusam(caminho, texto, telefones) {
-  /** @type {string[]} */
-  const regras = [];
-  /** @type {Array<{ id: string, escrito: string }>} */
-  const semDdd = [];
-  for (const { id, padrao, permitido } of DE_TELEFONE) {
-    padrao.lastIndex = 0;
-    for (let achado = padrao.exec(texto); achado; achado = padrao.exec(texto)) {
-      const escrito = achado[1] ?? achado[0];
-      // O separador do fim de um achado pode ser o começo do próximo.
-      padrao.lastIndex -= 1;
-      if (permitido(escrito, caminho, texto, achado.index) === true) continue;
-      const inicio = achado.index + achado[0].indexOf(escrito);
-      // O achado pode levar junto o separador colado no fim dele: o número acaba no último dígito.
-      const fim = inicio + escrito.replace(/[^0-9]+$/, '').length;
-      const numero = numeroComDdd(escrito);
-      if (
-        OUTRO_PAIS_ANTES.test(texto.slice(Math.max(0, inicio - ANTES_DO_NUMERO), inicio)) ||
-        OUTRO_FIM_DEPOIS.test(texto.slice(fim))
-      )
-        regras.push(id);
-      else if (numero) telefones.add(numero);
-      else semDdd.push({ id, escrito });
-    }
-  }
-  /** @param {string} escrito */
-  const foraDosAceitos = (escrito) =>
-    ![...telefones].some((numero) => numero.endsWith(soDigitos(escrito)));
-  for (const { id, escrito } of semDdd) if (foraDosAceitos(escrito)) regras.push(id);
-  const celulares = [...texto.matchAll(CELULARES_SEM_DDD)].map(([achado]) => achado);
-  if (celulares.some(foraDosAceitos)) regras.push('celular-sem-ddd');
-  if (fixosSemDdd(texto).some(foraDosAceitos)) regras.push('fixo-sem-ddd');
-  return regras;
-}
-
-/**
- * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, endereco?: boolean, telefones?: Set<string> }} Opcoes
+ * @typedef {{ publicado?: boolean, semDdd?: boolean, juntar?: boolean, decodificar?: boolean, certificado?: boolean, endereco?: boolean }} Opcoes
  * - publicado: a linha é texto que o site publica (as páginas, os PDFs e o conteúdo); nele,
  *   qualquer link de telefone acusa, e fora dele só o link com número.
  * - semDdd: aplica as regras do número sem DDD (padrão: sim). Os atributos numéricos de um
@@ -548,9 +519,6 @@ function telefonesQueAcusam(caminho, texto, telefones) {
  * - endereco: a linha inteira é um endereço (um atributo, a URI de um link de PDF), e o
  *   link de certificado precisa ser ela toda, depois de tab, quebra de linha ou espaço no
  *   máximo (padrão: não).
- * - telefones: aceita os telefones com o DDD e os guarda aqui, só com dígitos (padrão: nenhum
- *   passa). O fim de um número que já está aqui também passa. Só para o texto das páginas do
- *   currículo.
  */
 
 /**
@@ -579,22 +547,18 @@ export function dadosNaLinha(
     decodificar = true,
     certificado = false,
     endereco = false,
-    telefones,
   } = {},
 ) {
   const regras = new Set();
   const decodificada = decodificar ? decodificarFormas(linha) : linha;
   for (const variante of decodificada === linha ? [linha] : [linha, decodificada]) {
     const texto = normalizar(variante);
-    for (const regra of contatoNaLinha(caminho, texto))
-      if (!telefones || !DE_TELEFONE.some(({ id }) => id === regra)) regras.add(regra);
-    if (telefones)
-      for (const regra of telefonesQueAcusam(caminho, texto, telefones)) regras.add(regra);
+    for (const regra of contatoNaLinha(caminho, texto)) regras.add(regra);
     const cpf = cpfNoTexto(linha, texto, certificado, endereco);
     if (cpf) regras.add(cpf);
-    if (!telefones && semDdd && !caminho.startsWith(FIXTURES)) {
+    if (semDdd && !caminho.startsWith(FIXTURES)) {
       if (CELULAR_SEM_DDD.test(texto)) regras.add('celular-sem-ddd');
-      if (fixosSemDdd(texto).length > 0) regras.add('fixo-sem-ddd');
+      if (temFixoSemDdd(texto)) regras.add('fixo-sem-ddd');
     }
     if (publicado ? LINK_DE_TELEFONE.test(texto) : temLinkComNumero(texto))
       regras.add('link-de-telefone');
@@ -672,4 +636,23 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
   return achados;
+}
+
+/**
+ * O caminho com cada parte que traz um dado trocada por "***". Se o dado atravessa a "/" e
+ * nenhuma parte sozinha o traz, fica só a primeira pasta.
+ * @param {string} caminho
+ */
+export function mascarar(caminho) {
+  const partes = caminho.split('/');
+  const mascaradas = partes.map((parte) => (dadosNaLinha(caminho, parte).length ? '***' : parte));
+  return mascaradas.includes('***') ? mascaradas.join('/') : `${partes[0]}/***`;
+}
+
+/**
+ * Um caminho numa mensagem de erro: mascarado, se traz um dado pessoal.
+ * @param {string} caminho
+ */
+export function caminhoParaMostrar(caminho) {
+  return dadosNaLinha(caminho, caminho).length > 0 ? mascarar(caminho) : caminho;
 }

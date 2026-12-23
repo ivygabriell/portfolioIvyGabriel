@@ -27,7 +27,11 @@ import {
   recusarPdfsForaDoCurriculo,
 } from '../../scripts/curriculo.mjs';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
-import { EMAIL_DO_GIT_DE_TESTE, TELEFONE_FORMATADO } from '../fixtures/contato';
+import {
+  EMAIL_DO_GIT_DE_TESTE,
+  TELEFONE_FORMATADO,
+  TELEFONE_SO_DIGITOS,
+} from '../fixtures/contato';
 import { criarPdf } from '../fixtures/documentos';
 
 const PDF = '%PDF-1.4\n';
@@ -179,6 +183,14 @@ describe('os arquivos da pasta', () => {
     escrever(arquivo, conteudo);
 
     expect(() => recusarPdfsForaDoCurriculo(raiz)).toThrow(`Tire de public/:\n${arquivo}`);
+  });
+
+  it('o erro não mostra um telefone que esteja no nome do arquivo', () => {
+    escrever(`public/cv-${TELEFONE_SO_DIGITOS}.pdf`, PDF);
+    escrever(`public/curriculo/cv-${TELEFONE_SO_DIGITOS}.pdf`, PDF);
+
+    expect(() => recusarPdfsForaDoCurriculo(raiz)).toThrow('Tire de public/:\npublic/***');
+    expect(ler).toThrow('public/curriculo/***: a pasta do currículo só aceita');
   });
 
   it('um link simbólico em public/, que pode levar a um PDF, falha', () => {
