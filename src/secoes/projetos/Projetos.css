@@ -153,12 +153,18 @@
   color: var(--texto-secundario);
 }
 
+/* O botão fica no alto da linha: ao abrir, ele não sai do lugar. */
 .projetos-acoes {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   margin-top: var(--espaco-4);
   gap: var(--espaco-3) var(--espaco-4);
+}
+
+.projetos-detalhes {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Aberto, o texto ocupa a largura toda, e os links descem para baixo dele. */
@@ -169,6 +175,7 @@
 .projetos-botao {
   box-sizing: border-box;
   width: var(--projetos-coluna);
+  max-width: 100%;
   min-height: var(--projetos-botao);
   padding-inline: var(--espaco-2);
   cursor: pointer;
@@ -238,13 +245,19 @@
   stroke: var(--texto-secundario);
 }
 
+/* Os links ficam ao lado do botão enquanto o maior deles cabe; senão, descem. */
 .projetos-links {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 8rem;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espaco-3) var(--espaco-5);
+}
+
+/* Ao lado do botão, uma linha só de links fica no meio da altura dele. */
+.projetos-detalhes:not([open]) + .projetos-links {
+  min-height: var(--projetos-botao);
 }
 
 /* A partir de 768 px, a linha tem duas colunas: o texto e, à direita, o botão com os links
@@ -279,6 +292,7 @@
   }
 
   .projetos-projeto:not(.projetos-destaque) .projetos-detalhes + .projetos-links {
+    min-height: 0;
     margin-top: calc(var(--projetos-botao) + var(--espaco-3));
   }
 }
