@@ -784,6 +784,46 @@ describe('ordem dos projetos (R-03)', () => {
     ).toEqual(['b', 'a']);
   });
 
+  it('o projeto sem início vem depois dos que têm, mesmo sem fim', () => {
+    expect(
+      idsNaPagina({
+        'a-sem-inicio': { inicio: undefined },
+        'b-antigo': { inicio: '2020-01', fim: '2020-06' },
+      }),
+    ).toEqual(['b-antigo', 'a-sem-inicio']);
+  });
+
+  it('o destaque sem início continua antes de quem não é destaque', () => {
+    expect(
+      idsNaPagina({
+        'a-comum': { inicio: '2025-06' },
+        'b-destaque': { destaque: true, inicio: undefined },
+      }),
+    ).toEqual(['b-destaque', 'a-comum']);
+  });
+
+  it('entre dois destaques sem início, o de finanças vem primeiro', () => {
+    expect(
+      idsNaPagina({
+        'a-comum': { destaque: true, inicio: undefined },
+        'b-financas': {
+          destaque: true,
+          inicio: undefined,
+          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+        },
+      }),
+    ).toEqual(['b-financas', 'a-comum']);
+  });
+
+  it('entre dois projetos sem início, o título em português desempata', () => {
+    expect(
+      idsNaPagina({
+        a: { inicio: undefined, titulo: { pt: 'Banco', en: 'Aaa' } },
+        b: { inicio: undefined, titulo: { pt: 'Álbum', en: 'Zzz' } },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+
   it('as regras valem juntas, também entre os destaques', () => {
     expect(
       idsNaPagina({
@@ -792,6 +832,71 @@ describe('ordem dos projetos (R-03)', () => {
         'destaque-em-andamento': { destaque: true, inicio: '2023-01' },
       }),
     ).toEqual(['destaque-em-andamento', 'destaque-terminado', 'comum']);
+  });
+});
+
+describe('campos opcionais do projeto (R-03)', () => {
+  const SEM_OS_DOIS = {
+    titulo: { pt: 'Loja fictícia', en: 'Fictional store' },
+    estado: 'em-construcao',
+  };
+  const MINIMO = { ...SEM_OS_DOIS, problema: { pt: 'Um problema.', en: 'A problem.' } };
+  const comErros = (projeto: Record<string, unknown>) =>
+    erros(arquivos({ 'projetos/loja.ts': projeto }));
+
+  it('aceita o projeto só com o título, o estado e o problema', () => {
+    expect(comErros(MINIMO)).toEqual([]);
+  });
+
+  it('aceita o projeto só com o título, o estado e o que fiz', () => {
+    expect(comErros({ ...SEM_OS_DOIS, oQueFiz: { pt: 'O que fiz.', en: 'What I did.' } })).toEqual(
+      [],
+    );
+  });
+
+  it('recusa o projeto sem o problema e sem o que fiz, e diz o que escrever', () => {
+    expect(comErros(SEM_OS_DOIS)).toEqual([
+      'conteudo/projetos/loja.ts: escreva pelo menos um destes: problema ou oQueFiz',
+    ]);
+  });
+
+  it('recusa o projeto sem o estado', () => {
+    expect(comErros({ ...MINIMO, estado: undefined })).toEqual([
+      'conteudo/projetos/loja.ts: estado: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each(['decisao', 'aprendizado'])('com %s, o texto em inglês continua obrigatório', (campo) => {
+    expect(comErros({ ...MINIMO, [campo]: { pt: 'Um texto.' } })).toEqual([
+      `conteudo/projetos/loja.ts: ${campo}.en: obrigatório, e está faltando`,
+    ]);
+  });
+});
+
+describe('tecnologias planejadas (R-03)', () => {
+  const comErros = (projeto: Record<string, unknown>) =>
+    erros(arquivos({ 'projetos/loja.ts': { ...PROJETO, ...projeto } }));
+
+  it('aceita a lista das planejadas, separada das usadas', () => {
+    expect(comErros({ tecnologiasPlanejadas: ['Docker'] })).toEqual([]);
+  });
+
+  it('recusa a lista das planejadas vazia', () => {
+    expect(comErros({ tecnologiasPlanejadas: [] })).toEqual([
+      'conteudo/projetos/loja.ts: tecnologiasPlanejadas: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('recusa a planejada que já está entre as usadas, mesmo com outras maiúsculas', () => {
+    expect(comErros({ tecnologias: ['Java'], tecnologiasPlanejadas: ['JAVA'] })).toEqual([
+      'conteudo/projetos/loja.ts: tecnologiasPlanejadas[0]: "JAVA" já está nas tecnologias deste projeto',
+    ]);
+  });
+
+  it('recusa a mesma tecnologia duas vezes na mesma lista', () => {
+    expect(comErros({ tecnologias: ['Java', 'React', 'Java'] })).toEqual([
+      'conteudo/projetos/loja.ts: tecnologias[2]: "Java" já está nas tecnologias deste projeto',
+    ]);
   });
 });
 

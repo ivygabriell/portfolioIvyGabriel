@@ -3,6 +3,7 @@
 // os problemas, cada um com o arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
 import { z } from 'zod';
 import {
+  chaveDoNome,
   esquemaDaCertificacao,
   esquemaDaExperiencia,
   esquemaDaHabilidade,
@@ -148,14 +149,6 @@ function arquivoDaHabilidade(pasta: string, id: string): string {
 }
 
 /**
- * A chave que compara dois nomes de habilidade: Java e JAVA, "Spring Boot" e "Spring  Boot",
- * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
- */
-function chaveDoNome(nome: string): string {
-  return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-}
-
-/**
  * Na mesma categoria, a ordem ou o nome repetidos (R-11). Não depende do site.ts, e por isso
  * aparece junto com os erros dele. Entre dois repetidos, o erro fica no que vem depois na
  * página, o de ordem maior.
@@ -220,16 +213,19 @@ const financasAntes = (a: Projeto, b: Projeto) =>
 
 /**
  * A ordem dos projetos na página (R-03): destaques primeiro e, entre eles, os de finanças;
- * depois, o mais recente pelo fim (sem fim, em andamento, vem antes); com o mesmo fim, o início
- * mais novo; e, por último, o título em português, para a ordem ser a mesma nas duas páginas.
+ * depois, os que têm início antes dos que não têm; o mais recente pelo fim (sem fim, em andamento,
+ * vem antes); com o mesmo fim, o início mais novo; e, por último, o título em português, para a
+ * ordem ser a mesma nas duas páginas.
  */
 function antesNaPagina(a: Projeto, b: Projeto): number {
   return (
     Number(b.destaque ?? false) - Number(a.destaque ?? false) ||
     // Aqui os dois são destaques, ou nenhum é; o nicho só conta entre os destaques.
     (a.destaque ? financasAntes(a, b) : 0) ||
+    Number(b.inicio !== undefined) - Number(a.inicio !== undefined) ||
     maisNovoAntes(a.fim ?? EM_ANDAMENTO, b.fim ?? EM_ANDAMENTO) ||
-    maisNovoAntes(a.inicio, b.inicio) ||
+    // Aqui os dois têm início, ou nenhum tem.
+    maisNovoAntes(a.inicio ?? '', b.inicio ?? '') ||
     titulos.compare(a.titulo.pt, b.titulo.pt)
   );
 }
