@@ -65,6 +65,7 @@ describe('prévia do link (R-07)', () => {
 
     expect({
       'og:type': metas(pagina, 'og:type'),
+      'og:site_name': metas(pagina, 'og:site_name'),
       'og:title': metas(pagina, 'og:title'),
       'og:description': metas(pagina, 'og:description'),
       'og:url': metas(pagina, 'og:url'),
@@ -78,6 +79,7 @@ describe('prévia do link (R-07)', () => {
       'twitter:image': metas(pagina, 'twitter:image'),
     }).toEqual({
       'og:type': ['website'],
+      'og:site_name': ['Pessoa Fictícia'],
       'og:title': [TITULO],
       'og:description': [descricao],
       'og:url': [endereco],

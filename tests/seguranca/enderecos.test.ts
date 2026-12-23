@@ -202,6 +202,14 @@ describe('endereços do próprio site', () => {
     ['com http', 'http://previa.test/a.png'],
     ['com o domínio do site antes do @', 'https://previa.test@outro.test/a.png'],
     ['com o domínio do site no começo de outro', 'https://previa.test.outro.test/a.png'],
+    [
+      'com barra invertida, que cada leitor entende de um jeito',
+      'https://previa.test\\@outro.test/a.png',
+    ],
+    ['com usuário e senha', 'https://u:p@previa.test/a.png'],
+    ['sem as barras', 'https:previa.test/a.png'],
+    ['dentro de um blob', 'blob:https://previa.test/a'],
+    ['com espaço em volta', ' https://previa.test/a.png '],
     ['vazia', ''],
   ])('acusa a og:image %s', (_caso, endereco) => {
     const html = `<meta property="og:image" content="${endereco}">`;
@@ -240,29 +248,26 @@ describe('endereços do próprio site', () => {
   );
 });
 
-describe('endereço do mapa no robots.txt', () => {
+describe('o robots.txt', () => {
   const SITE = 'https://previa.test';
+  const CERTO = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
-  it('aceita o mapa do site', () => {
-    expect(
-      conferirRobots('User-agent: *\nAllow: /\n\nSitemap: https://previa.test/sitemap.xml\n', SITE),
-    ).toEqual([]);
-  });
-
-  it.each([
-    ['de outro domínio', 'Sitemap: https://outro.test/sitemap.xml'],
-    ['sem o domínio', 'Sitemap: /sitemap.xml'],
-    ['de outro arquivo', 'Sitemap: https://previa.test/outro.xml'],
-    ['em minúsculas e com espaço', '  sitemap : https://outro.test/sitemap.xml'],
-    ['de fora ao lado do certo', `Sitemap: ${SITE}/sitemap.xml\r\nSitemap: https://outro.test/a`],
-  ])('acusa um mapa %s', (_caso, robots) => {
-    expect(conferirRobots(robots, SITE)).toEqual([expect.stringContaining('SITE_URL')]);
+  it('aceita o que o build grava', () => {
+    expect(conferirRobots(CERTO, SITE)).toEqual([]);
   });
 
   it.each([
     ['vazio', ''],
-    ['com a linha comentada', `# Sitemap: ${SITE}/sitemap.xml`],
-  ])('acusa o robots.txt %s, que não aponta para o mapa', (_caso, robots) => {
-    expect(conferirRobots(robots, SITE)).toEqual(['sem o endereço do mapa do site']);
+    ['com o mapa de outro domínio', CERTO.replace('previa.test', 'outro.test')],
+    ['sem o domínio no mapa', CERTO.replace(SITE, '')],
+    ['com outro mapa ao lado do certo', `${CERTO}Sitemap: https://outro.test/a.xml\n`],
+    [
+      'com outro mapa depois de um caractere invisível',
+      `${CERTO}\uFEFFSitemap: https://outro.test/a`,
+    ],
+    // Um Disallow esconderia dos buscadores o noindex da prévia, e o site inteiro na produção.
+    ['que fecha o site', CERTO.replace('Allow: /', 'Disallow: /')],
+  ])('acusa um arquivo %s', (_caso, robots) => {
+    expect(conferirRobots(robots, SITE)).toEqual([expect.stringContaining(`SITE_URL ${SITE}`)]);
   });
 });

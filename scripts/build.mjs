@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // O npm run build: confere as variáveis, gera os arquivos do navegador, gera o HTML com o
-// React e escreve o mapa do site, o robots.txt e os cabeçalhos, tudo em dist/. O caminho é o de pré-renderização do guia
-// do Vite: https://vite.dev/guide/ssr#pre-rendering-ssg
+// React e escreve o mapa do site, o robots.txt e os cabeçalhos, tudo em dist/. O caminho é o de
+// pré-renderização do guia do Vite: https://vite.dev/guide/ssr#pre-rendering-ssg
 //
 // Uso: AMBIENTE=previa npm run build
 // As variáveis estão em scripts/ambiente.mjs.

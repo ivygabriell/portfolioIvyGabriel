@@ -108,13 +108,14 @@ const COM_ENDERECO_DO_SITE = /^(?:og|twitter):(?:url|image|image:url|image:secur
  * O endereço de uma <meta> da prévia do link. O Open Graph usa property, e o cartão do X usa
  * name; quem lê aceita os dois.
  * @param {Element} elemento
+ * @param {RegExp} etiquetas
  */
-function enderecoDaPrevia(elemento) {
+export function enderecoDaPrevia(elemento, etiquetas = COM_ENDERECO_DO_SITE) {
   if (elemento.localName !== 'meta') return null;
   const nomes = ['property', 'name'].map((atributo) =>
     elemento.getAttribute(atributo)?.trim().toLowerCase(),
   );
-  return nomes.some((nome) => nome && COM_ENDERECO_DO_SITE.test(nome))
+  return nomes.some((nome) => nome && etiquetas.test(nome))
     ? (elemento.getAttribute('content') ?? '')
     : null;
 }
@@ -136,6 +137,21 @@ export function enderecosDoSite(texto, formato = 'html') {
 }
 
 /**
+ * O endereço é do site quando o texto publicado começa por ele e já está na forma que o
+ * navegador leria: "https://site\\@outro/" e outras grafias, cada leitor entende de um jeito.
+ * @param {string} endereco
+ * @param {string} siteUrl
+ */
+function ehDoSite(endereco, siteUrl) {
+  if (endereco === siteUrl) return true;
+  return (
+    endereco.startsWith(`${siteUrl}/`) &&
+    URL.canParse(endereco) &&
+    new URL(endereco).href === endereco
+  );
+}
+
+/**
  * @param {string} texto
  * @param {{ siteUrl: string, token: string | null }} site
  * @param {'html' | 'xml'} formato
@@ -143,7 +159,7 @@ export function enderecosDoSite(texto, formato = 'html') {
 export function conferirEnderecos(texto, { siteUrl, token }, formato = 'html') {
   const todos = elementos(formato === 'xml' ? lerXml(texto) : lerHtml(texto));
   const trocados = enderecosDoSite(texto, formato).filter(
-    (endereco) => !URL.canParse(endereco) || new URL(endereco).origin !== siteUrl,
+    (endereco) => !ehDoSite(endereco, siteUrl),
   );
   return [
     ...todos.flatMap((elemento) => conferirElemento(elemento, token)),
@@ -152,18 +168,14 @@ export function conferirEnderecos(texto, { siteUrl, token }, formato = 'html') {
 }
 
 /**
- * O robots.txt aponta para o mapa do próprio site, e só para ele.
+ * O robots.txt inteiro, e não só a linha do mapa: uma regra a mais esconderia o site, ou o
+ * noindex da prévia, dos buscadores.
  * @param {string} robots
  * @param {string} siteUrl
  */
 export function conferirRobots(robots, siteUrl) {
-  const mapas = [...robots.matchAll(/^[ \t]*sitemap[ \t]*:(.*)$/gim)].map(([, valor = '']) =>
-    valor.trim(),
-  );
-  if (mapas.length === 0) return ['sem o endereço do mapa do site'];
-  return mapas
-    .filter((mapa) => mapa !== `${siteUrl}/sitemap.xml`)
-    .map((mapa) => `endereço do site diferente do SITE_URL ${siteUrl}: ${mapa}`);
+  const esperado = `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+  return robots === esperado ? [] : [`diferente do esperado com o SITE_URL ${siteUrl}`];
 }
 
 /**

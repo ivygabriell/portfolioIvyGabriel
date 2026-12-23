@@ -11,6 +11,8 @@ const LOCALE: Readonly<Record<Idioma, string>> = { pt: 'pt_BR', en: 'en_US' };
 
 interface Propriedades {
   idioma: Idioma;
+  /** O nome do site é o da pessoa. */
+  nome: string;
   titulo: string;
   descricao: string;
   siteUrl: string;
@@ -22,6 +24,7 @@ interface Propriedades {
 
 export function PreviaDoLink({
   idioma,
+  nome,
   titulo,
   descricao,
   siteUrl,
@@ -42,6 +45,7 @@ export function PreviaDoLink({
         />
       ))}
       <meta property="og:type" content="website" />
+      <meta property="og:site_name" content={nome} />
       <meta property="og:title" content={titulo} />
       <meta property="og:description" content={descricao} />
       <meta property="og:url" content={endereco} />

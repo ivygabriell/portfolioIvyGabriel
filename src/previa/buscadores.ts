@@ -19,7 +19,8 @@ export const ALTERNATIVAS: readonly { hrefLang: string; caminho: string }[] = [
 
 /**
  * O sitemap.xml: só o início de cada idioma. A raiz só salta para um deles, e as 404 não entram
- * nos buscadores. O SITE_URL já vem conferido (só https:// e o domínio): nada aqui pede escape.
+ * nos buscadores. O SITE_URL já vem conferido, só https:// e o domínio. Se o
+ * domínio tivesse um &, o XML sairia inválido, e a conferência do dist/ pararia o build.
  * https://www.sitemaps.org/protocol.html
  */
 export function mapaDoSite(siteUrl: string): string {
@@ -45,7 +46,11 @@ export function robotsDoSite(siteUrl: string): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 }
 
-/** O nome do site na busca. O Google só o lê na raiz do domínio, e só ela o traz. */
+/**
+ * O nome do site na busca. O Google lê este bloco só na raiz do domínio. Como a raiz salta para
+ * um idioma, as páginas dizem o mesmo nome no og:site_name, que ele também considera.
+ * https://developers.google.com/search/docs/appearance/site-names
+ */
 export function site(nome: string, siteUrl: string) {
   return { '@context': 'https://schema.org', '@type': 'WebSite', name: nome, url: siteUrl };
 }

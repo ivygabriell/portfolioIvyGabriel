@@ -59,8 +59,14 @@ describe('a imagem de prévia do link (R-07)', () => {
     ]);
   });
 
-  it('acusa a twitter:image que não existe', () => {
-    const html = comImagem('b.png').replace('property="og:image"', 'name="twitter:image"');
+  it.each([
+    'name="twitter:image"',
+    'property="twitter:image"',
+    'name="og:image"',
+    'property="og:image:url"',
+    'property=" OG:image "',
+  ])('acusa a que não existe em %s', (atributo) => {
+    const html = comImagem('b.png').replace('property="og:image"', atributo);
     expect(conferir(html, TAMANHOS_COM_IMAGEM)).toHaveLength(1);
   });
 

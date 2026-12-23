@@ -11,13 +11,14 @@ import { INICIO, TEXTOS } from './idiomas/textos';
 import type { Idioma } from './idiomas/tipos';
 import { DadosEstruturados } from './paginas/DadosEstruturados';
 import { Documento } from './paginas/Documento';
+import { IDIOMAS } from './paginas/Idiomas';
 import { Inicio } from './paginas/Inicio';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
 import { Raiz } from './paginas/Raiz';
 import { pessoa, RAIZ, site as dadosDoSite } from './previa/buscadores';
 import type { ImagensDaPrevia } from './previa/imagem';
 import { PreviaDoLink } from './previa/PreviaDoLink';
-import { descricaoDoSite, textosDaImagem, tituloDoSite } from './previa/textos';
+import { descricaoDoSite, textoGuardado, tituloDoSite } from './previa/textos';
 import { secoesExistentes } from './secoes/existentes';
 
 // O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
@@ -69,6 +70,7 @@ function previaDoLink(idioma: Idioma, caminho: string, { conteudo, siteUrl, imag
   return (
     <PreviaDoLink
       idioma={idioma}
+      nome={topo.nome}
       titulo={tituloDoSite(topo, idioma)}
       descricao={descricaoDoSite(topo, idioma)}
       siteUrl={siteUrl}
@@ -203,9 +205,9 @@ function conferirPastaDaProducao(site: Site, variavel: string | undefined): void
  */
 function conferirImagens(site: Site, topo: Conteudo['site']['topo'], imagens: ImagensDaPrevia) {
   if (site.ambiente !== 'producao' || enderecoDeTeste(site.siteUrl)) return;
-  for (const idioma of ['pt', 'en'] as const) {
+  for (const idioma of IDIOMAS) {
     const imagem = imagens[idioma];
-    if (imagem && imagem.textos !== textosDaImagem(topo, idioma).join('\n'))
+    if (imagem && imagem.textos !== textoGuardado(topo, idioma))
       throw new Error(
         `public${imagem.endereco} não é do conteúdo publicado. Rode npm run imagem-de-previa e envie as imagens novas.`,
       );

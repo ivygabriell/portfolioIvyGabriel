@@ -6,10 +6,11 @@ import type { Site } from '../conteudo/esquemas';
 import { carregarConteudo } from '../conteudo/ler';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
+import { IDIOMAS } from '../paginas/Idiomas';
 import { API } from '../pecas/API';
 import { PecaTela } from '../pecas/PecaTela';
 import { escalaDoNome } from '../secoes/topo/escala';
-import { textosDaImagem } from './textos';
+import { textoGuardado, textosDaImagem } from './textos';
 
 // Onde cada texto precisa acabar: o nome, antes da porta de sinal; os outros, antes das peças.
 const ATE_A_PORTA = 800;
@@ -72,9 +73,9 @@ export async function imagensParaDesenhar(raiz: string, pasta = 'conteudo') {
   const conteudo = await carregarConteudo(raiz, pasta, 'previa');
   if (!conteudo.ok) throw new Error(`o conteúdo tem problemas:\n${conteudo.erros.join('\n')}`);
   const { topo } = conteudo.valor.site;
-  return (['pt', 'en'] as const).map((idioma) => ({
+  return IDIOMAS.map((idioma) => ({
     idioma,
     html: `<!DOCTYPE html>${renderToStaticMarkup(<ImagemDePrevia topo={topo} idioma={idioma} />)}`,
-    textos: textosDaImagem(topo, idioma).join('\n'),
+    textos: textoGuardado(topo, idioma),
   }));
 }

@@ -27,3 +27,8 @@ export function textosDaImagem(topo: Topo, idioma: Idioma): [string, string, str
   const linha = `${nivel.charAt(0).toLocaleUpperCase(lang)}${nivel.slice(1)} · ${rodape.focoEm} ${topo.foco[idioma]}`;
   return [topo.nome, topo.titulo[idioma], linha, DOMINIO];
 }
+
+/** O mesmo, num texto só: o que fica guardado no arquivo da imagem e o que se compara com ele. */
+export function textoGuardado(topo: Topo, idioma: Idioma): string {
+  return textosDaImagem(topo, idioma).join('\n');
+}

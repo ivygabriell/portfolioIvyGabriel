@@ -1,14 +1,28 @@
 // A imagem de prévia do link (R-07): o PNG que o npm run imagem-de-previa grava traz, num campo
 // de texto, o que está desenhado nele. Aqui se prova que ele é do conteúdo de agora, e que o
 // build recusa um arquivo que não veio do comando.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { comTextos, lerImagensDaPrevia, lerPng } from '../../scripts/png-da-previa.mjs';
+import {
+  comTextos,
+  gravarImagem,
+  lerImagensDaPrevia,
+  lerPng,
+} from '../../scripts/png-da-previa.mjs';
 import { carregarConteudo } from '../../src/conteudo/ler';
-import { textosDaImagem } from '../../src/previa/textos';
+import { textoGuardado } from '../../src/previa/textos';
 
 const ASSINATURA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -35,6 +49,18 @@ function criarPng({ largura = 1200, altura = 630, extras = [] as Buffer[] } = {}
     bloco('IDAT', deflateSync(linhas)),
     bloco('IEND', Buffer.alloc(0)),
   ]);
+}
+
+const CABECALHO = bloco('IHDR', Buffer.alloc(13));
+const FIM = bloco('IEND', Buffer.alloc(0));
+const SEM_DESENHO = comTextos(Buffer.concat([ASSINATURA, CABECALHO, FIM]), 'a');
+
+/** Troca um byte no meio do desenho, sem refazer a soma do bloco. */
+function danificar(png: Buffer): Buffer {
+  const copia = Buffer.from(png);
+  const meio = copia.indexOf('IDAT') + 20;
+  copia.writeUInt8(copia.readUInt8(meio) ^ 0xff, meio);
+  return copia;
 }
 
 const DATA = bloco('tEXt', Buffer.from('date:create\x002026-12-23T10:00:00', 'latin1'));
@@ -67,6 +93,9 @@ describe('o campo de texto do PNG', () => {
     ['cortado', comTextos(criarPng(), 'a').subarray(0, -20), 'está cortado'],
     ['com um metadado a mais', juntar(comTextos(criarPng(), 'a'), DATA), 'bloco tEXt'],
     ['com algo depois do fim', Buffer.concat([comTextos(criarPng(), 'a'), DATA]), 'depois do fim'],
+    ['com outro cabeçalho', juntar(comTextos(criarPng(), 'a'), CABECALHO), 'bloco IHDR'],
+    ['sem o desenho', SEM_DESENHO, 'não tem o desenho'],
+    ['com o desenho danificado', danificar(comTextos(criarPng(), 'a')), 'está danificado'],
   ])('ler recusa um arquivo %s', (_caso, bytes, motivo) => {
     expect(() => lerPng(bytes)).toThrow(motivo);
   });
@@ -123,6 +152,36 @@ describe('as imagens que o build acha', () => {
 
     expect(() => lerImagensDaPrevia(raiz)).toThrow('não é um arquivo comum');
   });
+
+  it('recusa a pasta que é um link simbólico, ao ler e ao gravar', () => {
+    renameSync(join(raiz, 'public/midia'), join(raiz, 'fora'));
+    symlinkSync('../fora', join(raiz, 'public/midia'));
+
+    expect(() => lerImagensDaPrevia(raiz)).toThrow('sem link simbólico no caminho');
+    expect(() => gravarImagem(raiz, 'pt', comTextos(criarPng(), 'a'))).toThrow(
+      'sem link simbólico no caminho',
+    );
+  });
+
+  it('gravar troca o link simbólico pelo arquivo, sem escrever no destino dele', () => {
+    writeFileSync(join(raiz, 'alheio.txt'), 'de outra pessoa');
+    symlinkSync('../../alheio.txt', join(raiz, 'public/midia/previa-pt.png'));
+
+    gravarImagem(raiz, 'pt', comTextos(criarPng(), 'a'));
+
+    expect(readFileSync(join(raiz, 'alheio.txt'), 'utf8')).toBe('de outra pessoa');
+    expect(lstatSync(join(raiz, 'public/midia/previa-pt.png')).isFile()).toBe(true);
+    expect(lerImagensDaPrevia(raiz).pt?.textos).toBe('a');
+  });
+
+  it('gravar cria a pasta que falta e troca a imagem velha', () => {
+    rmSync(join(raiz, 'public'), { recursive: true });
+
+    gravarImagem(raiz, 'pt', comTextos(criarPng(), 'velha'));
+    gravarImagem(raiz, 'pt', comTextos(criarPng(), 'nova'));
+
+    expect(lerImagensDaPrevia(raiz).pt?.textos).toBe('nova');
+  });
 });
 
 describe('as imagens do repositório', () => {
@@ -132,8 +191,8 @@ describe('as imagens do repositório', () => {
 
     expect(
       lerImagensDaPrevia(process.cwd())[idioma]?.textos,
-      'O conteúdo mudou e a imagem não: rode npm run imagem-de-previa.',
-    ).toBe(textosDaImagem(conteudo.valor.site.topo, idioma).join('\n'));
+      'A imagem falta ou não é do conteúdo de agora: rode npm run imagem-de-previa.',
+    ).toBe(textoGuardado(conteudo.valor.site.topo, idioma));
   });
 
   it('as duas são desenhos diferentes', () => {

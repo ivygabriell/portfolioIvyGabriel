@@ -3,7 +3,7 @@
 // de que conteúdo a imagem é, sem ler o desenho. Quem a desenha é o scripts/imagem-de-previa.mjs.
 // O arquivo só tem o desenho e esse campo: nenhuma data, programa, pessoa ou lugar.
 // https://www.w3.org/TR/png-3/ (blocos, em "5 Datastream structure", e "11.3.3.4 iTXt")
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 
@@ -19,9 +19,11 @@ const ASSINATURA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const CAMPO = Buffer.from('Description\0\0\0\0\0', 'latin1');
 const DO_DESENHO = ['IHDR', 'IDAT', 'IEND'];
 
+const PASTA = 'public/midia';
+
 /** @param {'pt' | 'en'} idioma */
 export function caminhoDaImagem(idioma) {
-  return `public/midia/previa-${idioma}.png`;
+  return `${PASTA}/previa-${idioma}.png`;
 }
 
 /**
@@ -36,6 +38,8 @@ function lerBlocos(png) {
   while (inicio < png.length) {
     const fim = inicio + 8 > png.length ? Infinity : inicio + 12 + png.readUInt32BE(inicio);
     if (fim > png.length) throw new Error('está cortado');
+    if (crc32(png.subarray(inicio + 4, fim - 4)) !== png.readUInt32BE(fim - 4))
+      throw new Error('está danificado');
     const tipo = png.toString('latin1', inicio + 4, inicio + 8);
     blocos.push({
       tipo,
@@ -77,24 +81,51 @@ export function comTextos(png, textos) {
 }
 
 /**
- * As medidas e o texto de uma imagem gravada pelo comando. Qualquer outro bloco é recusado: o
- * arquivo não veio dele, e pode trazer o que ninguém conferiu.
+ * As medidas e o texto de uma imagem gravada pelo comando. Um arquivo danificado, ou com outro
+ * bloco, é recusado: pode trazer o que ninguém conferiu. O desenho em si não é lido.
  * @param {Buffer} png
  */
 export function lerPng(png) {
-  const blocos = lerBlocos(png);
-  const [cabecalho, campo, ...resto] = blocos;
-  const estranho = resto.find(({ tipo }) => !DO_DESENHO.includes(tipo));
+  const [cabecalho, campo, ...resto] = lerBlocos(png);
+  const desenho = resto.slice(0, -1); // O último é o IEND, que o lerBlocos já conferiu.
+  const estranho = desenho.find(({ tipo }) => tipo !== 'IDAT');
   if (estranho) throw new Error(`traz um bloco ${estranho.tipo}, que não é do desenho`);
   if (cabecalho?.tipo !== 'IHDR' || cabecalho.dados.length !== 13)
     throw new Error('não tem o cabeçalho da imagem');
   if (campo?.tipo !== 'iTXt' || !campo.dados.subarray(0, CAMPO.length).equals(CAMPO))
     throw new Error('não traz o campo de texto com o que está escrito nela');
+  if (desenho.length === 0) throw new Error('não tem o desenho');
   return {
     largura: cabecalho.dados.readUInt32BE(0),
     altura: cabecalho.dados.readUInt32BE(4),
     textos: campo.dados.toString('utf8', CAMPO.length),
   };
+}
+
+/**
+ * Um link simbólico no caminho levaria a leitura e a gravação para fora do projeto.
+ * @param {string} raiz
+ */
+function conferirPasta(raiz) {
+  const pasta = join(raiz, PASTA);
+  if (!lstatSync(pasta, { throwIfNoEntry: false })) return;
+  if (realpathSync(pasta) !== join(realpathSync(raiz), PASTA))
+    throw new Error(`${PASTA}: precisa ser uma pasta de verdade, sem link simbólico no caminho.`);
+}
+
+/**
+ * Grava a imagem no lugar da anterior. Apagar antes tira também um link simbólico, em vez de
+ * escrever no arquivo para onde ele aponta.
+ * @param {string} raiz
+ * @param {'pt' | 'en'} idioma
+ * @param {Buffer} png
+ */
+export function gravarImagem(raiz, idioma, png) {
+  conferirPasta(raiz);
+  mkdirSync(join(raiz, PASTA), { recursive: true });
+  const arquivo = join(raiz, caminhoDaImagem(idioma));
+  rmSync(arquivo, { force: true });
+  writeFileSync(arquivo, png, { flag: 'wx' });
 }
 
 /** @param {string} arquivo */
@@ -115,6 +146,7 @@ function conferirImagem(arquivo) {
  * @returns {import('../src/previa/imagem').ImagensDaPrevia}
  */
 export function lerImagensDaPrevia(raiz) {
+  conferirPasta(raiz);
   const idiomas = /** @type {const} */ (['pt', 'en']);
   return Object.fromEntries(
     idiomas.flatMap((idioma) => {

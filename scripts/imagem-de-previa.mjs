@@ -7,11 +7,11 @@
 // Uso: npm run imagem-de-previa, depois de mudar o nome, o título, o nível ou o foco do topo.
 // Precisa do Chromium dos testes de tela: npm run navegadores, uma vez por máquina.
 // Código 0: gravou as duas. Código 1: não gravou nenhuma.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { mensagem } from './apoio.mjs';
-import { ALTURA, caminhoDaImagem, comTextos, LARGURA } from './png-da-previa.mjs';
+import { ALTURA, caminhoDaImagem, comTextos, gravarImagem, LARGURA } from './png-da-previa.mjs';
 
 // Um domínio reservado (RFC 2606): a página só existe aqui dentro, e nada vai à rede.
 const PAGINA = 'https://previa.test/';
@@ -64,13 +64,16 @@ async function fotografar(navegador, html) {
   await pagina.route('**/*', (rota) => responder(rota, html));
   await pagina.goto(PAGINA);
 
+  // Toda fonte do site está em uso na imagem, e a que falta seria trocada por outra sem aviso.
+  // Uma fonte nova, que a imagem não use, também para aqui: tire-a desta conferência.
   const semFonte = await pagina.locator('html').evaluate(async ({ ownerDocument }) => {
     await ownerDocument.fonts.ready;
     return [...ownerDocument.fonts]
       .filter(({ status }) => status !== 'loaded')
       .map(({ family, weight }) => `${family} ${weight}`);
   });
-  if (semFonte.length > 0) throw new Error(`fonte que não carregou: ${semFonte.join(', ')}.`);
+  if (semFonte.length > 0)
+    throw new Error(`fonte que não carregou, ou que a imagem não usa: ${semFonte.join(', ')}.`);
 
   // Cada texto diz até onde pode ir, em data-ate: um conteúdo comprido não passa por cima da peça.
   const compridos = await pagina
@@ -92,9 +95,8 @@ try {
     for (const { idioma, html, textos } of desenhos)
       imagens.push({ idioma, png: comTextos(await fotografar(navegador, html), textos) });
 
-    mkdirSync('public/midia', { recursive: true });
     for (const { idioma, png } of imagens) {
-      writeFileSync(caminhoDaImagem(idioma), png);
+      gravarImagem(process.cwd(), idioma, png);
       console.log(`${caminhoDaImagem(idioma)}: ${Math.ceil(png.length / 1024)} KB.`);
     }
   } finally {

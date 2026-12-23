@@ -111,7 +111,10 @@ function conferir() {
     { arquivo: '_headers', achados: conferirCabecalhos(ler('_headers'), metas, site.ambiente) },
     { arquivo: '_redirects', achados: conferirRedirecionamentos(ler('_redirects')) },
     { arquivo: 'robots.txt', achados: conferirRobots(ler('robots.txt'), site.siteUrl) },
-    { arquivo: 'sitemap.xml', achados: conferirMapa(ler('sitemap.xml')) },
+    {
+      arquivo: 'sitemap.xml',
+      achados: comNomeNoErro('sitemap.xml', () => conferirMapa(ler('sitemap.xml'))),
+    },
     ...arquivos.map(({ arquivo, tipo }) => ({
       arquivo,
       achados: comNomeNoErro(arquivo, () => conferirArquivo(arquivo, tipo, site)),

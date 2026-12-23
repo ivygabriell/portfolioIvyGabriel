@@ -204,7 +204,9 @@ describe('check:build na prévia', () => {
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('1 achado(s)');
-    expect(r.saida).toContain(`${arquivo}: endereço do site diferente do SITE_URL`);
+    expect(r.saida).toMatch(
+      new RegExp(`${arquivo}: .*diferente do .*SITE_URL https://previa.test`),
+    );
   });
 
   it('acusa a página cuja imagem de prévia não existe', () => {
@@ -212,6 +214,13 @@ describe('check:build na prévia', () => {
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.achou);
     expect(r.saida).toContain('dist/en/index.html: /midia/previa-en.png não existe');
+  });
+
+  it('com o mapa malformado, falha dizendo o arquivo', () => {
+    projeto.escrever('dist/sitemap.xml', '<urlset><url><loc>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('dist/sitemap.xml: ');
   });
 
   it('acusa o mapa sem nenhuma página', () => {
