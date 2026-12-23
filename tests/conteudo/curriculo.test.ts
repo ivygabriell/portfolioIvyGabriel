@@ -24,6 +24,7 @@ import {
   gravarCurriculos,
   lerCurriculos,
   pastaDoCurriculo,
+  pdfsForaDoCurriculo,
   recusarPdfsForaDoCurriculo,
 } from '../../scripts/curriculo.mjs';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
@@ -199,6 +200,17 @@ describe('os arquivos da pasta', () => {
     symlinkSync(join(raiz, 'fora'), join(raiz, 'public/docs'));
 
     expect(() => recusarPdfsForaDoCurriculo(raiz)).toThrow('Tire de public/:\npublic/docs');
+  });
+
+  // Seguir os links leria pastas de fora do repositório e, num laço, não terminaria.
+  it('um link simbólico é acusado sem ser seguido, mesmo em laço', () => {
+    escrever('fora/extrato.pdf', PDF);
+    mkdirSync(join(raiz, 'public'));
+    symlinkSync('.', join(raiz, 'public/a'));
+    symlinkSync('.', join(raiz, 'public/b'));
+    symlinkSync(join(raiz, 'fora'), join(raiz, 'public/c'));
+
+    expect(pdfsForaDoCurriculo(raiz)).toEqual(['public/a', 'public/b', 'public/c']);
   });
 
   it('sem PDF fora da pasta, ou sem public/, não falha (controle)', () => {

@@ -14,8 +14,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  caminhoParaMostrar,
   dadosNaLinha,
   dadosNasLinhas,
+  dadosNoCurriculo,
   trocarTelefones,
 } from '../../scripts/regras-de-dados-pessoais.mjs';
 import {
@@ -41,6 +43,8 @@ import {
   CPF_SO_DIGITOS,
   FIXO_SEM_DDD,
   FIXO_SEM_DDD_COM_PONTO,
+  formatarComoCpf,
+  idsComFormaDeCpf,
 } from '../fixtures/pessoais';
 
 const PT = 'public/curriculo/pt.pdf';
@@ -48,6 +52,14 @@ const EN = 'public/curriculo/en.pdf';
 // A mesma forma, com o +55 e sem os parênteses.
 const COM_O_55 = TELEFONES_NA_FORMA_ACEITA[3] as string;
 const DIFERENTES = 'telefones diferentes';
+// O número aceito que começa pelo DDD, sem os parênteses, e um CPF que termina nos dígitos do DDD:
+// juntos, os dois últimos dígitos do CPF podem ser lidos como o DDD.
+const SEM_PARENTESES = TELEFONES_NA_FORMA_ACEITA[1] as string;
+const DDD = TELEFONE_SO_DIGITOS.slice(0, 2);
+const CPF_COM_FIM_NO_DDD = formatarComoCpf(
+  idsComFormaDeCpf(5000).find((id) => id.endsWith(DDD)) as string,
+);
+const CPF_SEM_O_FIM = CPF_COM_FIM_NO_DDD.slice(0, -2);
 const pastas: string[] = [];
 
 type Arquivos = Record<string, string | Buffer>;
@@ -131,13 +143,16 @@ describe('a troca do telefone aceito por uma palavra', () => {
     expect(dadosNaLinha(PT, texto, { publicado: true })).not.toEqual([]);
   });
 
-  it.each(['0', 'a', '_'])('não troca o número com "%s" colado no fim', (colado) => {
-    const telefones = new Set<string>();
+  it.each(['0', 'a', '_', '\uff12', '\u200b22'])(
+    'não troca o número com "%s" colado no fim',
+    (colado) => {
+      const telefones = new Set<string>();
 
-    trocarTelefones(`${TELEFONE_FORMATADO}${colado}`, telefones);
+      trocarTelefones(`${TELEFONE_FORMATADO}${colado}`, telefones);
 
-    expect(telefones.size).toBe(0);
-  });
+      expect(telefones.size).toBe(0);
+    },
+  );
 
   it.each([TELEFONE_FORMATADO, `+55${TELEFONE_FORMATADO}`])(
     'aceita %s sem o espaço junto dos parênteses',
@@ -150,10 +165,56 @@ describe('a troca do telefone aceito por uma palavra', () => {
     },
   );
 
+  // Na dúvida, o número não é trocado, e as regras o acusam: um dígito perto dele pode ser de
+  // outro dado.
+  it.each([
+    ['um ano e um espaço', '2024 '],
+    ['um dígito e um ponto', '9.'],
+    ['um dígito, um hífen e um espaço', '464- '],
+    ['um dígito e um traço entre espaços', '43 \u2013 '],
+    ['um dígito e uma barra', '9/'],
+    ['um dígito e um caractere invisível', '43\u00ad'],
+    ['um dígito de largura inteira', '4\uff13'],
+    ['um hífen de largura inteira depois de um dígito', '464\uff0d'],
+    ['uma entidade', '43&#8203;'],
+    ['o código de outro país e dois-pontos', '+54: '],
+    ['o código de outro país entre colchetes', '[+54] '],
+    ['o código de outro país e um traço', '+54 \u2013 '],
+    ['o código de outro país com o + de largura inteira', '\uff0b54 '],
+    ['o 55 sem o +', '55 '],
+  ])('não troca o número depois de %s', (_caso, antes) => {
+    const telefones = new Set<string>();
+
+    const texto = trocarTelefones(`${antes}${SEM_PARENTESES}`, telefones);
+
+    expect(telefones.size).toBe(0);
+    expect(dadosNaLinha(PT, texto, { publicado: true })).not.toEqual([]);
+  });
+
+  it.each([
+    ['um espaço e um dígito', ' 22'],
+    ['um hífen entre espaços e quatro dígitos', ' - 7890'],
+    ['um traço e quatro dígitos', '\u20137890'],
+    ['um hífen que não quebra e dois dígitos', '\u201122'],
+    ['uma barra de largura inteira e um dígito', '\uff0f22'],
+    ['um ponto e um dígito', '.22'],
+    ['um @', '@provedor.invalid'],
+    ['um @ de largura inteira', '\uff20provedor.invalid'],
+    ['um @ codificado em %XX', '%40provedor.invalid'],
+    ['um @ codificado numa entidade', '&#64;provedor.invalid'],
+  ])('não troca o número antes de %s', (_caso, depois) => {
+    const telefones = new Set<string>();
+
+    const texto = trocarTelefones(`${TELEFONE_FORMATADO}${depois}`, telefones);
+
+    expect(telefones.size).toBe(0);
+    expect(dadosNaLinha(PT, texto, { publicado: true })).not.toEqual([]);
+  });
+
   it('guarda os dois números de uma linha', () => {
     const telefones = new Set<string>();
 
-    trocarTelefones(`${TELEFONE_FORMATADO} ${OUTRO_TELEFONE}`, telefones);
+    trocarTelefones(`${TELEFONE_FORMATADO} | ${OUTRO_TELEFONE}`, telefones);
 
     expect(telefones.size).toBe(2);
   });
@@ -200,8 +261,8 @@ describe('outro dado ao lado do telefone aceito', () => {
   );
   const escapa = ({ texto }: { texto: string }) => {
     const telefones = new Set<string>();
-    const trocadas = texto.split('\n').map((linha) => trocarTelefones(linha, telefones));
-    return dadosNasLinhas(PT, trocadas, OPCOES).length === 0 && telefones.size < 2;
+    const achados = dadosNoCurriculo(PT, texto.split('\n'), telefones, OPCOES);
+    return achados.length === 0 && telefones.size < 2;
   };
 
   it('cada dado acusa sozinho (controle)', () => {
@@ -211,6 +272,18 @@ describe('outro dado ao lado do telefone aceito', () => {
 
   it('nenhum escapa, antes ou depois do número, com qualquer separador', () => {
     expect(casos.filter(escapa).map(({ texto }) => texto)).toEqual([]);
+  });
+
+  // Um dado que divide dígitos com o número: tirar o número tiraria um pedaço dele.
+  it.each([
+    ['com um espaço', `${CPF_SEM_O_FIM} ${SEM_PARENTESES}`],
+    ['quebrado em duas linhas', `${CPF_SEM_O_FIM}\n${SEM_PARENTESES}`],
+    ['com espaços', `${CPF_COM_FIM_NO_DDD.replace(/[.-]/g, ' ').slice(0, -2)}${SEM_PARENTESES}`],
+    ['com um traço', `${CPF_SEM_O_FIM.slice(0, -1)}\u2013${SEM_PARENTESES}`],
+  ])('acusa o CPF que termina no DDD do número, %s', (_caso, texto) => {
+    const achados = dadosNoCurriculo(PT, texto.split('\n'), new Set(), OPCOES);
+
+    expect(achados.map(({ regra }) => regra)).toContain('cpf');
   });
 
   it('e o texto comum ao lado do número não acusa (controle)', () => {
@@ -273,6 +346,41 @@ describe('o telefone no texto do pt.pdf e do en.pdf', () => {
     expect(r.saida).toContain(`${PT} (página 1): telefone-e164 (no currículo, o número só vale`);
     expect(r.saida).toContain('"(DD) 9NNNN-NNNN"');
     semOsNumeros(r.saida);
+  });
+
+  it('acusa o CPF que termina no DDD do número, quebrado em duas linhas', () => {
+    const r = conferir({ [PT]: curriculo(`CPF ${CPF_SEM_O_FIM}`, SEM_PARENTESES) });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`${PT} (página 1): cpf`);
+    semOsNumeros(r.saida);
+  });
+
+  it('acusa um e-mail que começa no número aceito', () => {
+    const r = conferir({ [PT]: curriculo(`${TELEFONE_FORMATADO}@provedor.invalid`) });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`${PT} (página 1): email-fora-da-lista`);
+    semOsNumeros(r.saida);
+  });
+
+  // O número já aceito numa linha não abre a exceção para outra forma dele em outra linha.
+  it.each([
+    ['numa linha só dele', TELEFONE_SO_DIGITOS],
+    [
+      'com o rótulo colado, em outro item',
+      [
+        { texto: 'Fone', x: 0 },
+        { texto: TELEFONE_SO_DIGITOS, x: 23 },
+      ],
+    ],
+  ])('acusa o mesmo número só com dígitos %s, ao lado do aceito', (_caso, linha) => {
+    const r = conferir({
+      [PT]: criarPdf({ paginas: [['Ivy Gabriel', TELEFONE_FORMATADO, linha]] }),
+    });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('no currículo, o número só vale como');
   });
 
   it('acusa um fixo sem o DDD ao lado do número aceito', () => {
@@ -438,6 +546,69 @@ describe('o telefone do currículo no histórico do PR', () => {
   });
 });
 
+// Os programas gravam a caixa da fonte sem compressão, e os quatro números dela podem ter a forma
+// de um telefone (o Chrome, com Helvetica). Só ela sai da leitura, só nos dois currículos e só
+// para a regra de telefone.
+describe('a caixa da fonte do PDF nos segredos do histórico', () => {
+  const CAIXA = ['/FontBBox [-1017.57813 -480.', '95703 1372', '.07031 962.40234]'].join('');
+  const doHistorico = (arquivo: string, linha: string) => {
+    const raiz = repositorio();
+    commitar(raiz, { [arquivo]: `%PDF-1.4\n<< /Type /FontDescriptor ${linha} >>\n` });
+    return historico(raiz, 'segredos');
+  };
+
+  it.each([PT, EN])('passa em %s', (arquivo) => {
+    const r = doHistorico(arquivo, CAIXA);
+
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it.each([
+    'public/curriculo/ivy.pdf',
+    'docs/public/curriculo/pt.pdf',
+    'public/curriculo/pt.pdf.txt',
+  ])('acusa a mesma caixa em %s', (arquivo) => {
+    const r = doHistorico(arquivo, CAIXA);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`telefone-br em ${arquivo}`);
+  });
+
+  it.each([
+    ['logo antes da caixa', `${TELEFONE_FORMATADO}${CAIXA}`],
+    ['logo depois da caixa', `${CAIXA}${TELEFONE_FORMATADO}`],
+    ['numa caixa com um quinto número', CAIXA.replace(']', ' 5]')],
+    ['numa caixa com três números', CAIXA.replace(' 962.40234', '')],
+    ['numa caixa com um texto', CAIXA.replace(']', ' a]')],
+    ['em outra chave', CAIXA.replace('FontBBox', 'BBox')],
+  ])('acusa o telefone %s', (_caso, linha) => {
+    const r = doHistorico(PT, linha);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`telefone-br em ${PT}`);
+    semOsNumeros(r.saida);
+  });
+
+  it('as outras regras continuam a ler a linha inteira', () => {
+    const r = doHistorico(PT, `${CAIXA} (${EMAIL_FORA_DA_LISTA})`);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`email-fora-da-lista em ${PT}`);
+  });
+});
+
+describe('um caminho numa mensagem', () => {
+  it.each([
+    [`public/cv${TELEFONE_SO_DIGITOS}.pdf`, 'public/***'],
+    [`public/${DDD}/${TELEFONE_FORMATADO.slice(5)}.pdf`, 'public/***/***'],
+    [`public/${EMAIL_FORA_DA_LISTA}.pdf`, 'public/***'],
+    ['public/curriculos/pt.pdf', 'public/curriculos/pt.pdf'],
+    ['public/cv-2026.pdf', 'public/cv-2026.pdf'],
+  ])('mostra %s sem o dado', (caminho, esperado) => {
+    expect(caminhoParaMostrar(caminho)).toBe(esperado);
+  });
+});
+
 describe('um PDF em public/ fora de curriculo/ (issue #159)', () => {
   it.each(['public/curriculos/pt.pdf', 'public/cv.PDF', 'public/midia/cv.txt'])(
     'a verificação acusa %s, mesmo sem dado pessoal',
@@ -454,6 +625,14 @@ describe('um PDF em public/ fora de curriculo/ (issue #159)', () => {
       '.gitignore': 'node_modules\ndist/\n*.pdf\n',
       [`public/cv-${TELEFONE_SO_DIGITOS}.pdf`]: criarPdf(),
     });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain('public/***: PDF fora de public/curriculo/');
+    semOsNumeros(r.saida);
+  });
+
+  it('não mostra o número colado a uma letra no nome do arquivo', () => {
+    const r = conferir({ [`public/cv${TELEFONE_SO_DIGITOS}.pdf`]: criarPdf() });
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('public/***: PDF fora de public/curriculo/');

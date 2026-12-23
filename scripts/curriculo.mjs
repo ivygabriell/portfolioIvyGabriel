@@ -109,6 +109,23 @@ export function lerCurriculos(raiz, pasta) {
 }
 
 /**
+ * Os únicos arquivos com um telefone permitido, e só no texto das páginas (decisão da pessoa em
+ * 2026-12-23, issue #166).
+ */
+export const COM_TELEFONE = [`${PASTA_DO_REPOSITORIO}/pt.pdf`, `${PASTA_DO_REPOSITORIO}/en.pdf`];
+
+/**
+ * O que há numa pasta e nas subpastas dela, sem seguir os links simbólicos.
+ * @param {string} pasta
+ * @returns {import('node:fs').Dirent[]}
+ */
+function itensSemSeguirLinks(pasta) {
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((item) =>
+    item.isDirectory() ? [item, ...itensSemSeguirLinks(join(pasta, item.name))] : [item],
+  );
+}
+
+/**
  * Os leitores de PDF aceitam o cabeçalho em qualquer lugar do primeiro quilobyte.
  * @param {Buffer} bytes
  */
@@ -126,7 +143,7 @@ export function ehPdf(bytes) {
 export function pdfsForaDoCurriculo(raiz) {
   const publica = join(raiz, 'public');
   if (!existsSync(publica)) return [];
-  return readdirSync(publica, { recursive: true, withFileTypes: true })
+  return itensSemSeguirLinks(publica)
     .map((item) => ({ item, caminho: join(item.parentPath, item.name) }))
     .filter(
       ({ item, caminho }) =>

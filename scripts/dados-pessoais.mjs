@@ -103,7 +103,7 @@ import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { git, mensagem, opcao } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
-import { ehPdf, PASTA_DO_REPOSITORIO, pdfsForaDoCurriculo } from './curriculo.mjs';
+import { COM_TELEFONE, ehPdf, PASTA_DO_REPOSITORIO, pdfsForaDoCurriculo } from './curriculo.mjs';
 import { lerHtml, lerXml } from './ler-html.mjs';
 import {
   formatoDaImagem,
@@ -112,25 +112,21 @@ import {
   localizacaoNoXmp,
 } from './localizacao-nas-imagens.mjs';
 import {
+  caminhoParaMostrar,
   dadosNaLinha,
   dadosNasLinhas,
+  dadosNoCurriculo,
   decodificar,
+  ehRegraDeTelefone,
   FORMAS_DO_TELEFONE,
   juntarLetras,
   mascarar,
   temRotuloDeCpf,
-  trocarConhecidos,
-  trocarTelefones,
 } from './regras-de-dados-pessoais.mjs';
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
 const carregar = createRequire(join(process.cwd(), 'package.json'));
 const CURRICULO = `${PASTA_DO_REPOSITORIO}/`;
-// Os únicos arquivos com um telefone permitido, e só no texto das páginas (decisão da pessoa em
-// 2026-12-23, issue #166).
-const COM_TELEFONE = [`${CURRICULO}pt.pdf`, `${CURRICULO}en.pdf`];
-// Os achados que podem ser o telefone do currículo escrito de outra forma.
-const REGRAS_DE_TELEFONE = ['telefone-br', 'telefone-e164', 'celular-sem-ddd', 'fixo-sem-ddd'];
 const TELEFONES_DIFERENTES =
   'telefones diferentes: o currículo aceita um número só, o mesmo no pt.pdf e no en.pdf';
 const CONTEUDO = 'conteudo/';
@@ -792,25 +788,20 @@ async function conferirPdf(resultado, caminho, bytes) {
       const local = `${caminho} (página ${numero})`;
       // Com espaço entre as letras, o texto vem "T e l e f o n e": confere também juntado.
       const versoes = new Map();
-      for (const versao of [linhas, linhas.map(juntarLetras), separadas]) {
-        // No currículo, o telefone aceito sai do texto, e as regras leem o resto.
-        const lida = telefones
-          ? versao.map((/** @type {string} */ linha) => {
-              const resto = trocarTelefones(linha, telefones);
-              return versao === separadas ? trocarConhecidos(resto, telefones) : resto;
-            })
-          : versao;
-        versoes.set(lida.join('\n'), lida);
-      }
+      for (const versao of [linhas, linhas.map(juntarLetras), separadas])
+        versoes.set(versao.join('\n'), versao);
+      const opcoes = { publicado: true, certificado: true };
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, {
-          publicado: true,
-          certificado: true,
-        }))
+        for (const { regra } of telefones
+          ? dadosNoCurriculo(caminho, versao, telefones, {
+              ...opcoes,
+              separada: versao === separadas,
+            })
+          : dadosNasLinhas(caminho, versao, opcoes))
           resultado.achados.push({
             local,
             regra:
-              telefones && REGRAS_DE_TELEFONE.includes(regra)
+              telefones && ehRegraDeTelefone(regra)
                 ? `${regra} (no currículo, o número só vale como ${FORMAS_DO_TELEFONE})`
                 : regra,
           });
@@ -1078,7 +1069,7 @@ async function conferirArvore() {
   for (const caminho of pdfsForaDoCurriculo('.')) {
     conferirNome(resultado, caminho, 'nome de arquivo');
     resultado.achados.push({
-      local: caminho,
+      local: caminhoParaMostrar(caminho),
       regra: `PDF fora de ${CURRICULO}, ou link simbólico`,
     });
   }
