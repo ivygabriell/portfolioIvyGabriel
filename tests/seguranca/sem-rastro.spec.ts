@@ -20,14 +20,14 @@ const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 // Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
 // precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
 const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
-  // Até 1023 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
+  // Até 999 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
   // confere o foco no título dela; depois volta ao topo, para o percurso seguinte ver a página
   // inteira.
   menu: async (ilha) => {
     const pagina = ilha.page();
     const links = ilha.getByRole('link');
     await expect(ilha.locator('[data-estado="fechado"]'), 'o menu montou').toBeVisible();
-    if ((pagina.viewportSize()?.width ?? 0) < 1024) {
+    if ((pagina.viewportSize()?.width ?? 0) < 1000) {
       await expect(links).toHaveCount(0);
       await ilha.getByRole('button', { name: 'Menu' }).click();
       await expect(ilha.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
@@ -38,8 +38,10 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
-  // Copia o e-mail. Cada motor decide se deixa: vale a mensagem de copiado ou a alternativa.
-  'copiar-email': async (ilha) => {
+  // Chega ao contato, que só então pede o arquivo dele, e copia o e-mail. Cada motor decide se
+  // deixa: vale a mensagem de copiado ou a alternativa.
+  contato: async (ilha) => {
+    await ilha.page().locator('#contato').scrollIntoViewIfNeeded();
     await ilha.getByRole('button').click();
     await expect(ilha.getByRole('status'), 'a ilha respondeu').toHaveAttribute(
       'data-resultado',
@@ -48,9 +50,9 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
   },
 };
 
-// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e o copiar
-// e-mail, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
-const ILHAS_DO_INICIO = ['menu', 'copiar-email'];
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e a do
+// contato, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu', 'contato'];
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 

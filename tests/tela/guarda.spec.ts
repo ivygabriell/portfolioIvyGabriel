@@ -77,7 +77,7 @@ test('acusa um erro no console', async ({ page, guarda }) => {
 // A raiz que salta não pede as fontes, e por isso a guarda não tem exceção para elas (issue #153):
 // uma fonte do site que falha na página que fica é acusada nos três motores.
 test('acusa uma fonte do site que não carrega na página que fica', async ({ page, guarda }) => {
-  await page.route(/\/fontes\/bricolage-grotesque\/800\.woff2$/, (rota) =>
+  await page.route(/\/fontes\/figtree\/300-900\.woff2$/, (rota) =>
     rota.fulfill({ status: 404, body: '' }),
   );
   // As da primeira carga chegam antes: o reload cancelaria as que faltassem.
@@ -87,8 +87,8 @@ test('acusa uma fonte do site que não carrega na página que fica', async ({ pa
 
   await expect
     .poll(() => guarda.errosNoConsole())
-    .toContainEqual(expect.stringContaining('/fontes/bricolage-grotesque/800.woff2'));
-  consumir(guarda, 'console', /\/fontes\/bricolage-grotesque\/800\.woff2/);
+    .toContainEqual(expect.stringContaining('/fontes/figtree/300-900.woff2'));
+  consumir(guarda, 'console', /\/fontes\/figtree\/300-900\.woff2/);
 });
 
 test('acusa um erro não tratado da página', async ({ page, guarda }) => {
