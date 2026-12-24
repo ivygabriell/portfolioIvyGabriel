@@ -46,7 +46,7 @@ const EXPERIENCIA = {
   vinculo: 'clt',
   inicio: '2022-01',
   fim: '2024-06',
-  descricao: { pt: 'O que fiz.', en: 'What I did.' },
+  itens: [{ pt: 'O que fiz.', en: 'What I did.' }],
 };
 
 const HABILIDADE = { nome: 'Java', categoria: 'back-end', ordem: 1 };
@@ -161,10 +161,10 @@ describe('campo obrigatório faltando', () => {
   });
 
   it('acusa o texto só com espaços', () => {
-    const experiencia = { ...EXPERIENCIA, descricao: { pt: '   ', en: 'What I did.' } };
+    const experiencia = { ...EXPERIENCIA, papel: { pt: '   ', en: 'Support' } };
 
     expect(erros(arquivos({ 'experiencias/suporte.ts': experiencia }))).toEqual([
-      'conteudo/experiencias/suporte.ts: descricao.pt: está vazio',
+      'conteudo/experiencias/suporte.ts: papel.pt: está vazio',
     ]);
   });
 
@@ -1075,6 +1075,56 @@ describe('experiência atual sem data de início (R-05)', () => {
     expect(erros(arquivos({ 'experiencias/suporte.ts': { ...SEM_DATAS, atual: false } }))).toEqual([
       'conteudo/experiencias/suporte.ts: atual: use atual: true, ou apague a linha',
     ]);
+  });
+});
+
+describe('itens da experiência (R-05)', () => {
+  const ITEM = { pt: 'O que fiz.', en: 'What I did.' };
+  const comItens = (itens: unknown) =>
+    erros(arquivos({ 'experiencias/suporte.ts': { ...EXPERIENCIA, itens } }));
+
+  it.each([[1], [4]])('aceita %s', (quantos) => {
+    expect(comItens(Array.from({ length: quantos }, () => ITEM))).toEqual([]);
+  });
+
+  it('recusa a lista vazia', () => {
+    expect(comItens([])).toEqual([
+      'conteudo/experiencias/suporte.ts: itens: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('recusa o quinto item', () => {
+    expect(comItens([ITEM, ITEM, ITEM, ITEM, ITEM])).toEqual([
+      'conteudo/experiencias/suporte.ts: itens: precisa ter até 4 itens',
+    ]);
+  });
+
+  it('recusa a experiência sem os itens', () => {
+    expect(comItens(undefined)).toEqual([
+      'conteudo/experiencias/suporte.ts: itens: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('aceita o item com 90 caracteres em cada idioma', () => {
+    expect(comItens([{ pt: 'a'.repeat(90), en: 'a'.repeat(90) }])).toEqual([]);
+  });
+
+  it.each([['pt'], ['en']])('recusa o item com 91 caracteres em %s', (idioma) => {
+    expect(comItens([ITEM, { ...ITEM, [idioma]: 'a'.repeat(91) }])).toEqual([
+      `conteudo/experiencias/suporte.ts: itens[1].${idioma}: precisa ter até 90 caracteres`,
+    ]);
+  });
+
+  it('recusa o item num idioma só', () => {
+    expect(comItens([{ pt: 'O que fiz.' }])).toEqual([
+      'conteudo/experiencias/suporte.ts: itens[0].en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('a descricao de antes não existe mais: o build recusa', () => {
+    expect(
+      erros(arquivos({ 'experiencias/suporte.ts': { ...EXPERIENCIA, descricao: ITEM } })),
+    ).toEqual(['conteudo/experiencias/suporte.ts: campo que não existe: "descricao"']);
   });
 });
 

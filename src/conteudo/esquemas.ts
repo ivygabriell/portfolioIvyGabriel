@@ -19,6 +19,10 @@ const texto = z.string().trim().min(1);
 /** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
 const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
+/** O texto curto nos dois idiomas: até 90 caracteres em cada um. */
+const ate90 = texto.max(90, { error: 'precisa ter até 90 caracteres' });
+const textoCurto = z.strictObject({ pt: ate90, en: ate90 });
+
 /** O texto do sobre mim: até 400 caracteres (R-19). */
 const ate400 = texto.max(400, { error: 'precisa ter até 400 caracteres' });
 const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
@@ -306,7 +310,8 @@ export const esquemaDaExperiencia = z
     fim: mes.optional(),
     /** O trabalho atual sem a data de início (R-05): no lugar do período aparece só "atual". */
     atual: z.literal(true, { error: seVeio('use atual: true, ou apague a linha') }).optional(),
-    descricao: textoNosDoisIdiomas,
+    /** O que a pessoa faz ou fez, em frases curtas (R-05). */
+    itens: z.array(textoCurto).min(1).max(4, { error: 'precisa ter até 4 itens' }),
   })
   .superRefine(fimDepoisDoInicio)
   .superRefine(atualSemDatas);

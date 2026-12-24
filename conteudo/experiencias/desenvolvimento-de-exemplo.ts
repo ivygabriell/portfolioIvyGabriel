@@ -7,8 +7,9 @@ export default {
   area: 'desenvolvimento',
   vinculo: 'freelance',
   inicio: '2024-01',
-  descricao: {
-    pt: 'O que fiz e o resultado, em uma a três frases.',
-    en: 'What I did and the result, in one to three sentences.',
-  },
+  itens: [
+    { pt: 'Exemplo de entrega 1', en: 'Sample delivery 1' },
+    { pt: 'Exemplo de entrega 2', en: 'Sample delivery 2' },
+    { pt: 'O que fiz e o resultado', en: 'What I did and the result' },
+  ],
 } satisfies ArquivoDeExperiencia;
