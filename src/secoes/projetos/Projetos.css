@@ -1,3 +1,196 @@
+/* A seção, com o título e a frase. */
+.projetos {
+  /* O diâmetro do disco no celular. */
+  --projetos-disco: min(54vw, 340px);
+}
+
+@media (width < 1000px) {
+  .projetos h2 {
+    font-size: 2.375rem;
+  }
+}
+
+.projetos-lista {
+  position: relative;
+  margin-top: 26px;
+}
+
+/* Os nomes gigantes. A classe do bot, no projeto, dá a cor dele, em --corpo. A conta do tamanho dá
+   a largura útil / 9 em 360 px e / 11,6 em 768, sem degrau no meio. */
+.projetos-nome {
+  padding-left: 0.02em;
+  margin: 0;
+  color: var(--corpo);
+  font-size: calc(15px + 6.46 * var(--f));
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+/* A margem negativa abre lugar para o anel de foco dos links, que o corte esconderia. */
+.projetos-dentro {
+  overflow: hidden;
+  min-height: 0;
+  padding-inline: var(--folga-do-anel);
+  margin-inline: calc(-1 * var(--folga-do-anel));
+}
+
+.projetos-info {
+  padding: 6px 0 18px;
+}
+
+.projetos-estado {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--espaco-2);
+  gap: 9px;
+}
+
+.projetos-estado::before {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--texto-destaque-grande);
+  content: '';
+}
+
+.projetos-resumo {
+  font-size: 1.125rem;
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* A letra de código do sistema (design-system.md, "Letra"). */
+.projetos-tecnologias {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--tamanho-2);
+  font-weight: var(--peso-semi);
+  gap: 4px 18px;
+}
+
+.projetos-planejada {
+  color: var(--texto-secundario);
+  font-family: var(--fonte-texto);
+}
+
+/* Quando a fila quebra, o anel de foco de um não encosta no de baixo. */
+.projetos-links {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  gap: 14px 22px;
+  line-height: 24px;
+}
+
+.projetos-link,
+.projetos-em-breve {
+  padding-block: 10px;
+}
+
+.projetos-em-breve {
+  color: var(--texto-secundario);
+}
+
+/* O sublinhado é um traço no fundo, que encolhe com o mouse ou o foco. */
+.projetos-link {
+  background: linear-gradient(currentcolor, currentcolor) 0 36px / 100% 2.5px no-repeat;
+  text-decoration: none;
+  transition: background-size var(--duracao-cor) var(--curva-saida);
+}
+
+.projetos-link:is(:hover, :focus-visible) {
+  background-size: 40% 2.5px;
+}
+
+/* O disco, com a ilustração e o bot em cima. A cor também vem da classe do bot. */
+.projetos-disco {
+  position: relative;
+  width: var(--projetos-disco);
+  height: var(--projetos-disco);
+  border-radius: 50%;
+  margin: 44px auto 8px;
+  background: var(--corpo);
+  pointer-events: none;
+}
+
+.projetos-desenho {
+  position: absolute;
+  top: 7%;
+  left: -6%;
+  width: 112%;
+}
+
+.projetos-bot {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  translate: -50%;
+}
+
+@media (width >= 1000px) {
+  /* A frase que chegaria ao bot desce inteira para a linha de baixo. */
+  .projetos > p {
+    margin-right: calc(16 * var(--u));
+  }
+
+  .projetos-lista {
+    margin-top: calc(3 * var(--u));
+  }
+
+  /* O nome comprido quebra antes do disco. */
+  .projetos-nome {
+    max-width: calc(100% - 26 * var(--u));
+    font-size: calc(7.6 * var(--u));
+    line-height: 1.1;
+  }
+
+  /* O resumo à esquerda; o estado, as tecnologias e os links à direita. */
+  .projetos-info {
+    display: grid;
+    width: calc(62 * var(--u));
+    min-height: max(9.6 * var(--u), 112px);
+    box-sizing: border-box;
+    align-content: start;
+    padding: calc(0.8 * var(--u)) 0 calc(0.8 * var(--u)) calc(0.5 * var(--u));
+    column-gap: calc(3 * var(--u));
+    grid-template-columns: calc(33 * var(--u)) 1fr;
+  }
+
+  .projetos-info > :is(p, ul, div) {
+    grid-column: 2;
+  }
+
+  .projetos-info > .projetos-resumo {
+    font-size: clamp(1.125rem, 1.5 * var(--u), 1.3125rem);
+    grid-column: 1;
+    grid-row: 1 / 5;
+  }
+
+  .projetos-estado {
+    margin-bottom: 0;
+  }
+
+  .projetos-disco {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: calc(25 * var(--u));
+    height: calc(25 * var(--u));
+    margin: 0;
+    translate: 0 calc(-3 * var(--u));
+  }
+
+  .projetos-bot {
+    bottom: calc(100% - 0.35 * var(--u));
+  }
+}
+
 /* As ilustrações, que o Ecossistema também usa. Ocupam a largura de quem as contém. */
 .projetos-ilustracao {
   position: relative;

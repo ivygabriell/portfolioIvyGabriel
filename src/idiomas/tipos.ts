@@ -40,21 +40,21 @@ export interface Textos {
     readonly curriculo: string;
   };
   readonly projetos: {
-    /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
-    readonly abertura: (quantos: number) => string;
+    /**
+     * A frase da abertura, pelo número de projetos de finanças, de 1 em diante (R-03). Com o
+     * método entre os projetos, ela também o cita.
+     */
+    readonly abertura: (quantos: number, comMetodo: boolean) => string;
     readonly estados: Readonly<Record<Projeto['estado'], string>>;
-    readonly cliente: string;
-    readonly detalhes: string;
     readonly codigo: string;
+    /** Entra no lugar do link do código, quando não há repositório público. */
+    readonly codigoEmBreve: string;
     readonly demonstracao: string;
-    /** Entra no lugar do link, quando não há demonstração. */
-    readonly semDemonstracao: string;
-    /** O fim do nome do botão e dos links, só para quem ouve: "Detalhes" + "de Loja". */
+    /** O fim do nome dos links, só para quem ouve: "Código" + "de Loja". */
     readonly doProjeto: (titulo: string) => string;
-    /** O nome das duas listas, para o leitor de tela. */
+    /** O nome da lista, para o leitor de tela. */
     readonly tecnologias: string;
-    readonly tecnologiasPlanejadas: string;
-    /** A palavra à vista depois das tecnologias planejadas. */
+    /** A palavra ao lado de cada tecnologia planejada. */
     readonly planejada: string;
   };
   readonly habilidades: {

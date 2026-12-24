@@ -313,7 +313,7 @@ O mínimo é o título, o resumo e o estado. O resto pode faltar: o que falta so
 | `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                |
 | `financas`                    | não         | `true` para o projeto de finanças                                                                                      |
 | `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                |
-| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                                  |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente"); ainda não é mostrado                                            |
 
 ```ts
 import type { ArquivoDeProjeto } from '../../src/conteudo/esquemas';
@@ -340,10 +340,10 @@ export default {
 
 Como o projeto aparece:
 
-- **O resumo** fica à vista em todos os projetos.
-- **O botão "Detalhes"** mostra o cliente, e some no projeto sem `cliente`. No primeiro projeto da página, se tiver `destaque: true`, ele já vem aberto.
-- **Sem `demonstracao`**, o projeto diz "Sem demonstração online". Sem `repositorio`, só o link do código some.
-- **A frase embaixo do título "Projetos"** conta os projetos com `financas: true`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
+- **O nome** é grande, e o resumo, o estado, as tecnologias e os links ficam embaixo dele. Um projeto fica aberto por vez, a começar pelo primeiro da página; sem JavaScript, todos ficam abertos.
+- **O `cliente`** ainda não é mostrado na página.
+- **Sem `repositorio`**, o projeto diz "Código em breve". Sem `demonstracao`, só o link dela some.
+- **A frase embaixo do título "Projetos"** conta os projetos com `financas: true`, e cita o método quando uma parada do Ecossistema tem `metodo: true`: "Três projetos que formam um sistema financeiro, e o método com que eu construo." Sem nenhum projeto de finanças, ela some.
 
 **Experiência** (`experiencias/`)
 
