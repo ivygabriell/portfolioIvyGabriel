@@ -178,6 +178,34 @@ describe('campo obrigatório faltando', () => {
     ]);
   });
 
+  // Os textos curtos, os parágrafos e a mensagem têm um validador próprio.
+  const VAZIO = { pt: '  ', en: 'A' };
+  const { topo, quemConstroi } = SITE;
+  it.each([
+    ['projetos/loja.ts', 'resumo.pt', { ...PROJETO, resumo: VAZIO }],
+    ['experiencias/suporte.ts', 'itens[0].pt', { ...EXPERIENCIA, itens: [VAZIO] }],
+    ['site.ts', 'topo.frase.pt', { ...SITE, topo: { ...topo, frase: VAZIO } }],
+    ['site.ts', 'topo.tecnologias[1]', { ...SITE, topo: { ...topo, tecnologias: ['Java', ' '] } }],
+    ['site.ts', 'sobreMim.texto[0].pt', { ...SITE, sobreMim: { softSkills: [], texto: [VAZIO] } }],
+    [
+      'site.ts',
+      'quemConstroi.mensagem.pt',
+      {
+        ...SITE,
+        quemConstroi: { ...quemConstroi, mensagem: VAZIO, destaque: { pt: 'com IA', en: 'A' } },
+      },
+    ],
+    [
+      'site.ts',
+      'quemConstroi.destaque.pt',
+      { ...SITE, quemConstroi: { ...quemConstroi, destaque: { pt: '  ', en: 'with AI' } } },
+    ],
+  ])('acusa o texto só com espaços em %s, no campo %s, e nada mais', (arquivo, campo, dados) => {
+    expect(erros(arquivos({ [arquivo]: dados }))).toEqual([
+      `conteudo/${arquivo}: ${campo}: está vazio`,
+    ]);
+  });
+
   it('acusa a lista vazia', () => {
     const projeto = { ...PROJETO, tecnologias: [] };
 
@@ -1062,8 +1090,8 @@ describe('ordem das experiências (R-05)', () => {
   it('com as mesmas datas, o papel em português desempata, com os acentos no lugar', () => {
     expect(
       idsNaPagina({
-        a: { papel: { pt: 'Zeladoria', en: 'A' } },
-        b: { papel: { pt: 'Análise', en: 'Z' } },
+        a: { papel: { pt: 'Banco', en: 'A' } },
+        b: { papel: { pt: 'Álbum', en: 'Z' } },
       }),
     ).toEqual(['b', 'a']);
   });
@@ -1593,7 +1621,7 @@ describe('ecossistema (R-37)', () => {
     expect(
       erros(com({ ligacao: 'planejada', paradas: [LOJA, { projeto: 'risco', frase: FRASE }] })),
     ).toEqual([
-      'conteudo/site.ts: ecossistema.paradas[1].projeto: "risco" não existe em conteudo/projetos/; use o nome do arquivo do projeto, sem o .ts',
+      'conteudo/site.ts: ecossistema.paradas[1].projeto: "risco" não existe em conteudo/projetos/; use o nome do arquivo do projeto, sem o .ts, ou apague esta parada',
     ]);
   });
 
@@ -1611,6 +1639,25 @@ describe('ecossistema (R-37)', () => {
   it('recusa o mesmo projeto em duas paradas', () => {
     expect(erros(com({ ligacao: 'planejada', paradas: [LOJA, BANCO, LOJA] }))).toEqual([
       'conteudo/site.ts: ecossistema.paradas[2].projeto: "loja" já é outra parada',
+    ]);
+  });
+
+  it('recusa a lista de paradas vazia', () => {
+    expect(erros(com({ ligacao: 'planejada', paradas: [] }))).toEqual([
+      'conteudo/site.ts: ecossistema.paradas: precisa de pelo menos um item',
+    ]);
+  });
+
+  it.each([
+    ['ecossistema', { ligacao: 'planejada', paradas: [LOJA, BANCO], destino: 'x' }, 'destino'],
+    [
+      'ecossistema.paradas[1]',
+      { ligacao: 'planejada', paradas: [LOJA, { ...BANCO, metdo: true }] },
+      'metdo',
+    ],
+  ])('recusa o campo com erro de digitação em %s', (onde, ecossistema, campo) => {
+    expect(erros(com(ecossistema))).toEqual([
+      `conteudo/site.ts: ${onde}: campo que não existe: "${campo}"`,
     ]);
   });
 
@@ -1698,6 +1745,23 @@ describe('quem constrói (R-38)', () => {
 
     expect(erros(com({ ...SITE.quemConstroi, bots }))).toEqual([
       `conteudo/site.ts: quemConstroi.bots.${bot}: obrigatório, e está faltando`,
+    ]);
+  });
+
+  it.each([
+    ['', { ...SITE.quemConstroi, destque: MENSAGEM }, 'destque'],
+    [
+      '.bots.lead',
+      {
+        ...SITE.quemConstroi,
+        bots: { ...SITE.quemConstroi.bots, lead: { ...SITE.quemConstroi.bots.lead, cor: 'x' } },
+      },
+      'cor',
+    ],
+    ['.mensagem', { ...SITE.quemConstroi, mensagem: { ...MENSAGEM, es: 'x' } }, 'es'],
+  ])('recusa o campo que não existe em quemConstroi%s', (onde, quemConstroi, campo) => {
+    expect(erros(com(quemConstroi))).toEqual([
+      `conteudo/site.ts: quemConstroi${onde}: campo que não existe: "${campo}"`,
     ]);
   });
 
@@ -1803,6 +1867,12 @@ describe('grupos de temas da certificação (R-19)', () => {
     ]);
   });
 
+  it('recusa o campo que não existe no grupo', () => {
+    expect(comGrupos([{ ...GRUPO, cor: 'x' }])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos[0]: campo que não existe: "cor"',
+    ]);
+  });
+
   it('recusa o grupo sem nome', () => {
     expect(comGrupos([{ temas: [TEMA] }])).toEqual([
       'conteudo/certificacoes/curso.ts: grupos[0].nome: obrigatório, e está faltando',
@@ -1868,10 +1938,23 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
     ]);
   });
 
-  it('recusa a linha em branco dentro de um parágrafo: a página juntaria os dois', () => {
-    expect(comTexto({ pt: 'Um.\n\nDois.', en: 'One.' })).toEqual([
-      'conteudo/site.ts: sobreMim.texto[0].pt: tem uma linha em branco; faça de cada parágrafo um item da lista',
-    ]);
+  it.each([['Um.\n\nDois.'], ['Um.\n   \nDois.']])(
+    'recusa a linha em branco dentro de um parágrafo: a página juntaria os dois (%j)',
+    (pt) => {
+      expect(comTexto({ pt, en: 'One.' })).toEqual([
+        'conteudo/site.ts: sobreMim.texto[0].pt: tem uma linha em branco; faça de cada parágrafo um item da lista',
+      ]);
+    },
+  );
+
+  it('a linha em branco nas pontas do parágrafo não conta', () => {
+    expect(comTexto({ pt: '\n\nUm texto.\n\n', en: 'A text.' })).toEqual([]);
+  });
+
+  it('os 400 contam o que se vê: o acento separado, a quebra de linha com recuo e o emoji são um', () => {
+    const pt = `${'ã'.repeat(397).normalize('NFD')}\n    a😀`;
+
+    expect(comTexto({ pt, en: 'A text.' })).toEqual([]);
   });
 
   it('recusa a lista de parágrafos vazia', () => {

@@ -1,4 +1,4 @@
-// Um projeto sem demonstração online e ainda em construção.
+// Um projeto sem demonstração online e ainda no início.
 import type { ArquivoDeProjeto } from '../../../../src/conteudo/esquemas';
 
 export default {
@@ -8,7 +8,7 @@ export default {
     en: 'What this project does, in a sentence that takes all ninety characters a summary can have.',
   },
   tecnologias: ['React', 'TypeScript'],
-  estado: 'em-construcao',
+  estado: 'em-inicio',
   inicio: '2025-09',
   repositorio: 'https://exemplo.test/outro-projeto-ficticio',
   ilustracao: 'cartao',

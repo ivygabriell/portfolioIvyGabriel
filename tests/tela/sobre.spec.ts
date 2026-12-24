@@ -48,7 +48,7 @@ function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
   if (duplicar) {
     const copia = achar(duplicar).cloneNode(true) as Element;
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
-    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
+    for (const elemento of [copia, ...copia.querySelectorAll('[aria-labelledby]')])
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
     achar(duplicar).after(copia);
   }
@@ -113,6 +113,7 @@ test.describe('conteúdo (R-19)', () => {
   const pt = {
     idioma: 'pt',
     texto: /^Texto fictício sobre quem eu sou/,
+    segundo: 'Segundo parágrafo fictício, para o texto ter mais de um.',
     softSkills: [
       'Comunicação',
       'Diagnóstico de problemas',
@@ -131,6 +132,7 @@ test.describe('conteúdo (R-19)', () => {
   const en = {
     idioma: 'en',
     texto: /^Sample text about who I am/,
+    segundo: 'A second sample paragraph, so the text has more than one.',
     softSkills: ['Communication', 'Troubleshooting', 'Quality C', 'Quality D', 'Quality E'],
     estado: 'granted',
     premio: '2nd place at the Sample Event',
@@ -153,6 +155,7 @@ test.describe('conteúdo (R-19)', () => {
     const secao = page.locator(SECAO);
 
     await expect(secao.getByText(caso.texto)).toBeVisible();
+    await expect(secao.getByText(caso.segundo, { exact: true })).toBeVisible();
     for (const nome of caso.softSkills)
       await expect(secao.getByText(`${nome} · ${caso.estado}`, { exact: true })).toBeVisible();
     await expect(secao.getByRole('heading', { level: 3, name: caso.premio })).toBeVisible();
@@ -161,10 +164,11 @@ test.describe('conteúdo (R-19)', () => {
     const link = secao.getByRole('link', { name: caso.link, exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', 'https://exemplo.test/publicacao');
-    await expect(secao.getByText(caso.emissor, { exact: true })).toBeVisible();
+    const doEmissor = secao.getByRole('group', { name: caso.emissor, exact: true });
+    await expect(doEmissor).toBeVisible();
     for (const grupo of caso.grupos)
-      await expect(secao.getByRole('list', { name: grupo, exact: true })).toBeVisible();
-    const temas = secao.locator('.sobre-emissor').getByRole('listitem');
+      await expect(doEmissor.getByRole('list', { name: grupo, exact: true })).toBeVisible();
+    const temas = doEmissor.getByRole('listitem');
     await expect(temas).toHaveCount(15);
     for (const tema of await temas.all()) await expect(tema).toBeVisible();
   });

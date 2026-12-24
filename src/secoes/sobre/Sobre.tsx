@@ -68,12 +68,16 @@ function GrupoDeTemas({ grupo }: { grupo: Grupo }) {
   );
 }
 
-/** As certificações de um emissor: a linha com o nome e as horas, e os grupos de temas. */
+/**
+ * As certificações de um emissor: a linha com o nome e as horas, e os grupos de temas. A linha dá
+ * nome ao conjunto, para quem ouve saber de quem é cada grupo quando há dois emissores.
+ */
 function CertificacoesDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor }) {
+  const linha = useId();
   const textos = TEXTOS[idioma].sobre;
   return (
-    <div className="sobre-emissor">
-      <p className="sobre-linha-do-emissor">
+    <div className="sobre-emissor" role="group" aria-labelledby={linha}>
+      <p className="sobre-linha-do-emissor" id={linha}>
         {emissor.emissor}
         {emissor.horas !== undefined && ` · ${textos.horas(emissor.horas)}`}
       </p>

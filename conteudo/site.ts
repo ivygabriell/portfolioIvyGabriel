@@ -14,6 +14,7 @@ export default {
       en: 'Sample sentence, replaced by the real text before publishing.',
     },
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+    tecnologias: ['Java', 'React'],
   },
   sobreMim: {
     texto: [

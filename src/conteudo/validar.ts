@@ -162,7 +162,7 @@ function paradasErradas(
     const erros: string[] = [];
     if (!existentes.has(projeto))
       erros.push(
-        `${parada}.projeto: "${projeto}" não existe em ${pasta}/projetos/; use o nome do arquivo do projeto, sem o .ts`,
+        `${parada}.projeto: "${projeto}" não existe em ${pasta}/projetos/; use o nome do arquivo do projeto, sem o .ts, ou apague esta parada`,
       );
     else if (vistos.has(projeto)) erros.push(`${parada}.projeto: "${projeto}" já é outra parada`);
     vistos.add(projeto);

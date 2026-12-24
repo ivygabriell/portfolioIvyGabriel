@@ -202,7 +202,7 @@ describe('site sem projetos (R-01)', () => {
     const site = join(raiz, 'conteudo/site.ts');
     const texto = readFileSync(site, 'utf8');
     const semEcossistema = texto.replace(/^ {2}ecossistema: \{$[\s\S]*?^ {2}\},$/m, '');
-    expect(semEcossistema).not.toBe(texto);
+    if (semEcossistema === texto) throw new Error('as fixtures não têm o ecossistema');
     writeFileSync(site, semEcossistema);
     vi.spyOn(process, 'cwd').mockReturnValue(raiz);
   });

@@ -214,6 +214,7 @@ describe('certificações', () => {
 
       expect(lidos(pagina, '.sobre-certificacoes h3')).toEqual([titulo]);
       expect(lidos(pagina, LINHA)).toEqual([emissor]);
+      expect(nomeDaLista(pagina, pagina.querySelector(`${EMISSOR}[role="group"]`))).toBe(emissor);
       expect(listas.map((lista) => nomeDaLista(pagina, lista))).toEqual([...grupos]);
       expect(listas.map((lista) => lista.children.length)).toEqual([5, 4, 3, 3]);
       expect(pagina.querySelector(`${EMISSOR} li`)?.textContent).toBe(tema);
@@ -271,7 +272,10 @@ describe('só texto', () => {
     const pagina = await abrir('pt', await conteudoFicticio());
 
     expect(
-      [...pagina.querySelectorAll('a, button, input, [tabindex], [role]')].map((e) => e.tagName),
+      [
+        // O role="group" só dá nome ao conjunto de cada emissor: não é um controle.
+        ...pagina.querySelectorAll('a, button, input, [tabindex], [role]:not([role="group"])'),
+      ].map((e) => e.tagName),
     ).toEqual(['A']);
   });
 
@@ -364,7 +368,7 @@ function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
   if (duplicar) {
     const copia = achar(duplicar).cloneNode(true) as Element;
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
-    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
+    for (const elemento of [copia, ...copia.querySelectorAll('[aria-labelledby]')])
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
     achar(duplicar).after(copia);
   }

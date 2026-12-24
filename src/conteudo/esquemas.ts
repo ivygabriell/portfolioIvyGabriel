@@ -21,7 +21,7 @@ const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
 /**
  * O texto que se conta ou se compara: o acento escrito de dois jeitos no Unicode vira um só, e
- * uma quebra de linha ou vários espaços viram um espaço, como o navegador já mostra.
+ * uma quebra de linha, vários espaços ou o espaço que não quebra viram um espaço comum.
  */
 const textoCorrido = z
   .string()
@@ -49,7 +49,7 @@ const textoDoSobreMim = z
   .max(3, { error: 'precisa ter até 3 parágrafos' })
   .superRefine((paragrafos, ctx) => {
     for (const idioma of ['pt', 'en'] as const) {
-      const total = paragrafos.reduce((soma, paragrafo) => soma + paragrafo[idioma].length, 0);
+      const total = paragrafos.reduce((soma, paragrafo) => soma + [...paragrafo[idioma]].length, 0);
       if (total > 400)
         ctx.addIssue({
           code: 'custom',
@@ -203,8 +203,8 @@ function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.co
 }
 
 /**
- * A chave que compara dois nomes (habilidade, tecnologia, emissor ou tema): Java e JAVA, "Spring Boot" e "Spring  Boot",
- * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
+ * A chave que compara dois nomes (habilidade, tecnologia, emissor, grupo ou tema): Java e
+ * JAVA, "Spring Boot" e "Spring  Boot", e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
  */
 export function chaveDoNome(nome: string): string {
   return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
@@ -225,23 +225,35 @@ const premio = z.strictObject({
   link: linkSemRastro.optional(),
 });
 
+/** As posições dos nomes que já apareceram antes na lista. */
+function repetidos(nomes: readonly string[]): number[] {
+  const vistos = new Set<string>();
+  return nomes.flatMap((nome, i) => {
+    if (vistos.has(chaveDoNome(nome))) return [i];
+    vistos.add(chaveDoNome(nome));
+    return [];
+  });
+}
+
 /**
  * Cada tecnologia aparece uma vez no projeto: a mesma não pode ser usada e planejada (R-03).
  */
 function tecnologiasSemRepetir(
-  projeto: { tecnologias?: string[]; tecnologiasPlanejadas?: string[] },
+  {
+    tecnologias = [],
+    tecnologiasPlanejadas = [],
+  }: Partial<Record<'tecnologias' | 'tecnologiasPlanejadas', string[]>>,
   ctx: z.core.$RefinementCtx,
 ) {
-  const vistas = new Set<string>();
-  for (const lista of ['tecnologias', 'tecnologiasPlanejadas'] as const)
-    projeto[lista]?.forEach((nome, i) => {
-      if (vistas.has(chaveDoNome(nome)))
-        ctx.addIssue({
-          code: 'custom',
-          path: [lista, i],
-          message: `"${nome}" já está nas tecnologias deste projeto`,
-        });
-      vistas.add(chaveDoNome(nome));
+  const todas = [...tecnologias, ...tecnologiasPlanejadas];
+  for (const i of repetidos(todas))
+    ctx.addIssue({
+      code: 'custom',
+      path:
+        i < tecnologias.length
+          ? ['tecnologias', i]
+          : ['tecnologiasPlanejadas', i - tecnologias.length],
+      message: `"${todas[i] ?? ''}" já está nas tecnologias deste projeto`,
     });
 }
 
@@ -250,12 +262,12 @@ const tecnologiasDoTopo = z
   .array(texto)
   .min(1)
   .superRefine((nomes, ctx) => {
-    const vistas = new Set<string>();
-    nomes.forEach((nome, i) => {
-      if (vistas.has(chaveDoNome(nome)))
-        ctx.addIssue({ code: 'custom', path: [i], message: `"${nome}" já está nesta lista` });
-      vistas.add(chaveDoNome(nome));
-    });
+    for (const i of repetidos(nomes))
+      ctx.addIssue({
+        code: 'custom',
+        path: [i],
+        message: `"${nomes[i] ?? ''}" já está nesta lista`,
+      });
   });
 
 /**
@@ -297,6 +309,8 @@ function destaqueNaMensagem(
   const { mensagem, destaque } = secao;
   if (!destaque) return;
   for (const idioma of ['pt', 'en'] as const) {
+    // O texto vazio já tem o erro dele.
+    if (!mensagem[idioma] || !destaque[idioma]) continue;
     const onde = mensagem[idioma].indexOf(destaque[idioma]);
     if (onde >= 0 && !mensagem[idioma].includes(destaque[idioma], onde + 1)) continue;
     ctx.addIssue({

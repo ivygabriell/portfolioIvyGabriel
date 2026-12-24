@@ -30,7 +30,12 @@ describe('npm run build com o conteúdo', () => {
     const r = projeto.npmRun('build', PRODUCAO);
 
     expect(r.codigo, r.saida).toBe(0);
-    expect(existsSync(join(projeto.raiz, 'dist/pt/index.html'))).toBe(true);
+    for (const idioma of ['pt', 'en']) {
+      const html = readFileSync(join(projeto.raiz, `dist/${idioma}/index.html`), 'utf8');
+      // O nome do cliente vai à página, e a autorização dele não.
+      expect(html).toContain('Mercado Fictício');
+      expect(html).not.toMatch(/2026-01-15|por e-mail/);
+    }
   });
 
   it('a prévia sobre conteudo/ passa', () => {
@@ -63,6 +68,19 @@ describe('npm run build com o conteúdo', () => {
     ])
       expect(r.saida).toContain(`${pasta}/${erro}`);
     expect(existsSync(join(projeto.raiz, 'dist/index.html'))).toBe(false);
+  });
+
+  it('uma aspa a mais falha, dizendo a linha e o que conferir', () => {
+    const pasta = 'conteudo-com-aspa';
+    cpSync(resolve('tests/fixtures/conteudo'), join(projeto.raiz, pasta), { recursive: true });
+    projeto.escrever(`${pasta}/site.ts`, "export default {\n  a: 1,\n  en: 'I'm here',\n};\n");
+
+    const r = projeto.npmRun('build', { ...PREVIA, CONTEUDO: pasta });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(
+      `${pasta}/site.ts: não deu para ler: confira a linha 3 e a anterior: pode faltar uma vírgula`,
+    );
   });
 
   it('a CONTEUDO fora do repositório falha antes de gerar as páginas', () => {

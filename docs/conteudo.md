@@ -2,7 +2,9 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia. O site ainda não mostra três deles, `ecossistema`, `quemConstroi` e a `ilustracao` do projeto: as seções que os usam vêm nas próximas tarefas.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema`, o `quemConstroi`, a `ilustracao` do projeto e as experiências, que por enquanto só têm o título da seção. As seções que os usam vêm nas próximas tarefas.
+
+> **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
 ## Onde fica cada coisa
 
@@ -16,7 +18,7 @@ conteudo/
 ```
 
 - **O nome do arquivo é o id do item.** Use só letras minúsculas, números e hífen: `loja-virtual.ts`, e não `Loja Virtual.ts`.
-- **Acrescentar** um item é criar um arquivo na pasta dele. **Remover** é apagar o arquivo.
+- **Acrescentar** um item é criar um arquivo na pasta dele. **Remover** é apagar o arquivo. Se o projeto for uma parada do Ecossistema, apague também a parada dele em `site.ts`.
 - Cada arquivo traz o texto nos dois idiomas, `pt` e `en`. Se faltar um deles, o build falha.
 - Nomes de tecnologias não se traduzem: escreva só `'Java'`, sem `pt` e `en`.
 
@@ -31,6 +33,14 @@ conteudo/
    Build: o conteúdo tem problemas:
    conteudo/projetos/meu-projeto.ts: titulo.en: obrigatório, e está faltando
    ```
+
+## Quando o build aponta um erro
+
+- **As listas contam a partir do zero.** `paradas[0]` é a primeira parada, `paradas[1]` é a segunda, e `grupos[0].temas[2]` é o terceiro tema do primeiro grupo.
+- **"não deu para ler"** é um erro de escrita, e a mensagem diz a linha. Quase sempre falta uma vírgula no fim da linha anterior, ou uma aspa.
+- **Um texto com apóstrofo vai entre aspas duplas:** `en: "I'm the one who decides."`, e não `en: 'I'm the one who decides.'`.
+- **Cada texto fica numa linha só.** Não aperte Enter no meio dele. No sobre mim, cada parágrafo é um item da lista.
+- **Corrija e rode de novo.** Às vezes um erro só aparece depois que outro do mesmo arquivo é corrigido.
 
 ## Passo a passo: mudar uma habilidade de categoria
 
@@ -115,7 +125,7 @@ cliente: {
 },
 ```
 
-No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente no título nem nos outros textos.
+No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente nem o da empresa em nenhum outro texto, como o título, o `resumo`, os `itens` ou as frases, nem nos comentários ou no nome do arquivo.
 
 A `forma` diz só o canal, como `'por e-mail'` ou `'por contrato'`. Não escreva quem autorizou nem o contato dessa pessoa: o repositório é público e o histórico não se apaga. A prova da autorização, como o e-mail, fica guardada fora do repositório. A autorização não aparece no site: as páginas recebem só o `nome`.
 
@@ -131,7 +141,7 @@ Depois de apagar, abra o endereço para ver se ele ainda funciona. Use o endere�
 
 ## Os campos
 
-Os campos com "não" na coluna "Obrigatório" podem ficar de fora. Depois de cada tabela há um exemplo com todos os campos: copie dele o que precisar.
+Os campos com "não" na coluna "Obrigatório" podem ficar de fora. Depois de cada tabela há um exemplo com todos os campos: copie dele o que precisar, e troque os textos e os nomes. Nos arquivos de item, `exemplo: true` marca o rascunho, que a produção recusa.
 
 **`site.ts`**
 
@@ -254,20 +264,21 @@ ecossistema: {
 },
 ```
 
+- **Se copiar o exemplo**, troque cada `projeto` pelo nome de um arquivo seu: `projeto-do-metodo` não existe em `conteudo/projetos/`.
 - **Para a seção aparecer**, o caminho precisa de pelo menos dois projetos. O do método não conta. Com menos, a seção some, e o build passa.
 - **Para tirar a seção**, apague o `ecossistema` inteiro.
 - **Antes de apagar ou renomear um projeto**, veja se ele é uma parada: o build falha enquanto o nome antigo estiver na lista.
 
 **Quem constrói** (`quemConstroi`, em `site.ts`)
 
-| Campo               | Obrigatório | O que é                                                                                                   |
-| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
-| `mensagem`          | sim         | a mensagem sobre como você trabalha com IA, nos dois idiomas                                              |
-| `destaque`          | não         | o trecho da mensagem que ganha destaque: copie-o igual, nos dois idiomas; ele precisa aparecer uma vez só |
-| `quemDecide`        | sim         | a frase que diz quem decide, nos dois idiomas                                                             |
-| `bots`              | sim         | os quatro bots, sempre estes: `lead`, `designer`, `builder` e `revisao`                                   |
-| `bots.<bot>.nome`   | sim         | o nome que aparece, nos dois idiomas (pode ser igual nos dois)                                            |
-| `bots.<bot>.funcao` | sim         | o que ele faz, nos dois idiomas                                                                           |
+| Campo               | Obrigatório | O que é                                                                                                                             |
+| ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `mensagem`          | sim         | a mensagem sobre como você trabalha com IA, nos dois idiomas                                                                        |
+| `destaque`          | não         | o trecho da mensagem que ganha destaque: copie-o igual, com as mesmas maiúsculas, nos dois idiomas; ele precisa aparecer uma vez só |
+| `quemDecide`        | sim         | a frase que diz quem decide, nos dois idiomas                                                                                       |
+| `bots`              | sim         | os quatro bots, sempre estes: `lead`, `designer`, `builder` e `revisao`                                                             |
+| `bots.<bot>.nome`   | sim         | o nome que aparece, nos dois idiomas (pode ser igual nos dois)                                                                      |
+| `bots.<bot>.funcao` | sim         | o que ele faz, nos dois idiomas                                                                                                     |
 
 ```ts
 quemConstroi: {
@@ -287,22 +298,24 @@ quemConstroi: {
 
 O mínimo é o título, o resumo e o estado. O resto pode faltar: o que falta some da página, sem rótulo vazio.
 
-| Campo                         | Obrigatório | O que é                                                                                                  |
-| ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                      |
-| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                     |
-| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                         |
-| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor |
-| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                          |
-| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto; aparecem numa lista à parte, com a palavra "planejada"       |
-| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                   |
-| `fim`                         | não         | o mês em que terminou                                                                                    |
-| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                  |
-| `financas`                    | não         | `true` para o projeto de finanças                                                                        |
-| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                  |
-| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                    |
+| Campo                         | Obrigatório | O que é                                                                                                                |
+| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                    |
+| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                   |
+| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                       |
+| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor               |
+| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                        |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; aparecem numa lista à parte, com a palavra "planejada" |
+| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                 |
+| `fim`                         | não         | o mês em que terminou                                                                                                  |
+| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                |
+| `financas`                    | não         | `true` para o projeto de finanças                                                                                      |
+| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                                  |
 
 ```ts
+import type { ArquivoDeProjeto } from '../../src/conteudo/esquemas';
+
 export default {
   titulo: { pt: 'Projeto de exemplo', en: 'Sample project' },
   resumo: { pt: 'O que o projeto faz, numa frase.', en: 'What the project does, in a sentence.' },
@@ -343,6 +356,8 @@ Como o projeto aparece:
 | `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                  |
 
 ```ts
+import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';
+
 export default {
   papel: { pt: 'Papel de exemplo', en: 'Sample role' },
   area: 'desenvolvimento',
@@ -371,6 +386,8 @@ Para o trabalho atual sem a data, troque o `inicio` e o `fim` por `atual: true`.
 | `ordem`     | sim         | a posição na categoria: `1` vem primeiro |
 
 ```ts
+import type { ArquivoDeHabilidade } from '../../src/conteudo/esquemas';
+
 export default {
   nome: 'Spring Boot',
   categoria: 'back-end',
@@ -394,6 +411,8 @@ Só entra curso concluído.
 | `link`           | não         | o link do certificado, sem `?` nem `#` (veja "Os links"); não aparece na página |
 
 ```ts
+import type { ArquivoDeCertificacao } from '../../src/conteudo/esquemas';
+
 export default {
   nome: { pt: 'Curso de exemplo', en: 'Sample course' },
   emissor: 'Escola de Exemplo',
@@ -420,7 +439,7 @@ Como as certificações aparecem:
 
 - **Por emissor**, com a soma das `horas` e uma lista de temas para cada grupo. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
 - **Se você tem só o total por emissor**, faça um arquivo só para ele, com o total em `horas` e todos os grupos.
-- **Dois grupos com o mesmo nome** no mesmo emissor viram um só, mesmo em cursos diferentes. O tema repetido no grupo aparece uma vez; em grupos diferentes, aparece em cada um. A ordem está em "A ordem na página".
+- **Dois grupos com o mesmo nome** no mesmo emissor viram um só, mesmo em cursos diferentes. O tema repetido no grupo aparece uma vez; em grupos diferentes, aparece em cada um. Isso vale em cada idioma: para juntar nos dois, escreva o nome igual em `pt` e em `en`. A ordem está em "A ordem na página".
 
 O que não aparece na página continua público no repositório, também no histórico e nos rascunhos com `exemplo: true`. Se não quiser publicar, deixe `link` e `concluidaEm` de fora. Antes de pôr o link, abra-o sem estar com a conta aberta e veja o que ele mostra: a página do emissor pode trazer mais do que você quer.
 
@@ -435,7 +454,7 @@ O que não aparece na página continua público no repositório, também no hist
 - Um bot a menos ou a mais em Quem constrói, ou um `destaque` que não está na mensagem ou aparece nela mais de uma vez.
 - A mesma tecnologia duas vezes no topo ou no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
-- Uma lista vazia em `topo.tecnologias`, `sobreMim.texto`, `ecossistema.paradas`, `itens` ou `grupos`. Se o campo é opcional e você não tem o que pôr, apague a linha.
+- Uma lista vazia, menos a `sobreMim.softSkills` e a `habilidades.categorias`. Se o campo é opcional e você não tem o que pôr, apague a linha.
 - Uma marca com `false` em `exemplo`, `atual`, `metodo` ou `rede`: apague a linha.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
 - Um link que não começa com `https://`, com um `@` antes do nome do site ou com rastreamento (veja "Os links").
