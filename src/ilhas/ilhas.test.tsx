@@ -148,6 +148,20 @@ describe('a seção da âncora quando as letras do site ficam prontas (#168)', (
     },
   );
 
+  it('não volta ao título do topo: nada acima dele muda de altura', async () => {
+    const topo = document.createElement('h1');
+    topo.id = 'topo';
+    topo.scrollIntoView = rolar;
+    document.body.prepend(topo);
+    location.hash = '#topo';
+    expect(document.querySelector(':target')).toBe(topo);
+    await abrir('navigate');
+
+    await terminar();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
   it.each(['reload', 'back_forward'])('não mexe na rolagem devolvida: %s', async (tipo) => {
     await abrir(tipo);
 
