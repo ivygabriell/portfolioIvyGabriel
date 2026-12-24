@@ -165,6 +165,7 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ...textosDoConteudo(conteudo.valor, idioma),
     NOME_DO_IDIOMA[idioma],
     SIGLA[idioma],
+    MENU,
     'LinkedIn',
     'GitHub',
     '404',
@@ -408,7 +409,7 @@ describe('início de cada idioma (R-02)', () => {
     'em %s, o cabeçalho leva às seções do desenho, sem precisar de JavaScript (R-01)',
     async (arquivo, nomes) => {
       const pagina = await abrir(arquivo);
-      const menu = [...pagina.querySelectorAll('header nav[aria-label] a:not([hreflang])')];
+      const menu = [...pagina.querySelectorAll('header nav[aria-label] li a:not([hreflang])')];
 
       expect(menu.map((link) => link.textContent)).toEqual(nomes);
       expect(

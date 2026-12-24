@@ -14,7 +14,7 @@ export function Habilidades({ idioma, conteudo }: PropriedadesDaSecao) {
     .filter(({ itens }) => itens.length > 0);
 
   return (
-    <Secao id="habilidades" idioma={idioma} frase={textos.abertura}>
+    <Secao id="habilidades" idioma={idioma} frase={textos.abertura} fraseSoNoDesktop>
       <div className="habilidades inicio-simples">
         {categorias.map(({ categoria, itens }) => (
           <section key={categoria.id}>
