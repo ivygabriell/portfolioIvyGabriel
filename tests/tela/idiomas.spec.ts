@@ -165,6 +165,9 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
           const semPedido = [...document.fonts].every((letra) => letra.status === 'unloaded');
           document.documentElement.dataset.letrasNaCarga = semPedido ? 'sem pedido' : 'pedidas';
           for (const letra of LETRAS) document.documentElement.style.removeProperty(letra);
+          // A altura da linha do site não depende da letra. Aqui, depende: a troca das letras mexe
+          // a página com qualquer conteúdo, e não só quando um parágrafo ganha ou perde uma linha.
+          document.styleSheets[0]?.insertRule('body * { line-height: normal !important }');
         },
         { capture: true },
       );

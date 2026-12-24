@@ -1,7 +1,7 @@
 /* O início em HTML simples, até o desenho da identidade nova: só o respiro para ler. */
 .inicio {
   padding: var(--espaco-5) var(--margem) var(--espaco-9);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .inicio-secao {
@@ -48,7 +48,7 @@
   gap: var(--espaco-4);
 }
 
-/* Aqui, quem separa é o vão. */
-.inicio :is(.inicio-fila, .inicio-coluna) > * {
+/* Aqui, quem separa é o vão. Os links ficam de fora: no foco, a margem deles muda (comuns.css). */
+.inicio :is(.inicio-fila, .inicio-coluna) > :is(p, ul, div) {
   margin-block: 0;
 }

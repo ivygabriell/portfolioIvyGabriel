@@ -1238,7 +1238,10 @@ test.describe('listas no Safari', () => {
     await acrescentarRegra(page, '.topo-links { list-style: none }');
     await acrescentarRegra(page, '.contato-links > li { display: flex }');
 
-    expect(await listasSemMarcador(page)).toEqual(['topo-links', 'contato-links']);
+    expect(await listasSemMarcador(page)).toEqual([
+      'topo-links inicio-fila',
+      'contato-links inicio-fila',
+    ]);
   });
 });
 
