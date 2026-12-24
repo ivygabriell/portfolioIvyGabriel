@@ -3,6 +3,7 @@
 import type { Experiencia as Registro } from '../../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
+import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { Secao, type PropriedadesDaSecao } from '../Secao';
 import { Portas, type Porta } from './Portas';
 
@@ -63,7 +64,9 @@ export function Experiencia({ idioma, conteudo }: PropriedadesDaSecao) {
       idioma={idioma}
       frase={TEXTOS[idioma].experiencia.abertura(experiencias.length, aoMesmoTempo)}
     >
-      <Portas portas={portas} />
+      <LugarDaIlha secao="experiencia" propriedades={{ portas }}>
+        <Portas portas={portas} />
+      </LugarDaIlha>
     </Secao>
   );
 }

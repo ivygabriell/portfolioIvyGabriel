@@ -1,6 +1,10 @@
-// As portas da experiência (R-05): no build, todas abertas, lado a lado no desktop e uma sobre a outra
-// no celular.
-import { Bot, type CorDoBot } from '../../bots/Bot';
+// As portas da experiência (R-05). No build, todas abertas: lado a lado no desktop e uma sobre a outra
+// no celular. No navegador, o desktop abre uma por vez, e o bot acompanha a porta que se olha.
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import type { CorDoBot } from '../../bots/Bot';
+import { useOlhos } from '../../bots/olhos';
+import { useMovimento } from '../../ilhas/movimento';
+import { BotDasPortas } from './BotDasPortas';
 
 /** Um texto do conteúdo, com o idioma dele quando não é o da página (WCAG 3.1.2). */
 interface Texto {
@@ -49,15 +53,87 @@ function Cargo({ porta }: { porta: Porta }) {
   );
 }
 
+/** A resposta de uma consulta de mídia. No build e na hidratação não há tela: undefined. */
+function useConsulta(consulta: string): boolean | undefined {
+  return useSyncExternalStore(
+    (avisar) => {
+      const midia = matchMedia(consulta);
+      midia.addEventListener('change', avisar);
+      return () => midia.removeEventListener('change', avisar);
+    },
+    () => matchMedia(consulta).matches,
+    () => undefined,
+  );
+}
+
+/** A porta em que o bot está. Ela foi escolhida, ou veio com a chegada na seção e com a leitura. */
+interface Vez {
+  readonly qual: number;
+  readonly escolhida: boolean;
+}
+
 export function Portas({ portas }: PropriedadesDasPortas) {
-  const arranjo =
-    portas.length <= LADO_A_LADO
-      ? `experiencia-lado-a-lado experiencia-lado-a-lado-${portas.length}`
-      : '';
+  const cena = useRef<HTMLDivElement>(null);
+  const mouse = useRef('');
+  // Sem a vez, todas abertas: no HTML do build e até a seção aparecer ou alguém escolher.
+  const [vez, setVez] = useState<Vez>();
+  const larga = useConsulta('(width >= 1000px)');
+  const menosMovimento = useConsulta('(prefers-reduced-motion: reduce)');
+  const anima = useMovimento(cena);
+  useOlhos(cena, anima);
+
+  const cabem = portas.length <= LADO_A_LADO;
+  const ladoALado = larga === true && cabem;
+  const comBotao = ladoALado && portas.length > 1;
+  const umaPorVez = comBotao && (vez !== undefined || !menosMovimento);
+  const qual = vez?.qual ?? 0;
+
+  // Ao aparecer, a primeira porta abre. O React refaz a árvore na hora, antes de mostrar esta:
+  // https://react.dev/reference/react/useState#storing-information-from-previous-renders
+  if (anima && !vez) setVez({ qual: 0, escolhida: false });
+
+  // Uma sobre a outra, a vez é da porta que passa pelo meio da tela.
+  useEffect(() => {
+    if (!anima || ladoALado || !cena.current) return;
+    const artigos = [...cena.current.querySelectorAll('article')];
+    const leitura = new IntersectionObserver(
+      (entradas) => {
+        const lida = entradas.find((entrada) => entrada.isIntersecting);
+        if (!lida) return;
+        const nova = artigos.indexOf(lida.target as HTMLElement);
+        setVez((atual) => (atual?.qual === nova ? atual : { qual: nova, escolhida: false }));
+      },
+      { rootMargin: '-50% 0px' },
+    );
+    for (const artigo of artigos) leitura.observe(artigo);
+    return () => leitura.disconnect();
+  }, [anima, ladoALado]);
+
+  const escolher = (nova: number) => setVez({ qual: nova, escolhida: true });
+
+  // A porta que anda por baixo do mouse parado também avisa: só conta o mouse que mudou de lugar.
+  function aoPassar({ pointerType, screenX, screenY }: PointerEvent, porta: number) {
+    const onde = `${screenX} ${screenY}`;
+    const andou = pointerType === 'mouse' && onde !== mouse.current;
+    mouse.current = onde;
+    if (andou && umaPorVez && anima && porta !== qual) escolher(porta);
+  }
+
+  const arranjo = [
+    'experiencia-portas',
+    cabem && `experiencia-lado-a-lado experiencia-lado-a-lado-${portas.length}`,
+    umaPorVez && 'experiencia-uma-por-vez',
+  ];
   return (
-    <div className={`experiencia-portas ${arranjo}`}>
+    <div ref={cena} className={arranjo.filter(Boolean).join(' ')} data-vez={vez?.qual}>
       {portas.map((porta, indice) => (
-        <article key={porta.id} className={`experiencia-porta experiencia-porta-${corDa(indice)}`}>
+        <article
+          key={porta.id}
+          className={`experiencia-porta experiencia-porta-${corDa(indice)}`}
+          data-porta={vez?.qual === indice ? (vez.escolhida ? 'escolhida' : 'da-vez') : undefined}
+          onPointerMove={(evento) => aoPassar(evento, indice)}
+          onPointerDown={comBotao ? undefined : () => escolher(indice)}
+        >
           <div className="experiencia-dentro">
             <h3
               className={
@@ -67,10 +143,22 @@ export function Portas({ portas }: PropriedadesDasPortas) {
               }
               lang={porta.nome.lang}
             >
-              {porta.nome.texto}
+              {comBotao ? (
+                <button
+                  type="button"
+                  className="experiencia-botao"
+                  aria-expanded={vez === undefined || vez.qual === indice}
+                  aria-controls={`experiencia-${porta.id}`}
+                  onClick={() => escolher(indice)}
+                >
+                  {porta.nome.texto}
+                </button>
+              ) : (
+                porta.nome.texto
+              )}
             </h3>
             <Cargo porta={porta} />
-            <ul className="experiencia-itens">
+            <ul id={`experiencia-${porta.id}`} className="experiencia-itens">
               {porta.itens.map((item) => (
                 <li key={item} className="experiencia-item">
                   {item}
@@ -80,9 +168,13 @@ export function Portas({ portas }: PropriedadesDasPortas) {
           </div>
         </article>
       ))}
-      <div className="experiencia-bot" aria-hidden="true">
-        <Bot cor={corDa(0)} tamanho="experiencia" />
-      </div>
+      <BotDasPortas
+        cor={corDa(qual)}
+        qual={qual}
+        ladoALado={ladoALado}
+        anima={anima}
+        aoTocar={() => escolher((qual + 1) % portas.length)}
+      />
     </div>
   );
 }

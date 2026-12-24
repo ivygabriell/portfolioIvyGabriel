@@ -1,0 +1,248 @@
+// @vitest-environment jsdom
+// As portas com JavaScript (R-05), montadas como o carregador as monta (src/ilhas/carregador.ts): uma
+// aberta por vez no desktop, e o bot com a que se lê no celular. O tamanho das portas, o salto do bot
+// e o que fica à vista são do CSS, conferidos em tests/tela/experiencia.spec.ts.
+import { act, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Experiencia as Registro } from '../../conteudo/esquemas';
+import { carregarConteudo } from '../../conteudo/ler';
+import { porNaPagina } from '../../ilhas/apoio-dos-testes';
+import { Experiencia } from './Experiencia';
+import { montar } from './Experiencia.ilha';
+
+const registro = (nome: string): Registro => ({
+  id: nome.toLowerCase(),
+  papel: { pt: 'Papel fictício', en: 'Sample role' },
+  area: 'suporte',
+  empresa: { nome },
+  itens: [{ pt: 'Um item', en: 'An item' }],
+});
+const [UMA, DUAS, TRES, QUATRO] = ['Uma', 'Duas', 'Três', 'Quatro'].map(registro) as [
+  Registro,
+  Registro,
+  Registro,
+  Registro,
+];
+
+type AoVer = (entradas: { target: Element; isIntersecting: boolean }[]) => void;
+let vigias: { aoVer: AoVer; alvos: Element[] }[];
+
+// O jsdom não tem telas, rolagem nem animação: a largura e a preferência são as que o teste pede.
+function simularONavegador({ larga = true, menosMovimento = false } = {}) {
+  vi.stubGlobal('matchMedia', (consulta: string) =>
+    Object.assign(new EventTarget(), {
+      matches: consulta === '(width >= 1000px)' ? larga : menosMovimento,
+    }),
+  );
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      private readonly vigia: (typeof vigias)[number];
+      constructor(aoVer: AoVer) {
+        this.vigia = { aoVer, alvos: [] };
+        vigias.push(this.vigia);
+      }
+      observe(alvo: Element) {
+        this.vigia.alvos.push(alvo);
+      }
+      disconnect() {
+        this.vigia.alvos = [];
+      }
+    },
+  );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  Element.prototype.animate = () => ({}) as Animation;
+  Element.prototype.getAnimations = () => [];
+}
+
+/** Quem vigia o elemento avisa que ele entrou na faixa da tela que interessa. */
+const entrarNaTela = (elemento: Element | null) =>
+  act(async () => {
+    for (const { aoVer, alvos } of vigias)
+      if (elemento && alvos.includes(elemento)) aoVer([{ target: elemento, isIntersecting: true }]);
+  });
+
+/** Monta a ilha e a põe na tela. Devolve as portas do HTML do build. */
+async function abrir(experiencias: readonly Registro[]): Promise<Element[]> {
+  const lido = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
+  if (!lido.ok) throw new Error(lido.erros.join('\n'));
+  porNaPagina(<Experiencia idioma="pt" conteudo={{ ...lido.valor, experiencias }} />);
+  const lugar = document.querySelector<HTMLElement>('[data-ilha="experiencia"]');
+  if (!lugar) throw new Error('a seção não tem o lugar da ilha');
+  const doBuild = portas();
+  await act(async () => montar(lugar));
+  await entrarNaTela(document.querySelector('.experiencia-portas'));
+  return doBuild;
+}
+
+const portas = () => [...document.querySelectorAll('article')];
+const botoes = () => screen.queryAllByRole('button');
+const abertas = () =>
+  botoes()
+    .filter((botao) => botao.getAttribute('aria-expanded') === 'true')
+    .map((botao) => botao.textContent);
+/** A porta em que o bot está. */
+const daVez = () => document.querySelector('[data-porta] h3')?.textContent;
+const passarOPonteiro = (porta: Element | undefined, x: number, pointerType = 'mouse') =>
+  fireEvent.pointerMove(porta as Element, { pointerType, screenX: x, screenY: 10 });
+
+beforeEach(() => {
+  vigias = [];
+  simularONavegador();
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe('no desktop, uma porta aberta por vez', () => {
+  // O React que não reconhece o HTML do build joga fora os elementos e faz outros.
+  it('aproveita o HTML do build, com a primeira aberta e o botão dentro do h3', async () => {
+    const doBuild = await abrir([UMA, DUAS]);
+
+    expect(doBuild).toHaveLength(2);
+    expect(portas().every((porta, i) => porta === doBuild[i])).toBe(true);
+    expect(abertas()).toEqual(['Uma']);
+    expect(botoes().map((botao) => botao.parentElement?.tagName)).toEqual(['H3', 'H3']);
+  });
+
+  it('cada botão diz qual lista abre', async () => {
+    await abrir([UMA, DUAS]);
+
+    expect(
+      botoes().map(
+        (botao) => document.getElementById(botao.getAttribute('aria-controls') ?? '')?.tagName,
+      ),
+    ).toEqual(['UL', 'UL']);
+  });
+
+  it('o clique abre a porta, fecha a outra e leva o bot', async () => {
+    await abrir([UMA, DUAS]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Duas' }));
+
+    expect(abertas()).toEqual(['Duas']);
+    expect(daVez()).toBe('Duas');
+  });
+
+  it.each(['{Enter}', ' '])('a tecla "%s" abre a porta com o foco', async (tecla) => {
+    await abrir([UMA, DUAS]);
+
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard(tecla);
+
+    expect(abertas()).toEqual(['Duas']);
+    expect(document.activeElement?.textContent).toBe('Duas');
+  });
+
+  it('o mouse que passa por cima abre a porta', async () => {
+    await abrir([UMA, DUAS, TRES]);
+
+    passarOPonteiro(portas()[2], 900);
+
+    expect(abertas()).toEqual(['Três']);
+  });
+
+  it('o dedo que arrasta a página não abre porta', async () => {
+    await abrir([UMA, DUAS]);
+
+    passarOPonteiro(portas()[1], 900, 'touch');
+
+    expect(abertas()).toEqual(['Uma']);
+  });
+
+  // A porta que anda por baixo do mouse parado também avisa: não é a pessoa que se mexeu.
+  it('o mouse parado não desfaz a escolha do teclado', async () => {
+    await abrir([UMA, DUAS, TRES]);
+    passarOPonteiro(portas()[0], 300);
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+
+    passarOPonteiro(portas()[1], 300);
+
+    expect(abertas()).toEqual(['Três']);
+  });
+
+  it('o toque no bot o leva para a porta seguinte, e da última para a primeira', async () => {
+    await abrir([UMA, DUAS]);
+    const bot = document.querySelector('[data-bot]') as Element;
+
+    fireEvent.pointerDown(bot);
+    expect(abertas()).toEqual(['Duas']);
+
+    fireEvent.pointerDown(bot);
+    expect(abertas()).toEqual(['Uma']);
+  });
+});
+
+describe('com movimento reduzido', () => {
+  beforeEach(() => simularONavegador({ menosMovimento: true }));
+
+  it('todas chegam abertas, e o mouse que passa não fecha nenhuma', async () => {
+    await abrir([UMA, DUAS]);
+
+    passarOPonteiro(portas()[1], 900);
+
+    expect(abertas()).toEqual(['Uma', 'Duas']);
+  });
+
+  it('a escolha continua funcionando: abre uma e fecha a outra', async () => {
+    await abrir([UMA, DUAS]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Uma' }));
+
+    expect(abertas()).toEqual(['Uma']);
+  });
+});
+
+describe('uma sobre a outra, todas abertas', () => {
+  it('no celular não há botão, e o bot vai para a porta que está sendo lida', async () => {
+    simularONavegador({ larga: false });
+    await abrir([UMA, DUAS]);
+    expect(botoes()).toEqual([]);
+    expect(daVez()).toBe('Uma');
+
+    await entrarNaTela(portas()[1] ?? null);
+
+    expect(daVez()).toBe('Duas');
+  });
+
+  it('no celular, o toque numa porta chama o bot', async () => {
+    simularONavegador({ larga: false });
+    await abrir([UMA, DUAS]);
+
+    fireEvent.pointerDown(portas()[1] as Element);
+
+    expect(daVez()).toBe('Duas');
+  });
+
+  it('com movimento reduzido, o bot do celular não anda com a leitura', async () => {
+    simularONavegador({ larga: false, menosMovimento: true });
+    await abrir([UMA, DUAS]);
+
+    await entrarNaTela(portas()[1] ?? null);
+
+    expect(daVez(), 'fica onde o build o pôs').toBeUndefined();
+  });
+
+  it.each([
+    ['uma experiência', [UMA]],
+    ['quatro experiências', [UMA, DUAS, TRES, QUATRO]],
+  ])('no desktop, com %s, também não há botão', async (_quantas, experiencias) => {
+    await abrir(experiencias);
+
+    expect(portas()).toHaveLength(experiencias.length);
+    expect(botoes()).toEqual([]);
+  });
+});
