@@ -971,6 +971,113 @@ describe('ordem dos projetos (R-03)', () => {
   });
 });
 
+describe('ordem das experiências (R-05)', () => {
+  const SEM_DATAS = { inicio: undefined, fim: undefined };
+
+  /** Os ids das experiências na ordem da página; com o conteúdo inválido, os erros. */
+  function idsNaPagina(experiencias: Record<string, Record<string, unknown>>): readonly string[] {
+    const lidos = arquivos().filter(({ caminho }) => caminho !== 'experiencias/suporte.ts');
+    for (const [id, campos] of Object.entries(experiencias))
+      lidos.push({ caminho: `experiencias/${id}.ts`, dados: { ...EXPERIENCIA, ...campos } });
+    const resultado = validarConteudo(PASTA, lidos);
+    return resultado.ok ? resultado.valor.experiencias.map(({ id }) => id) : resultado.erros;
+  }
+
+  it('a de desenvolvimento vem antes da de suporte, mesmo mais antiga', () => {
+    expect(
+      idsNaPagina({
+        'a-suporte': { area: 'suporte', inicio: '2024-01', fim: undefined },
+        'b-dev': { area: 'desenvolvimento', inicio: '2019-01', fim: '2019-06' },
+      }),
+    ).toEqual(['b-dev', 'a-suporte']);
+  });
+
+  it('na mesma área, a que ainda corre vem antes da que terminou', () => {
+    expect(
+      idsNaPagina({
+        'a-terminada': { inicio: '2023-01', fim: '2024-06' },
+        'b-em-curso': { inicio: '2020-01', fim: undefined },
+      }),
+    ).toEqual(['b-em-curso', 'a-terminada']);
+  });
+
+  it('entre as terminadas, a de fim mais novo vem primeiro', () => {
+    expect(
+      idsNaPagina({
+        'a-antiga': { inicio: '2019-01', fim: '2020-06' },
+        'b-nova': { inicio: '2021-01', fim: '2022-06' },
+      }),
+    ).toEqual(['b-nova', 'a-antiga']);
+  });
+
+  it('com o mesmo fim, a de início mais novo vem primeiro', () => {
+    expect(
+      idsNaPagina({
+        'a-longa': { inicio: '2019-01', fim: '2022-06' },
+        'b-curta': { inicio: '2021-01', fim: '2022-06' },
+      }),
+    ).toEqual(['b-curta', 'a-longa']);
+  });
+
+  it('a marcada com atual conta como em curso, mesmo sem data', () => {
+    expect(
+      idsNaPagina({
+        'a-terminada': { inicio: '2023-01', fim: '2024-06' },
+        'b-atual': { ...SEM_DATAS, atual: true },
+      }),
+    ).toEqual(['b-atual', 'a-terminada']);
+  });
+
+  it('a que não tem data nenhuma vem por último na área dela', () => {
+    expect(
+      idsNaPagina({
+        'a-sem-data': SEM_DATAS,
+        'b-antiga': { inicio: '2015-01', fim: '2015-06' },
+      }),
+    ).toEqual(['b-antiga', 'a-sem-data']);
+  });
+
+  it('com as mesmas datas, o papel em português desempata, com os acentos no lugar', () => {
+    expect(
+      idsNaPagina({
+        a: { papel: { pt: 'Zeladoria', en: 'A' } },
+        b: { papel: { pt: 'Análise', en: 'Z' } },
+      }),
+    ).toEqual(['b', 'a']);
+  });
+});
+
+describe('experiência atual sem data de início (R-05)', () => {
+  const SEM_DATAS = { ...EXPERIENCIA, inicio: undefined, fim: undefined };
+  const SO_SEM_DATAS =
+    'conteudo/experiencias/suporte.ts: atual: só vale sem inicio e sem fim; apague esta linha (com inicio e sem fim, a página já mostra "atual")';
+
+  it('aceita atual: true sem início e sem fim, e passa a marca às páginas', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      arquivos({ 'experiencias/suporte.ts': { ...SEM_DATAS, atual: true } }),
+    );
+
+    expect(resultado.ok && resultado.valor.experiencias[0]?.atual).toBe(true);
+  });
+
+  it.each([
+    ['com o início', { inicio: '2024-01' }],
+    ['com o fim', { fim: '2024-06' }],
+    ['com os dois', { inicio: '2024-01', fim: '2024-06' }],
+  ])('recusa atual: true %s, e diz o que fazer', (_caso, datas) => {
+    expect(
+      erros(arquivos({ 'experiencias/suporte.ts': { ...SEM_DATAS, ...datas, atual: true } })),
+    ).toEqual([SO_SEM_DATAS]);
+  });
+
+  it('recusa atual: false, que não marca nada', () => {
+    expect(erros(arquivos({ 'experiencias/suporte.ts': { ...SEM_DATAS, atual: false } }))).toEqual([
+      'conteudo/experiencias/suporte.ts: atual: use atual: true, ou apague a linha',
+    ]);
+  });
+});
+
 describe('campos opcionais do projeto (R-03)', () => {
   const SEM_OS_DOIS = {
     titulo: { pt: 'Loja fictícia', en: 'Fictional store' },
