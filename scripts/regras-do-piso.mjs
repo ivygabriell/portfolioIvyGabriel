@@ -59,19 +59,48 @@ const SEM_DDD = String.raw`9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPAC
 // liberar; a regra telefone-br-certificado confere o link inteiro.
 const SO_DIGITOS = String.raw`(?:/verify/|^\.?|[^0-9A-Za-z.]|[^0-9]\.)(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
 
-const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})(?:[^0-9A-Za-z]|$)`;
+// Outro telefone logo depois do número, com um só separador entre os dois (issue #139). O
+// gitleaks não sobrepõe achados: o separador fica no fim do primeiro, e, quando a lista
+// permitida aceita o primeiro (um link de certificado, um período), o telefone ficava sem o
+// caractere que precisa vir antes dele. Com os dois no mesmo achado, ele deixa de ter a forma
+// aceita e acusa. São as formas da regra, menos a de um período (PERIODO, abaixo): o DDD de 10
+// a 12, sem o 55 e sem o zero, o ponto ou a barra e dois anos com hífen.
+const SEM_PONTO = String.raw`(?:${ESPACOS}|[${HIFENS}])`;
+// (DD) NNNN-NNNN, DD NNNN-NNNN e as outras de EM_METADES, menos o ponto depois do DDD.
+const COLADO_EM_METADES = String.raw`${DDI}(?:${DDD_ENTRE_PARENTESES}${SEPARADOR}?|${DDD}${SEM_PONTO}?)(?:9${SEPARADOR}?)?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4}`;
+// DD.9NNNN-NNNN, DD.9NNNN.NNNN, DD.NNNN.NNNN
+const COLADO_COM_PONTO = String.raw`${DDI}${DDD}\.(?:9${SEPARADOR}?[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)|[0-9]{4}(?:${ESPACOS}|\.))[0-9]{4}`;
+// DD/9NNNNNNNN, DD / 9NNNN-NNNN, DD/NNNNNNNN
+const COLADO_COM_BARRA = String.raw`${DDI}${DDD}(?:\s?/\s?(?:${CELULAR}|9[0-9]{4}(?:${HIFEN_COM_ESPACOS}|${ESPACOS}|\.)[0-9]{4})|/${OITO_DIGITOS})`;
+// DD.NNNN-NNNN e DD/NNNN-NNNN: com um DDD que não é um mês de 10 a 12, quaisquer metades; com um
+// deles, só as que não são dois anos (ou são, de 20xx para 19xx), como na lista do período.
+const DDD_FORA_DO_MES = String.raw`(?:\+?55${SEPARADOR}?${DDD}|0[1-9][0-9]|1[3-9]|[2-9][0-9])`;
+const FORA_DOS_ANOS = '(?:[03-9][0-9]{2}|1[0-8][0-9]|19[0-4]|2[1-9][0-9]|20[4-9])[0-9]';
+const COLADO_COMO_PERIODO = String.raw`(?:${DDD_FORA_DO_MES}(?:\.[0-9]|/[2-5])[0-9]{3}${HIFEN_COM_ESPACOS}[0-9]{4}|1[0-2](?:\.(?:${FORA_DOS_ANOS}${HIFEN_COM_ESPACOS}[0-9]{4}|[0-9]{4}${HIFEN_COM_ESPACOS}${FORA_DOS_ANOS}|20[0-9]{2}${HIFEN_COM_ESPACOS}19[0-9]{2})|/(?:(?:2[1-9][0-9]|20[4-9]|[3-5][0-9]{2})[0-9]${HIFEN_COM_ESPACOS}[0-9]{4}|[2-5][0-9]{3}${HIFEN_COM_ESPACOS}(?:${FORA_DOS_ANOS}|19[0-9]{2}))))`;
+// DD9NNNNNNNN, DDNNNNNNNN, com o separador antes: aqui o ponto sozinho não vale (casa decimal).
+const COLADO_SO_DIGITOS = String.raw`[^0-9A-Za-z.]\.?(?:55)?${DDD}(?:${CELULAR}|${FIXO})`;
+const FIM = '(?:[^0-9A-Za-z]|$)';
+// O telefone colado vem primeiro. Sem ele, o fim é só o caractere depois do número, como
+// antes da issue #139: esta regra acusa tudo o que acusava.
+const FIM_DO_TELEFONE = `(?:(?:[^0-9A-Za-z](?:${COLADO_EM_METADES}|${COLADO_COM_PONTO}|${COM_DDD_SEPARADO}|${COLADO_COM_BARRA}|${COLADO_COMO_PERIODO}|${EM_TRINCAS}|${SEM_DDD})|${COLADO_SO_DIGITOS})${FIM}|${FIM})`;
+
+const TELEFONE_BR = `(?:(?:^|[^0-9A-Za-z])(?:${EM_METADES}|${COM_DDD_SEPARADO}|${COM_BARRA}|${EM_TRINCAS}|${SEM_DDD})|${SO_DIGITOS})${FIM_DO_TELEFONE}`;
 
 // O telefone como id de um link de certificado (link-de-certificado.mjs, issue #122), numa
-// regra própria: telefone-br continua igual, e o que esta regra põe no achado (o link
+// regra própria: telefone-br não confere o link, e o que esta regra põe no achado (o link
 // inteiro, com o caminho) não esconde de telefone-br um número no caminho nem logo depois do
 // link; cada regra do gitleaks varre o arquivo sozinha. O achado é o link de qualquer host,
-// com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. Depois do
-// número: o fim do caminho; senão, uma pontuação com o caractere seguinte (".pdf" não é o fim
-// de uma frase, e a lista permitida não confunde os dois); senão, um caractere que não é
-// letra nem dígito. O gitleaks lê o arquivo inteiro, e não linha a linha: a quebra de linha
-// antes do link vale como o começo do texto.
+// com o que vem antes dele, ou só o /verify/ (o link fora da forma), e o número. O gitleaks lê
+// o arquivo inteiro, e não linha a linha: a quebra de linha antes do link vale como o começo do
+// texto.
 const ABRE_NO_ARQUIVO = String.raw`(?:[\r\n]|${ABRE_O_LINK})`;
-const TELEFONE_BR_CERTIFICADO = String.raw`(?:(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}|/verify/)(?:55)?${DDD}(?:${CELULAR}|${FIXO})(?:${FIM_DO_CAMINHO}|[.,;:!]\S|[^0-9A-Za-z])`;
+// O que entra no achado depois do número, para a lista permitida conferir o fim do caminho:
+// uma pontuação com o caractere seguinte (".pdf" não é o fim de uma frase); senão, um caractere
+// que não é letra, dígito nem espaço. O espaço e a quebra de linha ficam fora do achado (\b),
+// para abrir o link seguinte: links aceitos um por linha passam (issue #139). O CR entra: num
+// CRLF, o LF abre o link; sozinho, ele não abre um link nas buscas do piso.
+const DEPOIS_DO_ID = String.raw`(?:[.,;:!][\S\r]|[^\s0-9A-Za-z]|\r|\b)`;
+const TELEFONE_BR_CERTIFICADO = String.raw`(?:(?:^|${ABRE_NO_ARQUIVO})${LINK_ATE_O_ID}|/verify/)(?:55)?${DDD}(?:${CELULAR}|${FIXO})${DEPOIS_DO_ID}`;
 
 // As exceções espelham as listas permitidas das regras telefone-br e telefone-br-certificado
 // no .gitleaks.toml, e um teste compara o texto delas.
