@@ -53,17 +53,17 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 - **Necessidade:** "preciso entender em segundos quem é essa pessoa, o que ela faz e para que vaga serve, para decidir se continuo lendo." Confirmada em 2026-11-28.
 - **História:** como recrutador, quero ver logo no topo o nome, a área e o nível buscado, para decidir se a pessoa serve para a vaga.
 - **Regras de negócio:**
-  - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). Tudo aparece sem rolar, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). No desktop (1280 × 720), tudo aparece sem rolar. No celular, a primeira tela traz o nome e o retrato, e o título, o nível, a frase e o currículo vêm logo abaixo; a modalidade não aparece no topo, e o contato fica no menu (escolha da pessoa em 2026-12-24, vendo as duas versões).
   - Links para o GitHub e o LinkedIn ficam no topo e no contato.
   - **Nicho financeiro** (pedido da pessoa em 2026-12-19): o topo deixa claro o foco em sistemas financeiros (pagamentos, análise de risco e banco), na frase ou numa linha curta ao lado do título. A frase diz foco e interesse, nunca experiência que ela não tem.
   - O menu leva às seções que existem. O link de uma seção vazia não aparece.
   - Os textos vêm do conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do GitHub ou do LinkedIn, ou PDF do currículo, ausente: o atalho some, e o resto continua.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nome, título, nível, modalidade, frase e botões visíveis sem rolar nos dois tamanhos e nos dois idiomas.
+  - [ ] `[auto]` No desktop, nome, título, nível, modalidade, frase e botões visíveis sem rolar; no celular, o nome e o retrato sem rolar, e o resto na ordem do desenho. Nos dois idiomas.
   - [ ] `[auto]` Sem um dos links no conteúdo, só aquele atalho some.
   - [ ] `[auto]` O menu leva a cada seção existente e não mostra seção vazia.
-  - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, sem rolar, nos dois tamanhos e nos dois idiomas.
+  - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, nos dois tamanhos e nos dois idiomas; no desktop, sem rolar.
   - [ ] `[manual: pessoa]` Título e frase aprovados por ela, e sustentáveis numa entrevista.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (decide os 30 segundos); esforço P; risco baixo.
@@ -443,6 +443,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 2. **Habilidades abrem montadas**, e bagunçar vira a ação do botão (R-11).
 3. **Sem sons na estreia** (R-39).
 4. **Bots sem botão de pausa**, parados para quem usa "reduzir movimento" (R-38).
+5. **Topo no celular como na página aprovada**, com o retrato antes do texto e do currículo (R-01).
 
 **2026-12-20 (escolha das variações):** entre duas variações por ponto, ela escolheu:
 1. **Quem constrói:** linha de montagem, só com os bots interagindo e nada sobre o método (R-38). A lista visível de passos do pagamento sai (R-37).
