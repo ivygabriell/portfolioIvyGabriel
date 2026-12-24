@@ -16,6 +16,8 @@ export function iniciar(documento: Document, janela: Janela): void {
   if (documento.querySelector('[data-escolher-idioma]')) {
     const idioma = idiomaDoNavegador(janela.navigator.languages);
     if (idioma) janela.location.replace(INICIO[idioma]);
+    // Só a raiz que fica pede as fontes (fontes.css): o salto cancelaria os pedidos.
+    else documento.documentElement.dataset.parada = '';
     return;
   }
 
