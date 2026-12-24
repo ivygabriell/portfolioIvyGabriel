@@ -18,12 +18,12 @@ export default {
   sobreMim: {
     texto: [
       {
-        pt: 'Texto fictício sobre quem eu sou e como trabalho. Tem o tamanho do parágrafo da tela, para mostrar como o crachá acomoda algumas linhas.',
-        en: 'Sample text about who I am and how I work. It is as long as the paragraph in the design, to show how the badge fits a few lines.',
+        pt: 'Texto fictício sobre quem eu sou e como trabalho. Tem o tamanho do parágrafo da tela, para mostrar como o crachá acomoda algumas linhas, e será trocado pelo texto real antes de publicar.',
+        en: 'Sample text about who I am and how I work. It is as long as the paragraph in the design, to show how the badge fits a few lines, and will be replaced by the real text before publishing.',
       },
       {
-        pt: 'Segundo parágrafo fictício, trocado pelo texto real antes de publicar.',
-        en: 'A second sample paragraph, replaced by the real text before publishing.',
+        pt: 'Segundo parágrafo fictício, para o texto ter mais de um.',
+        en: 'A second sample paragraph, so the text has more than one.',
       },
     ],
     softSkills: [
