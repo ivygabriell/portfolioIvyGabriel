@@ -70,8 +70,9 @@ interface Quadro {
   fase: string | undefined;
   cor: string;
   rolagem: number;
-  /** O meio do bot, em px do alto da tela. */
+  /** O meio do bot, em px do alto e da esquerda da tela. */
   meio: number;
+  lado: number;
 }
 
 // Anota cada quadro da página, até o teste pedir a lista.
@@ -82,12 +83,13 @@ async function anotarOsQuadros(pagina: Page): Promise<() => Promise<Quadro[]>> {
     const bot = link?.querySelector('[data-bot]');
     if (!link || !bot) throw new Error('sem o link ou o bot');
     requestAnimationFrame(function anotar() {
-      const { top, bottom } = bot.getBoundingClientRect();
+      const { top, bottom, left, right } = bot.getBoundingClientRect();
       quadros.push({
         fase: link.dataset.fase,
         cor: bot.getAttribute('class') ?? '',
         rolagem: window.scrollY,
         meio: (top + bottom) / 2,
+        lado: (left + right) / 2,
       });
       requestAnimationFrame(anotar);
     });
@@ -110,28 +112,46 @@ test.describe('a decolagem (R-06)', () => {
       await expect(nome(page)).toBeFocused();
       expect(await rolagem(page)).toBe(0);
       await expect(page).toHaveURL(`${site()}/pt/#topo`);
-      const voo = (await quadros()).filter(({ fase }) => fase === 'voa');
+      const todos = await quadros();
+      const voo = todos.filter(({ fase }) => fase === 'voa');
       const altura = page.viewportSize()?.height ?? 0;
       // No meio da subida, com a página andando, o bot está no meio da tela.
       const noMeio = voo.filter(({ meio }) => Math.abs(meio - altura / 2) < 30);
       expect(new Set(noMeio.map((quadro) => quadro.rolagem)).size).toBeGreaterThan(3);
+      const chao = todos[0]?.lado ?? NaN;
+      expect(
+        voo.filter(({ lado }) => Math.abs(lado - chao) > 1),
+        'sobe em linha reta',
+      ).toEqual([]);
       expect(new Set(voo.map(({ cor }) => cor)).size, 'cores do voo').toBe(4);
       // Depois, o bot está de volta ao rodapé.
       await expect(voltar(page)).not.toHaveAttribute('data-fase');
       expect((await rodape(page).locator('[data-bot]').boundingBox())?.y).toBeGreaterThan(altura);
     });
 
-  test('rolar no meio da subida para ali, e a página fica com quem rolou', async ({ page }) => {
+  // O gesto sai da própria página, num quadro do meio da subida: vindo do teste, poderia chegar tarde.
+  test('rolar no meio da subida para ali, e a página fica onde está', async ({ page }) => {
     await esperarOsPulinhos(page);
+    const partida = await rolagem(page);
+    const parou = page.evaluate(
+      (comeco) =>
+        new Promise<number>((pronto) => {
+          requestAnimationFrame(function esperar() {
+            if (window.scrollY > comeco - 100) return requestAnimationFrame(esperar);
+            document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 40 }));
+            pronto(window.scrollY);
+          });
+        }),
+      partida,
+    );
     await voltar(page).click();
-    await expect(voltar(page)).toHaveAttribute('data-fase', 'voa');
-
-    await page.mouse.wheel(0, 40);
+    const onde = await parou;
+    expect(onde).toBeGreaterThan(0);
 
     await expect(voltar(page)).not.toHaveAttribute('data-fase');
     // Mais do que a subida inteira duraria.
     await page.waitForTimeout(1800);
-    expect(await rolagem(page)).toBeGreaterThan(200);
+    expect(await rolagem(page)).toBe(onde);
     await expect(nome(page)).not.toBeFocused();
   });
 
@@ -146,7 +166,23 @@ test.describe('a decolagem (R-06)', () => {
 
     await voltar(page).hover();
 
+    // Num aparelho só de toque, não há ponteiro para parar em cima do link.
+    const temPonteiro = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+    await expect(bot).toHaveCSS('animation-name', temPonteiro ? 'none' : 'rodape-pulinho');
+  });
+
+  test('com o foco do teclado no link, os pulinhos param, e voltam sem ele', async ({ page }) => {
+    await esperarOsPulinhos(page);
+    const bot = rodape(page).locator('[data-bot]');
+    await expect(bot).toHaveCSS('animation-name', 'rodape-pulinho');
+
+    // Uma tecla antes: o anel, e com ele a pausa, só aparece para quem usa o teclado.
+    await page.keyboard.press('Shift');
+    await voltar(page).focus();
     await expect(bot).toHaveCSS('animation-name', 'none');
+
+    await voltar(page).blur();
+    await expect(bot).toHaveCSS('animation-name', 'rodape-pulinho');
   });
 
   // O lugar da ilha já está no HTML com o tamanho certo: a página não pula quando ela monta.
@@ -169,24 +205,23 @@ test.describe('a decolagem (R-06)', () => {
   });
 });
 
-test.describe('com movimento reduzido', () => {
-  test.use({ reducedMotion: 'reduce' });
+// Abre com movimento e só depois o reduz: assim, o teste prova que a ilha está montada.
+test('com movimento reduzido, o salto é direto, sem decolagem, e o bot não se mexe', async ({
+  page,
+}) => {
+  await esperarOsPulinhos(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(voltar(page)).toHaveAttribute('data-pulando', 'false');
+  const quadros = await anotarOsQuadros(page);
 
-  test('o salto é direto, sem decolagem, e o bot não se mexe', async ({ page }) => {
-    const ilha = page.waitForResponse(/Rodape\.ilha-.*\.js$/);
-    await irAoRodape(page);
-    await ilha;
-    const quadros = await anotarOsQuadros(page);
+  await voltar(page).click();
 
-    await voltar(page).click();
-
-    await expect(nome(page)).toBeFocused();
-    expect(await rolagem(page)).toBe(0);
-    const vistos = await quadros();
-    expect(vistos.filter(({ fase }) => fase !== undefined)).toEqual([]);
-    expect(new Set(vistos.map(({ cor }) => cor)).size).toBe(1);
-    await expect(rodape(page).locator('[data-bot]')).toHaveCSS('animation-name', 'none');
-  });
+  await expect(nome(page)).toBeFocused();
+  expect(await rolagem(page)).toBe(0);
+  const vistos = await quadros();
+  expect(vistos.filter(({ fase }) => fase !== undefined)).toEqual([]);
+  expect(new Set(vistos.map(({ cor }) => cor)).size).toBe(1);
+  await expect(rodape(page).locator('[data-bot]')).toHaveCSS('animation-name', 'none');
 });
 
 test.describe('voltar ao topo sem a decolagem (R-06)', () => {
@@ -275,6 +310,26 @@ test.describe('nada se cobre nem passa da tela', () => {
     }
   });
 
+  // O ponto mais alto do salto, parado: 14,5% da volta de 2,3 s.
+  test('no alto do pulinho, o bot também não cobre nada', async ({ page }) => {
+    await irAoRodape(page);
+    const alturaDoBot = async () =>
+      (await caixasDoRodape(page)).find(({ nome }) => nome === 'bot')?.y ?? NaN;
+    const noChao = await alturaDoBot();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await acrescentarRegra(
+      page,
+      '.rodape-bot svg { animation: rodape-pulinho 2300ms -333.5ms paused !important }',
+    );
+    expect(await alturaDoBot(), 'o bot está no ar').toBeLessThan(noChao - 10);
+
+    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+      await page.setViewportSize({ width, height: 720 });
+
+      expect(await defeitos(page), `${width} px`).toEqual([]);
+    }
+  });
+
   // O espaçamento da WCAG 1.4.12, que quem lê pode pedir ao navegador.
   test('com mais espaço entre letras, palavras e linhas, nada se perde', async ({ page }) => {
     await irAoRodape(page);
@@ -335,22 +390,25 @@ test.describe('acessibilidade do rodapé', () => {
       colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
     });
     await irAoRodape(page);
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    const aVista = () =>
+      rodape(page).evaluate((raiz) => {
+        const pista = raiz.querySelector('.rodape-pista');
+        const texto = raiz.querySelector('.rodape-voltar');
+        if (!pista || !texto) throw new Error('sem o chão ou o texto do link');
+        const fundo = getComputedStyle(raiz).backgroundColor;
+        const chao = getComputedStyle(pista);
+        return {
+          chao: parseFloat(chao.borderBottomWidth) > 0 && chao.borderBottomColor !== fundo,
+          texto: getComputedStyle(texto).color !== fundo,
+        };
+      });
 
-    const cores = await rodape(page).evaluate((raiz) => {
-      const corDe = (seletor: string, qual: 'color' | 'borderBottomColor' | 'backgroundColor') => {
-        const item = raiz.querySelector(seletor);
-        if (!item) throw new Error(`sem ${seletor}`);
-        return getComputedStyle(item)[qual];
-      };
-      return {
-        chao: corDe('.rodape-pista', 'borderBottomColor'),
-        texto: corDe('.rodape-voltar', 'color'),
-        fundo: getComputedStyle(raiz).backgroundColor,
-      };
-    });
+    expect(await aVista()).toEqual({ chao: true, texto: true });
 
-    expect(cores.chao).not.toBe(cores.fundo);
-    expect(cores.texto).not.toBe(cores.fundo);
+    // Controle: sem a borda, o teste acusa.
+    await acrescentarRegra(page, '.rodape-pista { border-bottom-style: none !important }');
+    expect(await aVista()).toEqual({ chao: false, texto: true });
   });
 
   test('o axe não acusa nada no rodapé', async ({ page }) => {

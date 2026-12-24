@@ -77,6 +77,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Sem ninguém para olhar, o bot olha para o céu, acima dele. O tempo é menor que o da primeira
+// piscada, que também mudaria o olho.
+describe('os olhos', () => {
+  const olho = () => link().querySelector('[data-olho]')?.getAttribute('d');
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return new DOMRect(0, this.matches('.rodape-ceu') ? 0 : 500, 0, 0);
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('olham para cima', () => {
+    abrir();
+    const deFrente = olho();
+
+    passar(800);
+
+    expect(olho()).not.toBe(deFrente);
+  });
+
+  it('com movimento reduzido, ficam de frente', () => {
+    abrir({ menosMovimento: true });
+    const deFrente = olho();
+
+    passar(800);
+
+    expect(olho()).toBe(deFrente);
+  });
+});
+
 describe('os pulinhos', () => {
   it('só com o rodapé na tela', () => {
     abrir();

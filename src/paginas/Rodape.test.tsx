@@ -48,6 +48,13 @@ describe('contato rápido', () => {
     expect(textos(pagina, '.rodape-contato li')).toEqual(['E-mail']);
   });
 
+  it.each([
+    ['LinkedIn', { linkedin: undefined }, ['E-mail', 'GitHub']],
+    ['GitHub', { github: undefined }, ['E-mail', 'LinkedIn']],
+  ])('sem o %s, os outros continuam', (_perfil, contato, esperados) => {
+    expect(textos(abrir('pt', contato), '.rodape-contato li')).toEqual(esperados);
+  });
+
   // O desenho não tem rótulo à vista: o nome das listas é só para quem ouve.
   it('as duas listas dizem o que são ao leitor de tela', () => {
     const nomes = [...abrir('pt').querySelectorAll('ul')].map((lista) =>
