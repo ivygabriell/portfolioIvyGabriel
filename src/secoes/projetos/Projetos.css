@@ -78,10 +78,11 @@
   font-family: var(--fonte-texto);
 }
 
-/* Quando a fila quebra, o anel de foco de um não encosta no de baixo. */
+/* O anel de foco não encosta nas tecnologias nem, quando a fila quebra, no link de baixo. */
 .projetos-links {
   display: flex;
   flex-wrap: wrap;
+  margin-top: var(--folga-do-anel);
   font-size: var(--tamanho-3);
   font-weight: var(--peso-negrito);
   gap: 14px 22px;
@@ -90,7 +91,7 @@
 
 .projetos-link,
 .projetos-em-breve {
-  padding-block: 10px;
+  padding-block: 3px 10px;
 }
 
 .projetos-em-breve {
@@ -99,7 +100,7 @@
 
 /* O sublinhado é um traço no fundo, que encolhe com o mouse ou o foco. */
 .projetos-link {
-  background: linear-gradient(currentcolor, currentcolor) 0 36px / 100% 2.5px no-repeat;
+  background: linear-gradient(currentcolor, currentcolor) 0 29px / 100% 2.5px no-repeat;
   text-decoration: none;
   transition: background-size var(--duracao-cor) var(--curva-saida);
 }
