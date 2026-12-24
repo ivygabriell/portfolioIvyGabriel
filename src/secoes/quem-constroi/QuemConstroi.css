@@ -14,7 +14,8 @@
   grid-column: 1;
 }
 
-/* As letras passam na frente dos bots, que ficam na obra. */
+/* As letras passam na frente dos bots, que ficam na obra. O ponteiro passa por elas: no desktop, a
+   caixa do título cobre a fala, que a pessoa pode querer selecionar. */
 .quem-constroi > h2 {
   position: relative;
   z-index: 1;
@@ -25,6 +26,7 @@
   font-weight: var(--peso-nome);
   letter-spacing: 0;
   line-height: 0.88;
+  pointer-events: none;
 }
 
 .quem-constroi-palavra {
@@ -38,7 +40,6 @@
   display: inline-block;
   margin-right: -0.045em;
   letter-spacing: 0 !important;
-  pointer-events: none;
 }
 
 .quem-constroi-letra::before {

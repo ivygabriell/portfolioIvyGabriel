@@ -32,6 +32,8 @@ export function Obra({ bots, derrubar }: PropriedadesDaObra) {
   const secao = useRef<Element>(null);
   const cena = useRef<Cena>(null);
   const peca = useRef<Element>(null);
+  // Quantas vezes o botão foi apertado. Nada na tela o mostra: é o sinal que o teste sem rastro
+  // procura, porque a queda da entrada mexe nas letras antes de qualquer clique.
   const [vezes, setVezes] = useState(0);
   // A queda começa quando a obra chega à tela, e o movimento vale enquanto o título aparece.
   const chegou = useMovimento(obra);
@@ -60,6 +62,7 @@ export function Obra({ bots, derrubar }: PropriedadesDaObra) {
 
   return (
     <div
+      // Os dois ficam prontos antes dos efeitos do useMovimento, que os vigiam.
       ref={(elemento) => {
         obra.current = elemento;
         secao.current = elemento?.closest('section') ?? null;

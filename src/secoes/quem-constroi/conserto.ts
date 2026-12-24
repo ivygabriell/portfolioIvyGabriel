@@ -95,7 +95,7 @@ export function botEm(tempo: number, vez: number, { vaga, chao, posto, raio, alt
   const ateALetra = Math.max(0, chao - 2 * raio - altura / 2 - 2);
   return {
     x: ((vaga - posto) * entrou - vaga * subiu) * (1 - voltou),
-    y: 0 - ateALetra * subiu * (1 - desceu) - arco(voltou) * raio * 0.55,
+    y: -ateALetra * subiu * (1 - desceu) - arco(voltou) * raio * 0.55,
     amasso: mola(tempo, [
       [CAI, 5],
       [agacha, -5],
@@ -109,7 +109,7 @@ export function botEm(tempo: number, vez: number, { vaga, chao, posto, raio, alt
 export function puloEm(tempo: number, raio: number) {
   return {
     x: 0,
-    y: 0 - arco(parte(tempo, 0, PULA)) * raio * 1.2,
+    y: -arco(parte(tempo, 0, PULA)) * raio * 1.2,
     amasso: mola(tempo, [[PULA, 6]]),
   };
 }

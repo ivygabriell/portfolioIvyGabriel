@@ -116,8 +116,35 @@ describe('a queda, na entrada', () => {
     expect(letra?.style.transform).toBe(onde);
 
     naTela(true);
+    passar(32);
+    expect(caidas(), 'o tempo fora da tela não conta').toBe('OSRI');
     passar(ATE_O_FIM);
     expect(caidas()).toBe('');
+  });
+
+  it('com a obra fora e o título ainda à vista, o conserto segue', async () => {
+    await montarASecao();
+    naTela(true);
+    passar(1000);
+
+    naTela(false, '.quem-constroi-obra');
+    passar(ATE_O_FIM);
+
+    expect(caidas()).toBe('');
+  });
+
+  it('as letras voltam uma a uma, na ordem dos bots', async () => {
+    await montarASecao();
+    naTela(true);
+    passar(1000);
+    const vistas = [caidas()];
+
+    for (let ms = 0; ms < ATE_O_FIM; ms += 50) {
+      passar(50);
+      if (caidas() !== vistas.at(-1)) vistas.push(caidas());
+    }
+
+    expect(vistas).toEqual(['OSRI', 'SRI', 'RI', 'I', '']);
   });
 
   it('o leitor de tela lê o título inteiro com as letras no chão', async () => {
@@ -133,7 +160,8 @@ describe('a queda, na entrada', () => {
     await montarASecao({ menosMovimento: true });
     naTela(true);
 
-    passar(ATE_O_FIM);
+    // Aqui, sem o pedido, as quatro letras estariam no chão.
+    passar(1000);
 
     expect(caidas()).toBe('');
   });
@@ -196,10 +224,49 @@ describe('o clique no bot', () => {
     expect(bot('builder').style.transform).toBe('');
   });
 
+  it('no meio do conserto, não faz nada: a letra não fica no chão', async () => {
+    await montarASecao();
+    naTela(true);
+    passar(450 + 1900);
+    expect(caidas()).toContain('O');
+
+    await userEvent.click(bot('lead'));
+    passar(ATE_O_FIM);
+
+    expect(caidas()).toBe('');
+  });
+
   it('é só enfeite: não tem foco nem papel de controle', async () => {
     await montarASecao();
 
     expect(screen.getAllByRole('button')).toEqual([botao()]);
     expect(bot('lead').tabIndex).toBe(-1);
+  });
+});
+
+describe('os olhos', () => {
+  // O meio do olho direito de cada bot, na largura do desenho.
+  const meios = () =>
+    [...document.querySelectorAll('[data-olho="1"]')].map((olho) => {
+      const pontos = [...(olho.getAttribute('d') ?? '').matchAll(/([\d.]+) [\d.]+/g)];
+      return pontos.reduce((soma, [, x]) => soma + Number(x), 0) / pontos.length;
+    });
+  const apontar = (clientX: number) => {
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY: 0, bubbles: true }));
+    passar(700);
+  };
+
+  it('dos quatro seguem o ponteiro', async () => {
+    await montarASecao();
+    naTela(true);
+
+    apontar(900);
+    const paraADireita = meios();
+    apontar(-900);
+    const paraAEsquerda = meios();
+
+    expect(paraADireita).toHaveLength(4);
+    for (const [i, meio] of paraADireita.entries())
+      expect(meio).toBeGreaterThan((paraAEsquerda[i] ?? Infinity) + 10);
   });
 });

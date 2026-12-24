@@ -111,6 +111,20 @@ test.describe('parada', () => {
     await expect(secao(page).getByRole('listitem')).toHaveCount(4);
     await expect(secao(page).getByRole('button')).toHaveCount(0);
     expect(await foraDoLugar(page)).toEqual([]);
+    // Quem desenha a letra é o CSS, pelo data-letra: a caixa tem de ter a largura dela.
+    const sobras = await secao(page).evaluate(async (raiz) => {
+      await document.fonts.ready;
+      const lapis = document.createElement('canvas').getContext('2d');
+      if (!lapis) throw new Error('sem canvas');
+      return [...raiz.querySelectorAll<HTMLElement>('[data-letra]')].map((letra) => {
+        const { fontWeight, fontSize, fontFamily } = getComputedStyle(letra);
+        lapis.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+        const largura = lapis.measureText(letra.dataset.letra ?? '').width;
+        return Math.abs(letra.getBoundingClientRect().width - largura);
+      });
+    });
+    expect(sobras).toHaveLength(12);
+    expect(Math.max(...sobras), 'cada letra está desenhada').toBeLessThan(1);
   });
 
   test('com movimento reduzido, nada se mexe e não há botão', async ({ page }) => {
@@ -154,6 +168,18 @@ test.describe('parada', () => {
   });
 });
 
+test('a caixa do título não fica com o ponteiro da mensagem', async ({ page }) => {
+  await abrirNaObra(page);
+  const mensagem = secao(page).locator('.quem-constroi-mensagem');
+  await mensagem.scrollIntoViewIfNeeded();
+  const noPonto = await mensagem.evaluate((frase) => {
+    const { x, y, height } = frase.getBoundingClientRect();
+    return document.elementFromPoint(x + 10, y + height / 2)?.closest('h2, p')?.className;
+  });
+
+  expect(noPonto).toBe('quem-constroi-mensagem');
+});
+
 test.describe('a queda', () => {
   test('acontece uma vez, quando a obra entra, e o título continua inteiro para quem ouve', async ({
     page,
@@ -185,6 +211,8 @@ test.describe('a queda', () => {
       let onde = letras.map((letra) => letra.style.transform).join();
       for (let iguais = 0; iguais < 3;) {
         await new Promise(requestAnimationFrame);
+        if (!quietas())
+          throw new Error('o conserto começou antes da medida: quadros lentos demais');
         const agora = letras.map((letra) => letra.style.transform).join();
         iguais = agora === onde ? iguais + 1 : 0;
         onde = agora;
@@ -245,7 +273,7 @@ test.describe('"Derrubar letras"', () => {
 
 type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
 
-// A caixa de cada coisa da seção: as letras do título, pela tinta; os textos, pelas letras deles; e
+// A caixa de cada coisa da seção: as letras do título, pela tinta; os bots parados; os textos, pelas letras deles; e
 // o botão, pela borda, com o anel do foco.
 async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
   return secao(pagina).evaluate((raiz, anel) => {
@@ -282,8 +310,13 @@ async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
         altura: height + 2 * anel,
       };
     };
+    const doBot = (item: HTMLElement) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { nome: `bot ${item.dataset.botDaObra}`, x, y, largura: width, altura: height };
+    };
     return [
       ...[...raiz.querySelectorAll<HTMLElement>('[data-letra]')].map(daLetra),
+      ...[...raiz.querySelectorAll<HTMLElement>('[data-bot-da-obra]')].map(doBot),
       ...[...raiz.querySelectorAll('p, h3')].map(doTexto),
       ...[...raiz.querySelectorAll('button')].map(doBotao),
     ];
@@ -333,24 +366,48 @@ test.describe('nada transborda nem se cobre', () => {
         page,
       }) => {
         await abrirQuieta(page, caminho);
-        if (espacada)
+        if (espacada) {
+          await acrescentarRegra(page, 'p { margin-bottom: 2em !important }');
           await acrescentarRegra(
             page,
             '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
           );
+        }
         for (const raiz of LETRAS) {
           await mudarALetra(page, raiz);
           for (const width of doProjeto<readonly number[]>(LARGURAS)) {
             await page.setViewportSize({ width, height: 720 });
 
-            // As letras das duas palavras, a mensagem, a frase, os quatro nomes, o que cada um faz e o botão.
-            expect(await caixasDaSecao(page)).toHaveLength((caminho === '/pt/' ? 12 : 9) + 11);
+            // As letras das duas palavras, os quatro bots com o nome e o que fazem, a mensagem, a
+            // frase e o botão.
+            expect(await caixasDaSecao(page)).toHaveLength((caminho === '/pt/' ? 12 : 9) + 15);
             expect.soft(await defeitos(page), `${width} px, letra ${raiz}`).toEqual([]);
           }
         }
       });
 
-  test('controle: acusa o texto embaixo de uma letra, o botão sobre um nome e o que passa da tela', async ({
+  test('controle: acusa o bot sobre um nome, sobre o título e sobre o botão', async ({ page }) => {
+    await abrirQuieta(page, '/pt/');
+    expect(await defeitos(page)).toEqual([]);
+    // O bot da Revisão do tamanho da seção: cobre tudo o que está nela.
+    await acrescentarRegra(page, '.quem-constroi { position: relative }');
+    await acrescentarRegra(page, '.quem-constroi-bots { position: static !important }');
+    await acrescentarRegra(
+      page,
+      '[data-bot-da-obra="revisao"] { position: absolute; inset: 0; width: auto !important }',
+    );
+
+    const achados = await defeitos(page);
+
+    for (const quem of [
+      'letra Q × bot revisao',
+      'bot revisao × Lead',
+      'bot revisao × Derrubar letras',
+    ])
+      expect(achados).toContain(quem);
+  });
+
+  test('controle: acusa o texto embaixo de uma letra e de um nome, e o que passa da tela', async ({
     page,
   }) => {
     await abrirQuieta(page, '/pt/');
@@ -402,27 +459,43 @@ test.describe('acessibilidade da seção', () => {
     expect(await analisar(page)).toEqual([]);
   });
 
-  test('no alto contraste, as letras e o chão têm a cor de texto do sistema', async ({ page }) => {
-    await page.emulateMedia({
-      forcedColors: 'active',
-      colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
-    });
-    await abrirNaObra(page);
-    const { cores, doSistema } = await secao(page).evaluate((raiz) => {
-      const prova = document.createElement('p');
-      prova.style.color = 'CanvasText';
-      raiz.append(prova);
-      const doSistema = getComputedStyle(prova).color;
-      prova.remove();
+  // As cores das letras e do chão, e as que o navegador dá a um texto pedido em CanvasText e em azul.
+  const coresDaSecao = (pagina: Page) =>
+    secao(pagina).evaluate((raiz) => {
+      const corDe = (pedida: string) => {
+        const prova = document.createElement('p');
+        prova.style.color = pedida;
+        raiz.append(prova);
+        const { color } = getComputedStyle(prova);
+        prova.remove();
+        return color;
+      };
       const letras = [...raiz.querySelectorAll('[data-letra]')].map(
         (letra) => getComputedStyle(letra, '::before').color,
       );
       const bots = raiz.querySelector('.quem-constroi-bots');
       const chao = bots && getComputedStyle(bots, '::before').borderTopColor;
-      return { cores: [...new Set([...letras, chao])], doSistema };
+      return {
+        cores: [...new Set([...letras, chao])],
+        doSistema: corDe('CanvasText'),
+        azul: corDe('rgb(0, 0, 255)'),
+      };
     });
 
-    expect(cores).toEqual([doSistema]);
+  test('no alto contraste, as letras e o chão têm a cor de texto do sistema', async ({ page }) => {
+    await abrirNaObra(page);
+    const normais = await coresDaSecao(page);
+    expect(normais.cores.length, 'controle: as cores do desenho').toBeGreaterThan(1);
+
+    await page.emulateMedia({
+      forcedColors: 'active',
+      colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
+    });
+    const { cores, doSistema, azul } = await coresDaSecao(page);
+
+    // Na emulação, o WebKit não troca cor nenhuma, nem a do texto azul: ali a seção fica como estava.
+    const oNavegadorTroca = azul !== normais.azul;
+    expect(cores).toEqual(oNavegadorTroca ? [doSistema] : normais.cores);
   });
 
   test('controle: o axe acusa a seção com um botão sem nome', async ({ page }) => {

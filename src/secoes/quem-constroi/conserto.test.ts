@@ -45,9 +45,13 @@ describe('a letra', () => {
 
 describe('o bot', () => {
   it('começa e termina no posto, sem marca do movimento', () => {
-    expect(botEm(-100, 0, MEDIDAS)).toEqual({ x: 0, y: 0, amasso: 0 });
+    const comeco = botEm(-100, 0, MEDIDAS);
+    expect(comeco.x).toBeCloseTo(0);
+    expect(comeco.y).toBeCloseTo(0);
+    expect(comeco.amasso).toBe(0);
     const fim = botEm(fimDoConserto(0), 0, MEDIDAS);
-    expect([fim.x, fim.y]).toEqual([0, 0]);
+    expect(fim.x).toBeCloseTo(0);
+    expect(fim.y).toBeCloseTo(0);
     expect(fim.amasso).toBeCloseTo(0, 1);
   });
 
@@ -57,7 +61,8 @@ describe('o bot', () => {
     const letra = letraEm(sobe, 0, MEDIDAS);
 
     // A vaga fica a 140 px do posto. A letra encosta no alto do bot, que tem 60 px.
-    expect(bot).toMatchObject({ x: 140, y: 0 });
+    expect(bot.x).toBe(140);
+    expect(bot.y).toBeCloseTo(0);
     const radianos = (letra.giro * Math.PI) / 180;
     const fundo = letra.y + 50 * Math.cos(radianos) + 40 * Math.sin(radianos);
     expect(fundo).toBeCloseTo(200 - 60);

@@ -55,15 +55,16 @@ function medir(letra: HTMLElement, bot: HTMLElement, obra: HTMLElement): Medidas
   };
 }
 
-const mover = (quem: HTMLElement, { x, y, giro = 0, amasso = 0 }: Posicao) => {
-  quem.style.transform = `translate(${x}px, ${y}px) rotate(${giro}deg) scale(${1 + 0.8 * amasso}, ${1 - amasso})`;
-};
 interface Posicao {
   x: number;
   y: number;
   giro?: number;
   amasso?: number;
 }
+
+const posicionar = (quem: HTMLElement, { x, y, giro = 0, amasso = 0 }: Posicao) => {
+  quem.style.transform = `translate(${x}px, ${y}px) rotate(${giro}deg) scale(${1 + 0.8 * amasso}, ${1 - amasso})`;
+};
 
 export function criarCena(obra: HTMLElement): Cena {
   const secao = obra.closest('section') ?? obra;
@@ -87,8 +88,8 @@ export function criarCena(obra: HTMLElement): Cena {
           quem: [letra, bot],
           letra,
           desenhar: (tempo) => {
-            mover(letra, letraEm(tempo, vez, medidas));
-            mover(bot, botEm(tempo, vez, medidas));
+            posicionar(letra, letraEm(tempo, vez, medidas));
+            posicionar(bot, botEm(tempo, vez, medidas));
           },
         });
       }
@@ -102,7 +103,7 @@ export function criarCena(obra: HTMLElement): Cena {
         comeco: relogio,
         fim: relogio + FIM_DO_PULO,
         quem: [bot],
-        desenhar: (tempo) => mover(bot, puloEm(tempo, raio)),
+        desenhar: (tempo) => posicionar(bot, puloEm(tempo, raio)),
       });
     },
 
