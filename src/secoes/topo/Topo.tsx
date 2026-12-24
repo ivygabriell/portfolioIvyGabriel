@@ -9,15 +9,9 @@ import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { LinkDoCurriculo } from '../../paginas/LinkDoCurriculo';
 import { Cena, type PropriedadesDaCena } from './Cena';
 
-/** O topo do conteúdo, com os dois campos que chegam com a #191. Sem eles, as linhas somem. */
-export type ConteudoDoTopo = Site['topo'] & {
-  tecnologias?: string[];
-  prompt?: Record<Idioma, string>;
-};
-
 interface Propriedades {
   idioma: Idioma;
-  topo: ConteudoDoTopo;
+  topo: Site['topo'];
   contato: Site['contato'];
   /** O PDF do currículo no idioma. Sem ele, o botão some (R-12). */
   curriculo?: Curriculo;

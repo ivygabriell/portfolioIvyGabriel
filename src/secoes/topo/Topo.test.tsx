@@ -7,11 +7,11 @@ import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Site } from '../../conteudo/esquemas';
-import { Topo, type ConteudoDoTopo } from './Topo';
+import { Topo } from './Topo';
 
 const NOS_DOIS = (texto: string) => ({ pt: texto, en: texto });
 
-const TOPO: ConteudoDoTopo = {
+const TOPO: Site['topo'] = {
   nome: 'Pessoa Fictícia',
   titulo: NOS_DOIS('Full Stack Developer'),
   nivel: { pt: 'júnior', en: 'junior' },

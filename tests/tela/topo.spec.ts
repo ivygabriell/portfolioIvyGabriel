@@ -54,9 +54,22 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
+// A ilha montou: o React deixa a marca dele no lugar em que monta.
+async function esperarAIlha(pagina: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      pagina
+        .locator('[data-ilha="topo"]')
+        .evaluate((lugar) => Object.keys(lugar).some((chave) => chave.startsWith('__react'))),
+    )
+    .toBe(true);
+}
+
 // O conteúdo do tamanho do real, como a Cena.tsx e o Topo.tsx o escrevem: um primeiro nome de três
 // letras, o foco dentro da frase e o currículo nos dois idiomas. Só com a página parada.
 async function porOTamanhoReal(pagina: Page, idioma: Idioma): Promise<void> {
+  // Trocar as letras antes de o React montar daria a ele um HTML diferente do que ele espera.
+  await esperarAIlha(pagina);
   await topoDe(pagina).evaluate(
     (topo, { frase, curriculo }) => {
       const linhas = [
@@ -645,14 +658,7 @@ test.describe('movimento (R-36)', () => {
   test('com menos movimento, nada se mexe', async ({ page }) => {
     await abrirParado(page);
     await expect(abertura(page)).toBeHidden();
-    // A ilha montou: o React deixa a marca dele no lugar em que monta.
-    await expect
-      .poll(() =>
-        page
-          .locator('[data-ilha="topo"]')
-          .evaluate((lugar) => Object.keys(lugar).some((chave) => chave.startsWith('__react'))),
-      )
-      .toBe(true);
+    await esperarAIlha(page);
     const [antes, olhosAntes] = [await lugares(page), await olhos(page)];
 
     await page.waitForTimeout(1500);

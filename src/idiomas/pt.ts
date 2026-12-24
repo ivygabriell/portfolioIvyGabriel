@@ -32,13 +32,11 @@ export const pt: Textos = {
   topo: { curriculo: 'Currículo (PDF)', avatar: 'avatar a\u00a0definir' },
   projetos: {
     abertura: aberturaDosProjetos,
-    estados: { 'em-construcao': 'Em construção', concluido: 'Concluído', arquivado: 'Arquivado' },
-    rotulos: {
-      financas: 'Problema de finanças',
-      problema: 'Problema',
-      oQueFiz: 'O que fiz',
-      decisao: 'Decisão técnica',
-      aprendizado: 'O que aprendi',
+    estados: {
+      'em-inicio': 'Em início',
+      'em-construcao': 'Em construção',
+      concluido: 'Concluído',
+      arquivado: 'Arquivado',
     },
     cliente: 'Cliente',
     detalhes: 'Detalhes',

@@ -46,13 +46,11 @@ export const en: Textos = {
   topo: { curriculo: 'Résumé (PDF)', avatar: 'avatar to\u00a0be\u00a0defined' },
   projetos: {
     abertura: aberturaDosProjetos,
-    estados: { 'em-construcao': 'In progress', concluido: 'Completed', arquivado: 'Archived' },
-    rotulos: {
-      financas: 'Finance problem',
-      problema: 'The problem',
-      oQueFiz: 'What I did',
-      decisao: 'Technical decision',
-      aprendizado: 'What I learned',
+    estados: {
+      'em-inicio': 'Early stage',
+      'em-construcao': 'In progress',
+      concluido: 'Completed',
+      arquivado: 'Archived',
     },
     cliente: 'Freelance client',
     detalhes: 'Details',

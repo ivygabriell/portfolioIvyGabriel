@@ -13,13 +13,21 @@ export default {
       en: 'Sample sentence, replaced by the real text before publishing.',
     },
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+    prompt: { pt: 'construo com Spring e React', en: 'I build with Spring and React' },
+    tecnologias: ['Java', 'React'],
   },
   // O tamanho do texto e das listas é o das telas 4B; o prêmio tem link.
   sobreMim: {
-    texto: {
-      pt: 'Texto fictício sobre quem eu sou e como trabalho. Tem o tamanho do parágrafo da tela, para mostrar como o crachá acomoda algumas linhas, e será trocado pelo texto real antes de publicar.',
-      en: 'Sample text about who I am and how I work. It is as long as the paragraph in the design, to show how the badge fits a few lines, and will be replaced by the real text before publishing.',
-    },
+    texto: [
+      {
+        pt: 'Texto fictício sobre quem eu sou e como trabalho. Tem o tamanho do parágrafo da tela, para mostrar como o crachá acomoda algumas linhas, e será trocado pelo texto real antes de publicar.',
+        en: 'Sample text about who I am and how I work. It is as long as the paragraph in the design, to show how the badge fits a few lines, and will be replaced by the real text before publishing.',
+      },
+      {
+        pt: 'Segundo parágrafo fictício, para o texto ter mais de um.',
+        en: 'A second sample paragraph, so the text has more than one.',
+      },
+    ],
     softSkills: [
       { pt: 'Comunicação', en: 'Communication' },
       { pt: 'Diagnóstico de problemas', en: 'Troubleshooting' },
@@ -74,5 +82,57 @@ export default {
       { id: 'ia', nome: { pt: 'IA Aplicada', en: 'Applied AI' }, icone: 'grafo', rede: true },
       { id: 'idiomas', nome: { pt: 'Idiomas', en: 'Spoken languages' }, icone: 'idiomas' },
     ],
+  },
+  // O caminho de um pagamento pelos projetos, na ordem da lista.
+  ecossistema: {
+    ligacao: 'planejada',
+    paradas: [
+      {
+        projeto: 'projeto-ficticio',
+        frase: { pt: 'recebe o pagamento fictício.', en: 'receives the sample payment.' },
+      },
+      {
+        projeto: 'projeto-com-planejada',
+        frase: {
+          pt: 'dá uma nota de risco ao pagamento fictício.',
+          en: 'scores the risk of the sample payment.',
+        },
+      },
+      {
+        projeto: 'outro-projeto-ficticio',
+        frase: {
+          pt: 'cuida do método, fora do caminho.',
+          en: 'takes care of the method, off the path.',
+        },
+        metodo: true,
+      },
+    ],
+  },
+  // Quem constrói: a mensagem, com um trecho em destaque, e os quatro bots.
+  quemConstroi: {
+    mensagem: {
+      pt: 'Mensagem fictícia sobre como trabalho com IA.',
+      en: 'Sample message about how I work with AI.',
+    },
+    destaque: { pt: 'trabalho com IA', en: 'work with AI' },
+    quemDecide: { pt: 'Quem decide sou eu.', en: 'I make the decisions.' },
+    bots: {
+      lead: {
+        nome: { pt: 'Lead', en: 'Lead' },
+        funcao: { pt: 'função fictícia um', en: 'sample role one' },
+      },
+      designer: {
+        nome: { pt: 'Designer', en: 'Designer' },
+        funcao: { pt: 'função fictícia dois', en: 'sample role two' },
+      },
+      builder: {
+        nome: { pt: 'Builder', en: 'Builder' },
+        funcao: { pt: 'função fictícia três', en: 'sample role three' },
+      },
+      revisao: {
+        nome: { pt: 'Revisão', en: 'Review' },
+        funcao: { pt: 'função fictícia quatro', en: 'sample role four' },
+      },
+    },
   },
 } satisfies ArquivoDoSite;

@@ -30,6 +30,9 @@ const TELA_LARGA = '(width >= 1000px)';
 // Não há nada para acompanhar: o valor muda uma vez só, do HTML gerado para o navegador.
 const semAssinatura = () => () => {};
 
+// O link que faz as vezes do botão, antes de a ilha montar, abre a lista pelo endereço.
+const abertaPeloLink = () => location.hash === `#${LISTA}`;
+
 export function Menu(propriedades: PropriedadesDoMenu) {
   const { rotulo, abrir, fechar, marca, antes, depois, contato } = propriedades;
   // No build e na hidratação vale o terceiro argumento (false); logo depois, o segundo.
@@ -40,9 +43,9 @@ export function Menu(propriedades: PropriedadesDoMenu) {
     () => true,
     () => false,
   );
-  // Até a pessoa mexer no botão, vale o endereço: a lista aberta pelo link continua aberta.
-  const [escolha, setAberto] = useState<boolean>();
-  const aberto = escolha ?? (montada && location.hash === `#${LISTA}`);
+  // Até a pessoa mexer no menu montado, a lista que o link abriu continua aberta.
+  const [escolha, setEscolha] = useState<boolean>();
+  const aberto = escolha ?? (montada && abertaPeloLink());
   const menu = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const focoNoLink = useRef(false);
@@ -69,7 +72,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
       if (sumiu) levarAoQueFicou();
     };
     const aoMudarALargura = () => {
-      setAberto(false);
+      setEscolha(false);
       guardarOFoco();
     };
     // O Chromium tira o foco de quem some antes de avisar a mudança de largura: quando o aviso
@@ -82,7 +85,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
         if (document.activeElement === document.body) levarAoQueFicou();
       });
     };
-    if (location.hash !== `#${LISTA}`) guardarOFoco();
+    if (!abertaPeloLink()) guardarOFoco();
     tela.addEventListener('change', aoMudarALargura);
     lugar.addEventListener('focusout', aoPerderOFoco);
     return () => {
@@ -98,11 +101,11 @@ export function Menu(propriedades: PropriedadesDoMenu) {
     if (!aberto) return;
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return;
-      setAberto(false);
+      setEscolha(false);
       botao.current?.focus();
     };
     const fecharSeForFora = ({ target }: Event) => {
-      if (!menu.current?.contains(target as Node)) setAberto(false);
+      if (!menu.current?.contains(target as Node)) setEscolha(false);
     };
     document.addEventListener('keydown', aoTeclar);
     document.addEventListener('focusin', fecharSeForFora);
@@ -114,7 +117,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
     };
   }, [aberto]);
 
-  const fecharOMenu = () => setAberto(false);
+  const fecharOMenu = () => setEscolha(false);
   // O navegador leva a rolagem e o foco ao h2 da seção, que tem tabindex="-1".
   const itens = (metade: readonly ItemDoMenu[]) =>
     metade.map(({ ancora, texto }) => (
@@ -136,7 +139,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
           className="menu-botao"
           aria-expanded={aberto}
           aria-controls={LISTA}
-          onClick={() => setAberto(!aberto)}
+          onClick={() => setEscolha(!aberto)}
         >
           {aberto ? fechar : abrir}
         </button>

@@ -64,26 +64,29 @@ describe('seção vazia (R-01 e R-36)', () => {
   // A ordem é a dos requisitos. O menu leva só às quatro do desenho e ao contato.
   const NA_PAGINA = [
     'Projetos',
+    'Ecossistema',
+    'Quem constrói',
     'Habilidades',
     'Experiência',
     'Sobre mim',
     'Certificações',
     'Contato',
   ];
-  const NO_MENU = NA_PAGINA.filter((secao) => secao !== 'Certificações');
+  const NO_MENU = ['Projetos', 'Habilidades', 'Experiência', 'Sobre mim', 'Contato'];
 
   it.each([
-    ['projetos', 'Projetos'],
-    ['habilidades', 'Habilidades'],
-    ['experiencias', 'Experiência'],
-    ['certificacoes', 'Certificações'],
-  ])('sem %s, a seção e o item do menu somem, e só eles', async (campo, nome) => {
+    // Sem os projetos, o ecossistema fica sem paradas (R-37).
+    ['projetos', ['Projetos', 'Ecossistema']],
+    ['habilidades', ['Habilidades']],
+    ['experiencias', ['Experiência']],
+    ['certificacoes', ['Certificações']],
+  ])('sem %s, a seção e o item do menu somem, e só eles', async (campo, somem) => {
     const conteudo = { ...(await conteudoFicticio()), [campo]: [] };
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
 
-    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => secao !== nome));
-    expect(textosDe(pagina, MENU)).toEqual(NO_MENU.filter((secao) => secao !== nome));
+    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => !somem.includes(secao)));
+    expect(textosDe(pagina, MENU)).toEqual(NO_MENU.filter((secao) => !somem.includes(secao)));
   });
 
   it('sem texto, soft skills e prêmio, o sobre mim some, com o item do menu', async () => {
@@ -137,7 +140,19 @@ describe('seção vazia (R-01 e R-36)', () => {
     },
   );
 
-  it('com um item só em cada pasta, todas as seções continuam', async () => {
+  it('com menos de dois projetos no caminho, o ecossistema some', async () => {
+    const conteudo = await conteudoFicticio();
+    const { ecossistema } = conteudo.site;
+    const [primeira] = ecossistema?.paradas ?? [];
+    if (!ecossistema || !primeira) throw new Error('as fixtures não têm paradas');
+    const site = { ...conteudo.site, ecossistema: { ...ecossistema, paradas: [primeira] } };
+
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={{ ...conteudo, site }} />);
+
+    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => secao !== 'Ecossistema'));
+  });
+
+  it('com um item só em cada pasta, só o ecossistema some', async () => {
     const { projetos, habilidades, experiencias, ...resto } = await conteudoFicticio();
     const conteudo = {
       ...resto,
@@ -148,7 +163,7 @@ describe('seção vazia (R-01 e R-36)', () => {
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
 
-    expect(textosDe(pagina, 'h2')).toHaveLength(6);
+    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => secao !== 'Ecossistema'));
   });
 
   it.each([
@@ -194,9 +209,11 @@ describe('conteúdo de cada seção', () => {
 
   it.each([
     ['projetos', 'article', 4],
+    ['ecossistema', 'ol > li', 3],
+    ['quem-constroi', 'li', 4],
     ['habilidades', 'h3', 8],
     ['sobre-mim', 'h3', 1],
-    ['certificacoes', 'ul', 1],
+    ['certificacoes', 'ul', 4],
   ])('em %s, o conteúdo inteiro está na seção: %s × %i', async (ancora, seletor, quantos) => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
     const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);

@@ -2,13 +2,15 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> Hoje o build já confere o conteúdo, mas as páginas ainda são as de prova. As seções passam a mostrar o conteúdo a partir da T08.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema`, o `quemConstroi`, a `ilustracao` do projeto e as experiências, que por enquanto só têm o título da seção. As seções que os usam vêm nas próximas tarefas.
+
+> **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
 ## Onde fica cada coisa
 
 ```
 conteudo/
-  site.ts          topo, sobre mim, contato e as categorias de habilidades
+  site.ts          topo, sobre mim, contato, categorias de habilidades, Ecossistema e Quem constrói
   projetos/        um arquivo por projeto
   experiencias/    um arquivo por experiência
   habilidades/     um arquivo por habilidade
@@ -16,7 +18,7 @@ conteudo/
 ```
 
 - **O nome do arquivo é o id do item.** Use só letras minúsculas, números e hífen: `loja-virtual.ts`, e não `Loja Virtual.ts`.
-- **Acrescentar** um item é criar um arquivo na pasta dele. **Remover** é apagar o arquivo.
+- **Acrescentar** um item é criar um arquivo na pasta dele. **Remover** é apagar o arquivo. Se o projeto for uma parada do Ecossistema, apague também a parada dele em `site.ts`.
 - Cada arquivo traz o texto nos dois idiomas, `pt` e `en`. Se faltar um deles, o build falha.
 - Nomes de tecnologias não se traduzem: escreva só `'Java'`, sem `pt` e `en`.
 
@@ -31,6 +33,14 @@ conteudo/
    Build: o conteúdo tem problemas:
    conteudo/projetos/meu-projeto.ts: titulo.en: obrigatório, e está faltando
    ```
+
+## Quando o build aponta um erro
+
+- **As listas contam a partir do zero.** `paradas[0]` é a primeira parada, `paradas[1]` é a segunda, e `grupos[0].temas[2]` é o terceiro tema do primeiro grupo.
+- **"não deu para ler"** é um erro de escrita, e a mensagem diz a linha. Quase sempre falta uma vírgula no fim da linha anterior ou uma aspa, ou uma palavra ficou sem aspas, como `estado: concluido`. Só os números, `true` e `false` vão sem aspas.
+- **Um texto com apóstrofo vai entre aspas duplas:** `en: "I'm the one who decides."`, e não `en: 'I'm the one who decides.'`.
+- **Cada texto fica numa linha só.** Não aperte Enter no meio dele. No sobre mim, cada parágrafo é um item da lista.
+- **Corrija e rode de novo.** Às vezes um erro só aparece depois que outro é corrigido.
 
 ## Passo a passo: mudar uma habilidade de categoria
 
@@ -54,7 +64,7 @@ public/curriculo/
 ```
 
 - **Trocar o currículo** é trocar o arquivo pelo novo, com o mesmo nome. O botão, no topo, no menu e no contato, já leva a ele.
-- **Sem um deles**, o botão some só naquele idioma, nos três lugares, e Contato vira o botão principal do topo. Sem os dois, ou sem a pasta, o site vai ao ar sem o botão.
+- **Sem um deles**, o botão some só naquele idioma, nos três lugares. O Contato fica no cabeçalho e no menu, e não depende do currículo. Sem os dois, ou sem a pasta, o site vai ao ar sem o botão.
 - **Quem baixa** recebe um arquivo com o seu nome, tirado do `topo.nome`: `ivy-gabriel-curriculo-pt.pdf` e `ivy-gabriel-resume-en.pdf`.
 - **O build falha**, dizendo o arquivo e o que fazer, se houver na pasta um arquivo com outro nome (também `PT.pdf`, com maiúsculas), uma subpasta, um atalho no lugar do arquivo ou algo que não seja um PDF.
 
@@ -96,11 +106,13 @@ O título e a descrição da prévia, os mesmos que aparecem nos buscadores, sae
 
 ## A ordem na página
 
-Nas habilidades e nos projetos, a ordem não depende do nome dos arquivos. Nas certificações, depende.
+Nas habilidades, nos projetos, nas experiências e no Ecossistema, a ordem não depende do nome dos arquivos. Nas certificações, depende.
 
 - **Habilidades:** as categorias aparecem na ordem da lista `habilidades.categorias`, em `site.ts`. Dentro de cada categoria, os itens seguem o campo `ordem`: `1` vem primeiro. Dois itens da mesma categoria não podem ter a mesma `ordem`. Para pôr um item no meio, você pode pular números (`10`, `20`, `30`) e usar `15` depois.
-- **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (com o campo `financas`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. O projeto sem `inicio` vem depois dos que têm. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
-- **Certificações:** os emissores e os temas seguem os arquivos, em ordem alfabética do nome, e a lista `temas` de cada um. Renomear um arquivo pode mudar a ordem na página.
+- **Projetos:** os destaques (`destaque: true`) vêm primeiro e, entre eles, os de finanças (`financas: true`). Fora dos destaques, `financas` não muda a ordem. Depois, do mais recente ao mais antigo, pelo `fim`: o projeto sem `fim` conta como em andamento, qualquer que seja o `estado`, e vem antes dos terminados. Por isso, ponha o `fim` em todo projeto `concluido` ou `arquivado`. O projeto sem `inicio` vem depois dos que têm. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do título em português, a mesma nas duas páginas. As mesmas regras valem entre os destaques.
+- **Experiências:** as de `desenvolvimento` vêm antes das de `suporte`. Em cada área, da mais recente à mais antiga, pelo `fim`: a que ainda corre (com `inicio` e sem `fim`, ou com `atual: true`) vem antes das terminadas, e a que não tem data nenhuma vem por último. Com o mesmo `fim`, vem primeiro o `inicio` mais novo. Com as mesmas datas, vale a ordem alfabética do papel em português.
+- **Ecossistema:** a ordem é a da lista `ecossistema.paradas`, em `site.ts`.
+- **Certificações:** os emissores, os grupos e os temas seguem os arquivos, em ordem alfabética do nome, e a lista `grupos` de cada um. Renomear um arquivo pode mudar a ordem na página.
 
 ## Nome de cliente ou de empresa
 
@@ -113,7 +125,7 @@ cliente: {
 },
 ```
 
-No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente no título nem nos outros textos.
+No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confere esses campos: não escreva o nome do cliente nem o da empresa em nenhum outro texto, como o título, o `resumo`, os `itens` ou as frases, nem nos comentários ou no nome do arquivo.
 
 A `forma` diz só o canal, como `'por e-mail'` ou `'por contrato'`. Não escreva quem autorizou nem o contato dessa pessoa: o repositório é público e o histórico não se apaga. A prova da autorização, como o e-mail, fica guardada fora do repositório. A autorização não aparece no site: as páginas recebem só o `nome`.
 
@@ -129,22 +141,52 @@ Depois de apagar, abra o endereço para ver se ele ainda funciona. Use o endere�
 
 ## Os campos
 
-Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
+Os campos com "não" na coluna "Obrigatório" podem ficar de fora. Depois de cada tabela há um exemplo com todos os campos: copie dele o que precisar, e troque os textos e os nomes. Nos arquivos de item, `exemplo: true` marca o rascunho, que a produção recusa.
 
 **`site.ts`**
 
-| Campo                                          | Obrigatório | O que é                                             |
-| ---------------------------------------------- | ----------- | --------------------------------------------------- |
-| `topo.nome`                                    | sim         | seu nome                                            |
-| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas        |
-| `topo.frase`                                   | sim         | a frase curta do topo                               |
-| `topo.foco`                                    | sim         | o foco em sistemas financeiros                      |
-| `sobreMim.texto`                               | não         | o texto do "sobre mim", com até 400 caracteres      |
-| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                 |
-| `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                     |
-| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar |
-| `contato.linkedin`, `contato.github`           | não         | links sem `?` nem `#` (veja "Os links")             |
-| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                |
+| Campo                                          | Obrigatório | O que é                                                                                                                                                            |
+| ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `topo.nome`                                    | sim         | seu nome                                                                                                                                                           |
+| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas                                                                                                                       |
+| `topo.frase`                                   | sim         | a frase curta do topo, com até 90 caracteres em cada idioma. Ela continua o título, na mesma linha: comece com minúscula, como "com foco em sistemas financeiros." |
+| `topo.foco`                                    | sim         | o foco em sistemas financeiros                                                                                                                                     |
+| `topo.prompt`                                  | não         | a linha com cara de terminal, como "construo com Spring e React", com até 40 caracteres em cada idioma                                                             |
+| `topo.tecnologias`                             | não         | as tecnologias do topo, na ordem em que aparecem, sem repetir                                                                                                      |
+| `sobreMim.texto`                               | não         | o texto do "sobre mim": de 1 a 3 parágrafos, com até 400 caracteres somados em cada idioma                                                                         |
+| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                                                                                                                                |
+| `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                                                                                                                                    |
+| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar                                                                                                                |
+| `contato.linkedin`, `contato.github`           | não         | links sem `?` nem `#` (veja "Os links")                                                                                                                            |
+| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                                                                                                                               |
+| `ecossistema`                                  | não         | os projetos por onde um pagamento passa (veja a tabela abaixo)                                                                                                     |
+| `quemConstroi`                                 | sim         | a mensagem sobre IA e os quatro bots (veja a tabela abaixo)                                                                                                        |
+
+```ts
+topo: {
+  nome: 'Nome de Exemplo',
+  titulo: { pt: 'Full Stack Developer', en: 'Full Stack Developer' },
+  nivel: { pt: 'júnior', en: 'junior' },
+  modalidade: { pt: 'remoto ou híbrido', en: 'remote or hybrid' },
+  frase: { pt: 'com foco em sistemas financeiros.', en: 'focused on financial systems.' },
+  foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+  prompt: { pt: 'construo com Spring e React', en: 'I build with Spring and React' },
+  tecnologias: ['Java', 'React'],
+},
+sobreMim: {
+  // Cada item da lista é um parágrafo.
+  texto: [
+    { pt: 'Quem eu sou.', en: 'Who I am.' },
+    { pt: 'Como eu trabalho.', en: 'How I work.' },
+  ],
+  softSkills: [{ pt: 'Comunicação', en: 'Communication' }],
+},
+contato: {
+  email: 'contato@exemplo.test',
+  linkedin: 'https://exemplo.test/linkedin',
+  github: 'https://exemplo.test/github',
+},
+```
 
 **Prêmio** (`sobreMim.premio`)
 
@@ -156,6 +198,17 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `frase`     | sim         | o que foi feito, numa frase, nos dois idiomas; vem depois da duração e dos dois-pontos                                     |
 | `valor`     | sim         | o que foi ganho, nos dois idiomas, como `'Prêmio de exemplo'`                                                              |
 | `link`      | não         | a sua publicação sobre o prêmio, começando com `https://` e sem nada do `?` ou do `#` em diante                            |
+
+```ts
+premio: {
+  colocacao: 2,
+  evento: { pt: 'no Evento de Exemplo', en: 'at the Sample Event' },
+  duracao: { pt: '24 horas', en: '24 hours' },
+  frase: { pt: 'o que foi feito, numa frase.', en: 'what was done, in one sentence.' },
+  valor: { pt: 'Prêmio de exemplo', en: 'Sample prize' },
+  link: 'https://exemplo.test/publicacao',
+},
+```
 
 - O nome do time não tem campo, porque a página não o mostra (R-19). Não o escreva nos outros textos nem nos comentários do arquivo, que também são públicos.
 - Abra a publicação antes e confira se ela não expõe colegas que não autorizaram.
@@ -171,42 +224,160 @@ Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, fica o
 | `icone` | não         | um destes: `'chaves'`, `'blocos'`, `'banco'`, `'engrenagem'`, `'lupa'`, `'quadro'`, `'idiomas'`, `'grafo'`; o site ainda não o mostra |
 | `rede`  | não         | `true` para dizer que os itens são ligados em rede; só uma categoria pode ter                                                         |
 
+```ts
+habilidades: {
+  categorias: [
+    { id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' }, icone: 'engrenagem' },
+    { id: 'ia', nome: { pt: 'IA aplicada', en: 'Applied AI' }, icone: 'grafo', rede: true },
+  ],
+},
+```
+
+**Ecossistema** (`ecossistema`, em `site.ts`)
+
+É o caminho de um pagamento pelos seus projetos: cada parada é um projeto, com uma frase que diz o que ele faz com o pagamento.
+
+| Campo               | Obrigatório | O que é                                                                                                    |
+| ------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `ligacao`           | sim         | `'planejada'` enquanto os projetos não conversam de verdade, para o site dizer isso; `'pronta'`, só depois |
+| `paradas`           | sim         | a lista das paradas, na ordem em que aparecem                                                              |
+| `paradas[].projeto` | sim         | o nome do arquivo do projeto, sem o `.ts`; o título e a ilustração vêm dele                                |
+| `paradas[].frase`   | sim         | o que o projeto faz com o pagamento, nos dois idiomas                                                      |
+| `paradas[].metodo`  | não         | `true` para o projeto do método com IA, que fica fora do caminho do pagamento; só uma parada pode ter      |
+
+```ts
+ecossistema: {
+  ligacao: 'planejada',
+  paradas: [
+    {
+      projeto: 'projeto-de-exemplo',
+      frase: { pt: 'recebe o pagamento.', en: 'receives the payment.' },
+    },
+    {
+      projeto: 'outro-projeto-de-exemplo',
+      frase: { pt: 'confere o pagamento.', en: 'checks the payment.' },
+    },
+    {
+      projeto: 'projeto-do-metodo',
+      frase: { pt: 'mostra como tudo foi feito.', en: 'shows how it was all made.' },
+      metodo: true,
+    },
+  ],
+},
+```
+
+- **Se copiar o exemplo**, troque cada `projeto` pelo nome de um arquivo seu: `projeto-do-metodo` não existe em `conteudo/projetos/`.
+- **Para a seção aparecer**, o caminho precisa de pelo menos dois projetos. O do método não conta. Com menos, a seção some, e o build passa.
+- **Para tirar a seção**, apague o `ecossistema` inteiro.
+- **Antes de apagar ou renomear um projeto**, veja se ele é uma parada: o build falha enquanto o nome antigo estiver na lista.
+
+**Quem constrói** (`quemConstroi`, em `site.ts`)
+
+| Campo               | Obrigatório | O que é                                                                                                                             |
+| ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `mensagem`          | sim         | a mensagem sobre como você trabalha com IA, nos dois idiomas                                                                        |
+| `destaque`          | não         | o trecho da mensagem que ganha destaque: copie-o igual, com as mesmas maiúsculas, nos dois idiomas; ele precisa aparecer uma vez só |
+| `quemDecide`        | sim         | a frase que diz quem decide, nos dois idiomas                                                                                       |
+| `bots`              | sim         | os quatro bots, sempre estes: `lead`, `designer`, `builder` e `revisao`                                                             |
+| `bots.<bot>.nome`   | sim         | o nome que aparece, nos dois idiomas (pode ser igual nos dois)                                                                      |
+| `bots.<bot>.funcao` | sim         | o que ele faz, nos dois idiomas                                                                                                     |
+
+```ts
+quemConstroi: {
+  mensagem: { pt: 'Trabalho com IA todos os dias.', en: 'I work with AI every day.' },
+  destaque: { pt: 'com IA', en: 'with AI' },
+  quemDecide: { pt: 'Quem decide sou eu.', en: 'I make the decisions.' },
+  bots: {
+    lead: { nome: { pt: 'Lead', en: 'Lead' }, funcao: { pt: 'planeja', en: 'plans' } },
+    designer: { nome: { pt: 'Designer', en: 'Designer' }, funcao: { pt: 'desenha', en: 'designs' } },
+    builder: { nome: { pt: 'Builder', en: 'Builder' }, funcao: { pt: 'constrói', en: 'builds' } },
+    revisao: { nome: { pt: 'Revisão', en: 'Review' }, funcao: { pt: 'confere', en: 'checks' } },
+  },
+},
+```
+
 **Projeto** (`projetos/`)
 
-O mínimo é o título, o estado e pelo menos um entre `problema` e `oQueFiz`. O resto pode faltar: o que falta some da página, sem rótulo vazio.
+O mínimo é o título, o resumo e o estado. O resto pode faltar: o que falta some da página, sem rótulo vazio.
 
-| Campo                         | Obrigatório | O que é                                                                                                         |
-| ----------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                             |
-| `estado`                      | sim         | `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                               |
-| `problema`, `oQueFiz`         | um dos dois | o problema que o projeto resolve e o que você fez, nos dois idiomas                                             |
-| `decisao`, `aprendizado`      | não         | uma decisão técnica e o que você aprendeu, nos dois idiomas                                                     |
-| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                 |
-| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto; aparecem numa lista à parte, com a palavra "planejada"              |
-| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                          |
-| `fim`                         | não         | o mês em que terminou                                                                                           |
-| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                         |
-| `financas`                    | não         | uma frase, nos dois idiomas, com o problema de finanças que o projeto resolve; marca o projeto como de finanças |
-| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                         |
-| `feitoComIa`                  | não         | a linha que diz o que a IA gerou                                                                                |
-| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                           |
+| Campo                         | Obrigatório | O que é                                                                                                                |
+| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                    |
+| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                   |
+| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                       |
+| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor               |
+| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                        |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; aparecem numa lista à parte, com a palavra "planejada" |
+| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                 |
+| `fim`                         | não         | o mês em que terminou                                                                                                  |
+| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                |
+| `financas`                    | não         | `true` para o projeto de finanças                                                                                      |
+| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                                  |
+
+```ts
+import type { ArquivoDeProjeto } from '../../src/conteudo/esquemas';
+
+export default {
+  titulo: { pt: 'Projeto de exemplo', en: 'Sample project' },
+  resumo: { pt: 'O que o projeto faz, numa frase.', en: 'What the project does, in a sentence.' },
+  estado: 'concluido',
+  ilustracao: 'cartao',
+  tecnologias: ['Java', 'Spring Boot'],
+  tecnologiasPlanejadas: ['Docker'],
+  inicio: '2025-03',
+  fim: '2025-06',
+  destaque: true,
+  financas: true,
+  repositorio: 'https://exemplo.test/codigo',
+  demonstracao: 'https://exemplo.test/demo',
+  cliente: {
+    nome: 'Nome do cliente',
+    autorizacao: { data: '2026-01-15', forma: 'por e-mail' },
+  },
+} satisfies ArquivoDeProjeto;
+```
 
 Como o projeto aparece:
 
-- **O primeiro projeto da página fica aberto**, se tiver `destaque: true`. Os outros ficam fechados, com o botão "Detalhes".
-- **A linha à vista** é a de `financas`; sem ela, a do `problema`; sem ele, a de `oQueFiz`. Os outros textos ficam em "Detalhes". Sem nenhum outro texto, o botão some.
+- **O resumo** fica à vista em todos os projetos.
+- **O botão "Detalhes"** mostra o cliente, e some no projeto sem `cliente`. No primeiro projeto da página, se tiver `destaque: true`, ele já vem aberto.
 - **Sem `demonstracao`**, o projeto diz "Sem demonstração online". Sem `repositorio`, só o link do código some.
-- **A frase embaixo do título "Projetos"** conta os projetos com `financas`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
+- **A frase embaixo do título "Projetos"** conta os projetos com `financas: true`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
 
 **Experiência** (`experiencias/`)
 
-| Campo                | Obrigatório | O que é                                                  |
-| -------------------- | ----------- | -------------------------------------------------------- |
-| `papel`, `descricao` | sim         | o papel e o que você fez, nos dois idiomas               |
-| `area`               | sim         | `'desenvolvimento'` ou `'suporte'`                       |
-| `vinculo`            | não         | `'freelance'` ou `'clt'`                                 |
-| `inicio`, `fim`      | não         | meses no formato `'2024-01'`; sem `fim`, aparece "atual" |
-| `empresa`            | não         | a empresa ou o cliente, com a autorização                |
+| Campo           | Obrigatório | O que é                                                                                                    |
+| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `papel`         | sim         | o papel, nos dois idiomas                                                                                  |
+| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                         |
+| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                               |
+| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                   |
+| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, aparece "atual"                                    |
+| `atual`         | não         | `true` para o trabalho atual quando você não quer dizer desde quando; não vai junto com `inicio` nem `fim` |
+| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                  |
+
+```ts
+import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';
+
+export default {
+  papel: { pt: 'Papel de exemplo', en: 'Sample role' },
+  area: 'desenvolvimento',
+  itens: [
+    { pt: 'O que eu faço, numa frase.', en: 'What I do, in one sentence.' },
+    { pt: 'Outra coisa que eu faço.', en: 'Another thing I do.' },
+  ],
+  vinculo: 'freelance',
+  inicio: '2024-01',
+  fim: '2025-06',
+  empresa: {
+    nome: 'Nome da empresa',
+    autorizacao: { data: '2026-01-15', forma: 'por contrato' },
+  },
+} satisfies ArquivoDeExperiencia;
+```
+
+Para o trabalho atual sem a data, troque o `inicio` e o `fim` por `atual: true`.
 
 **Habilidade** (`habilidades/`)
 
@@ -216,42 +387,85 @@ Como o projeto aparece:
 | `categoria` | sim         | o id de uma categoria de `site.ts`       |
 | `ordem`     | sim         | a posição na categoria: `1` vem primeiro |
 
+```ts
+import type { ArquivoDeHabilidade } from '../../src/conteudo/esquemas';
+
+export default {
+  nome: 'Spring Boot',
+  categoria: 'back-end',
+  ordem: 1,
+} satisfies ArquivoDeHabilidade;
+```
+
 **Certificação** (`certificacoes/`)
 
 Só entra curso concluído.
 
-| Campo         | Obrigatório | O que é                                                                         |
-| ------------- | ----------- | ------------------------------------------------------------------------------- |
-| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página     |
-| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                          |
-| `emissor`     | sim         | quem emitiu                                                                     |
-| `horas`       | não         | as horas, um número inteiro                                                     |
-| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                     |
-| `link`        | não         | o link do certificado, sem `?` nem `#` (veja "Os links"); não aparece na página |
+| Campo            | Obrigatório | O que é                                                                         |
+| ---------------- | ----------- | ------------------------------------------------------------------------------- |
+| `nome`           | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página     |
+| `grupos`         | sim         | os temas em grupos, com pelo menos um grupo                                     |
+| `grupos[].nome`  | sim         | o nome do grupo, nos dois idiomas                                               |
+| `grupos[].temas` | sim         | os temas do grupo, nos dois idiomas, com pelo menos um                          |
+| `emissor`        | sim         | quem emitiu                                                                     |
+| `horas`          | não         | as horas, um número inteiro                                                     |
+| `concluidaEm`    | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                     |
+| `link`           | não         | o link do certificado, sem `?` nem `#` (veja "Os links"); não aparece na página |
+
+```ts
+import type { ArquivoDeCertificacao } from '../../src/conteudo/esquemas';
+
+export default {
+  nome: { pt: 'Curso de exemplo', en: 'Sample course' },
+  emissor: 'Escola de Exemplo',
+  horas: 40,
+  grupos: [
+    {
+      nome: { pt: 'Qualidade', en: 'Quality' },
+      temas: [
+        { pt: 'Testes automatizados', en: 'Automated testing' },
+        { pt: 'Revisão de código', en: 'Code review' },
+      ],
+    },
+    {
+      nome: { pt: 'Back-end', en: 'Back-end' },
+      temas: [{ pt: 'APIs REST', en: 'REST APIs' }],
+    },
+  ],
+  concluidaEm: '2024-11',
+  link: 'https://exemplo.test/certificado',
+} satisfies ArquivoDeCertificacao;
+```
 
 Como as certificações aparecem:
 
-- **Uma lista por emissor**, com a soma das `horas` e os temas de todos os cursos dele. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
-- **Se você tem só o total por emissor**, faça um arquivo só para ele, com o total em `horas` e todos os temas.
-- **Um tema repetido** no mesmo emissor aparece uma vez. A ordem está em "A ordem na página".
+- **Por emissor**, com a soma das `horas` e uma lista de temas para cada grupo. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
+- **Se você tem só o total por emissor**, faça um arquivo só para ele, com o total em `horas` e todos os grupos.
+- **Dois grupos com o mesmo nome** no mesmo emissor viram um só, mesmo em cursos diferentes. O tema repetido no grupo aparece uma vez; em grupos diferentes, aparece em cada um. Isso vale em cada idioma: para juntar nos dois, escreva o nome igual em `pt` e em `en`. A ordem está em "A ordem na página".
 
 O que não aparece na página continua público no repositório, também no histórico e nos rascunhos com `exemplo: true`. Se não quiser publicar, deixe `link` e `concluidaEm` de fora. Antes de pôr o link, abra-o sem estar com a conta aberta e veja o que ele mostra: a página do emissor pode trazer mais do que você quer.
 
 ## O que faz o build falhar
 
 - Um campo obrigatório que falta, ou um texto vazio.
-- Um projeto sem `problema` e sem `oQueFiz`.
-- A mesma tecnologia duas vezes no mesmo projeto, ou ao mesmo tempo usada e planejada.
+- Um texto comprido demais: o `prompt` do topo com mais de 40 caracteres, a frase do topo, o `resumo` do projeto ou um item da experiência com mais de 90 caracteres num dos idiomas, ou o sobre mim com mais de 400, somando os parágrafos.
+- Mais de 3 parágrafos no sobre mim, uma linha em branco dentro de um deles (faça de cada parágrafo um item da lista) ou mais de 4 itens numa experiência.
+- Um `estado`, uma `ilustracao` ou uma `ligacao` fora da lista.
+- Uma experiência com `atual: true` e também `inicio` ou `fim`.
+- Uma parada do Ecossistema com um projeto que não existe, ou repetido, ou `metodo: true` em mais de uma.
+- Um bot a menos ou a mais em Quem constrói, ou um `destaque` que não está na mensagem ou aparece nela mais de uma vez.
+- A mesma tecnologia duas vezes no topo ou no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
+- Uma lista vazia, menos a `sobreMim.softSkills` e a `habilidades.categorias`. Se o campo é opcional e você não tem o que pôr, apague a linha.
+- Uma marca com `false` em `exemplo`, `atual`, `metodo` ou `rede`: apague a linha.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
 - Um link que não começa com `https://`, com um `@` antes do nome do site ou com rastreamento (veja "Os links").
-- O texto do sobre mim com mais de 400 caracteres num dos idiomas.
-- Um campo que o prêmio não tem, como o nome do time, ou uma certificação sem nenhum tema.
+- Um campo que o prêmio não tem, como o nome do time, uma certificação sem nenhum grupo ou um grupo sem nenhum tema.
 - Uma data fora do formato `AAAA-MM`, ou um `fim` antes do `inicio`.
 - Um e-mail malformado, ou nenhum e-mail.
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
 - Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
-- Um `icone` fora da lista, `rede: false` (apague a linha) ou `rede: true` em mais de uma categoria.
+- Um `icone` fora da lista ou `rede: true` em mais de uma categoria.
 - A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
 - Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.
@@ -265,6 +479,6 @@ O editor também ajuda: cada arquivo termina com `satisfies` e o tipo dele, e o 
 
 ## Para quem mexe no código
 
-- Os esquemas ficam em `src/conteudo/esquemas.ts`, a validação em `src/conteudo/validar.ts`, e a leitura da pasta em `src/conteudo/ler.ts`.
+- Os esquemas ficam em `src/conteudo/esquemas.ts`, a validação em `src/conteudo/validar.ts`, a leitura da pasta em `src/conteudo/ler.ts`, e a regra que mostra ou esconde o Ecossistema em `src/conteudo/ecossistema.ts`.
 - Os arquivos de conteúdo são código: o build os executa ao importar. Não cole neles código de fora; escreva só o objeto do item.
 - O build lê a pasta da variável `CONTEUDO`, que por padrão é `conteudo`. Ela só aceita uma pasta dentro do repositório. Os builds "com as fixtures" do CI usam `CONTEUDO=tests/fixtures/conteudo`, um conteúdo falso e limpo, sem `exemplo: true`. Na produção com o endereço real, fora do domínio reservado `.test` que só o CI usa, o build só aceita a `CONTEUDO` vazia ou `conteudo`, com ou sem a barra no fim. Com outro valor, ele para e pede para apagar a variável do build da produção ou deixá-la vazia.
