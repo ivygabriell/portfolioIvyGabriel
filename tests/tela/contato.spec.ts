@@ -394,11 +394,12 @@ test.describe('a chegada da ilha', () => {
       const antes = await medir(page);
       expect(antes.links).toHaveLength(quantos);
 
-      await page.unrouteAll();
-      await abrirNoContato(page, caminho);
-      await page.evaluate(() => document.fonts.ready);
+      // Outra aba: na mesma, o WebKit reaproveita da memória os scripts vazios.
+      const comAIlha = await page.context().newPage();
+      await abrirNoContato(comAIlha, caminho);
+      await comAIlha.evaluate(() => document.fonts.ready);
 
-      expect(await medir(page)).toEqual(antes);
+      expect(await medir(comAIlha)).toEqual(antes);
     });
 });
 
