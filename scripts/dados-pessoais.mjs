@@ -3,6 +3,14 @@
 // CPF, link de telefone, e-mail fora da lista nem foto com localização. Mudar este script
 // para uma meta passar vale como mudar o CONSTRAINTS.md.
 //
+// Uma exceção (decisão da pessoa em 2026-12-23, issue #166): um celular com o DDD, só no texto
+// das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Ele só vale
+// em quatro formas (trocarTelefones, em regras-de-dados-pessoais.mjs) e sai do texto antes das
+// regras de telefone; as outras leem também o texto inteiro, sem exceção perto dele. Precisa
+// ser um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do
+// PDF (links, metadados, comentários, formulários, objetos) acusa como antes. O número não está
+// escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
+//
 // Uso:
 //   node scripts/dados-pessoais.mjs                       o dist/ e os arquivos do repositório
 //   node scripts/dados-pessoais.mjs historico [--base <ref>]
@@ -42,6 +50,8 @@
 //   linearizado também cai aqui), com uma página sem texto (só imagem) ou com arquivo anexado
 //   não passa. O currículo (public/curriculo/) e todo PDF citado precisam trazer o nome da Ivy
 //   no texto: é a prova de que o texto extraído é o que se lê na página;
+// - public/ inteiro, também o que o .gitignore esconde: um PDF fora de public/curriculo/ (pela
+//   extensão ou pelo conteúdo) ou um link simbólico é acusado (issue #159);
 // - os PDFs citados: por um caminho (/curriculo/a.pdf), por um link relativo numa página ou
 //   por um endereço do próprio site (a prévia ou o SITE_URL). Cada um precisa existir no
 //   dist/, inclusive os que o Vite gera em /assets/;
@@ -56,6 +66,17 @@
 //   "Update branch"; no autor e na mensagem, não;
 // - em tests/, no histórico, o texto só como veio, sem decodificar e sem procurar imagem
 //   embutida: o histórico deste PR já tem literais de teste assim (decisão da Lead).
+// Limites da exceção do telefone:
+// - no currículo acusam, e o jeito é reescrever: o número em outra forma (só com dígitos, com o
+//   +55 dentro dos parênteses, quebrado em duas linhas) ou com outro dígito perto, separado só
+//   por um espaço, um ponto, um hífen ou uma barra ("2024 (DD) ..."), porque ele pode ser parte
+//   de outro dado; e "Tel:" e "WhatsApp:", que têm a forma de um link;
+// - o que as regras não acusam em lugar nenhum também passa ao lado do número: um fixo sem o
+//   DDD escrito "NNNN NNNN" ou "NNNNNNNN", só o fim de um número ("ou NNNN") e um número de
+//   outro país com espaços. A pessoa confere o texto do PDF antes do envio (R-12);
+// - no histórico, os segredos (segredos.mjs) acusam um PDF com o texto sem compressão, que os
+//   programas comuns não exportam. A caixa da fonte, que fica sem compressão, eles não leem
+//   como telefone nesses dois arquivos: um número escrito dentro dos quatro valores dela passa.
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
 // endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;
@@ -84,6 +105,7 @@ import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { git, mensagem, opcao } from './apoio.mjs';
 import { listarArquivos } from './arquivos-do-dist.mjs';
+import { COM_TELEFONE, ehPdf, PASTA_DO_REPOSITORIO, pdfsForaDoCurriculo } from './curriculo.mjs';
 import { lerHtml, lerXml } from './ler-html.mjs';
 import {
   formatoDaImagem,
@@ -92,16 +114,23 @@ import {
   localizacaoNoXmp,
 } from './localizacao-nas-imagens.mjs';
 import {
+  caminhoParaMostrar,
   dadosNaLinha,
   dadosNasLinhas,
+  dadosNoCurriculo,
   decodificar,
+  ehRegraDeTelefone,
+  FORMAS_DO_TELEFONE,
   juntarLetras,
+  mascarar,
   temRotuloDeCpf,
 } from './regras-de-dados-pessoais.mjs';
 import { ehGerado, emailDaLista } from './regras-do-piso.mjs';
 
 const carregar = createRequire(join(process.cwd(), 'package.json'));
-const CURRICULO = 'public/curriculo/';
+const CURRICULO = `${PASTA_DO_REPOSITORIO}/`;
+const TELEFONES_DIFERENTES =
+  'telefones diferentes: o currículo aceita um número só, o mesmo no pt.pdf e no en.pdf';
 const CONTEUDO = 'conteudo/';
 // Acima disso, o arquivo não é lido: um PDF ou uma imagem desse tamanho não é do site.
 const MAXIMO_POR_ARQUIVO = 50 * 1024 * 1024;
@@ -145,11 +174,13 @@ class NaoAbre extends Falha {}
 /**
  * - citados: o caminho no site de cada PDF citado, e onde foi citado.
  * - comNome: para cada PDF lido, se o texto traz o nome da Ivy.
+ * - telefones: cada telefone aceito no texto de um currículo, e os PDFs em que está.
  * - ocultos: cada caminho com dado pessoal no nome, e como a saída o mostra (mascarado).
  * @typedef {{ local: string, regra: string }} Achado
  * @typedef {{
  *   achados: Achado[], falhas: string[], origens: Set<string>,
  *   citados: Map<string, string>, comNome: Map<string, boolean>, ocultos: Map<string, string>,
+ *   telefones: Map<string, Set<string>>,
  *   paginas: number, pdfs: number, imagens: number, textos: number,
  * }} Resultado
  */
@@ -163,6 +194,7 @@ function novoResultado() {
     citados: new Map(),
     comNome: new Map(),
     ocultos: new Map(),
+    telefones: new Map(),
     paginas: 0,
     pdfs: 0,
     imagens: 0,
@@ -357,11 +389,30 @@ function conferirMarcacao(resultado, caminho, formato) {
 }
 
 /**
- * Os leitores de PDF aceitam o cabeçalho em qualquer lugar do primeiro quilobyte.
+ * Se o texto das páginas deste PDF pode trazer o telefone: o pt.pdf e o en.pdf do currículo e,
+ * no dist/, só a cópia igual a um deles.
+ * @param {string} caminho
  * @param {Buffer} bytes
  */
-function ehPdf(bytes) {
-  return bytes.subarray(0, 1024).includes('%PDF-');
+function aceitaTelefone(caminho, bytes) {
+  if (COM_TELEFONE.includes(caminho)) return true;
+  const original = caminho.replace(/^dist\//, 'public/');
+  return (
+    COM_TELEFONE.includes(original) &&
+    lstatSync(original, { throwIfNoEntry: false })?.isFile() === true &&
+    readFileSync(original).equals(bytes)
+  );
+}
+
+/**
+ * Os telefones aceitos precisam ser um só, somando todos os currículos lidos (e, no histórico,
+ * todas as versões do PR).
+ * @param {Resultado} resultado
+ */
+function conferirUmTelefoneSo(resultado) {
+  if (resultado.telefones.size < 2) return;
+  for (const caminhos of resultado.telefones.values())
+    for (const local of caminhos) resultado.achados.push({ local, regra: TELEFONES_DIFERENTES });
 }
 
 /**
@@ -728,6 +779,8 @@ async function conferirPdf(resultado, caminho, bytes) {
       resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
 
     let texto = '';
+    /** @type {Set<string> | undefined} */
+    const telefones = aceitaTelefone(caminho, bytes) ? new Set() : undefined;
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
       const { coladas: linhas, separadas } = await linhasDaPagina(pagina);
@@ -739,12 +792,21 @@ async function conferirPdf(resultado, caminho, bytes) {
       const versoes = new Map();
       for (const versao of [linhas, linhas.map(juntarLetras), separadas])
         versoes.set(versao.join('\n'), versao);
+      const opcoes = { publicado: true, certificado: true };
       for (const versao of versoes.values())
-        for (const { regra } of dadosNasLinhas(caminho, versao, {
-          publicado: true,
-          certificado: true,
-        }))
-          resultado.achados.push({ local, regra });
+        for (const { regra } of telefones
+          ? dadosNoCurriculo(caminho, versao, telefones, {
+              ...opcoes,
+              separada: versao === separadas,
+            })
+          : dadosNasLinhas(caminho, versao, opcoes))
+          resultado.achados.push({
+            local,
+            regra:
+              telefones && ehRegraDeTelefone(regra)
+                ? `${regra} (no currículo, o número só vale como ${FORMAS_DO_TELEFONE})`
+                : regra,
+          });
       const anotacoes = await pagina.getAnnotations();
       if (anotacoes.some((anotacao) => anotacao.annotationType === AnnotationType.FILEATTACHMENT))
         resultado.achados.push({ local: caminho, regra: 'arquivo anexado' });
@@ -753,6 +815,12 @@ async function conferirPdf(resultado, caminho, bytes) {
       conferirTextos(resultado, local, caminho, textosDe(anotacoes), { endereco: true });
       conferirTextos(resultado, local, caminho, enderecosDe(anotacoes), { endereco: true });
     }
+
+    for (const telefone of telefones ?? [])
+      resultado.telefones.set(
+        telefone,
+        (resultado.telefones.get(telefone) ?? new Set()).add(caminho),
+      );
 
     const xmp = metadata?.getRaw() ?? '';
     const local = `${caminho} (metadados)`;
@@ -924,17 +992,6 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
 }
 
 /**
- * O caminho com cada parte que traz um dado trocada por "***". Se o dado atravessa a "/" e
- * nenhuma parte sozinha o traz, fica só a primeira pasta.
- * @param {string} caminho
- */
-function mascarar(caminho) {
-  const partes = caminho.split('/');
-  const mascaradas = partes.map((parte) => (dadosNaLinha(caminho, parte).length ? '***' : parte));
-  return mascaradas.includes('***') ? mascaradas.join('/') : `${partes[0]}/***`;
-}
-
-/**
  * Um caminho com dado pessoal: a saída o mostra mascarado, aqui e em toda linha (ver ocultar).
  * @param {Resultado} resultado
  * @param {string} caminho
@@ -942,9 +999,14 @@ function mascarar(caminho) {
  */
 function conferirNome(resultado, caminho, onde) {
   const regras = dadosNaLinha(caminho, caminho);
-  if (regras.length === 0) return;
-  const mascarado = mascarar(caminho);
-  resultado.ocultos.set(caminho, mascarado);
+  // Em public/ e no dist/, a máscara cobre também o número colado a uma letra, que as regras não
+  // acusam. No resto do repositório, não: ela esconderia as pastas com data no nome.
+  const mascarado = /^(?:public|dist)\//.test(caminho)
+    ? caminhoParaMostrar(caminho)
+    : regras.length > 0
+      ? mascarar(caminho)
+      : caminho;
+  if (mascarado !== caminho) resultado.ocultos.set(caminho, mascarado);
   for (const regra of regras) resultado.achados.push({ local: `${onde} (${mascarado})`, regra });
 }
 
@@ -1009,6 +1071,15 @@ async function conferirArvore() {
     if (lstatSync(caminho).size > MAXIMO_POR_ARQUIVO)
       resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
     else await conferirArquivo(resultado, caminho, readFileSync(caminho));
+
+  conferirUmTelefoneSo(resultado);
+  for (const caminho of pdfsForaDoCurriculo('.')) {
+    conferirNome(resultado, caminho, 'nome de arquivo');
+    resultado.achados.push({
+      local: caminhoParaMostrar(caminho),
+      regra: `PDF fora de ${CURRICULO}, ou link simbólico`,
+    });
+  }
 
   // Cada PDF citado existe no dist/ e traz o nome da Ivy no texto (CONSTRAINTS.md). O
   // caminho vem de um URL, já normalizado: nunca sai do dist/.
@@ -1187,6 +1258,7 @@ async function conferirHistorico() {
       });
     else resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
   }
+  conferirUmTelefoneSo(resultado);
   return {
     resultado,
     escopo: `${commits.length} commit(s) de ${intervalo}: ${resultado.pdfs} PDF(s), ${resultado.imagens} imagem(ns) e ${resultado.textos} arquivo(s) de texto`,

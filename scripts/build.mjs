@@ -19,6 +19,7 @@ import {
   lerCurriculos,
   PASTA_DO_REPOSITORIO,
   pastaDoCurriculo,
+  recusarPdfsForaDoCurriculo,
 } from './curriculo.mjs';
 
 const SAIDA = 'dist';
@@ -62,6 +63,7 @@ try {
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
   // Antes do Vite, que copia public/ inteiro: um arquivo errado ali não chega ao dist/.
   lerCurriculos(process.cwd(), PASTA_DO_REPOSITORIO);
+  recusarPdfsForaDoCurriculo(process.cwd());
   const pdfs = lerCurriculos(process.cwd(), pastaDoCurriculo(conteudo.valor));
   const arquivos = await gerarArquivosDoNavegador();
   const curriculos = enderecosDosCurriculos(pdfs);

@@ -26,17 +26,28 @@
 //   - os caminhos tocados no intervalo não podem estar numa pasta gerada, ser um
 //     .gitleaksignore ou um .gitattributes aninhado;
 //   - as expressões de contato de scripts/regras-do-piso.mjs passam pelas linhas
-//     adicionadas, para cobrir os arquivos que o gitleaks pula por padrão.
+//     adicionadas, para cobrir os arquivos que o gitleaks pula por padrão. Uma exceção (issue
+//     #166): no pt.pdf e no en.pdf do currículo, a regra telefone-br lê a caixa da fonte
+//     (CAIXA_DA_FONTE) como uma palavra.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git, linhasAdicionadas, mensagem, opcao } from './apoio.mjs';
+import { COM_TELEFONE } from './curriculo.mjs';
 import { BINARIO, RAIZ, motivoParaRecusar } from './gitleaks-fixado.mjs';
 import { contatoNaLinha, motivoNoHistorico } from './regras-do-piso.mjs';
 
 const CONFIG = join(RAIZ, '.gitleaks.toml');
 const CODIGO_ACHOU = 10;
+// A caixa de uma fonte num PDF, que os programas gravam sem compressão: quatro números, que podem
+// ter a forma de um telefone (o Chrome, com Helvetica). Só com os quatro, numa linha só; um a mais,
+// um a menos ou outra coisa no meio não casa. Limite: um número escrito dentro deles passa aqui.
+const VALOR_DA_CAIXA = '[-+]?[0-9]{1,5}(?:\\.[0-9]{1,6})?';
+const CAIXA_DA_FONTE = new RegExp(
+  `/FontBBox ?\\[ ?${VALOR_DA_CAIXA}(?: ${VALOR_DA_CAIXA}){3} ?\\]`,
+  'g',
+);
 const DIFF_COMO_TEXTO = ['--text', '--no-textconv', '--no-ext-diff'];
 
 class Falha extends Error {}
@@ -173,6 +184,18 @@ function caminhosProibidos(intervalo) {
 }
 
 /**
+ * Se o telefone-br achado numa linha de um currículo é só a caixa de uma fonte.
+ * @param {string} arquivo
+ * @param {string} texto
+ */
+function soNaCaixaDaFonte(arquivo, texto) {
+  return (
+    COM_TELEFONE.includes(arquivo) &&
+    !contatoNaLinha(arquivo, texto.replace(CAIXA_DA_FONTE, ' caixa ')).includes('telefone-br')
+  );
+}
+
+/**
  * As expressões de contato nas linhas adicionadas de cada commit do intervalo.
  * @param {string} intervalo
  */
@@ -191,7 +214,8 @@ function contatoNoHistorico(intervalo) {
   const achados = [];
   for (const { commit, arquivo, linha, texto } of linhasAdicionadas(log))
     for (const regra of contatoNaLinha(arquivo, texto))
-      achados.push({ regra, arquivo, linha, commit });
+      if (regra !== 'telefone-br' || !soNaCaixaDaFonte(arquivo, texto))
+        achados.push({ regra, arquivo, linha, commit });
   return achados;
 }
 

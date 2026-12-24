@@ -34,6 +34,9 @@
 //     regras-do-piso.mjs, aceita o fim até 40 anos depois do início) e uma faixa com hífen
 //     (4000-5000 chamados, Portas 3000-3010; ehFaixa, abaixo);
 //   - link-de-telefone: tel:, sms:, callto:, whatsapp:, wa.me/ e whatsapp.com/.
+// - A exceção do telefone no currículo (decisão da pessoa em 2026-12-23, issue #166) não muda
+//   nenhuma regra: as de telefone leem o texto com o número aceito trocado por uma palavra, e
+//   as outras, também o texto como veio (dadosNoCurriculo).
 // - Antes, o texto é normalizado: NFKC (dígitos e espaços de largura inteira), sem os
 //   caracteres de formatação (Unicode Cf) e com os espaços especiais trocados por espaço. As
 //   regras leem a linha como veio e com as formas codificadas trocadas (%XX, entidades HTML
@@ -287,6 +290,75 @@ function decodificarCom(texto, entidades) {
  */
 export function juntarLetras(texto) {
   return texto.replace(/(?<!\S)\S(?: \S)+(?!\S)/g, (trecho) => trecho.replace(/ /g, ''));
+}
+
+// O telefone que o currículo pode trazer (issue #166), numa forma fechada: um celular daqui, com
+// o DDD, com ou sem o +55 e os parênteses. Junto dos parênteses, o espaço é opcional. O espaço e
+// o hífen valem também na forma que não quebra a linha. O DDD tem a forma das outras regras, e
+// não a lista dos que existem: os testes usam um que não existe.
+// Nas fronteiras, na dúvida o número não é trocado, e as regras o acusam:
+// - nada colado que faça parte de outro dado: letra (menos antes do parêntese: "Fone(DD)"), dígito (também de largura inteira),
+//   caractere invisível, "@" e o começo ou o fim de uma forma codificada (%XX, entidade, escape);
+// - nenhum dígito separado dele só por espaços, um ponto, um hífen ou um traço, nem colado a uma
+//   barra ou vírgula: pode ser o resto de um CPF ou de outro telefone, com quem ele dividiria
+//   dígitos;
+// - nenhum código de outro país antes.
+const ESPACO_ACEITO = '[ \\u00a0]';
+const COLADO = '\\p{N}\\p{Cf}@\\uff20%&\\\\';
+const LIGA_DOIS_NUMEROS = `(?:\\s{0,3}[.${HIFENS}\\uff0d\\uff0e]?\\s{0,3}|\\s?[/\\uff0f,]|[/\\uff0f,]\\s?)`;
+const TELEFONE_ACEITO = new RegExp(
+  [
+    `(?<!(?:[+\\uff0b]|(?<![0-9])00)\\s?[0-9][0-9\\s().,:;|\\]/${HIFENS}]{0,15})`,
+    `(?<![${COLADO}+;]|\\p{N}${LIGA_DOIS_NUMEROS})(?:(?<![\\p{L}_])|(?=\\())`,
+    `(?:\\+55(?:${ESPACO_ACEITO}{1,3}|(?=\\()))?`,
+    `(?:\\([1-9][0-9]\\)${ESPACO_ACEITO}{0,3}|[1-9][0-9]${ESPACO_ACEITO}{1,3})9[0-9]{4}[-\\u2010\\u2011][0-9]{4}`,
+    `(?![\\p{L}_${COLADO}]|${LIGA_DOIS_NUMEROS}\\p{N})`,
+  ].join(''),
+  'gu',
+);
+/** Como o telefone do currículo pode ser escrito, para as mensagens. */
+export const FORMAS_DO_TELEFONE =
+  '"(DD) 9NNNN-NNNN", "DD 9NNNN-NNNN", "+55 (DD) 9NNNN-NNNN" ou "+55 DD 9NNNN-NNNN", sem outro número encostado nele';
+const NO_LUGAR_DO_TELEFONE = ' aceito ';
+// Os achados que podem ser o telefone do currículo.
+const REGRAS_DE_TELEFONE = ['telefone-br', 'telefone-e164', 'celular-sem-ddd', 'fixo-sem-ddd'];
+
+/** @param {string} regra */
+export function ehRegraDeTelefone(regra) {
+  return REGRAS_DE_TELEFONE.includes(regra);
+}
+
+/**
+ * O texto com cada telefone na forma aceita trocado por uma palavra. O número, só com o DDD e
+ * os dígitos, vai para `telefones`: quem chama confere se é um só.
+ * @param {string} texto
+ * @param {Set<string>} telefones
+ */
+export function trocarTelefones(texto, telefones) {
+  return texto.replace(TELEFONE_ACEITO, (achado) => {
+    telefones.add(achado.replace('+55', '').replace(/[^0-9]/g, ''));
+    return NO_LUGAR_DO_TELEFONE;
+  });
+}
+
+/**
+ * O texto sem os telefones já aceitos, com espaços e parênteses no meio e com o hífen no lugar
+ * dele. Só para a leitura que separa os itens de um PDF com um espaço, que parte um número
+ * escrito em dois itens; a que os junta confere a forma.
+ * @param {string} texto
+ * @param {Set<string>} telefones
+ */
+function trocarConhecidos(texto, telefones) {
+  let trocado = texto;
+  for (const telefone of telefones) {
+    const metade = (/** @type {string} */ digitos) => digitos.split('').join('[\\s()]{0,6}');
+    const numero = `${metade(telefone.slice(0, 7))}\\s{0,6}[-\\u2010\\u2011]\\s{0,6}${metade(telefone.slice(7))}`;
+    trocado = trocado.replace(
+      new RegExp(`(?<![0-9])${numero}(?![0-9])`, 'g'),
+      NO_LUGAR_DO_TELEFONE,
+    );
+  }
+  return trocado;
 }
 
 /** @param {string} texto */
@@ -581,4 +653,50 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
       if (!jaAchadas.has(regra)) achados.push({ indice: atual, regra });
   }
   return achados;
+}
+
+/**
+ * As regras acionadas no texto de um currículo, que pode trazer o telefone aceito (issue #166).
+ * As de telefone leem o texto sem ele. As outras (CPF, e-mail, link) leem também o texto como
+ * veio: um CPF ou um e-mail pode dividir dígitos com o número, e sem ele ficaria pela metade.
+ * @param {string} caminho
+ * @param {string[]} linhas
+ * @param {Set<string>} telefones Recebe cada telefone aceito.
+ * @param {Opcoes & { separada?: boolean }} [opcoes] separada: a leitura que separa os itens do
+ *   PDF, depois das que os juntam (trocarConhecidos).
+ */
+export function dadosNoCurriculo(caminho, linhas, telefones, { separada = false, ...opcoes } = {}) {
+  const semTelefone = linhas.map((linha) => {
+    const resto = trocarTelefones(linha, telefones);
+    return separada ? trocarConhecidos(resto, telefones) : resto;
+  });
+  return [
+    ...dadosNasLinhas(caminho, linhas, opcoes).filter(({ regra }) => !ehRegraDeTelefone(regra)),
+    ...dadosNasLinhas(caminho, semTelefone, opcoes),
+  ];
+}
+
+/**
+ * O caminho com cada parte que traz um dado trocada por "***". Se o dado atravessa a "/" e
+ * nenhuma parte sozinha o traz, fica só a primeira pasta.
+ * @param {string} caminho
+ */
+export function mascarar(caminho) {
+  const partes = caminho.split('/');
+  const mascaradas = partes.map((parte) => (dadosNaLinha(caminho, parte).length ? '***' : parte));
+  return mascaradas.includes('***') ? mascaradas.join('/') : `${partes[0]}/***`;
+}
+
+/**
+ * Um caminho numa mensagem de erro: mascarado, se traz um dado pessoal. Com oito dígitos ou mais,
+ * que as regras não acusam colados a uma letra (cvNNNNNNNN.pdf), sai toda parte com dígito.
+ * @param {string} caminho
+ */
+export function caminhoParaMostrar(caminho) {
+  const semDado = dadosNaLinha(caminho, caminho).length > 0 ? mascarar(caminho) : caminho;
+  if ((caminho.match(/\p{N}/gu) ?? []).length < 8) return semDado;
+  return semDado
+    .split('/')
+    .map((parte) => (/\p{N}/u.test(parte) ? '***' : parte))
+    .join('/');
 }
