@@ -1,5 +1,6 @@
 // As páginas de cada idioma, no HTML que o build gera (R-02 e R-30). O HTML é lido sem rodar
 // nenhum script: o que se afirma aqui vale também sem JavaScript.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
@@ -601,5 +602,40 @@ describe('página não encontrada (R-30)', () => {
 
   it.each(['404.html', 'en/404.html'])('%s não tem ilha', async (arquivo) => {
     expect((await abrir(arquivo)).querySelectorAll('[data-ilha]')).toHaveLength(0);
+  });
+});
+
+describe('as letras do texto pedidas já no HTML (#149)', () => {
+  // Pelo CSS: quem trocar a letra do texto e esquecer o pedido antecipado vê o teste falhar.
+  const letrasDoTexto = () => {
+    const tokens = readFileSync('src/estilos/tokens.css', 'utf8');
+    const familia = /--fonte-texto: ('[^']+')/.exec(tokens)?.[1];
+    if (!familia) throw new Error('sem a família do texto em tokens.css');
+    return readFileSync('src/estilos/fontes.css', 'utf8')
+      .split('@font-face')
+      .filter((regra) => regra.includes(`font-family: ${familia}`))
+      .map((regra) => /url\('([^']+)'\)/.exec(regra)?.[1]);
+  };
+  const pedidas = async (arquivo: string) =>
+    [...(await abrir(arquivo)).querySelectorAll('link[rel="preload"]')].map((link) => [
+      link.getAttribute('href'),
+      link.getAttribute('as'),
+      link.getAttribute('type'),
+      // Sem ele, o navegador baixa a letra duas vezes.
+      link.hasAttribute('crossorigin'),
+    ]);
+
+  it.each(['pt/index.html', 'en/index.html'])('%s pede a do texto', async (arquivo) => {
+    const letras = letrasDoTexto();
+
+    expect(letras).toHaveLength(1);
+    expect(await pedidas(arquivo)).toEqual(
+      letras.map((letra) => [letra, 'font', 'font/woff2', true]),
+    );
+  });
+
+  // O salto da raiz cancelaria os pedidos (#153).
+  it('a raiz não pede nenhuma', async () => {
+    expect(await pedidas('index.html')).toEqual([]);
   });
 });

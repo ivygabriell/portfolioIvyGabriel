@@ -2,7 +2,7 @@
 
 O catálogo da página que a pessoa aprovou inteira em 2026-12-24 e com que o site estreia. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. Quando a captura e este texto discordam, vale o texto. A "Bancada" está em `historico-2026-12-24/`.
 
-Falta desenhar, no PR 2 da issue #188: 768, menu aberto, 404, imagem de prévia, estados (faltas, copiar e erro ao copiar), a linha curta de IA de um projeto e "código em breve" (R-03).
+No mesmo dia, a pessoa aprovou o que faltava: 768, menu aberto, 404, imagem de prévia e estados. O desenho editável está no FigCraft, em três páginas do "Site Ivy Gabriel.figcraft": `D3 · Identidade`, `D3 · Telas` e `D3 · Estados`.
 
 ## Princípios (decisões da pessoa)
 
@@ -118,7 +118,15 @@ Fora do texto, o limite é 3 para o que é preciso ver para usar ou entender:
 | Opção do contato | `<a>` ou `<button>` | 56 px (52 no celular), borda de 2 px. Ligada: cores trocadas |
 | Idioma | links PT e EN | 44 × 44, `aria-current` no atual, `lang` em cada um. O nome acessível começa pelo que está escrito ("PT, Português"): o axe acusou "Português" sozinho no protótipo |
 | Link com seta | `<a>` | ↗ marca que sai do site. Abre na mesma aba, regra do projeto; o protótipo abre outra |
-| Aviso | `<p role="status">` | fixo embaixo, tinta.900 com branco, raio 14 |
+| Menu aberto | `<button aria-expanded>` e lista | até 999 px; ver "Menu" abaixo |
+| Aviso | `<p role="status">` | fixo embaixo, a 24 px, tinta.900 com branco, raio 14 |
+
+### Menu
+
+- **Cabeçalho:** rola com a página, em todas as larguras (decisão da pessoa).
+- **Leva a** Projetos, Habilidades, Experiência, Sobre mim e Contato. A seção vazia some do menu e da página. No desktop, Contato é a pílula à direita.
+- **Até 999 px,** o botão Menu abre um painel branco: 8 px abaixo do botão, alinhado à margem, com 300 px de largura no máximo e raio 20. Cada linha tem a largura do painel e 48 px de altura; Contato fica por último, depois de um traço, com o círculo laranja.
+- **Aberto,** o botão fica tinta.900 com branco e diz "Fechar". Escape fecha e devolve o foco ao botão; escolher um item também fecha.
 
 - **Foco:** 3 px, afastado 4 px, tinta.900; sobre cobalto, verdete e tinta, branco. Dentro da porta, 10 px para dentro.
 - **Alvo de toque:** tudo tem 44 px ou mais, menos LinkedIn e GitHub do topo (43) e "Ver a publicação" (40). Os três passam dos 24 do AA.
@@ -160,11 +168,19 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **Move:** a abertura é uma tela tinta com o nome, que se abre em círculo (650 ms de espera e 650 ms de abertura). Qualquer toque ou tecla a fecha. Ela não aparece com `#seção` no endereço. Depois, as letras sobem (700 ms, 45 ms entre uma e outra) e o prompt se digita (58 ms por letra).
 - **Lente:** dentro de um círculo que segue o ponteiro, o nome fica só no contorno.
 - **Bots:** três giram em volta do retrato (0,34 rad/s). O do IVY descansa de 4 a 7 s e atravessa o nome, de letra em letra.
+- **Até 999 px,** o retrato vem antes do texto, sem modalidade e sem botão Contato no topo (decisão da pessoa em 2026-12-24). Por isso, em 360 × 640, a frase e o currículo ficam abaixo da dobra.
+- **Sem currículo no idioma,** o botão some e nada entra no lugar: ficam LinkedIn e GitHub.
 - **Parado:** sem abertura, prompt inteiro, lente fixa sobre o "VY".
 - **h1:** o nome é um texto só para o leitor de tela; as letras separadas e a cópia vazada são `aria-hidden`.
 
 ### 2 · Projetos (R-03)
 - **Mostra:** os nomes em lista. O aberto fica cheio, na cor dele; os outros, vazados. Embaixo do aberto: resumo, estado, tecnologias e código. Ao lado, o disco com a ilustração.
+- **Estado:** "Em início", "Em construção", "Concluído" ou "Arquivado", com o ponto laranja.
+- **Sem repositório,** "Código em breve" entra no lugar do link, em texto. Com demonstração, o link dela vem depois de "Código". Sem demonstração, nada aparece.
+- **Tecnologia planejada:** leva "planejada" ao lado, na letra comum e em tinta.500.
+- **Uso de IA:** nenhuma linha sobre isso nos projetos (decisão da pessoa em 2026-12-24).
+- **Em 768,** o nome usa a largura útil / 11,6, para caber numa linha.
+- **Sem projetos,** somem a seção e o item do menu.
 - **Padrão:** disclosure do APG, com `<button aria-expanded>` dentro do `<h3>`, e um aberto por vez.
 - **Abre com** mouse (ao passar), toque, Enter e Espaço. ↑ e ↓ andam entre os nomes.
 - **Move:** o detalhe abre em 500 ms, o disco anda em 600 ms com mola, a ilustração se monta em 850 ms, e o bot troca de cor.
@@ -173,7 +189,8 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 ### 3 · Ecossistema (R-37)
 - **Mostra:** IvyPay, IvyRisk, IvyBanking e IvyAIDevelopment, cada um com nome e frase, e o mapa dos quatro. A linha de abertura diz que a ligação é planejada.
 - **Move:** a seção tem 440svh e a cena fica presa à tela enquanto se rola. A posição depende só da rolagem: rolar sempre avança, nos dois sentidos, e nunca é travada. Quem usa teclado passa direto, porque não há controle ali dentro.
-- **Parado:** o mapa inteiro e as quatro frases em lista, em quatro colunas no desktop e uma no celular. Nada fica preso à tela.
+- **Parado:** o mapa inteiro e as quatro frases em lista, em quatro colunas no desktop, duas em 768 e uma no celular. Nada fica preso à tela.
+- **Com menos de dois projetos no caminho,** a seção some (R-37).
 - **Leitor de tela:** uma lista só, com as quatro paradas. O mapa é `aria-hidden`.
 
 ### 4 · Quem constrói (R-38)
@@ -188,7 +205,8 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **Escolher uma categoria** põe o nome e os itens dela em destaque, em cima, e o bot pula para o botão. Escolher de novo monta tudo. No celular, os botões rolam de lado.
 - **Move:** enquanto ninguém mexe, o bot passeia pelas categorias (1,7 s cada) sem mudar os itens.
 - **Arrastar** um item é brincadeira. A alternativa são os botões: bagunçar, montar e escolher.
-- **Parado:** a mesma grade, sem os botões de categoria e sem "Bagunçar".
+- **Parado:** a mesma grade, sem os botões de categoria e sem "Bagunçar". Em 768, uma linha por categoria: o nome à esquerda, em 200 px, e os itens à direita.
+- **Sem nenhuma habilidade,** somem a seção e o item do menu.
 - **Leitor de tela:** oito títulos com listas. A ordem não muda quando os itens caem.
 
 ### 6 · Experiência (R-05)
@@ -197,25 +215,30 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **Move:** a porta cresce em 750 ms e o bot salta em 760 ms, mudando de cor no meio.
 - **No celular,** todas abertas, uma sobre a outra; o bot vai para a que está sendo lida.
 - **Parado:** todas abertas, lado a lado.
+- **Uma experiência:** uma porta só, na largura toda. **Três:** a terceira é verdete.600, e o nome parado desce de `7u` para `4.6u` no desktop, para caber. Mais de três não foi desenhado.
+- **Sem nenhuma,** somem a seção e o item do menu.
 - **Fechada,** a porta corta o nome na borda. É desenho: o nome inteiro está no botão.
 
 ### 7 · Sobre mim (R-19)
 - **Mostra:** o texto em até três parágrafos, o prêmio com a medalha e o crachá com as qualidades. Sem foto: ela fica no topo.
 - **Move:** o crachá balança ao entrar na tela e pode ser puxado com o mouse. As qualidades acendem uma a uma (2,3 s).
 - **Arrastar** o crachá é só enfeite e não faz nada; por isso não tem alternativa nem foco.
+- **Sem prêmio,** o texto fica sozinho ao lado do crachá. **Sem qualidades,** o crachá fica só com o rosto, o nome e o título.
 - **Parado:** crachá reto, com a primeira qualidade acesa.
 - **Leitor de tela:** as qualidades são uma lista.
 
 ### 8 · Certificações (R-19)
 - **Mostra:** emissor, total de horas e uma fita por grupo, com os temas em texto.
 - **Move:** quando a seção entra, cada bot desenrola a sua fita (1,5 s, 230 ms entre elas). Depois, um deles pula a cada 1,9 s.
+- **Sem certificações,** a seção some, e Sobre mim encosta em Contato.
 - **Parado:** as fitas inteiras. No site, elas já nascem abertas no HTML e só se enrolam se a seção ainda estiver fora da tela, para nenhum tema sumir de quem já lê.
 
 ### 9 · Contato (R-06)
 - **Mostra:** a seção inteira é um rosto, com o e-mail na testa e quatro opções: copiar e-mail, currículo, LinkedIn e GitHub.
 - **Cor:** segue a opção com mouse ou foco. Copiar, sinal.500; currículo, mostarda.400; LinkedIn, cobalto.500; GitHub, tinta.900. A cor nunca é a única informação: a opção ligada também troca de preenchimento.
 - **Move:** a cor troca em 260 ms, o rosto sobe em 760 ms na entrada, e os olhos vão para a opção.
-- **Copiar** avisa em `role="status"`. Os textos de copiado e de erro entram no PR 2.
+- **Copiar** avisa em `role="status"`: "E-mail copiado." ou "Não deu para copiar. Copie manualmente: o e-mail já está selecionado." No erro, o e-mail fica selecionado. Em inglês valem os textos de `src/idiomas/en.ts`.
+- **Sem currículo no idioma,** a opção some. No celular, "Copiar e-mail" passa a ocupar a linha toda, para as três fecharem a grade.
 - **Parado:** laranja, olhos à frente. A cor ainda troca, sem transição.
 - **Sem JavaScript,** "Copiar e-mail" some; o e-mail é um link `mailto:`.
 
@@ -224,6 +247,17 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **O link é** `<a href="#topo">`, com o bot dentro. Rolagem e foco vão ao h1 (`tabindex="-1"`), com ou sem JavaScript.
 - **Move:** o bot dá um pulinho a cada 2,3 s e troca de cor. Ao escolher, ele se abaixa, decola e sobe com a página em 1,3 s, passando pelas quatro cores. Com o ponteiro ou o foco no link, os pulinhos param. Rolar, tocar ou apertar uma tecla cancela a subida.
 - **Parado:** bot em sinal.500, e o salto é direto.
+
+## Fora da página
+
+### 404 (R-30)
+- **Mostra:** 404 em letra gigante, com o bot laranja no lugar do zero, olhando para o texto; "Esta página não existe.", uma frase, "Voltar ao início" e "Ver os projetos". Em cima, IVY e o idioma, sem menu.
+- **Não se move** e funciona sem JavaScript. O 404 desenhado é `aria-hidden`; o h1 é a frase.
+- **Sem projetos,** o link até eles some.
+
+### Imagem de prévia (R-07)
+- 1200 × 630, uma por idioma: IVY, GABRIEL, três bots, o título e a linha com nível, tecnologias e modalidade. Sem foto e sem endereço.
+- A captura mostra o desenho; a imagem do site sai do comando do projeto, com o texto do conteúdo.
 
 ## O que a base precisa saber
 
@@ -235,3 +269,5 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 ## Conferência
 
 Na cópia de registro, com movimento e com movimento reduzido, em 360 e 1280: o axe (`wcag2a` a `wcag22aa`) acusou só o nome acessível de PT e EN, já corrigido na regra do componente Idioma acima. O contraste foi medido por um script próprio, em 360, 768 e 1280.
+
+Nas telas que vieram depois (menu, 404 e estados), parado e nas larguras de cada captura: axe sem violação nova, sem rolagem lateral, e o menu percorrido pelo teclado. Leitor de tela, zoom de 200% e contraste forçado ainda não foram testados; ficam para a construção.

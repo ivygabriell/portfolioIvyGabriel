@@ -1,7 +1,8 @@
 // A seção de contato e o currículo no navegador (R-06 e R-12), com as fixtures: só o português tem
 // o PDF. O e-mail e os perfis com e sem JavaScript; o arquivo baixado nos dois lugares, com o nome
 // legível; o copiar de verdade e a alternativa sem permissão, nos três motores; nada que se
-// cobre, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é conferido em src/secoes/contato/Contato.test.tsx, e o copiar, em Contato.ilha.test.tsx.
+// cobre, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é conferido
+// em src/secoes/contato/Contato.test.tsx, e o copiar, em Contato.ilha.test.tsx.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -279,6 +280,15 @@ test.describe('nada transborda nem se cobre', () => {
     expect(achados).toContain('GitHub fora');
     expect(achados).toContain(`E-mail × Copiar e-mail`);
   });
+
+  test('controle: acusa os dois botões em que só os anéis do foco se cruzam', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(secao(page).getByRole('button')).toBeVisible();
+    expect(await defeitos(page)).toEqual([]);
+    await acrescentarRegra(page, '.contato { gap: 8px !important }');
+
+    expect(await defeitos(page)).toContain('Copiar e-mail × Currículo (PDF)');
+  });
 });
 
 test.describe('acessibilidade da seção', () => {
@@ -325,6 +335,17 @@ test.describe('acessibilidade da seção', () => {
     await expect(mensagem(page)).toHaveText(COPIADO);
 
     expect(await contrasteDoSelo(page)).toBeGreaterThanOrEqual(3);
+    // As cores normais também passariam: o fundo do selo tem de ser o do sistema.
+    const [selo, doSistema] = await secao(page).evaluate((raiz) => {
+      const prova = document.createElement('p');
+      prova.style.color = 'Canvas';
+      raiz.append(prova);
+      const desenho = raiz.querySelector('.copiar-email-selo');
+      const lidas = [desenho && getComputedStyle(desenho).fill, getComputedStyle(prova).color];
+      prova.remove();
+      return lidas;
+    });
+    expect(selo, 'o fundo do selo é o do sistema').toBe(doSistema);
   });
 
   test('controle: acusa o ✓ quase da cor do selo', async ({ page }) => {

@@ -196,6 +196,14 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     let soltar = () => {};
     const soltas = new Promise<void>((pronto) => (soltar = pronto));
     const pedidas: string[] = [];
+    // Sem o pedido antecipado (LetrasDoTexto.tsx): com ele, a carga esperaria as letras seguras.
+    await pagina.route(/\/(pt|en)\/$/, async (rota) => {
+      const resposta = await rota.fetch();
+      const html = await resposta.text();
+      const semPedido = html.replace(/<link rel="preload"[^>]*as="font"[^>]*>/g, '');
+      expect(semPedido, 'o HTML tinha o pedido antecipado').not.toBe(html);
+      await rota.fulfill({ response: resposta, body: semPedido });
+    });
     await pagina.route('**/fontes/**/*.woff2', async (rota) => {
       pedidas.push(rota.request().url());
       await soltas;

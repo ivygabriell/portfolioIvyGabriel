@@ -13,6 +13,7 @@ import { DadosEstruturados } from './paginas/DadosEstruturados';
 import { Documento } from './paginas/Documento';
 import { IDIOMAS } from './paginas/Idiomas';
 import { Inicio } from './paginas/Inicio';
+import { LetrasDoTexto } from './paginas/LetrasDoTexto';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
 import { Raiz } from './paginas/Raiz';
 import { pessoa, RAIZ, site as dadosDoSite } from './previa/buscadores';
@@ -90,6 +91,7 @@ function inicio(idioma: Idioma, partes: Partes): Pagina {
     comIlhas: true,
     cabeca: (
       <>
+        <LetrasDoTexto />
         {previaDoLink(idioma, INICIO[idioma], partes)}
         <DadosEstruturados dados={pessoa(idioma, topo, contato, siteUrl)} />
       </>

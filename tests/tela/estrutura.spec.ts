@@ -512,7 +512,7 @@ test.describe('enquanto a ilha não monta', () => {
 });
 
 test.describe('menu aberto, abaixo de 1000 px', () => {
-  test('é um cartão embaixo do cabeçalho, e Esc fecha e devolve o foco', async ({ page }) => {
+  test('é um cartão a 8 px do botão, e Esc fecha e devolve o foco', async ({ page }) => {
     const viewport = doProjeto({
       celular: { width: 360, height: 640 },
       tablet: { width: 768, height: 1024 },
@@ -530,7 +530,8 @@ test.describe('menu aberto, abaixo de 1000 px', () => {
     const caixa = await lista.boundingBox();
     const margem = Math.max(20, viewport.width * 0.05);
     expect(caixa?.x).toBeCloseTo(margem, 0);
-    expect(caixa?.y).toBeCloseTo(68, 0);
+    const botao = await botaoDoMenu(page).boundingBox();
+    expect(caixa?.y).toBeCloseTo((botao?.y ?? NaN) + (botao?.height ?? NaN) + 8, 0);
     expect(caixa?.width).toBeCloseTo(300, 0);
     await expect(lista.getByRole('link')).toHaveText(SECOES.map(([, nome]) => nome));
     // O idioma continua à vista, no cabeçalho.
@@ -1167,6 +1168,61 @@ test.describe('idioma no cabeçalho', () => {
         );
       expect(atual, lugar).not.toBe(outro);
     }
+  });
+});
+
+test.describe('botões no alto contraste', () => {
+  // Os botões à vista sem contorno, fora das cores do sistema ou com o texto da cor do fundo.
+  const semContraste = (pagina: Page) =>
+    pagina
+      .locator('.botao')
+      .filter({ visible: true })
+      .evaluateAll((botoes) =>
+        botoes
+          .filter((botao) => {
+            const estilo = getComputedStyle(botao);
+            return (
+              estilo.borderTopStyle !== 'solid' ||
+              parseFloat(estilo.borderTopWidth) === 0 ||
+              estilo.forcedColorAdjust === 'none' ||
+              estilo.color === estilo.backgroundColor
+            );
+          })
+          .map((botao) => botao.textContent),
+      );
+
+  async function abrirNoAltoContraste(pagina: Page): Promise<void> {
+    await abrirComAIlha(pagina);
+    await expect(pagina.getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
+    await pagina.emulateMedia({ forcedColors: 'active' });
+    expect(await pagina.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  }
+
+  test('cada botão continua com contorno e texto legível', async ({ page }) => {
+    await abrirNoAltoContraste(page);
+
+    // Os dois do topo, os dois do contato e "Voltar ao topo".
+    expect(
+      await page.locator(':is(main, footer) .botao').filter({ visible: true }).count(),
+    ).toBeGreaterThanOrEqual(5);
+    expect(await semContraste(page)).toEqual([]);
+  });
+
+  test('controle: acusa o botão sem contorno e o que tem o texto da cor do fundo', async ({
+    page,
+  }) => {
+    await abrirNoAltoContraste(page);
+    // O <style> novo a CSP bloquearia. O texto e o fundo iguais valem também com as cores do sistema.
+    await page.evaluate(() => {
+      const folha = document.styleSheets[0];
+      folha?.insertRule('.topo-contato { border-style: none !important }', folha.cssRules.length);
+      folha?.insertRule(
+        '.copiar-email-botao { color: Canvas !important; background: Canvas !important }',
+        folha.cssRules.length,
+      );
+    });
+
+    expect(await semContraste(page)).toEqual(['Contato', 'Copiar e-mail']);
   });
 });
 

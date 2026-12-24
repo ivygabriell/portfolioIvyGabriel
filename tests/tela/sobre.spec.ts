@@ -12,7 +12,7 @@ const site = () => enderecoDe('previa');
 // O anel de foco: 3 px de traço, afastado 4 px.
 const ANEL = 7;
 const SECAO = 'section[aria-labelledby="sobre-mim"]';
-// As faltas do R-19 ("4B"), montadas na página das fixtures, que tem tudo: os testes de tela só servem
+// As faltas do R-19, montadas na página das fixtures, que tem tudo: os testes de tela só servem
 // um conteúdo, e por isso tiram da página o que o componente não geraria. Uma cópia desta tabela e
 // do montarFalta, em src/secoes/sobre/Sobre.test.tsx, confere que cada montagem é igual ao HTML do
 // componente com aquele conteúdo: mude as duas juntas.
@@ -201,18 +201,23 @@ async function foraDoLugar(pagina: Page): Promise<string[]> {
 }
 
 test.describe('nada transborda nem se cobre', () => {
-  for (const idioma of ['pt', 'en'])
-    test(`em ${idioma}: de 320 a 1920 px, com a letra em 16, 20 e 32 px`, async ({ page }) => {
-      await page.goto(`${site()}/${idioma}/`);
-      for (const raiz of LETRAS) {
-        await mudarALetra(page, raiz);
-        for (const width of doProjeto<readonly number[]>(LARGURAS)) {
-          await page.setViewportSize({ width, height: 720 });
+  // As faltas que mudam quem vem depois de quem.
+  for (const falta of ['completo', 'sem texto e sem soft skills', 'sem prêmio'] as const)
+    for (const idioma of ['pt', 'en'])
+      test(`${falta}, em ${idioma}: de 320 a 1920 px, com a letra em 16, 20 e 32 px`, async ({
+        page,
+      }) => {
+        await page.goto(`${site()}/${idioma}/`);
+        await montar(page, falta);
+        for (const raiz of LETRAS) {
+          await mudarALetra(page, raiz);
+          for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+            await page.setViewportSize({ width, height: 720 });
 
-          expect(await foraDoLugar(page), `${width} px, letra ${raiz}`).toEqual([]);
+            expect(await foraDoLugar(page), `${width} px, letra ${raiz}`).toEqual([]);
+          }
         }
-      }
-    });
+      });
 
   test('uma palavra longa quebra dentro da seção', async ({ page }) => {
     await abrirNaLargura(page, { celular: 320, tablet: 768, desktop: 1000 });

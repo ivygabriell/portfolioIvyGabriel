@@ -60,10 +60,10 @@
     display: none;
   }
 
-  /* O cartão começa onde o cabeçalho termina. */
+  /* O cartão fica 8 px abaixo do botão: 6 px até o fim do cabeçalho e mais 2. */
   .menu[data-estado='aberto'] .menu-lista {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 2px);
     left: var(--margem);
     display: block;
     box-sizing: border-box;

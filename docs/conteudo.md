@@ -58,7 +58,17 @@ public/curriculo/
 - **Quem baixa** recebe um arquivo com o seu nome, tirado do `topo.nome`: `ivy-gabriel-curriculo-pt.pdf` e `ivy-gabriel-resume-en.pdf`.
 - **O build falha**, dizendo o arquivo e o que fazer, se houver na pasta um arquivo com outro nome (também `PT.pdf`, com maiúsculas), uma subpasta, um atalho no lugar do arquivo ou algo que não seja um PDF.
 
-O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira se ele não traz telefone nem endereço. O `npm run check:dados-pessoais` lê o texto dos PDFs e acusa o que achar.
+O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira os dados dele.
+
+- **O telefone pode aparecer** no texto da página, e precisa ser o mesmo número nos dois PDFs. Escreva numa destas formas, numa linha só: `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN`. Só com dígitos, ou com o `+55` dentro dos parênteses, falha.
+- **Trocar o número depois** que ele estiver no site faz a verificação do Pull Request falhar, porque os dois ficariam no histórico público para sempre. Isso é uma decisão sua, e não um ajuste. Quando for trocar, avise a Lead antes de pôr o PDF novo: ela abre uma issue, e a troca entra num Pull Request com a mudança da regra, que você aprova. O número antigo continua no histórico.
+- **Deixe o número longe de outros números**: numa linha só dele ou separado por `|`. Com um ano, uma idade ou outro número logo antes ou depois (`2024 (DD) 9NNNN-NNNN`; `(DD) 9NNNN-NNNN, 25 anos`), falha.
+- **Antes do número**, escreva `Telefone:` ou nada: `Tel:` e `WhatsApp:` são lidos como o começo de um link e falham.
+- **O telefone não pode ser um link** (de ligar ou do WhatsApp) nem estar no título, nos comentários ou num campo de formulário do PDF.
+- **Endereço e documento não entram.** A verificação acusa o CPF e o e-mail fora da lista, mas não reconhece um endereço, um telefone escrito pela metade ou o que está dentro de uma imagem: isso só você confere.
+- **O PDF fica só nesta pasta.** Um PDF ou um atalho (link simbólico) em outro lugar de `public/` faz o build falhar.
+
+O `npm run check:dados-pessoais` lê os PDFs inteiros e acusa o que achar, sem mostrar o número.
 
 ## A imagem de prévia do link
 
