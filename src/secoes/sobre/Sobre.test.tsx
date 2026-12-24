@@ -50,13 +50,26 @@ const nosDois = (nome: string) => ({ pt: nome, en: nome });
 
 describe('texto e soft skills', () => {
   it.each([
-    ['pt', 'Quem eu sou.', 'Acessos liberados', ['Comunicação · liberado', 'Foco · liberado']],
-    ['en', 'Who I am.', 'Access granted', ['Communication · granted', 'Focus · granted']],
+    [
+      'pt',
+      ['Quem eu sou.', 'Como trabalho.'],
+      'Acessos liberados',
+      ['Comunicação · liberado', 'Foco · liberado'],
+    ],
+    [
+      'en',
+      ['Who I am.', 'How I work.'],
+      'Access granted',
+      ['Communication · granted', 'Focus · granted'],
+    ],
   ] as const)(
-    'em %s, mostra o texto e as soft skills como lista, cada uma com o estado escrito',
-    async (idioma, texto, acessos, itens) => {
+    'em %s, mostra os parágrafos e as soft skills como lista, cada uma com o estado escrito',
+    async (idioma, paragrafos, acessos, itens) => {
       const conteudo = await com({
-        texto: { pt: 'Quem eu sou.', en: 'Who I am.' },
+        texto: [
+          { pt: 'Quem eu sou.', en: 'Who I am.' },
+          { pt: 'Como trabalho.', en: 'How I work.' },
+        ],
         softSkills: [
           { pt: 'Comunicação', en: 'Communication' },
           { pt: 'Foco', en: 'Focus' },
@@ -65,14 +78,17 @@ describe('texto e soft skills', () => {
 
       const pagina = await abrir(idioma, conteudo);
 
-      expect(lidos(pagina, TEXTO)).toEqual([texto]);
+      expect(lidos(pagina, `${TEXTO} p`)).toEqual([...paragrafos]);
       expect(nomeDaLista(pagina, pagina.querySelector(`${ACESSOS} ul`))).toBe(acessos);
       expect(lidos(pagina, `${ACESSOS} li`)).toEqual(itens);
     },
   );
 
   it('sem soft skills, a lista e o título dela somem, e o texto fica', async () => {
-    const pagina = await abrir('pt', await com({ texto: nosDois('Quem eu sou.'), softSkills: [] }));
+    const pagina = await abrir(
+      'pt',
+      await com({ texto: [nosDois('Quem eu sou.')], softSkills: [] }),
+    );
 
     expect(lidos(pagina, TEXTO)).toEqual(['Quem eu sou.']);
     expect(pagina.querySelector(ACESSOS)).toBeNull();
@@ -170,7 +186,7 @@ describe('só texto', () => {
   it('mostra como texto o conteúdo que parece HTML', async () => {
     const hostil = '<img src=x onerror=alert(1)>';
     const conteudo = await com({
-      texto: nosDois(hostil),
+      texto: [nosDois(hostil)],
       softSkills: [nosDois(hostil)],
       premio: {
         colocacao: 1,

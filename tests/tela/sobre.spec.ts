@@ -101,6 +101,7 @@ test.describe('conteúdo (R-19)', () => {
   const pt = {
     idioma: 'pt',
     texto: /^Texto fictício sobre quem eu sou/,
+    segundo: 'Segundo parágrafo fictício, para o texto ter mais de um.',
     softSkills: [
       'Comunicação',
       'Diagnóstico de problemas',
@@ -117,6 +118,7 @@ test.describe('conteúdo (R-19)', () => {
   const en = {
     idioma: 'en',
     texto: /^Sample text about who I am/,
+    segundo: 'A second sample paragraph, so the text has more than one.',
     softSkills: ['Communication', 'Troubleshooting', 'Quality C', 'Quality D', 'Quality E'],
     estado: 'granted',
     premio: '2nd place at the Sample Event',
@@ -137,6 +139,7 @@ test.describe('conteúdo (R-19)', () => {
     const secao = page.locator(SECAO);
 
     await expect(secao.getByText(caso.texto)).toBeVisible();
+    await expect(secao.getByText(caso.segundo, { exact: true })).toBeVisible();
     for (const nome of caso.softSkills)
       await expect(secao.getByText(`${nome} · ${caso.estado}`, { exact: true })).toBeVisible();
     await expect(secao.getByRole('heading', { level: 3, name: caso.premio })).toBeVisible();

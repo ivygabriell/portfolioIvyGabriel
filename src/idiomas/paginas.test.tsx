@@ -296,6 +296,8 @@ describe('início de cada idioma (R-02)', () => {
 
     expect(await ancoras('pt/index.html')).toEqual([
       'projetos',
+      'ecossistema',
+      'quem-constroi',
       'habilidades',
       'experiencia',
       'sobre-mim',
@@ -316,7 +318,7 @@ describe('início de cada idioma (R-02)', () => {
     const titulos = [...(await abrir('pt/index.html')).querySelectorAll('main > section h2')];
 
     expect(titulos.map((titulo) => titulo.getAttribute('tabindex'))).toEqual(
-      Array.from({ length: 6 }, () => '-1'),
+      Array.from({ length: 8 }, () => '-1'),
     );
   });
 
@@ -329,6 +331,8 @@ describe('início de cada idioma (R-02)', () => {
 
     expect(nomes).toEqual([
       ['projetos', 'H2', 'Projects'],
+      ['ecossistema', 'H2', TEXTOS.en.secoes.ecossistema],
+      ['quem-constroi', 'H2', TEXTOS.en.secoes['quem-constroi']],
       ['habilidades', 'H2', 'Skills'],
       ['experiencia', 'H2', 'Experience'],
       ['sobre-mim', 'H2', 'About me'],
