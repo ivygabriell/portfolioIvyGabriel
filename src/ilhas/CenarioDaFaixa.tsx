@@ -57,7 +57,10 @@ const DESENHOS = {
 
 type NomeDaPeca = keyof typeof DESENHOS;
 
-/** As camadas da peça: solta (tracejada e cinza), firme (a borda de tinta) e ligada (portas cheias). */
+/**
+ * As camadas da peça: solta (tracejada e cinza), firme (a borda de tinta) e ligada (portas cheias). O
+ * data-estado é o da faixa parada; com o laço, quem mostra a camada da vez é o QuemConstroi.css.
+ */
 function Peca({ nome }: { nome: NomeDaPeca }) {
   const { rotulo, desenho } = DESENHOS[nome];
   return (
