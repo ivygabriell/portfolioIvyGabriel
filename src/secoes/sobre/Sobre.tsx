@@ -4,7 +4,7 @@ import { useId } from 'react';
 import type { Conteudo, Premio, Site } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
-import { porEmissor, type Emissor } from './emissores';
+import { porEmissor, type Emissor, type Grupo } from './emissores';
 
 function SoftSkills({
   idioma,
@@ -53,24 +53,33 @@ function BlocoDoPremio({ idioma, premio }: { idioma: Idioma; premio: Premio }) {
   );
 }
 
-/**
- * As certificações de um emissor. A linha com o nome e as horas é o rótulo da lista, e não um
- * título: ela nomeia os temas (aria-labelledby), e a seção não ganha um nível só para um dado.
- */
-function CertificacoesDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor }) {
-  const textos = TEXTOS[idioma].sobre;
-  const linha = useId();
+/** Um grupo de temas. O nome dele é o rótulo da lista (aria-labelledby), e não um título. */
+function GrupoDeTemas({ grupo }: { grupo: Grupo }) {
+  const nome = useId();
   return (
-    <div className="sobre-emissor">
-      <p id={linha} className="sobre-linha-do-emissor">
-        {emissor.emissor}
-        {emissor.horas !== undefined && ` · ${textos.horas(emissor.horas)}`}
-      </p>
-      <ul aria-labelledby={linha}>
-        {emissor.temas.map((tema) => (
+    <div>
+      <p id={nome}>{grupo.nome}</p>
+      <ul aria-labelledby={nome}>
+        {grupo.temas.map((tema) => (
           <li key={tema}>{tema}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** As certificações de um emissor: a linha com o nome e as horas, e os grupos de temas. */
+function CertificacoesDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor }) {
+  const textos = TEXTOS[idioma].sobre;
+  return (
+    <div className="sobre-emissor">
+      <p className="sobre-linha-do-emissor">
+        {emissor.emissor}
+        {emissor.horas !== undefined && ` · ${textos.horas(emissor.horas)}`}
+      </p>
+      {emissor.grupos.map((grupo) => (
+        <GrupoDeTemas key={grupo.nome} grupo={grupo} />
+      ))}
     </div>
   );
 }

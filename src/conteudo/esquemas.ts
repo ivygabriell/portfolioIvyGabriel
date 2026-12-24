@@ -319,7 +319,12 @@ export const esquemaDaCertificacao = z.strictObject({
   emissor: texto,
   /** As horas somam por emissor; sem elas, a página mostra só o emissor. */
   horas: inteiroMaiorQueZero.optional(),
-  temas: z.array(textoNosDoisIdiomas).min(1),
+  /** Os temas em grupos com nome: a página mostra uma fita por grupo (R-19). */
+  grupos: z
+    .array(
+      z.strictObject({ nome: textoNosDoisIdiomas, temas: z.array(textoNosDoisIdiomas).min(1) }),
+    )
+    .min(1),
   /** Opcional: a pessoa pode ter só o total por emissor. */
   concluidaEm: mes.optional(),
   link: linkSemRastro.optional(),

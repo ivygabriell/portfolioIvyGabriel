@@ -126,6 +126,7 @@ test.describe('conteúdo (R-19)', () => {
     valor: 'Prêmio fictício',
     link: 'Ver o post sobre o prêmio',
     emissor: 'Escola Fictícia · 60 horas de cursos',
+    grupos: ['Grupo A', 'Grupo B', 'Grupo C', 'Grupo D'],
   };
   const en = {
     idioma: 'en',
@@ -137,6 +138,7 @@ test.describe('conteúdo (R-19)', () => {
     valor: 'Sample prize',
     link: 'See the post about the award',
     emissor: 'Escola Fictícia · 60 hours of courses',
+    grupos: ['Group A', 'Group B', 'Group C', 'Group D'],
   };
 
   test('o texto, as soft skills, o prêmio e as certificações ficam à vista', async ({ page }) => {
@@ -159,9 +161,12 @@ test.describe('conteúdo (R-19)', () => {
     const link = secao.getByRole('link', { name: caso.link, exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', 'https://exemplo.test/publicacao');
-    const temas = secao.getByRole('list', { name: caso.emissor, exact: true });
-    await expect(temas.getByRole('listitem')).toHaveCount(15);
-    for (const tema of await temas.getByRole('listitem').all()) await expect(tema).toBeVisible();
+    await expect(secao.getByText(caso.emissor, { exact: true })).toBeVisible();
+    for (const grupo of caso.grupos)
+      await expect(secao.getByRole('list', { name: grupo, exact: true })).toBeVisible();
+    const temas = secao.locator('.sobre-emissor').getByRole('listitem');
+    await expect(temas).toHaveCount(15);
+    for (const tema of await temas.all()) await expect(tema).toBeVisible();
   });
 
   test('quem ouve recebe cada soft skill com o estado escrito', async ({ page }) => {

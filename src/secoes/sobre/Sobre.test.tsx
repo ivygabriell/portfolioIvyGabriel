@@ -51,6 +51,7 @@ const TEXTO = '.sobre-texto';
 const ACESSOS = '.sobre-acessos';
 const PREMIO = '.sobre-premio';
 const EMISSOR = '.sobre-emissor';
+const LINHA = '.sobre-linha-do-emissor';
 
 const nosDois = (nome: string) => ({ pt: nome, en: nome });
 const curso = (id: string, emissor: string, horas: number, temas: string[]): Certificacao => ({
@@ -58,7 +59,7 @@ const curso = (id: string, emissor: string, horas: number, temas: string[]): Cer
   nome: nosDois('Curso'),
   emissor,
   horas,
-  temas: temas.map(nosDois),
+  grupos: [{ nome: nosDois('Grupo'), temas: temas.map(nosDois) }],
 });
 
 describe('texto e soft skills', () => {
@@ -175,18 +176,31 @@ describe('prêmio', () => {
 
 describe('certificações', () => {
   it.each([
-    ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos', 'Testes automatizados'],
-    ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses', 'Automated testing'],
+    [
+      'pt',
+      'Certificações',
+      'Escola Fictícia · 60 horas de cursos',
+      ['Grupo A', 'Grupo B', 'Grupo C', 'Grupo D'],
+      'Testes automatizados',
+    ],
+    [
+      'en',
+      'Certifications',
+      'Escola Fictícia · 60 hours of courses',
+      ['Group A', 'Group B', 'Group C', 'Group D'],
+      'Automated testing',
+    ],
   ] as const)(
-    'em %s, mostra o emissor, as horas somadas e os temas numa lista com o nome do emissor',
-    async (idioma, titulo, emissor, tema) => {
+    'em %s, mostra o emissor, as horas somadas e uma lista de temas com o nome de cada grupo',
+    async (idioma, titulo, emissor, grupos, tema) => {
       const pagina = await abrir(idioma, await conteudoFicticio());
-      const lista = pagina.querySelector(`${EMISSOR} ul`);
+      const listas = [...pagina.querySelectorAll(`${EMISSOR} ul`)];
 
       expect(lidos(pagina, '.sobre-certificacoes h3')).toEqual([titulo]);
-      expect(nomeDaLista(pagina, lista)).toBe(emissor);
-      expect(lista?.querySelectorAll('li')).toHaveLength(15);
-      expect(lista?.querySelector('li')?.textContent).toBe(tema);
+      expect(lidos(pagina, LINHA)).toEqual([emissor]);
+      expect(listas.map((lista) => nomeDaLista(pagina, lista))).toEqual([...grupos]);
+      expect(listas.map((lista) => lista.children.length)).toEqual([5, 4, 3, 3]);
+      expect(pagina.querySelector(`${EMISSOR} li`)?.textContent).toBe(tema);
     },
   );
 
@@ -198,24 +212,29 @@ describe('certificações', () => {
   ] as const)('em %s com %s horas, a linha diz "%s"', async (idioma, horas, linha) => {
     const pagina = await abrir(idioma, await com({}, [curso('a', 'Escola A', horas, ['CSS'])]));
 
-    expect(nomeDaLista(pagina, pagina.querySelector(`${EMISSOR} ul`))).toBe(linha);
+    expect(lidos(pagina, LINHA)).toEqual([linha]);
   });
 
   it('sem horas, a linha diz só o emissor', async () => {
     const semHoras = { ...curso('a', 'Escola A', 1, ['CSS']), horas: undefined };
     const pagina = await abrir('pt', await com({}, [semHoras]));
 
-    expect(nomeDaLista(pagina, pagina.querySelector(`${EMISSOR} ul`))).toBe('Escola A');
+    expect(lidos(pagina, LINHA)).toEqual(['Escola A']);
   });
 
-  it('com dois emissores, há uma lista para cada um, só com os temas dele, sob um título só', async () => {
+  it('com dois emissores, cada um tem a própria linha e só os temas dele, sob um título só', async () => {
     const pagina = await abrir(
       'pt',
       await com({}, [curso('a', 'Escola A', 40, ['CSS']), curso('b', 'Escola B', 8, ['Redes'])]),
     );
-    const listas = [...pagina.querySelectorAll(`${EMISSOR} ul`)];
+    const emissores = [...pagina.querySelectorAll(EMISSOR)];
 
-    expect(listas.map((lista) => [nomeDaLista(pagina, lista), lista.textContent])).toEqual([
+    expect(
+      emissores.map((emissor) => [
+        emissor.querySelector(LINHA)?.textContent,
+        emissor.querySelector('ul')?.textContent,
+      ]),
+    ).toEqual([
       ['Escola A · 40 horas de cursos', 'CSS'],
       ['Escola B · 8 horas de cursos', 'Redes'],
     ]);

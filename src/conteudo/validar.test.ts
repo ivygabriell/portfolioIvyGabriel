@@ -52,7 +52,7 @@ const CERTIFICACAO = {
   nome: { pt: 'Curso fictício', en: 'Fictional course' },
   emissor: 'Escola Fictícia',
   horas: 40,
-  temas: [{ pt: 'Testes', en: 'Testing' }],
+  grupos: [{ nome: { pt: 'Qualidade', en: 'Quality' }, temas: [{ pt: 'Testes', en: 'Testing' }] }],
   concluidaEm: '2024-11',
 };
 
@@ -174,10 +174,13 @@ describe('campo obrigatório faltando', () => {
   });
 
   it('acusa o campo dentro de uma lista, com a posição', () => {
-    const certificacao = { ...CERTIFICACAO, temas: [{ pt: 'Testes', en: 'Testing' }, { pt: 'x' }] };
+    const site = {
+      ...SITE,
+      sobreMim: { softSkills: [{ pt: 'Comunicação', en: 'Communication' }, { pt: 'x' }] },
+    };
 
-    expect(erros(arquivos({ 'certificacoes/curso.ts': certificacao }))).toEqual([
-      'conteudo/certificacoes/curso.ts: temas[1].en: obrigatório, e está faltando',
+    expect(erros(arquivos({ 'site.ts': site }))).toEqual([
+      'conteudo/site.ts: sobreMim.softSkills[1].en: obrigatório, e está faltando',
     ]);
   });
 
@@ -1491,6 +1494,61 @@ describe('exemplo na produção', () => {
   });
 });
 
+describe('grupos de temas da certificação (R-19)', () => {
+  const TEMA = { pt: 'Testes', en: 'Testing' };
+  const GRUPO = { nome: { pt: 'Qualidade', en: 'Quality' }, temas: [TEMA] };
+  const comGrupos = (grupos: unknown) =>
+    erros(arquivos({ 'certificacoes/curso.ts': { ...CERTIFICACAO, grupos } }));
+
+  it('aceita mais de um grupo, cada um com o nome e os temas', () => {
+    expect(comGrupos([GRUPO, { nome: { pt: 'Redes', en: 'Networks' }, temas: [TEMA] }])).toEqual(
+      [],
+    );
+  });
+
+  it('recusa a certificação sem os grupos', () => {
+    expect(comGrupos(undefined)).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('recusa a lista de grupos vazia: não haveria fita', () => {
+    expect(comGrupos([])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('recusa o grupo sem nenhum tema: a fita ficaria vazia', () => {
+    expect(comGrupos([GRUPO, { ...GRUPO, temas: [] }])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos[1].temas: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('recusa o grupo sem nome', () => {
+    expect(comGrupos([{ temas: [TEMA] }])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos[0].nome: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('recusa o nome do grupo num idioma só', () => {
+    expect(comGrupos([{ ...GRUPO, nome: { pt: 'Qualidade' } }])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos[0].nome.en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('recusa o tema num idioma só, e diz o grupo e o tema', () => {
+    expect(comGrupos([{ ...GRUPO, temas: [TEMA, { pt: 'Redes' }] }])).toEqual([
+      'conteudo/certificacoes/curso.ts: grupos[0].temas[1].en: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('os temas fora de um grupo não existem mais: o build recusa', () => {
+    expect(
+      erros(arquivos({ 'certificacoes/curso.ts': { ...CERTIFICACAO, temas: [TEMA] } })),
+    ).toEqual(['conteudo/certificacoes/curso.ts: campo que não existe: "temas"']);
+  });
+});
+
 describe('sobre mim, prêmio e certificações (R-19)', () => {
   const PREMIO = {
     colocacao: 2,
@@ -1579,12 +1637,6 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
   ])('recusa %s: o link do prêmio não leva parâmetros de rastreamento', (link) => {
     expect(erros(comPremio({ ...PREMIO, link }))).toEqual([
       'conteudo/site.ts: sobreMim.premio.link: apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
-    ]);
-  });
-
-  it('recusa a certificação sem nenhum tema: o cartão não teria furo', () => {
-    expect(erros(arquivos({ 'certificacoes/curso.ts': { ...CERTIFICACAO, temas: [] } }))).toEqual([
-      'conteudo/certificacoes/curso.ts: temas: precisa de pelo menos um item',
     ]);
   });
 
