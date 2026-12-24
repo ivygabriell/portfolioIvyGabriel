@@ -25,7 +25,7 @@ export const pt: Textos = {
   },
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
-  topo: { avatarADefinir: 'avatar a definir', curriculo: 'Currículo (PDF)' },
+  topo: { curriculo: 'Currículo (PDF)' },
   projetos: {
     abertura: aberturaDosProjetos,
     estados: { 'em-construcao': 'Em construção', concluido: 'Concluído', arquivado: 'Arquivado' },
@@ -50,10 +50,8 @@ export const pt: Textos = {
     abertura: 'As peças com que eu construo.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
     rede: 'ligados em rede',
-    redeCurta: 'em rede',
   },
   sobre: {
-    cracha: 'Acesso · sobre mim',
     acessos: 'Acessos liberados',
     liberado: 'liberado',
     ordinal: (colocacao) => `${colocacao}º`,
@@ -66,24 +64,14 @@ export const pt: Textos = {
   },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',
-    completo: 'Sistema completo',
     copiar: 'Copiar e-mail',
     copiado: 'E-mail copiado.',
     naoCopiado: 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.',
-  },
-  pecas: {
-    api: 'API em Java com Spring Boot: recebe e valida o pagamento',
-    autenticacao: 'Autenticação com token JWT: libera ou barra a requisição',
-    ci: 'CI: testa, gera o build e publica',
-    conteiner: 'Contêiner Docker: onde a API roda',
-    requisicao: 'Requisição HTTP: o pagamento viaja e volta com o status',
-    tela: 'Tela em React: formulário do pagamento fictício',
   },
   rodape: {
     focoEm: 'foco em',
     email: 'E-mail',
     voltarAoTopo: 'Voltar ao topo',
-    ateLogo: 'Até logo!',
   },
   naoEncontrada: {
     titulo: 'Página não encontrada',

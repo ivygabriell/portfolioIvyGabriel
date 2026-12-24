@@ -25,8 +25,6 @@ export interface Textos {
   readonly topo: {
     /** O botão do currículo em PDF do idioma (R-12). */
     readonly curriculo: string;
-    /** O marcador no lugar da foto, até o conteúdo real (T18). É enfeite, fora do leitor de tela. */
-    readonly avatarADefinir: string;
   };
   readonly projetos: {
     /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
@@ -53,18 +51,15 @@ export interface Textos {
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
-    /** A contagem de itens de um módulo, no singular com um: "1 item", "7 itens". */
+    /** A contagem de itens de uma categoria, no singular com um: "1 item", "7 itens". */
     readonly contagem: (quantos: number) => string;
-    /** A marca do módulo da rede, ao lado da contagem; a curta vale abaixo de 768 px. */
+    /** A marca da categoria com rede, ao lado da contagem. */
     readonly rede: string;
-    readonly redeCurta: string;
   };
   readonly sobre: {
-    /** O rótulo da faixa do crachá (4B). */
-    readonly cracha: string;
     /** O título da lista das soft skills. */
     readonly acessos: string;
-    /** O estado de cada acesso; abaixo de 768 px, só para quem ouve. */
+    /** O estado de cada acesso, depois do nome. */
     readonly liberado: string;
     /** A colocação do prêmio: "1º", "1st". */
     readonly ordinal: (colocacao: number) => string;
@@ -79,29 +74,16 @@ export interface Textos {
   readonly contato: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
-    /** Embaixo da peça que fecha o trilho; o ✓ é desenho, do CSS. */
-    readonly completo: string;
     /** O botão de copiar o e-mail e as duas mensagens dele (R-06). */
     readonly copiar: string;
     readonly copiado: string;
     readonly naoCopiado: string;
-  };
-  /** O nome acessível de cada peça do sistema (design-system.md, "Peças do sistema" e R4). */
-  readonly pecas: {
-    readonly api: string;
-    readonly autenticacao: string;
-    readonly ci: string;
-    readonly conteiner: string;
-    readonly requisicao: string;
-    readonly tela: string;
   };
   readonly rodape: {
     /** Vem antes do foco do conteúdo, como em "foco em sistemas financeiros". */
     readonly focoEm: string;
     readonly email: string;
     readonly voltarAoTopo: string;
-    /** A despedida dos bots na estação do rodapé: enfeite, fora do leitor de tela. */
-    readonly ateLogo: string;
   };
   readonly naoEncontrada: {
     readonly titulo: string;

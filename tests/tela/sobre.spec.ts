@@ -19,8 +19,6 @@ const SECAO = 'section[aria-labelledby="sobre-mim"]';
 interface Falta {
   /** O que some da seção. */
   readonly tirar?: readonly string[];
-  /** A classe que o elemento ganha ou perde. */
-  readonly classe?: readonly [seletor: string, classe: string];
   /** O que aparece duas vezes, com ids próprios. */
   readonly duplicar?: string;
 }
@@ -29,38 +27,29 @@ const FALTAS = {
   completo: {},
   'sem soft skills': { tirar: ['.sobre-acessos'] },
   'sem texto': { tirar: ['.sobre-texto'] },
-  'sem texto e sem soft skills': {
-    tirar: ['.sobre-cracha', '[data-cordao="cracha"]', '[data-cordao="trilho"]'],
-    classe: ['.sobre-varal', 'sobre-varal-sem-cracha'],
-  },
+  'sem texto e sem soft skills': { tirar: ['.sobre-texto', '.sobre-acessos'] },
   'prêmio sem link': { tirar: ['.sobre-premio a'] },
   'sem prêmio': { tirar: ['.sobre-premio'] },
   'sem certificações': { tirar: ['.sobre-certificacoes'] },
-  'só as certificações': { tirar: ['.sobre-varal'] },
-  'dois emissores': {
-    duplicar: '.sobre-emissor',
-    classe: ['.sobre-certificacoes', 'sobre-um-emissor'],
-  },
+  'só as certificações': { tirar: ['.sobre-texto', '.sobre-acessos', '.sobre-premio'] },
+  'dois emissores': { duplicar: '.sobre-emissor' },
 } as const satisfies Record<string, Falta>;
 
 type NomeDaFalta = keyof typeof FALTAS;
 
 /** Roda na página (locator.evaluate): não usa nada de fora dela. */
-function montarFalta(secao: Element, { tirar = [], classe, duplicar }: Falta): void {
+function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
   const achar = (seletor: string) => {
     const elemento = secao.querySelector(seletor);
     if (!elemento) throw new Error(`a página das fixtures não tem ${seletor}`);
     return elemento;
   };
   for (const seletor of tirar) achar(seletor).remove();
-  if (classe) achar(classe[0]).classList.toggle(classe[1]);
   if (duplicar) {
     const copia = achar(duplicar).cloneNode(true) as Element;
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
     for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
-    for (const elemento of copia.querySelectorAll('[fill^="url("]'))
-      elemento.setAttribute('fill', `url(#${copia.querySelector('pattern')?.id})`);
     achar(duplicar).after(copia);
   }
 }

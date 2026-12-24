@@ -123,59 +123,40 @@ describe('seção vazia (R-01 e R-36)', () => {
 });
 
 describe('conteúdo de cada seção', () => {
-  it('na abertura do sobre mim, o h2 vem primeiro, com a peça Autenticação ao lado', async () => {
-    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="sobre-mim"]');
-    const abertura = secao?.querySelector(':scope > .inicio-abertura');
+  it.each([['projetos'], ['habilidades'], ['experiencia'], ['sobre-mim'], ['contato']])(
+    'em %s, o h2 vem primeiro',
+    async (ancora) => {
+      const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+      const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
 
-    expect(secao?.querySelector('h2, h3, p, svg, li')?.id).toBe('sobre-mim');
-    expect(abertura?.querySelectorAll('svg[role="img"]')).toHaveLength(1);
-    expect(secao?.querySelectorAll('h3')).toHaveLength(2);
-  });
-
-  it('na seção de habilidades, o h2 vem primeiro no HTML, antes da frase, das peças e dos módulos', async () => {
-    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="habilidades"]');
-
-    expect(secao?.querySelector('h2, h3, p, svg, li')?.tagName).toBe('H2');
-    expect(secao?.querySelectorAll('h3').length).toBeGreaterThan(0);
-  });
-
-  // A abertura da seção (2A): o h2 e a frase, à esquerda, e as peças, que o CSS põe à direita,
-  // na altura do título.
-  it.each([
-    ['pt', 'As peças com que eu construo.'],
-    ['en', 'The pieces I build with.'],
-  ] as const)(
-    'em %s, a abertura de habilidades junta o h2, a frase e as peças',
-    async (idioma, frase) => {
-      const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
-      const abertura = pagina.querySelector(
-        'section[aria-labelledby="habilidades"] > .inicio-abertura',
-      );
-
-      expect(abertura?.querySelector('h2')?.id).toBe('habilidades');
-      expect(abertura?.querySelector('.inicio-frase')?.textContent).toBe(frase);
-      expect(abertura?.querySelectorAll('svg[role="img"]')).toHaveLength(2);
+      expect(secao?.firstElementChild?.id).toBe(ancora);
+      expect(secao?.firstElementChild?.tagName).toBe('H2');
     },
   );
 
   it.each([
-    ['pt', 'Dois projetos que formam um sistema financeiro.'],
-    ['en', 'Two projects that form a financial system.'],
-  ] as const)(
-    'em %s, a abertura de projetos junta o h2, a frase e a peça API, antes dos projetos',
-    async (idioma, frase) => {
-      const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
-      const secao = pagina.querySelector('section[aria-labelledby="projetos"]');
-      const abertura = secao?.querySelector(':scope > .inicio-abertura');
+    ['pt', 'projetos', 'Dois projetos que formam um sistema financeiro.'],
+    ['en', 'projetos', 'Two projects that form a financial system.'],
+    ['pt', 'habilidades', 'As peças com que eu construo.'],
+    ['en', 'habilidades', 'The pieces I build with.'],
+    ['pt', 'contato', 'Vamos conversar sobre uma vaga?'],
+    ['en', 'contato', 'Shall we talk about a role?'],
+  ] as const)('em %s, a frase de %s vem logo depois do h2: "%s"', async (idioma, ancora, frase) => {
+    const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
 
-      expect(secao?.querySelector('h2, h3, p, svg, li')?.id).toBe('projetos');
-      expect(abertura?.querySelector('.inicio-frase')?.textContent).toBe(frase);
-      expect(abertura?.querySelectorAll('svg[role="img"]')).toHaveLength(1);
-      expect(secao?.querySelectorAll('article')).toHaveLength(4);
-    },
-  );
+    expect(pagina.querySelector(`h2#${ancora} + .inicio-frase`)?.textContent).toBe(frase);
+  });
+
+  it.each([
+    ['projetos', 'article', 4],
+    ['habilidades', 'h3', 8],
+    ['sobre-mim', 'h3', 2],
+  ])('em %s, o conteúdo inteiro está na seção: %s × %i', async (ancora, seletor, quantos) => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
+
+    expect(secao?.querySelectorAll(seletor)).toHaveLength(quantos);
+  });
 
   it('sem projeto de finanças, a frase da abertura some, sem parágrafo vazio', async () => {
     const conteudo = await conteudoFicticio();

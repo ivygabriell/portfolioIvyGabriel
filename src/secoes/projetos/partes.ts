@@ -1,4 +1,4 @@
-// O que cada projeto mostra à vista e o que fica em "Detalhes" (R-03). Função pura: o desenho
+// O que cada projeto mostra à vista e o que fica em "Detalhes" (R-03). Função pura: o HTML
 // fica em Projetos.tsx.
 import type { Projeto } from '../../conteudo/esquemas';
 
