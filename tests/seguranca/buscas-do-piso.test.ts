@@ -7,7 +7,8 @@
 // em tempo de execução. Os casos em que só o texto muda ficam num repositório por grupo, com um
 // arquivo por caso: as buscas rodam uma vez, e cada caso confere todos os achados do seu
 // arquivo. Com um repositório por caso, este arquivo era o mais lento do check:tarefa (issue
-// #113). O caso que depende do nome do arquivo ou do Git tem repositório próprio.
+// #113). Tem repositório próprio o caso que depende do nome do arquivo ou do Git, e um de cada
+// tipo de achado: num grupo, o código 1 pode vir do vizinho.
 // Apagar ou enfraquecer este teste é mudança de regra.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -137,15 +138,6 @@ describe('buscas do piso: o que viola, comitado', () => {
   // O /verify/ sem https:// e sem host: acusa pela regra do certificado (issue #122).
   const [CAMINHO_SOLTO] = IDS_DE_CERTIFICADO_FORA_DO_ENDERECO;
   const resultado = buscarAntes({
-    'src/istanbul.ts': `/* ${IGNORAR_ISTANBUL} */\nexport const a = 1;\n`,
-    'src/v8.ts': `/* ${IGNORAR_V8} -- @preserve */\nexport const a = 1;\n`,
-    'src/c8.ts': `/* ${IGNORAR_C8} */\nexport const a = 1;\n`,
-    'scripts/a.mjs': `export const a = 1; // ${PERMITIR_GITLEAKS}\n`,
-    ...umPorCaso(
-      POR_REGRA.map(([, valor]) => valor),
-      (i) => `public/regra-${i}.svg`,
-      svg,
-    ),
     ...umPorCaso(TELEFONES, (i) => `public/telefone-${i}.svg`, svg),
     'conteudo/periodo.csv': `${PERIODOS[0]},${TELEFONES_PARECIDOS_COM_PERIODO[1]}\n`,
     'conteudo/certificado.csv': `${CAMINHOS_COM_NUMERO[0]},${TELEFONE_SO_DIGITOS}\n`,
@@ -153,7 +145,9 @@ describe('buscas do piso: o que viola, comitado', () => {
   });
 
   it('acha o comentário do istanbul que tira linha da cobertura', () => {
-    const r = resultado();
+    const r = buscar(
+      repositorio({ 'src/istanbul.ts': `/* ${IGNORAR_ISTANBUL} */\nexport const a = 1;\n` }),
+    );
     expect(r.codigo, r.saida).toBe(1);
     expect(achadosDe(r.saida, 'src/istanbul.ts')).toEqual([
       '1: comentário que tira linhas da cobertura',
@@ -161,19 +155,23 @@ describe('buscas do piso: o que viola, comitado', () => {
   });
 
   it('acha o comentário do v8 que tira linha da cobertura', () => {
-    const r = resultado();
+    const r = buscar(
+      repositorio({ 'src/v8.ts': `/* ${IGNORAR_V8} -- @preserve */\nexport const a = 1;\n` }),
+    );
     expect(r.codigo, r.saida).toBe(1);
     expect(achadosDe(r.saida, 'src/v8.ts')).toEqual(['1: comentário que tira linhas da cobertura']);
   });
 
   it('acha o comentário do c8 que tira linha da cobertura', () => {
-    const r = resultado();
+    const r = buscar(repositorio({ 'src/c8.ts': `/* ${IGNORAR_C8} */\nexport const a = 1;\n` }));
     expect(r.codigo, r.saida).toBe(1);
     expect(achadosDe(r.saida, 'src/c8.ts')).toEqual(['1: comentário que tira linhas da cobertura']);
   });
 
   it('acha o comentário que pede ao gitleaks para ignorar a linha', () => {
-    const r = resultado();
+    const r = buscar(
+      repositorio({ 'scripts/a.mjs': `export const a = 1; // ${PERMITIR_GITLEAKS}\n` }),
+    );
     expect(r.codigo, r.saida).toBe(1);
     expect(achadosDe(r.saida, 'scripts/a.mjs')).toEqual([
       '1: comentário que pede ao gitleaks para ignorar a linha',
@@ -270,15 +268,12 @@ describe('buscas do piso: o que viola, comitado', () => {
     expect(r.saida).toContain('atalho: link simbólico');
   });
 
-  it.each(POR_REGRA.map(([regra, valor, regras], i) => [regra, valor, regras, i] as const))(
-    'acha %s num .svg',
-    (_regra, valor, regras, i) => {
-      const r = resultado();
-      expect(r.codigo, r.saida).toBe(1);
-      expect(achadosDe(r.saida, `public/regra-${i}.svg`)).toEqual(regras.map(contato));
-      expect(r.saida).not.toContain(valor);
-    },
-  );
+  it.each(POR_REGRA)('acha %s num .svg', (_regra, valor, regras) => {
+    const r = buscar(repositorio({ 'public/a.svg': svg(valor) }));
+    expect(r.codigo, r.saida).toBe(1);
+    expect(achadosDe(r.saida, 'public/a.svg')).toEqual(regras.map(contato));
+    expect(r.saida).not.toContain(valor);
+  });
 
   it.each(TELEFONES.map((telefone, i) => [telefone, i] as const))(
     'acha o telefone no formato %s num .svg',

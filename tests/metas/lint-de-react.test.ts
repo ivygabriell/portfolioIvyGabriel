@@ -2,38 +2,61 @@
 // acessibilidade do React. Cada caso roda o ESLint com a configuração do projeto; o
 // controle positivo é a regra esperada no achado. O começo prova que o ESLint dos casos, que
 // roda numa pasta temporária (tests/apoio/lint.ts), tem a configuração e os tipos do projeto.
+import { join } from 'node:path';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
-import { raiz, regrasAcionadas } from '../apoio/lint';
+import ts from 'typescript';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CASOS, configuracaoDoCaso, raiz, regrasAcionadas } from '../apoio/lint';
 
-/** A configuração que o ESLint calcula para um arquivo, com a pasta trocada por "<raiz>". */
-async function configuracaoEm(pasta: string, arquivo: string): Promise<string> {
-  const calculada: unknown = await new ESLint({ cwd: pasta }).calculateConfigForFile(arquivo);
-  return JSON.stringify(calculada, null, 1).replaceAll(pasta, '<raiz>');
+// O primeiro lint do arquivo abre o TypeScript, com os tipos do navegador e do Node: de 2 a 3 s
+// de CPU, que com a máquina carregada já passaram dos 20 s de um teste (issue #154). Roda aqui,
+// com o tempo explícito, como no piso.test.ts.
+const TEMPO_DO_PRIMEIRO_LINT = 60_000;
+beforeAll(async () => {
+  await regrasAcionadas('export {};\n', 'src/caso.ts');
+}, TEMPO_DO_PRIMEIRO_LINT);
+
+/** Uma configuração em texto, com a pasta trocada por "<raiz>". */
+function emTexto(configuracao: unknown, pasta: string): string {
+  return JSON.stringify(configuracao, null, 1).replaceAll(pasta, '<raiz>');
+}
+
+/** As opções e os erros do tsconfig.json de uma pasta, como o TypeScript os lê. */
+function tsconfigEm(pasta: string) {
+  const lido = ts.getParsedCommandLineOfConfigFile(join(pasta, 'tsconfig.json'), undefined, {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic: (erro) => {
+      throw new Error(ts.flattenDiagnosticMessageText(erro.messageText, '\n'));
+    },
+  });
+  // O nome do arquivo e o rootDirs são da pasta temporária.
+  const opcoes = { ...lido?.options, configFilePath: undefined, rootDirs: undefined };
+  return { opcoes, erros: lido?.errors.map((erro) => erro.code) };
 }
 
 describe('o ESLint dos casos', () => {
   it.each([
-    'src/caso.ts',
+    ...CASOS,
     'src/ilhas/Caso.tsx',
     'src/secoes/Caso.test.tsx',
     'conteudo/caso.ts',
     'scripts/caso.mjs',
     'tests/metas/caso.test.ts',
-    'tests/apoio/caso.ts',
-    'tests/apoio/tela.ts',
-    'tests/tela/caso.spec.ts',
-    'tests/tela/guarda.spec.ts',
-    'tests/seguranca/caso.ts',
-    'tests/seguranca/sem-rastro.spec.ts',
-    'tests/seguranca/redirecionamentos.spec.ts',
     'vite.config.ts',
     'eslint.config.mjs',
   ])('tem em %s a mesma configuração da raiz do projeto', async (arquivo) => {
-    const daRaiz = await configuracaoEm(process.cwd(), arquivo);
-    expect(await configuracaoEm(raiz, arquivo)).toBe(daRaiz);
+    const projeto = process.cwd();
+    const daRaiz = emTexto(await new ESLint().calculateConfigForFile(arquivo), projeto);
+    expect(emTexto(await configuracaoDoCaso(arquivo), raiz)).toBe(daRaiz);
     // Controle: a comparação não é entre duas configurações vazias.
     expect(daRaiz).toContain('"no-restricted-syntax"');
+  });
+
+  it('tem as mesmas opções do TypeScript da raiz do projeto', () => {
+    const daRaiz = tsconfigEm(process.cwd());
+    expect(tsconfigEm(raiz)).toEqual(daRaiz);
+    // Controle: as opções foram lidas.
+    expect(daRaiz.opcoes).toMatchObject({ strict: true });
   });
 
   // A regra acusa também o que não tem tipo. Por isso são dois casos: sem os tipos do projeto,
