@@ -12,6 +12,7 @@ function copiar(original: Node): Node {
   if (original.nodeType === 8 /* Node.COMMENT_NODE */)
     return document.createComment(original.textContent ?? '');
   const elemento = original as Element;
+  // Com o espaço de nomes: um SVG refeito como HTML não seria um SVG.
   const copia = document.createElementNS(elemento.namespaceURI, elemento.localName);
   for (const { name, value } of elemento.attributes) copia.setAttribute(name, value);
   copia.append(...[...elemento.childNodes].map(copiar));
