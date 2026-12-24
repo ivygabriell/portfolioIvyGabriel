@@ -185,7 +185,9 @@
     --letra: calc(19.2 * var(--u));
   }
 
+  /* As duas palavras podem não caber numa janela baixa: quem chega ao título vê a primeira. */
   .quem-constroi > h2 {
+    scroll-margin-bottom: calc(-1 * var(--letra));
     grid-row: 1 / span 2;
     line-height: 0.84;
   }

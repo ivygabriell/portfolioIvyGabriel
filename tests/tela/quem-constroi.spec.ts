@@ -180,6 +180,25 @@ test('a caixa do título não fica com o ponteiro da mensagem', async ({ page })
   expect(noPonto).toBe('quem-constroi-mensagem');
 });
 
+test('numa janela baixa, o foco no título mostra o começo dele', async ({ page }) => {
+  await page.setViewportSize({
+    width: doProjeto({ celular: 360, tablet: 1000, desktop: 1280 }),
+    height: 300,
+  });
+  await page.goto(`${site()}/pt/`);
+  await expect(titulo(page)).toHaveCount(1);
+  // De baixo para cima e de cima para baixo: o navegador rola pelo lado de onde vem.
+  for (const deOnde of [100_000, 0]) {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), deOnde);
+    await titulo(page).focus();
+
+    await expect
+      .poll(async () => (await titulo(page).boundingBox())?.y, { message: `de ${deOnde} px` })
+      .toBeGreaterThanOrEqual(ANEL - 0.5);
+    expect((await titulo(page).boundingBox())?.y).toBeLessThan(300);
+  }
+});
+
 test.describe('a queda', () => {
   test('acontece uma vez, quando a obra entra, e o título continua inteiro para quem ouve', async ({
     page,
