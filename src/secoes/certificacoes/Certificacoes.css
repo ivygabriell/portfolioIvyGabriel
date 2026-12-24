@@ -57,12 +57,13 @@
   line-height: 1.42;
 }
 
+/* No meio da altura, e do tamanho do bot: uma caixa mais alta giraria para fora da tela. */
 .certificacoes-bot {
   position: absolute;
   inset-block: 0;
   right: 0;
-  display: grid;
-  align-items: center;
+  height: fit-content;
+  margin-block: auto;
 }
 
 /* Enroladas, à espera de a seção entrar (movimento-das-fitas.ts). Só na tela e com movimento: no

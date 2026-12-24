@@ -15,6 +15,10 @@ const PULO = 560;
 // Sai depressa e freia até parar.
 const FREANDO = 'cubic-bezier(0.33, 0.87, 0.67, 1)';
 
+function parar(lugar: HTMLElement): void {
+  for (const animacao of lugar.getAnimations({ subtree: true })) animacao.cancel();
+}
+
 /** O bot se abaixa, sobe e assenta. Quem está rolando ou já no ar não pula. */
 function pular(fita: HTMLElement): void {
   if (fita.getAnimations({ subtree: true }).length > 0) return;
@@ -36,6 +40,8 @@ function desenrolar(fita: HTMLElement, duration: number, delay = 0): void {
   const tira = fita.querySelector<HTMLElement>('.certificacoes-tira');
   const bot = fita.querySelector<HTMLElement>('.certificacoes-bot');
   if (!tira || !bot) return;
+  // Se ela ainda rolava, recomeça: duas ao mesmo tempo fariam o texto aparecer e sumir.
+  parar(fita);
   const lado = bot.offsetWidth;
   // O bot começa fora da fita, à esquerda, e para na ponta direita, onde o CSS o põe.
   const caminho = fita.offsetWidth + 0.6 * lado;
@@ -59,12 +65,12 @@ function desenrolar(fita: HTMLElement, duration: number, delay = 0): void {
 /**
  * Move as fitas de dentro da cena enquanto `anima` (ver useMovimento). As que chegam a ser montadas
  * fora da tela se enrolam (Certificacoes.css, [data-enroladas]) e abrem em fila quando a seção
- * entra. Se alguém já as vê, ficam abertas: nenhum tema some de quem está lendo.
+ * entra. Se alguém já as vê, ou pediu menos movimento, ficam abertas: nenhum tema some de quem lê.
  */
 export function useFitas(cena: RefObject<HTMLElement | null>, anima: boolean): void {
   useEffect(() => {
     const lugar = cena.current;
-    if (!lugar) return;
+    if (!lugar || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const { top, bottom } = lugar.getBoundingClientRect();
     lugar.toggleAttribute('data-enroladas', top >= window.innerHeight || bottom <= 0);
   }, [cena]);
@@ -89,7 +95,7 @@ export function useFitas(cena: RefObject<HTMLElement | null>, anima: boolean): v
     // Brincadeiras do mouse e do toque. Não fazem nada além do desenho, então não são controles.
     const ouvintes = new AbortController();
     const { signal } = ouvintes;
-    for (const fita of fitas) {
+    for (const fita of fitas)
       fita.addEventListener(
         'pointerenter',
         ({ pointerType }) => {
@@ -97,20 +103,22 @@ export function useFitas(cena: RefObject<HTMLElement | null>, anima: boolean): v
         },
         { signal },
       );
-      fita.addEventListener(
-        'click',
-        () => {
-          // Quem arrasta para copiar um tema também termina num clique.
-          if (getSelection()?.type !== 'Range') desenrolar(fita, ROLA_DE_NOVO);
-        },
-        { signal },
-      );
-    }
+    // No documento, e não na fita: há leitor de tela que diz "clicável" em cada texto de dentro de
+    // quem ouve o clique.
+    document.addEventListener(
+      'click',
+      ({ target }) => {
+        const fita = fitas.find((uma) => target instanceof Node && uma.contains(target));
+        // Quem arrasta para copiar um tema também termina num clique.
+        if (fita && getSelection()?.type !== 'Range') desenrolar(fita, ROLA_DE_NOVO);
+      },
+      { signal },
+    );
 
     return () => {
       clearInterval(relogio);
       ouvintes.abort();
-      for (const animacao of lugar.getAnimations({ subtree: true })) animacao.cancel();
+      parar(lugar);
     };
   }, [cena, anima]);
 }

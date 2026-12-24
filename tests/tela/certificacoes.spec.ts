@@ -186,42 +186,47 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
     ]);
   });
 
-  test('no meio do caminho, o corte da fita fica embaixo do meio do bot, e nada sobra de lado', async ({
+  test('em todo o caminho, o corte da fita fica embaixo do meio do bot, e a página não alarga', async ({
     page,
   }) => {
-    await page.goto(`${site()}/pt/`);
-    await chegarPerto(page);
-    await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
-    // O relógio das animações para no instante em que elas nascem, e o teste as leva ao meio.
-    await page.evaluate(() => {
-      const animar = Element.prototype.animate;
-      Element.prototype.animate = function (...pedido) {
-        const animacao = animar.apply(this, pedido);
-        animacao.pause();
-        animacao.currentTime = 700;
-        return animacao;
-      };
-    });
-    await entrar(page);
-    await expect(page.locator('[data-enroladas]')).toHaveCount(0);
-
-    const [longe, sobra] = await fitas(page)
-      .first()
-      .evaluate((fita) => {
-        const tira = fita.querySelector('.certificacoes-tira');
-        const bot = fita.querySelector('.certificacoes-bot')?.getBoundingClientRect();
-        if (!tira || !bot) throw new Error('fita sem tira ou sem bot');
-        // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
-        const falta = Number(/inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath)?.[1]);
-        const ponta = tira.getBoundingClientRect().right - falta;
-        const pagina = document.documentElement;
-        return [
-          Math.abs(ponta - (bot.left + bot.right) / 2),
-          pagina.scrollWidth - pagina.clientWidth,
-        ];
+    for (const letra of ['16px', '32px']) {
+      await page.goto(`${site()}/pt/`);
+      await page.evaluate((tamanho) => (document.documentElement.style.fontSize = tamanho), letra);
+      await chegarPerto(page);
+      await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
+      // As animações nascem paradas, e o teste as leva a cada instante, sem depender do relógio.
+      await page.evaluate(() => {
+        const animar = Element.prototype.animate;
+        Element.prototype.animate = function (...pedido) {
+          const animacao = animar.apply(this, pedido);
+          animacao.pause();
+          return animacao;
+        };
       });
-    expect(longe).toBeLessThan(1);
-    expect(sobra).toBe(0);
+      await entrar(page);
+      await expect(page.locator('[data-enroladas]')).toHaveCount(0);
+
+      for (const instante of [300, 700, 1000, 1200, 1300, 1400, 1490]) {
+        const [longe, sobra] = await fitas(page)
+          .first()
+          .evaluate((fita, ms) => {
+            for (const animacao of document.getAnimations()) animacao.currentTime = ms;
+            const tira = fita.querySelector('.certificacoes-tira');
+            const bot = fita.querySelector('svg')?.getBoundingClientRect();
+            if (!tira || !bot) throw new Error('fita sem tira ou sem bot');
+            // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
+            const corte = /inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath);
+            const ponta = tira.getBoundingClientRect().right - Number(corte?.[1]);
+            const pagina = document.documentElement;
+            return [
+              Math.abs(ponta - (bot.left + bot.right) / 2),
+              pagina.scrollWidth - pagina.clientWidth,
+            ];
+          }, instante);
+        expect(longe, `corte aos ${instante} ms, letra ${letra}`).toBeLessThan(1);
+        expect(sobra, `sobra aos ${instante} ms, letra ${letra}`).toBe(0);
+      }
+    }
   });
 
   test('no papel, as fitas saem abertas, mesmo sem ter passado por elas', async ({ page }) => {
@@ -239,8 +244,7 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${site()}/pt/`);
     await chegarPerto(page);
-    // A ilha montou: ela marca as fitas, e o CSS não obedece.
-    await expect(page.locator('[data-enroladas]')).toHaveCount(1);
+    await expect(page.locator('[data-ilha="certificacoes"][data-montada]')).toHaveCount(1);
     expect(await cortes(page)).toEqual(ABERTAS);
 
     await entrar(page);

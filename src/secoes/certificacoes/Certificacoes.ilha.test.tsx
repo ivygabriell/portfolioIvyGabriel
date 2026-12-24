@@ -189,6 +189,32 @@ describe('ilha das certificações (R-19)', () => {
     expect(roladas()).toEqual([[1, 0, 1100]]);
   });
 
+  it('o clique na fita que ainda rola recomeça a dela, sem deixar a de antes por baixo', () => {
+    montarAsFitas();
+    porNaTela(true);
+    const daTiraEDoBot = 2 * fitas().length;
+    expect(correndo.size).toBe(daTiraEDoBot);
+
+    fireEvent.click(fitas()[3] as HTMLElement);
+
+    expect(correndo.size).toBe(daTiraEDoBot);
+    expect(roladas().at(-1)).toEqual([3, 0, 1100]);
+  });
+
+  // O NVDA diz "clicável" em cada texto de dentro de um elemento com ouvinte de clique.
+  it('nenhum elemento da seção ouve o clique: quem ouve é o documento', () => {
+    const ouvir = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    topoDasFitas = 100;
+    montarAsFitas();
+    porNaTela(true);
+
+    const quemOuve = ouvir.mock.calls.flatMap(([evento], i) =>
+      evento === 'click' ? [ouvir.mock.contexts[i]] : [],
+    );
+    expect(quemOuve).toContain(document);
+    expect(quemOuve.filter((alvo) => alvo instanceof Element && cena().contains(alvo))).toEqual([]);
+  });
+
   it('fora da tela, tudo para, e as fitas ficam abertas', () => {
     montarAsFitas();
     porNaTela(true);
@@ -212,5 +238,13 @@ describe('ilha das certificações (R-19)', () => {
     fireEvent.click(fitas()[0] as HTMLElement);
 
     expect(pedidas).toEqual([]);
+  });
+
+  it('com movimento reduzido, as fitas nem se marcam como enroladas', () => {
+    menosMovimento = true;
+
+    montarAsFitas();
+
+    expect(enroladas()).toBe(false);
   });
 });
