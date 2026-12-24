@@ -36,11 +36,13 @@ function Cracha({ idioma, sobreMim }: { idioma: Idioma; sobreMim: Site['sobreMim
           <ul aria-labelledby={acessos}>
             {softSkills.map((softSkill) => (
               <li key={softSkill.pt} className="sobre-acesso">
-                <Chave />
-                <span className="sobre-qualidade">{softSkill[idioma]}</span>{' '}
-                <span className="sobre-liberado">
-                  <span className="sobre-liberado-texto">{textos.liberado}</span>
-                </span>
+                <div className="sobre-acesso-linha">
+                  <Chave />
+                  <span className="sobre-qualidade">{softSkill[idioma]}</span>{' '}
+                  <span className="sobre-liberado">
+                    <span className="sobre-liberado-texto">{textos.liberado}</span>
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

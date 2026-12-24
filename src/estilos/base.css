@@ -86,9 +86,12 @@ ul {
   margin: 0;
 }
 
+/* Sem marcador à vista, com um texto vazio no lugar do none: com none, o WebKit deixa de dizer ao
+   leitor de tela que é uma lista. Vale enquanto o li é list-item: o flex vai num elemento dentro
+   dele. */
 ul {
   padding: 0;
-  list-style: none;
+  list-style: '';
 }
 
 h1,
