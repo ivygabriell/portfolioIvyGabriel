@@ -29,7 +29,8 @@
   flex-wrap: wrap;
   align-items: center;
   margin-top: var(--espaco-4);
-  gap: var(--espaco-3) var(--espaco-5);
+  /* Quando a fila quebra, o anel de foco de um não encosta no de baixo. */
+  gap: var(--espaco-4) var(--espaco-5);
 }
 
 /* Um embaixo do outro, sem que o anel de foco de um encoste no vizinho. */

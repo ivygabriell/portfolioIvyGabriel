@@ -34,8 +34,13 @@ html {
 }
 
 /* A âncora para com um respiro acima do título. */
-:is(h1, h2)[id] {
+h2[id] {
   scroll-margin-top: var(--espaco-6);
+}
+
+/* A do nome volta ao começo da página, com o cabeçalho. */
+h1[id] {
+  scroll-margin-top: 100vh;
 }
 
 /* Quem recebe o foco para longe da borda da tela, com lugar para o anel (WCAG 2.4.11). */

@@ -9,8 +9,8 @@ import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
-// O anel de foco: 3 px de traço, afastado 3 px.
-const ANEL = 6;
+// O anel de foco: 3 px de traço, afastado 4 px.
+const ANEL = 7;
 const SECAO = 'section[aria-labelledby="sobre-mim"]';
 // As faltas do R-19 ("4B"), montadas na página das fixtures, que tem tudo: os testes de tela só servem
 // um conteúdo, e por isso tiram da página o que o componente não geraria. Uma cópia desta tabela e
@@ -54,8 +54,8 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
 // A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
 const LARGURAS = {
   celular: [320, 360, 767],
-  tablet: [768, 1023],
-  desktop: [1024, 1280, 1920],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 
@@ -113,7 +113,6 @@ test.describe('conteúdo (R-19)', () => {
     frase: '24 horas: frase fictícia no lugar da descrição.',
     valor: 'Prêmio fictício',
     link: 'Ver o post sobre o prêmio',
-    emissor: 'Escola Fictícia · 60 horas de cursos',
   };
   const en = {
     idioma: 'en',
@@ -124,10 +123,9 @@ test.describe('conteúdo (R-19)', () => {
     frase: '24 hours: a sample sentence instead of the description.',
     valor: 'Sample prize',
     link: 'See the post about the award',
-    emissor: 'Escola Fictícia · 60 hours of courses',
   };
 
-  test('o texto, as soft skills, o prêmio e as certificações ficam à vista', async ({ page }) => {
+  test('o texto, as soft skills e o prêmio ficam à vista', async ({ page }) => {
     const [caso, comJavaScript] = doProjeto<[typeof pt, boolean]>({
       celular: [pt, false],
       tablet: [en, false],
@@ -147,9 +145,6 @@ test.describe('conteúdo (R-19)', () => {
     const link = secao.getByRole('link', { name: caso.link, exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', 'https://exemplo.test/publicacao');
-    const temas = secao.getByRole('list', { name: caso.emissor, exact: true });
-    await expect(temas.getByRole('listitem')).toHaveCount(15);
-    for (const tema of await temas.getByRole('listitem').all()) await expect(tema).toBeVisible();
   });
 
   test('quem ouve recebe cada soft skill com o estado escrito', async ({ page }) => {
@@ -220,7 +215,7 @@ test.describe('nada transborda nem se cobre', () => {
     });
 
   test('uma palavra longa quebra dentro da seção', async ({ page }) => {
-    await abrirNaLargura(page, { celular: 320, tablet: 768, desktop: 1024 });
+    await abrirNaLargura(page, { celular: 320, tablet: 768, desktop: 1000 });
     await page.locator('.sobre :is(h3, p, li)').evaluateAll((lista) => {
       for (const texto of lista)
         texto.textContent = 'Infraestruturacomocodigoeobservabilidade'.repeat(3);
@@ -246,23 +241,21 @@ test.describe('nada transborda nem se cobre', () => {
 
 test.describe('foco do link do prêmio', () => {
   // Como em tests/tela/projetos.spec.ts: o Firefox só rola quando sobra menos de uma linha do alvo
-  // abaixo da folga. Devolve os lugares de onde o link não saiu para baixo do cabeçalho com lugar
-  // para o anel (WCAG 2.4.11).
+  // à vista. Devolve os lugares de onde o link não desceu até caber com o anel (WCAG 2.4.11).
   async function focosCobertos(pagina: Page): Promise<string[]> {
     return pagina.locator('.sobre-premio a').evaluate(async (link: HTMLElement, anel) => {
-      const pe = document.querySelector('header')?.getBoundingClientRect().bottom ?? NaN;
       const topo = () => link.getBoundingClientRect().top;
       const doisQuadros = () =>
         new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto)));
       const cobertos: string[] = [];
-      for (let lugar = pe - 40; lugar < pe + 32; lugar += 2) {
+      for (let lugar = -40; lugar < 32; lugar += 2) {
         link.blur();
         window.scrollBy({ top: topo() - lugar, behavior: 'instant' });
         link.focus();
         await doisQuadros();
         const { top, bottom } = link.getBoundingClientRect();
-        if (top < pe + anel) cobertos.push(`de ${lugar} px, embaixo do cabeçalho: ${top} px`);
-        if (bottom + anel > window.innerHeight)
+        if (top < anel - 0.5) cobertos.push(`de ${lugar} px, cortado no alto: ${top} px`);
+        if (bottom + anel > window.innerHeight + 0.5)
           cobertos.push(`de ${lugar} px, abaixo da tela: ${bottom} px`);
       }
       return cobertos;
@@ -276,20 +269,17 @@ test.describe('foco do link do prêmio', () => {
     await pagina.evaluate(() => document.fonts.ready);
   }
 
-  test('o link que recebe o foco perto do cabeçalho aparece inteiro, com o anel', async ({
-    page,
-  }) => {
+  test('o link que recebe o foco no alto da tela aparece inteiro, com o anel', async ({ page }) => {
     await abrirBaixo(page);
 
     expect(await focosCobertos(page)).toEqual([]);
   });
 
-  test('controle: acusa o link que recebe o foco e fica embaixo do cabeçalho', async ({ page }) => {
+  test('controle: acusa o link que recebe o foco e fica cortado no alto', async ({ page }) => {
     await abrirBaixo(page);
-    await acrescentarRegra(page, 'html { scroll-padding-top: 0 !important }');
     await acrescentarRegra(page, '.sobre-premio a { scroll-margin-top: 0 !important }');
 
-    expect((await focosCobertos(page)).join()).toContain('embaixo do cabeçalho');
+    expect((await focosCobertos(page)).join()).toContain('cortado no alto');
   });
 
   test('controle: acusa o link que recebe o foco e fica abaixo da tela', async ({ page }) => {
@@ -314,10 +304,9 @@ test.describe('acessibilidade da seção', () => {
     acessos: '.sobre-acesso',
     premio: '.sobre-premio',
     link: '.sobre-premio a',
-    emissor: '.sobre-emissor',
   };
   const NA_TELA: Record<NomeDaFalta, Record<keyof typeof PARTES, number>> = (() => {
-    const tudo = { texto: 1, acessos: 5, premio: 1, link: 1, emissor: 1 };
+    const tudo = { texto: 1, acessos: 5, premio: 1, link: 1 };
     return {
       completo: tudo,
       'sem soft skills': { ...tudo, acessos: 0 },
@@ -325,15 +314,12 @@ test.describe('acessibilidade da seção', () => {
       'sem texto e sem soft skills': { ...tudo, texto: 0, acessos: 0 },
       'prêmio sem link': { ...tudo, link: 0 },
       'sem prêmio': { ...tudo, premio: 0, link: 0 },
-      'sem certificações': { ...tudo, emissor: 0 },
-      'só as certificações': { texto: 0, acessos: 0, premio: 0, link: 0, emissor: 1 },
-      'dois emissores': { ...tudo, emissor: 2 },
     };
   })();
 
-  // Três casos em cada projeto do motor: os nove passam nos três tamanhos sem se repetir.
-  for (const vez of [0, 1, 2])
-    test(`o axe não acusa nada em cada caso (${vez + 1} de 3)`, async ({ page }) => {
+  // Dois casos em cada projeto do motor: os seis passam nos três tamanhos sem se repetir.
+  for (const vez of [0, 1])
+    test(`o axe não acusa nada em cada caso (${vez + 1} de 2)`, async ({ page }) => {
       const falta = NOMES[3 * vez + doProjeto({ celular: 0, tablet: 1, desktop: 2 })];
       if (!falta) throw new Error('faltou um caso');
       await abrirNaLargura(page, DO_DESENHO);
@@ -351,10 +337,10 @@ test.describe('acessibilidade da seção', () => {
     const classe = doProjeto({
       celular: '.sobre-frase',
       tablet: '.sobre-acesso',
-      desktop: '.sobre-linha-do-emissor',
+      desktop: '.sobre-texto',
     });
     await abrirNaLargura(page, DO_DESENHO);
-    await acrescentarRegra(page, `${classe} { color: var(--borda-linha) }`);
+    await acrescentarRegra(page, `${classe} { color: var(--superficie-recuo) }`);
 
     expect((await analisar(page)).violations.map(({ id }) => id)).toEqual(['color-contrast']);
   });

@@ -8,6 +8,7 @@ import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
+// As do menu. Certificações está na página, e não no menu (R-01).
 const SECOES = [
   ['projetos', 'Projetos'],
   ['habilidades', 'Habilidades'],
@@ -15,8 +16,8 @@ const SECOES = [
   ['sobre-mim', 'Sobre mim'],
   ['contato', 'Contato'],
 ] as const;
-// O anel de foco: 3 px de traço, afastado 3 px.
-const ANEL = 6;
+// O anel de foco: 3 px de traço, afastado 4 px.
+const ANEL = 7;
 // Tudo o que recebe o foco no conteúdo e no rodapé, inclusive o que as próximas seções trazem.
 const QUEM_RECEBE_O_FOCO = 'a, button, input, select, textarea, summary, [tabindex]';
 const FOCAVEIS = `main :is(${QUEM_RECEBE_O_FOCO}), footer :is(${QUEM_RECEBE_O_FOCO})`;
@@ -31,41 +32,47 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
     throw new Error(`projeto sem caso: ${test.info().project.name}`);
   return casos[tamanho];
 }
-// Abaixo de 1024 px, onde há o botão do menu e, sem a ilha, os links ficam no cabeçalho.
+// Abaixo de 1000 px, onde há o botão do menu e, sem JavaScript, os links ficam no cabeçalho.
 const ESTREITA = { celular: 360, tablet: 768, desktop: 320 } as const;
 // Qualquer largura: a do projeto.
 const DO_PROJETO = { celular: 360, tablet: 768, desktop: 1280 } as const;
 
-// Os scripts do site chegam vazios, como em tests/tela/idiomas.spec.ts.
+// Os scripts do site chegam vazios, como em tests/tela/idiomas.spec.ts. Isso não desliga o
+// JavaScript para o CSS: a folha chega com as perguntas de scripting já respondidas.
 async function semJavaScript(pagina: Page): Promise<void> {
-  await pagina.route(`${site()}/**`, (rota) =>
-    rota.request().resourceType() === 'script'
-      ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
-      : rota.fallback(),
-  );
+  await pagina.route(`${site()}/**`, async (rota) => {
+    const tipo = rota.request().resourceType();
+    if (tipo === 'script')
+      return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    if (tipo !== 'stylesheet') return rota.fallback();
+    const resposta = await rota.fetch();
+    const folha = await resposta.text();
+    const body = folha
+      .replaceAll(/\(scripting: ?enabled\)/g, '(width < 0px)')
+      .replaceAll(/\(scripting: ?none\)/g, '(width >= 0px)');
+    if (body === folha) throw new Error('a folha do site não pergunta por scripting');
+    return rota.fulfill({ response: resposta, body });
+  });
 }
 
-// Os scripts vazios não desligam o JavaScript para o CSS: sem esta marca, a raiz ficaria com a
-// letra do sistema (fontes.css), e quem não tem JavaScript a vê com as do site.
 async function comAsLetrasDoSite(pagina: Page): Promise<void> {
   await pagina.evaluate(async () => {
-    document.documentElement.dataset.parada = '';
     // Mede já com o estilo novo, que é o que pede as fontes.
     document.body.getBoundingClientRect();
     await document.fonts.ready;
   });
   expect(
-    await pagina.evaluate(() => document.fonts.check('800 16px "Bricolage Grotesque"')),
-    'a letra do nome carregou',
+    await pagina.evaluate(() => document.fonts.check('800 16px Figtree')),
+    'a letra do site carregou',
   ).toBe(true);
-  await expect(pagina.getByRole('heading', { level: 1 })).toHaveCSS(
-    'font-family',
-    /Bricolage Grotesque/,
-  );
+  await expect(pagina.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Figtree/);
 }
 
 const menu = (pagina: Page) => pagina.getByRole('navigation', { name: 'Seções' });
 const botaoDoMenu = (pagina: Page) => menu(pagina).getByRole('button');
+/** O link do cabeçalho até uma seção: o contato fica na lista no celular e à parte no desktop. */
+const linkDaSecao = (pagina: Page, nome: string) =>
+  pagina.getByRole('banner').getByRole('link', { name: nome }).filter({ visible: true });
 
 async function aumentarALetra(pagina: Page, raiz: string): Promise<void> {
   await pagina.evaluate((tamanho) => {
@@ -96,39 +103,27 @@ async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
   );
 }
 
-// O elemento, com o anel de foco, está na tela e abaixo do cabeçalho (WCAG 2.4.11). O cabeçalho
-// é fixo; só sem a ilha e com a letra grande ele rola com a página: ali o teste confere que ele
-// está onde a rolagem o pôs, e vale o pé dele na tela.
-async function afirmarForaDoCabecalho(
-  pagina: Page,
-  elemento: Locator,
-  modo: 'fixo' | 'rola com a página' = 'fixo',
-): Promise<void> {
-  const quem = await elemento.evaluate((alvo) => `${alvo.tagName} "${alvo.textContent.trim()}"`);
-  await expect(async () => {
-    const cabecalho = await pagina.getByRole('banner').boundingBox();
-    const caixa = await elemento.boundingBox();
-    const altura = pagina.viewportSize()?.height ?? 0;
-    if (modo === 'fixo') expect(cabecalho?.y, 'o cabeçalho continua no alto da tela').toBe(0);
-    else {
-      const rolada = await pagina.evaluate(() => window.scrollY);
-      expect(cabecalho?.y, 'o cabeçalho rola com a página').toBeCloseTo(-rolada, 0);
-    }
-    const pe = Math.max(0, (cabecalho?.y ?? 0) + (cabecalho?.height ?? altura));
-    const lugar = `${quem}, com ${caixa?.height} px de altura`;
-    expect(
-      caixa?.y ?? 0,
-      `abaixo do cabeçalho, com lugar para o anel: ${lugar}`,
-    ).toBeGreaterThanOrEqual(pe + ANEL);
-    expect(caixa?.y ?? altura, `na tela: ${lugar}`).toBeLessThan(altura);
-  }).toPass({ timeout: 5000 });
+// O botão de copiar é de uma seção: só chega quando ela está perto (carregador.ts).
+async function chegarAoCopiar(pagina: Page): Promise<Locator> {
+  const copiar = pagina.locator('main').getByRole('button', { name: 'Copiar e-mail' });
+  await pagina.locator('#contato').scrollIntoViewIfNeeded();
+  await expect(copiar).toBeVisible();
+  return copiar;
 }
 
-// Onde o cabeçalho termina na tela, medido em vez de escrito à mão.
-async function peDoCabecalho(pagina: Page): Promise<number> {
-  const caixa = await pagina.getByRole('banner').boundingBox();
-  expect(caixa, 'o cabeçalho está na página').not.toBeNull();
-  return (caixa?.y ?? 0) + (caixa?.height ?? 0);
+// O elemento, com o anel de foco, está na tela, sem nada cortado no alto (WCAG 2.4.11).
+async function afirmarNaTela(pagina: Page, elemento: Locator): Promise<void> {
+  const quem = await elemento.evaluate((alvo) => `${alvo.tagName} "${alvo.textContent.trim()}"`);
+  await expect(async () => {
+    const caixa = await elemento.boundingBox();
+    const altura = pagina.viewportSize()?.height ?? 0;
+    const lugar = `${quem}, com ${caixa?.height} px de altura`;
+    // Meio px de folga, para a fração que cada motor arredonda de um jeito.
+    expect(caixa?.y ?? 0, `no alto, com lugar para o anel: ${lugar}`).toBeGreaterThanOrEqual(
+      ANEL - 0.5,
+    );
+    expect(caixa?.y ?? altura, `na tela: ${lugar}`).toBeLessThan(altura);
+  }).toPass({ timeout: 5000 });
 }
 
 // Quem se alcança com Tab recebe o foco por focus(), que rola a página como a tecla. O título
@@ -153,7 +148,7 @@ async function receberOFoco(pagina: Page, elemento: Locator): Promise<void> {
 }
 
 // A rolagem é suave, e o título passa por posições boas no caminho: espera a página parar para
-// só então medir. Ela para com o título a 96 px do alto, ou no fim, quando não há mais página.
+// só então medir. Ela para com o título a 32 px do alto, ou no fim, quando não há mais página.
 async function afirmarOndeParou(pagina: Page, titulo: Locator): Promise<void> {
   const altoDoTitulo = async () => (await titulo.boundingBox())?.y ?? NaN;
   let antes = NaN;
@@ -174,7 +169,7 @@ async function afirmarOndeParou(pagina: Page, titulo: Locator): Promise<void> {
   const fimDaPagina = (rodape?.y ?? 0) + (rodape?.height ?? 0);
   const chegouAoFim = fimDaPagina - (pagina.viewportSize()?.height ?? 0) <= 1;
   const alto = await altoDoTitulo();
-  expect(chegouAoFim ? alto >= 95 : Math.abs(alto - 96) <= 1, `o título parou em ${alto} px`).toBe(
+  expect(chegouAoFim ? alto >= 31 : Math.abs(alto - 32) <= 1, `o título parou em ${alto} px`).toBe(
     true,
   );
 }
@@ -188,26 +183,25 @@ for (const comJavaScript of [true, false]) {
     });
 
     test('cada link das seções leva a rolagem e o foco ao título dela (R-01)', async ({ page }) => {
-      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1024;
+      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1000;
       await expect(botaoDoMenu(page).filter({ visible: true })).toHaveCount(comBotao ? 1 : 0);
 
       for (const [ancora, nome] of SECOES) {
         if (comBotao) await botaoDoMenu(page).click();
-        await menu(page).getByRole('link', { name: nome }).click();
+        await linkDaSecao(page, nome).click();
 
         await expect(page).toHaveURL(`${site()}/pt/#${ancora}`);
         const titulo = page.getByRole('heading', { level: 2, name: nome });
         await expect(titulo).toBeFocused();
         await afirmarOndeParou(page, titulo);
-        await afirmarForaDoCabecalho(page, titulo);
+        await afirmarNaTela(page, titulo);
         if (comBotao) await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'false');
       }
     });
 
-    // Pelo teclado, a rolagem começa com o foco ainda no cabeçalho, onde a folga do html vale 0.
     // A primeira e a última seção bastam: o link é o mesmo componente nas cinco.
-    test('pelo teclado (Enter), o mesmo, com o título abaixo do cabeçalho', async ({ page }) => {
-      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1024;
+    test('pelo teclado (Enter), o mesmo', async ({ page }) => {
+      const comBotao = comJavaScript && (page.viewportSize()?.width ?? 0) < 1000;
       await page.keyboard.press('Shift');
 
       for (const [ancora, nome] of SECOES.filter((_, i) => i === 0 || i === SECOES.length - 1)) {
@@ -215,14 +209,14 @@ for (const comJavaScript of [true, false]) {
           await botaoDoMenu(page).focus();
           await page.keyboard.press('Enter');
         }
-        await menu(page).getByRole('link', { name: nome }).focus();
+        await linkDaSecao(page, nome).focus();
         await page.keyboard.press('Enter');
 
         await expect(page).toHaveURL(`${site()}/pt/#${ancora}`);
         const titulo = page.getByRole('heading', { level: 2, name: nome });
         await expect(titulo).toBeFocused();
         await afirmarOndeParou(page, titulo);
-        await afirmarForaDoCabecalho(page, titulo);
+        await afirmarNaTela(page, titulo);
       }
     });
 
@@ -235,17 +229,19 @@ for (const comJavaScript of [true, false]) {
 
       const nome = page.getByRole('heading', { level: 1 });
       await expect(nome).toBeFocused();
-      await afirmarForaDoCabecalho(page, nome);
-      // O h1 fica perto do alto: a página para no começo, e não no meio do caminho.
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(80);
+      await afirmarNaTela(page, nome);
+      // A página volta ao começo, com o cabeçalho, e não só até o nome.
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     });
 
-    test('o cabeçalho tem 64 px', async ({ page }) => {
-      expect((await page.getByRole('banner').boundingBox())?.height).toBeCloseTo(64, 0);
+    test('o cabeçalho rola com a página', async ({ page }) => {
+      const rolada = await rolarComAsLetrasProntas(page, 300);
+
+      expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
     });
 
     // A letra dobrada é a de quem a aumentou no navegador (WCAG 1.4.4).
-    test('com a letra em 200%, o cabeçalho não cobre quem recebe o foco', async ({ page }) => {
+    test('com a letra em 200%, quem recebe o foco aparece', async ({ page }) => {
       await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
       await aumentarALetra(page, '32px');
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
@@ -255,19 +251,20 @@ for (const comJavaScript of [true, false]) {
 
       for (const elemento of focaveis.reverse()) {
         await receberOFoco(page, elemento);
-        await afirmarForaDoCabecalho(page, elemento, comJavaScript ? 'fixo' : 'rola com a página');
+        await afirmarNaTela(page, elemento);
       }
     });
   });
 }
 
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista, e um botão de duas
-// linhas ficava com a de cima sob o cabeçalho. O preventScroll faz o mesmo nos três motores.
-test('quem recebe o foco pela metade, sob o cabeçalho, aparece inteiro', async ({ page }) => {
+// linhas ficava com a de cima fora da tela. O preventScroll faz o mesmo nos três motores.
+test('quem recebe o foco cortado no alto da tela aparece inteiro', async ({ page }) => {
   await abrirComAIlha(page);
   await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
   await aumentarALetra(page, '32px');
   await letrasProntas(page);
+  await chegarAoCopiar(page);
   await page.keyboard.press('Shift');
   const alvo = page
     .locator('main')
@@ -281,30 +278,25 @@ test('quem recebe o foco pela metade, sob o cabeçalho, aparece inteiro', async 
     .last();
   await alvo.evaluate((elemento) => {
     window.scrollTo({
-      top: elemento.getBoundingClientRect().top + window.scrollY - 39,
+      top: elemento.getBoundingClientRect().top + window.scrollY + 20,
       behavior: 'instant',
     });
     elemento.focus({ preventScroll: true });
   });
 
   await expect(alvo).toBeFocused();
-  await afirmarForaDoCabecalho(page, alvo);
+  await afirmarNaTela(page, alvo);
 });
 
-// O conserto de cima e a margem do "Detalhes" (Projetos.css) convivem: a ilha só rola quem está
-// cortado. O preventScroll tira a rolagem do navegador, que pode levar o alvo até a folga dele.
+// O preventScroll tira a rolagem do navegador, que pode levar o alvo até a folga dele.
 test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Baixa: com a tela inteira, a página acaba antes de o contato chegar ao cabeçalho.
+  // Baixa: com a tela inteira, a página acaba antes de o contato chegar ao alto.
   await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 400 });
   await abrirComAIlha(page);
   await letrasProntas(page);
   await page.keyboard.press('Shift');
-  const pe = await peDoCabecalho(page);
-  const alvos = [
-    page.locator('main summary').nth(1),
-    page.locator('main').getByRole('button', { name: 'Copiar e-mail' }),
-  ];
+  const alvos = [page.locator('main summary').nth(1), await chegarAoCopiar(page)];
   for (const alvo of alvos) {
     // Quanto a página rola com o foco, com o alto do alvo a tantos px do alto da tela.
     const rolou = (alto: number) =>
@@ -325,15 +317,15 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
     const altura = await alvo.evaluate((elemento) => elemento.getBoundingClientRect().height);
     const tela = await page.evaluate(() => window.innerHeight);
 
-    expect(await rolou(pe + 8), 'logo abaixo do cabeçalho').toBe(0);
+    expect(await rolou(8), 'no alto da tela').toBe(0);
     expect(await rolou(tela - altura - 8), 'no pé da tela').toBe(0);
     // Só o anel cortado já pede a rolagem, e ela o mostra inteiro.
-    expect(await rolou(pe + 3), 'o anel sob o cabeçalho').toBeGreaterThan(0);
+    expect(await rolou(3), 'o anel fora do alto da tela').toBeGreaterThan(0);
     expect(await rolou(tela - altura - 3), 'o anel fora do pé da tela').toBeGreaterThan(0);
     const { bottom } = await alvo.evaluate((elemento) => elemento.getBoundingClientRect());
-    expect(bottom + 6, 'o pé do anel').toBeLessThanOrEqual(tela + 0.5);
-    // Controles: cortado pelo cabeçalho ou pelo pé da tela, ele rola.
-    expect(await rolou(pe - 10), 'cortado pelo cabeçalho').toBeGreaterThan(0);
+    expect(bottom + ANEL, 'o pé do anel').toBeLessThanOrEqual(tela + 0.5);
+    // Controles: cortado pelo alto ou pelo pé da tela, ele rola.
+    expect(await rolou(-10), 'cortado pelo alto da tela').toBeGreaterThan(0);
     expect(await rolou(tela - altura + 10), 'cortado pelo pé da tela').toBeGreaterThan(0);
   }
 });
@@ -359,10 +351,10 @@ test('voltar para a janela não puxa a página até o link que tem o foco', asyn
   await link.evaluate((elemento) =>
     elemento.dispatchEvent(new FocusEvent('focusin', { bubbles: true })),
   );
-  await afirmarForaDoCabecalho(page, link);
+  await afirmarNaTela(page, link);
 });
 
-test('controle: acusa um título que para embaixo do cabeçalho', async ({ page }) => {
+test('controle: acusa um título que para colado no alto', async ({ page }) => {
   await abrirComAIlha(page);
   const titulo = page.getByRole('heading', { level: 2, name: 'Projetos' });
   await titulo.evaluate((alvo) => {
@@ -373,108 +365,105 @@ test('controle: acusa um título que para embaixo do cabeçalho', async ({ page 
   await expect(afirmarOndeParou(page, titulo)).rejects.toThrow('o título parou em');
 });
 
-test('controle: acusa quem fica sob o cabeçalho, e o cabeçalho fora do lugar', async ({ page }) => {
+test('controle: acusa quem fica sem lugar para o anel', async ({ page }) => {
   await abrirComAIlha(page);
   const titulo = page.getByRole('heading', { level: 2, name: 'Projetos' });
   await titulo.evaluate((alvo) => {
     alvo.style.scrollMarginTop = '0';
-    document.documentElement.style.scrollPaddingTop = '0';
     alvo.scrollIntoView({ behavior: 'instant' });
   });
-  expect((await titulo.boundingBox())?.y).toBeLessThan(64);
 
-  await Promise.all([
-    expect(afirmarForaDoCabecalho(page, titulo)).rejects.toThrow(
-      'abaixo do cabeçalho, com lugar para o anel',
-    ),
-    // O cabeçalho está fixo: quem diz que ele rola com a página também é acusado.
-    expect(afirmarForaDoCabecalho(page, titulo, 'rola com a página')).rejects.toThrow(
-      'o cabeçalho rola com a página',
-    ),
-  ]);
+  await expect(afirmarNaTela(page, titulo)).rejects.toThrow('no alto, com lugar para o anel');
 });
 
-// Sem a ilha, os links das seções ocupam as linhas de que precisam: nenhum fica escondido, e
-// nenhuma lista rola por dentro. Com a letra maior que 16 px, tantas linhas, paradas no alto,
-// cobririam a tela: ali o cabeçalho rola com a página (Cabecalho.css).
-test.describe('sem JavaScript e com a letra em 200%', () => {
-  test.beforeEach(async ({ page }) => {
-    await semJavaScript(page);
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    await page.goto(`${site()}/pt/`);
-    await aumentarALetra(page, '32px');
-    await letrasProntas(page);
+test('o cabeçalho tem a altura do desenho: 68 px, e 80 a partir de 1000', async ({ page }) => {
+  await abrirComAIlha(page);
+  const altura = async (width: number) => {
+    await page.setViewportSize({ width, height: 640 });
+    return (await page.getByRole('banner').boundingBox())?.height;
+  };
+
+  expect(await altura(doProjeto({ celular: 360, tablet: 768, desktop: 999 }))).toBeCloseTo(68, 0);
+  expect(await altura(doProjeto({ celular: 1000, tablet: 1179, desktop: 1280 }))).toBeCloseTo(
+    80,
+    0,
+  );
+});
+
+// Cada parte no lugar da captura: a marca no meio da tela, e as pontas nas margens.
+test('no desktop, a marca fica no meio do menu, com o estado e o contato nas pontas', async ({
+  page,
+}) => {
+  await page.setViewportSize({
+    width: doProjeto({ celular: 1180, tablet: 1440, desktop: 1280 }),
+    height: 640,
   });
+  await abrirComAIlha(page);
+  const banner = page.getByRole('banner');
+  await expect(banner.getByText('Aberto a vagas')).toBeVisible();
+  await expect(banner.locator('.marca').filter({ visible: true })).toHaveCount(1);
+  const itens = menu(page).locator('li').filter({ visible: true });
+  await expect(itens).toHaveText(['Projetos', 'Habilidades', 'Pessoa', 'Experiência', 'Sobre mim']);
 
-  test('os links das seções aparecem todos, sem lista que role', async ({ page }) => {
-    const lista = menu(page).getByRole('list');
-    const cabecalho = await page.getByRole('banner').boundingBox();
-    const fim = (cabecalho?.y ?? 0) + (cabecalho?.height ?? 0);
+  const largura = page.viewportSize()?.width ?? 0;
+  const lista = await menu(page).boundingBox();
+  expect((lista?.x ?? 0) + (lista?.width ?? 0) / 2, 'o menu no meio').toBeCloseTo(largura / 2, 0);
+  const estado = await banner.locator('.cabecalho-estado').boundingBox();
+  const contato = await linkDaSecao(page, 'Contato').boundingBox();
+  const direita = largura - (contato?.x ?? 0) - (contato?.width ?? 0);
+  expect(estado?.x, 'as duas pontas à mesma distância').toBeCloseTo(direita, 0);
+});
 
+test('entre 1000 e 1180 px, só a modalidade fica à vista', async ({ page }) => {
+  await page.setViewportSize({
+    width: doProjeto({ celular: 1000, tablet: 1100, desktop: 1179 }),
+    height: 640,
+  });
+  await abrirComAIlha(page);
+  const banner = page.getByRole('banner');
+
+  await expect(banner.getByText('remoto ou híbrido')).toBeVisible();
+  // Continua para quem ouve.
+  expect(await banner.getByText('Aberto a vagas').boundingBox()).toMatchObject({
+    width: 1,
+    height: 1,
+  });
+});
+
+// Os links ocupam as linhas de que precisam: nenhum fica escondido, e nenhuma lista rola por dentro.
+test('sem JavaScript e com a letra em 200%, os links das seções aparecem todos', async ({
+  page,
+}) => {
+  await semJavaScript(page);
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+  await page.goto(`${site()}/pt/`);
+  await aumentarALetra(page, '32px');
+  await letrasProntas(page);
+  const lista = menu(page).getByRole('list');
+  const cabecalho = await page.getByRole('banner').boundingBox();
+  const fim = (cabecalho?.y ?? 0) + (cabecalho?.height ?? 0);
+
+  expect(
+    await lista.evaluate((ul) => [
+      getComputedStyle(ul).overflowY,
+      ul.scrollHeight - ul.clientHeight,
+    ]),
+  ).toEqual(['visible', 0]);
+  const links = await lista.getByRole('link').all();
+  expect(links).toHaveLength(SECOES.length);
+  for (const link of links) {
+    const caixa = await link.boundingBox();
+    const nome = await link.textContent();
+    expect(caixa?.x ?? -1, `${nome}: não sai pela esquerda`).toBeGreaterThanOrEqual(0);
     expect(
-      await lista.evaluate((ul) => [
-        getComputedStyle(ul).overflowY,
-        ul.scrollHeight - ul.clientHeight,
-      ]),
-    ).toEqual(['visible', 0]);
-    const links = await lista.getByRole('link').all();
-    expect(links).toHaveLength(SECOES.length);
-    for (const link of links) {
-      const caixa = await link.boundingBox();
-      const nome = await link.textContent();
-      expect(caixa?.x ?? -1, `${nome}: não sai pela esquerda`).toBeGreaterThanOrEqual(0);
-      expect(
-        (caixa?.x ?? 0) + (caixa?.width ?? Infinity),
-        `${nome}: não sai pela direita`,
-      ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
-      expect(
-        (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
-        `${nome}: dentro do cabeçalho`,
-      ).toBeLessThanOrEqual(fim);
-    }
-  });
-
-  test('o cabeçalho rola com a página', async ({ page }) => {
-    const rolada = await rolarComAsLetrasProntas(page, 300);
-
-    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
-  });
-
-  // O corte é em 16 px: um px a mais já basta.
-  test('com a letra em 17 px, o cabeçalho já rola com a página', async ({ page }) => {
-    await aumentarALetra(page, '17px');
-    const rolada = await rolarComAsLetrasProntas(page, 300);
-
-    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
-  });
-
-  test('controle: com a letra do navegador, o cabeçalho fica no alto', async ({ page }) => {
-    await aumentarALetra(page, '16px');
-    await rolarComAsLetrasProntas(page, 300);
-
-    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
-  });
-
-  // O min() do Cabecalho.css: com a letra menor que 16 px, o top seria positivo e empurraria o
-  // cabeçalho para baixo.
-  test('com a letra em 15 px, o cabeçalho fica no alto', async ({ page }) => {
-    await aumentarALetra(page, '15px');
-    expect(await rolarComAsLetrasProntas(page, 300)).toBeGreaterThan(0);
-
-    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
-  });
-
-  // A partir de 1024 px, os links ficam no cabeçalho com ou sem a ilha, e ele é fixo.
-  test('em 1023 px o cabeçalho rola com a página; em 1024, fica no alto', async ({ page }) => {
-    await page.setViewportSize({ width: 1023, height: 640 });
-    const rolada = await rolarComAsLetrasProntas(page, 300);
-    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
-
-    await page.setViewportSize({ width: 1024, height: 640 });
-    await rolarComAsLetrasProntas(page, 300);
-
-    expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
-  });
+      (caixa?.x ?? 0) + (caixa?.width ?? Infinity),
+      `${nome}: não sai pela direita`,
+    ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    expect(
+      (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
+      `${nome}: dentro do cabeçalho`,
+    ).toBeLessThanOrEqual(fim);
+  }
 });
 
 test.describe('enquanto a ilha não monta', () => {
@@ -491,66 +480,43 @@ test.describe('enquanto a ilha não monta', () => {
     await pagina.goto(`${site()}/pt/`, { waitUntil: 'commit' });
     await expect(pagina.getByRole('contentinfo')).toBeVisible();
     // Só com o CSS aplicado a posição medida antes de montar é a de verdade.
-    await expect(pagina.getByRole('banner')).toHaveCSS('position', 'sticky');
+    await expect(pagina.getByRole('banner')).toHaveCSS('position', 'relative');
     return async () => {
       soltar();
       await expect(pagina.locator('nav[data-estado="fechado"]')).toHaveCount(1);
     };
   }
 
-  // Com a letra do navegador, os links sem a ilha cabem na altura do botão que vem depois.
-  test('com a letra do navegador, montar não mexe a página', async ({ page }) => {
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    const soltar = await abrirDevagar(page);
-    // Com a letra de reserva, mais larga, os links sem a ilha ocupam uma linha a mais. O estado
-    // das fontes também vale "loaded" antes de a primeira ser pedida: pede todas e espera.
-    await page.evaluate(async () => {
-      await Promise.all([...document.fonts].map((fonte) => fonte.load()));
+  // Os links só aparecem com o botão ou sem JavaScript: antes disso, o cabeçalho já tem a altura
+  // que vai ter.
+  for (const letra of ['16px', '32px'])
+    test(`com a letra em ${letra}, montar não mexe a página`, async ({ page }) => {
+      await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+      const soltar = await abrirDevagar(page);
+      await aumentarALetra(page, letra);
+      // O estado das fontes também vale "loaded" antes de a primeira ser pedida: pede e espera.
+      await page.evaluate(async () => {
+        await Promise.all([...document.fonts].map((fonte) => fonte.load()));
+      });
+      await letrasProntas(page);
+      await expect(menu(page).getByRole('list')).toBeHidden();
+      const h1 = page.getByRole('heading', { level: 1 });
+      const antes = (await h1.boundingBox())?.y ?? 0;
+      expect(antes).toBeGreaterThan(68);
+
+      await soltar();
+
+      await expect(botaoDoMenu(page)).toBeVisible();
+      expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
     });
-    await letrasProntas(page);
-    const h1 = page.getByRole('heading', { level: 1 });
-    const antes = (await h1.boundingBox())?.y ?? 0;
-    expect(antes).toBeGreaterThan(64);
-
-    await soltar();
-
-    expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
-  });
-
-  // Com a letra maior, os links passam da altura do botão, e montar mexe a página (limite
-  // registrado no PR #133). O cabeçalho, que rolava com a página, volta a ser fixo.
-  test('com a letra em 200%, montada a ilha, o cabeçalho volta a ser fixo', async ({ page }) => {
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    const soltar = await abrirDevagar(page);
-    await aumentarALetra(page, '32px');
-    const rolada = await rolarComAsLetrasProntas(page, 300);
-    expect((await page.getByRole('banner').boundingBox())?.y).toBeCloseTo(-rolada, 0);
-
-    await soltar();
-
-    await expect.poll(async () => (await page.getByRole('banner').boundingBox())?.y).toBe(0);
-    expect(await page.evaluate(() => window.scrollY), 'a página continua rolada').toBeGreaterThan(
-      100,
-    );
-  });
-
-  test('o foco que estava num link do menu vai para o botão', async ({ page }) => {
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    const soltar = await abrirDevagar(page);
-    await menu(page).getByRole('link', { name: 'Experiência' }).focus();
-
-    await soltar();
-
-    await expect(botaoDoMenu(page)).toBeFocused();
-  });
 });
 
-test.describe('menu aberto, até 1023 px', () => {
-  test('cobre a página, e Esc fecha e devolve o foco', async ({ page }) => {
+test.describe('menu aberto, abaixo de 1000 px', () => {
+  test('é um cartão embaixo do cabeçalho, e Esc fecha e devolve o foco', async ({ page }) => {
     const viewport = doProjeto({
       celular: { width: 360, height: 640 },
       tablet: { width: 768, height: 1024 },
-      desktop: { width: 1023, height: 720 },
+      desktop: { width: 999, height: 720 },
     });
     await page.setViewportSize(viewport);
     await abrirComAIlha(page);
@@ -562,8 +528,11 @@ test.describe('menu aberto, até 1023 px', () => {
 
     await expect(botaoDoMenu(page)).toHaveText('Fechar');
     const caixa = await lista.boundingBox();
-    expect(caixa).toMatchObject({ x: 0, width: viewport.width });
-    expect((caixa?.y ?? 0) + (caixa?.height ?? 0)).toBeCloseTo(viewport.height, 0);
+    const margem = Math.max(20, viewport.width * 0.05);
+    expect(caixa?.x).toBeCloseTo(margem, 0);
+    expect(caixa?.y).toBeCloseTo(68, 0);
+    expect(caixa?.width).toBeCloseTo(300, 0);
+    await expect(lista.getByRole('link')).toHaveText(SECOES.map(([, nome]) => nome));
     // O idioma continua à vista, no cabeçalho.
     await expect(page.getByRole('banner').getByRole('link', { name: 'EN English' })).toBeVisible();
     await menu(page).getByRole('link', { name: 'Contato' }).focus();
@@ -586,6 +555,17 @@ test.describe('menu aberto, até 1023 px', () => {
     expect(await lista.evaluate((ul) => ul.scrollWidth - ul.clientWidth), `${width} px`).toBe(0);
   });
 
+  test('um clique fora da lista a fecha', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    await abrirComAIlha(page);
+    await botaoDoMenu(page).click();
+    await expect(menu(page).getByRole('list')).toBeVisible();
+
+    await page.mouse.click(doProjeto(ESTREITA) - 5, 600);
+
+    await expect(menu(page).getByRole('list')).toBeHidden();
+  });
+
   // O foco que sai pelo começo do documento, com Shift+Tab, volta pelo fim dele.
   test('fecha quando o foco volta à página por outro lugar', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
@@ -601,7 +581,7 @@ test.describe('menu aberto, até 1023 px', () => {
     await expect(menu(page).getByRole('list')).toBeHidden();
   });
 
-  // Tablets de verdade, deitados acima de 1024 px e em pé abaixo: um por projeto.
+  // Tablets de verdade, deitados acima de 1000 px e em pé abaixo: um por projeto.
   const deitadoEEmPe = () => {
     const [larga, estreita] = doProjeto({
       celular: [1112, 834],
@@ -642,15 +622,15 @@ test.describe('menu aberto, até 1023 px', () => {
     }
   });
 
-  // O currículo só existe no menu aberto: some quando a tela alarga, como o botão (R-12).
-  test('girar o tablet com o foco no currículo do menu leva o foco ao primeiro link', async ({
+  // No desktop, o contato sai da lista: é o botão ao lado do idioma.
+  test('girar o tablet com o foco no contato do menu leva o foco ao primeiro link', async ({
     page,
   }) => {
     const { deitado, emPe } = deitadoEEmPe();
     await page.setViewportSize(emPe);
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
-    await menu(page).getByRole('link', { name: 'Currículo (PDF)' }).focus();
+    await menu(page).getByRole('link', { name: 'Contato' }).focus();
 
     await page.setViewportSize(deitado);
 
@@ -672,46 +652,28 @@ test.describe('menu aberto, até 1023 px', () => {
     await expect(menu(page).getByRole('list')).toBeHidden();
   });
 
-  test('com o menu aberto, a página de trás não rola', async ({ page }) => {
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    await abrirComAIlha(page);
-    const rolar = async () => {
-      await page.mouse.move(180, 500);
-      await page.mouse.wheel(0, 400);
-    };
-    await botaoDoMenu(page).click();
-    await rolar();
-    // Dá tempo para uma rolagem que não devia acontecer.
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-    await botaoDoMenu(page).click();
-    await rolar();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  });
-
-  test('numa tela baixa, a lista rola até o último link', async ({ page }) => {
+  // Pela rolagem da página: a lista não prende o que não cabe na tela.
+  test('numa tela baixa, a página rola até o último link', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
     const ultimo = menu(page).getByRole('link', { name: 'Contato' });
-    await expect(ultimo).not.toBeInViewport();
+    await expect(ultimo).not.toBeInViewport({ ratio: 1 });
 
     await ultimo.focus();
 
     await expect(ultimo).toBeInViewport({ ratio: 1 });
   });
 
-  test('a partir de 1024 px, os links ficam à vista e não há botão', async ({ page }) => {
+  test('a partir de 1000 px, os links ficam à vista e não há botão', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1024, tablet: 1440, desktop: 1280 }),
+      width: doProjeto({ celular: 1000, tablet: 1440, desktop: 1280 }),
       height: 720,
     });
     await abrirComAIlha(page);
 
     await expect(botaoDoMenu(page)).toHaveCount(0);
-    for (const [, nome] of SECOES)
-      await expect(menu(page).getByRole('link', { name: nome })).toBeVisible();
+    for (const [, nome] of SECOES) await expect(linkDaSecao(page, nome)).toHaveCount(1);
   });
 });
 
@@ -722,21 +684,20 @@ test.describe('foco', () => {
       return [outlineStyle, outlineWidth, outlineOffset, outlineColor];
     });
 
-  test('com o teclado, o anel tem 3 px, e a cor muda no rodapé escuro', async ({ page }) => {
+  test('com o teclado, o anel tem 3 px, afastado 4, no cabeçalho e no rodapé', async ({ page }) => {
     await abrirComAIlha(page);
     // Uma tecla antes: o foco que vem depois conta como de teclado (:focus-visible).
     await page.keyboard.press('Shift');
-    const noClaro = page.getByRole('banner').getByRole('link', { name: 'EN English' });
-    const noEscuro = page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' });
+    const noCabecalho = page.getByRole('banner').getByRole('link', { name: 'EN English' });
+    const noRodape = page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' });
 
-    await noClaro.focus();
-    expect(await anelDe(noClaro)).toEqual(['solid', '3px', '3px', 'rgb(27, 22, 19)']);
-
-    await noEscuro.focus();
-    expect(await anelDe(noEscuro)).toEqual(['solid', '3px', '3px', 'rgb(255, 154, 120)']);
+    for (const link of [noCabecalho, noRodape]) {
+      await link.focus();
+      expect(await anelDe(link)).toEqual(['solid', '3px', '4px', 'rgb(27, 22, 19)']);
+    }
   });
 
-  test('de baixo para cima, o cabeçalho nunca cobre quem recebe o foco', async ({ page }) => {
+  test('de baixo para cima, quem recebe o foco aparece com o anel', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
     // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
@@ -746,122 +707,56 @@ test.describe('foco', () => {
 
     for (const elemento of focaveis.reverse()) {
       await receberOFoco(page, elemento);
-      await afirmarForaDoCabecalho(page, elemento);
+      await afirmarNaTela(page, elemento);
     }
   });
 });
 
-// O cabeçalho fixo está sempre à vista: focar algo nele, ou abrir e fechar o menu, não rola a
-// página (a folga do html faria o navegador subir a página para mostrar o próprio cabeçalho).
-test.describe('focar o cabeçalho não mexe na página', () => {
-  const rolarAte = (pagina: Page, y: number) =>
-    pagina.evaluate((alvo) => window.scrollTo({ top: alvo, behavior: 'instant' }), y);
-  const posicao = (pagina: Page) => pagina.evaluate(() => window.scrollY);
-
-  test('com o teclado, de trás para a frente e de volta', async ({ page }) => {
-    await page.setViewportSize({
-      width: doProjeto({ celular: 360, tablet: 1024, desktop: 1280 }),
-      height: 720,
-    });
+// O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
+// vista antes de clicar, e mediria a rolagem dele, e não a do site.
+for (const abrir of ['Enter', 'mouse'] as const)
+  test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
     await abrirComAIlha(page);
-    await rolarAte(page, 500);
-    await page.keyboard.press('Shift');
-    const itens = await page
-      .getByRole('banner')
-      .locator('a, button')
-      .filter({ visible: true })
-      .all();
-    expect(itens.length).toBeGreaterThan(1);
-
-    for (const item of [...itens, ...itens.reverse()]) {
-      await item.focus();
-      await expect(item).toBeFocused();
-      expect(await posicao(page), 'a página ficou onde estava').toBe(500);
+    // Pouco, para o botão continuar inteiro na tela, com o anel.
+    await page.evaluate(() => window.scrollTo({ top: 5, behavior: 'instant' }));
+    if (abrir === 'Enter') {
+      await botaoDoMenu(page).focus();
+      await page.keyboard.press('Enter');
+    } else {
+      const caixa = await botaoDoMenu(page).boundingBox();
+      await page.mouse.click(
+        (caixa?.x ?? 0) + (caixa?.width ?? 0) / 2,
+        (caixa?.y ?? 0) + (caixa?.height ?? 0) / 2,
+      );
     }
+    await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
+    expect(await page.evaluate(() => window.scrollY), 'abrir não rolou').toBe(5);
+    // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
+    // sairia do menu, para o primeiro "Detalhes" dos projetos.
+    const primeiroLink = menu(page).getByRole('link').first();
+    await primeiroLink.focus();
+    await expect(primeiroLink, 'o foco saiu do botão').toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(botaoDoMenu(page)).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY), 'a página ficou onde estava').toBe(5);
   });
-
-  // Com a letra maior, sem a ilha, o cabeçalho não é fixo: esse caso está em "o link focado
-  // aparece inteiro".
-  test('sem JavaScript, o mesmo', async ({ page }) => {
-    await semJavaScript(page);
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
-    await page.goto(`${site()}/pt/`);
-    expect(await rolarComAsLetrasProntas(page, 400)).toBe(400);
-    await page.keyboard.press('Shift');
-    const itens = await page
-      .getByRole('banner')
-      .locator('a, button')
-      .filter({ visible: true })
-      .all();
-    expect(itens.length).toBeGreaterThan(1);
-
-    for (const item of [...itens, ...itens.reverse()]) {
-      await item.focus();
-      expect(await posicao(page), 'a página ficou onde estava').toBe(400);
-    }
-  });
-
-  // O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
-  // vista antes de clicar, e mediria a rolagem dele, e não a do site.
-  for (const abrir of ['Enter', 'mouse'] as const)
-    test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
-      await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
-      await abrirComAIlha(page);
-      await rolarAte(page, 500);
-      if (abrir === 'Enter') {
-        await botaoDoMenu(page).focus();
-        await page.keyboard.press('Enter');
-      } else {
-        const caixa = await botaoDoMenu(page).boundingBox();
-        await page.mouse.click(
-          (caixa?.x ?? 0) + (caixa?.width ?? 0) / 2,
-          (caixa?.y ?? 0) + (caixa?.height ?? 0) / 2,
-        );
-      }
-      await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
-      expect(await posicao(page), 'abrir não rolou').toBe(500);
-      // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
-      // sairia do menu, para o primeiro "Detalhes" dos projetos.
-      const primeiroLink = menu(page).getByRole('link').first();
-      await primeiroLink.focus();
-      await expect(primeiroLink, 'o foco saiu do botão').toBeFocused();
-      await page.keyboard.press('Escape');
-
-      await expect(botaoDoMenu(page)).toBeFocused();
-      expect(await posicao(page), 'a página ficou onde estava').toBe(500);
-    });
-});
 
 // O link do cabeçalho que recebe o foco aparece inteiro, com lugar para o anel, indo e voltando:
-// na tela, quando a página rolou e o cabeçalho não é fixo (sem a ilha e com a letra grande), e
-// na lista do menu aberto, que rola por dentro numa tela baixa.
+// com a página rolada, sem JavaScript e com a letra grande, e na lista aberta numa tela baixa.
 test.describe('o link focado aparece inteiro', () => {
-  async function afirmarCadaUmInteiro(
-    pagina: Page,
-    links: Locator[],
-    onde: 'tela' | 'lista',
-  ): Promise<void> {
-    const lista = menu(pagina).getByRole('list');
+  async function afirmarCadaUmInteiro(pagina: Page, links: Locator[]): Promise<void> {
     await pagina.keyboard.press('Shift');
+    const altura = pagina.viewportSize()?.height ?? 0;
     for (const link of links) {
       await link.focus();
-      await expect(async () => {
-        const caixa =
-          onde === 'lista'
-            ? await lista.boundingBox()
-            : { y: 0, height: pagina.viewportSize()?.height ?? 0 };
-        const dele = await link.boundingBox();
-        const nome = await link.textContent();
-        // As medidas vão na mensagem: dizem qual borda falhou e por quanto.
-        const medidas = `link de ${dele?.y} a ${(dele?.y ?? 0) + (dele?.height ?? 0)}, ${onde} de ${caixa?.y} a ${(caixa?.y ?? 0) + (caixa?.height ?? 0)}, lista rolada ${await lista.evaluate((ul) => ul.scrollTop)}, página rolada ${await pagina.evaluate(() => window.scrollY)}`;
-        expect(dele?.y ?? 0, `${nome}: o alto à vista (${medidas})`).toBeGreaterThanOrEqual(
-          (caixa?.y ?? 0) + ANEL - 0.5,
-        );
-        expect(
-          (dele?.y ?? 0) + (dele?.height ?? 0),
-          `${nome}: o pé à vista (${medidas})`,
-        ).toBeLessThanOrEqual((caixa?.y ?? 0) + (caixa?.height ?? 0) - ANEL + 0.5);
-      }).toPass({ timeout: 2000 });
+      await afirmarNaTela(pagina, link);
+      const caixa = await link.boundingBox();
+      expect(
+        (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
+        `${await link.textContent()}: o pé à vista`,
+      ).toBeLessThanOrEqual(altura - ANEL + 0.5);
     }
   }
 
@@ -876,7 +771,6 @@ test.describe('o link focado aparece inteiro', () => {
     await page.setViewportSize({ width: largura, height: 640 });
     await page.goto(`${site()}/pt/`);
     await aumentarALetra(page, letra);
-    // Do fim da página, o cabeçalho, que ali não é fixo, está todo fora da tela.
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     );
@@ -884,7 +778,7 @@ test.describe('o link focado aparece inteiro', () => {
     const links = await page.getByRole('banner').getByRole('link').filter({ visible: true }).all();
     expect(links.length).toBeGreaterThan(SECOES.length);
 
-    await afirmarCadaUmInteiro(page, [...links].reverse().concat(links), 'tela');
+    await afirmarCadaUmInteiro(page, [...links].reverse().concat(links));
   });
 
   // O link que só mostra uma beirada no alto da tela vem inteiro, com lugar para o anel: os
@@ -902,28 +796,7 @@ test.describe('o link focado aparece inteiro', () => {
     });
     expect((await link.boundingBox())?.y).toBeLessThan(-20);
 
-    await afirmarCadaUmInteiro(page, [link], 'tela');
-  });
-
-  // Um cabeçalho que grudasse fora da tela, depois de muita rolagem, receberia o foco sem
-  // aparecer: o navegador rola até onde ele está grudado, e ele continua fora. A página do
-  // teste fica mais longa que a de hoje, como ficará com o conteúdo das seções.
-  test('sem JavaScript, com a letra um pouco maior e uma página longa', async ({ page }) => {
-    await semJavaScript(page);
-    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
-    await page.goto(`${site()}/pt/`);
-    await aumentarALetra(page, '17px');
-    await letrasProntas(page);
-    const rolada = await page.evaluate(() => {
-      (document.querySelector('main') as HTMLElement).style.minHeight = '20000px';
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-      return window.scrollY;
-    });
-    expect(rolada).toBeGreaterThan(19000);
-    const links = await page.getByRole('banner').getByRole('link').filter({ visible: true }).all();
-    expect(links.length).toBeGreaterThan(SECOES.length);
-
-    await afirmarCadaUmInteiro(page, [...links].reverse().concat(links), 'tela');
+    await afirmarCadaUmInteiro(page, [link]);
   });
 
   test('com o menu aberto numa tela baixa', async ({ page }) => {
@@ -931,22 +804,19 @@ test.describe('o link focado aparece inteiro', () => {
     await abrirComAIlha(page);
     await botaoDoMenu(page).click();
     const lista = menu(page).getByRole('list');
-    // A lista rola por dentro: sem isso, o teste não mediria a rolagem dela.
-    expect(await lista.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
     const links = await lista.getByRole('link').all();
-    // As seções e o currículo.
-    expect(links).toHaveLength(SECOES.length + 1);
+    expect(links).toHaveLength(SECOES.length);
 
-    await afirmarCadaUmInteiro(page, links.concat([...links].reverse()), 'lista');
+    await afirmarCadaUmInteiro(page, links.concat([...links].reverse()));
   });
 });
 
 // As próximas seções trazem botões, rádios, caixas de marcar e "Detalhes" (design-system.md): a
-// folga do cabeçalho vale para eles também. Cada um começa atrás do cabeçalho e recebe o foco.
+// folga do anel vale para eles também. Cada um começa fora da tela e recebe o foco.
 // Campos de texto ficam de fora: o site não tem formulário, e o WebKit, para mostrar o cursor,
 // rola o campo de texto sem a folga.
-// Cada um parte de dois lugares: todo embaixo do cabeçalho, e coberto por ele pela metade.
-test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeçalho', async ({
+// Cada um parte de dois lugares: todo acima da tela, e cortado por ela pela metade.
+test('links, botões, rádios, caixas de marcar e resumos param com lugar para o anel', async ({
   page,
 }) => {
   await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
@@ -979,38 +849,27 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
     .all();
   expect(novos).toHaveLength(6);
 
-  const pe = await peDoCabecalho(page);
   for (const elemento of novos)
-    for (const partida of ['todo coberto', 'coberto pela metade'] as const) {
+    for (const partida of ['todo acima', 'cortado pela metade'] as const) {
       // O foco sai antes: focus() em quem já tem o foco não rola a página.
       await page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' }).focus();
-      const alto = await elemento.evaluate(
-        (alvo, [lugar, cabecalho]) => {
-          const { top, height } = alvo.getBoundingClientRect();
-          const noAlto = lugar === 'todo coberto' ? 20 : cabecalho - height / 2;
-          window.scrollTo({ top: window.scrollY + top - noAlto, behavior: 'instant' });
-          return alvo.getBoundingClientRect().top;
-        },
-        [partida, pe] as const,
-      );
-      expect(alto, `${partida}: parte de baixo do cabeçalho`).toBeLessThan(pe);
+      const alto = await elemento.evaluate((alvo, lugar) => {
+        const { top, height } = alvo.getBoundingClientRect();
+        const noAlto = lugar === 'todo acima' ? -height - 20 : -height / 2;
+        window.scrollTo({ top: window.scrollY + top - noAlto, behavior: 'instant' });
+        return alvo.getBoundingClientRect().top;
+      }, partida);
+      expect(alto, `${partida}: começa cortado`).toBeLessThan(0);
 
       await elemento.focus();
-      await afirmarForaDoCabecalho(page, elemento);
+      await afirmarNaTela(page, elemento);
     }
 });
 
 // Um alvo alto, que já aparece em parte, o Firefox não rola ao dar o foco: só rola quando sobra
-// menos de uma linha dele abaixo da folga (64 px do html e 2rem do alvo; nsFocusManager e
-// PresShell::ComputeNeedToScroll, com WhenToScroll::IfNotVisible). Ali, do alvo que recebe o
-// foco sobram à vista, abaixo do cabeçalho, mais que os 2rem da folga (WCAG 2.4.11 pede que ele
-// não fique todo coberto). A linha vem da letra do html: trocá-la muda onde o Firefox rola. O
-// passo de 2 px passa por cada altura possível da linha. O Chromium e o WebKit mostram o alvo
-// com o anel abaixo do cabeçalho.
-test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async ({
-  page,
-  browserName,
-}) => {
+// menos de uma linha dele (nsFocusManager, com WhenToScroll::IfNotVisible). Quem o traz inteiro ali é
+// o ilhas.tsx. Parte de todo acima da tela até todo à vista.
+test('um link alto que recebe o foco aparece inteiro, de onde quer que parta', async ({ page }) => {
   await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
   await abrirComAIlha(page);
   const link = page.getByRole('link', { name: 'Link alto' });
@@ -1022,11 +881,8 @@ test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async
     titulo.after(alto);
   });
   await page.keyboard.press('Shift');
-  const pe = await peDoCabecalho(page);
-  const passo = browserName === 'firefox' ? 2 : 20;
 
-  // O alto do link, em relação à tela, antes do foco: de todo coberto a todo à vista.
-  for (let partida = -160; partida <= 100; partida += passo) {
+  for (let partida = -180; partida <= 40; partida += 20) {
     // O foco sai antes: focus() em quem já tem o foco não rola a página.
     await page.getByRole('contentinfo').getByRole('link', { name: 'Voltar ao topo' }).focus();
     await link.evaluate((alvo, noAlto) => {
@@ -1036,18 +892,7 @@ test('de um link alto que recebe o foco, sobram à vista pelo menos 2rem', async
 
     await link.focus();
 
-    if (browserName !== 'firefox') {
-      await afirmarForaDoCabecalho(page, link);
-      continue;
-    }
-    await expect(async () => {
-      const caixa = await link.boundingBox();
-      const aVista = Math.min(300, (caixa?.y ?? 0) + (caixa?.height ?? 0)) - pe;
-      expect(aVista, `partindo de ${partida}, o link parou em ${caixa?.y}`).toBeGreaterThanOrEqual(
-        32,
-      );
-      expect(caixa?.y ?? 300).toBeLessThan(300);
-    }).toPass({ timeout: 5000 });
+    await afirmarNaTela(page, link);
   }
 });
 
@@ -1065,7 +910,7 @@ async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos:
     .evaluateAll((elementos) =>
       elementos.map((elemento): Alvo => {
         const { width, height } = elemento.getBoundingClientRect();
-        const controle = elemento.matches('button, summary, .botao, footer [hreflang]');
+        const controle = elemento.matches('button, summary, .botao, header a, [hreflang]');
         return {
           nome: elemento.textContent,
           largura: width,
@@ -1086,6 +931,7 @@ async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos:
 test.describe('alvos de toque (WCAG 2.5.8)', () => {
   test('no início, com o menu fechado e aberto', async ({ page }) => {
     await abrirComAIlha(page);
+    await chegarAoCopiar(page);
     const fechado = await alvosPequenos(page);
     expect(fechado.pequenos).toEqual([]);
     expect(fechado.medidos).toBeGreaterThanOrEqual(8);
@@ -1098,7 +944,7 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu e o currículo, o outro idioma, os quatro do topo
+    // O botão, os cinco links do menu, os dois idiomas, os quatro do topo
     // (Currículo, Contato, GitHub e LinkedIn), os três "Detalhes" e os quatro links dos projetos,
     // o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do
     // rodapé.
@@ -1122,7 +968,7 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
   test('na página não encontrada', async ({ page, guarda }) => {
     guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
 
-    expect(await alvosPequenos(page)).toEqual({ medidos: 4, pequenos: [] });
+    expect(await alvosPequenos(page)).toEqual({ medidos: 5, pequenos: [] });
   });
 
   test('controle: acusa um botão e um resumo de 40 px e um link de 20 px', async ({ page }) => {
@@ -1153,7 +999,7 @@ test.describe('largura da página', () => {
     pagina.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-  const LARGURAS = [320, 360, 768, 1024, 1200, 1280, 1440, 1920];
+  const LARGURAS = [320, 360, 768, 999, 1000, 1180, 1280, 1440, 1920];
 
   test('nada transborda de 320 a 1920 px, com a letra do navegador em 16, 20 ou 32 px', async ({
     page,
@@ -1276,30 +1122,18 @@ test('as letras são as do site, nos pesos do catálogo', async ({ page }) => {
       .sort();
   });
 
-  expect(carregadas).toEqual([
-    'Atkinson Hyperlegible Next 400',
-    'Atkinson Hyperlegible Next 700',
-    'Bricolage Grotesque 700',
-    'Bricolage Grotesque 800',
-  ]);
+  expect(carregadas).toEqual(['Figtree 300 900']);
 });
 
 test.describe('idioma no cabeçalho', () => {
   const idiomas = (pagina: Page) => pagina.getByRole('banner').locator('[hreflang]');
 
-  test('no celular, só o outro; a partir de 768 px, os dois, com a sigla à vista', async ({
-    page,
-  }) => {
-    const [estreita, larga] = doProjeto({
-      celular: [360, 1024],
-      tablet: [767, 768],
-      desktop: [320, 1280],
-    } as const);
-    await page.setViewportSize({ width: estreita, height: 640 });
+  test('os dois à vista em toda largura, com a sigla', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 320, tablet: 768, desktop: 1280 }),
+      height: 640,
+    });
     await abrirComAIlha(page);
-    await expect(idiomas(page).filter({ visible: true })).toHaveText(['EN English']);
-
-    await page.setViewportSize({ width: larga, height: 640 });
     await expect(idiomas(page).filter({ visible: true })).toHaveText([
       'PT Português',
       'EN English',
@@ -1314,7 +1148,7 @@ test.describe('idioma no cabeçalho', () => {
 
   test('no alto contraste, o idioma atual continua diferente do outro', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1024, tablet: 768, desktop: 1280 }),
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 1280 }),
       height: 640,
     });
     await abrirComAIlha(page);
@@ -1328,8 +1162,7 @@ test.describe('idioma no cabeçalho', () => {
         .locator('[hreflang]')
         .evaluateAll((links) =>
           links.map((link) => {
-            const { borderBottomColor, backgroundColor } = getComputedStyle(link);
-            return `${borderBottomColor} ${backgroundColor}`;
+            return getComputedStyle(link).backgroundColor;
           }),
         );
       expect(atual, lugar).not.toBe(outro);

@@ -1,7 +1,7 @@
 // A seção de contato e o currículo no navegador (R-06 e R-12), com as fixtures: só o português tem
-// o PDF. O e-mail e os perfis com e sem JavaScript; o arquivo baixado nos três lugares, com o nome
+// o PDF. O e-mail e os perfis com e sem JavaScript; o arquivo baixado nos dois lugares, com o nome
 // legível; o copiar de verdade e a alternativa sem permissão, nos três motores; nada que se
-// cobre, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é conferido em src/secoes/contato/Contato.test.tsx, e a ilha, em src/ilhas/ilhas.test.tsx.
+// cobre, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é conferido em src/secoes/contato/Contato.test.tsx, e o copiar, em Contato.ilha.test.tsx.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -10,8 +10,8 @@ import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
-// O anel de foco: 3 px de traço, afastado 3 px.
-const ANEL = 6;
+// O anel de foco: 3 px de traço, afastado 4 px.
+const ANEL = 7;
 const EMAIL = 'contato@exemplo.test';
 const EMAIL_COMPRIDO = 'uma.pessoa.com.um.nome.muito.comprido@um-dominio-tambem-comprido.test';
 const COPIADO = 'E-mail copiado.';
@@ -28,8 +28,8 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
 // A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
 const LARGURAS = {
   celular: [320, 360, 767],
-  tablet: [768, 1023],
-  desktop: [1024, 1280, 1920],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 
@@ -71,6 +71,13 @@ async function recusarACopia(pagina: Page): Promise<void> {
   });
 }
 
+// O botão de copiar só chega quando a seção está perto (src/ilhas/carregador.ts).
+async function abrirNoContato(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`);
+  await pagina.locator('#contato').scrollIntoViewIfNeeded();
+  await expect(secao(pagina).getByRole('button')).toBeVisible();
+}
+
 async function copiar(pagina: Page): Promise<void> {
   await secao(pagina).getByRole('button', { name: 'Copiar e-mail' }).click();
 }
@@ -100,16 +107,15 @@ test.describe('destinos (R-06)', () => {
     }
     await expect(secao(page).getByRole('button')).toHaveCount(0);
     await expect(mensagem(page)).toHaveCount(0);
-    // Sem a ilha do menu, o currículo não entra na lista do cabeçalho: já está no topo.
+    // No topo e no contato.
     await expect(curriculos(page).filter({ visible: true })).toHaveCount(2);
   });
 });
 
 test.describe('currículo (R-12)', () => {
   test('o arquivo baixado é o PDF do idioma, com um nome legível', async ({ page }) => {
-    const lugar = doProjeto({ celular: 'menu', tablet: 'topo', desktop: 'contato' });
+    const lugar = doProjeto({ celular: 'topo', tablet: 'contato', desktop: 'topo' });
     await page.goto(`${site()}/pt/`);
-    if (lugar === 'menu') await page.getByRole('button', { name: 'Menu' }).click();
     const link = page.locator(`.${lugar}`).getByRole('link', { name: 'Currículo (PDF)' });
 
     const [baixado] = await Promise.all([page.waitForEvent('download'), link.click()]);
@@ -117,42 +123,17 @@ test.describe('currículo (R-12)', () => {
     expect(baixado.suggestedFilename()).toBe('pessoa-ficticia-curriculo-pt.pdf');
     const original = readFileSync('tests/fixtures/curriculo/pt.pdf');
     expect(readFileSync(await baixado.path()).equals(original), 'o mesmo arquivo').toBe(true);
-    if (lugar === 'menu') {
-      await expect(page.locator('.menu[data-estado="fechado"]')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
-    }
   });
 
-  test('no idioma sem o PDF, o botão some nos três lugares, e Contato é o principal do topo', async ({
+  test('no idioma sem o PDF, o botão some nos dois lugares, e Contato é o principal do topo', async ({
     page,
   }) => {
-    await page.goto(`${site()}/en/`);
+    await abrirNoContato(page, '/en/');
     await expect(secao(page).getByRole('button', { name: 'Copy email' })).toBeVisible();
 
     await expect(curriculos(page)).toHaveCount(0);
     await expect(page.getByText('Résumé (PDF)')).toHaveCount(0);
     await expect(page.locator('main .botao-principal')).toHaveText(['Contact']);
-  });
-
-  test('no menu, o currículo só aparece com ele aberto, abaixo de 1024 px', async ({ page }) => {
-    const [estreita, larga] = doProjeto({
-      celular: [320, 1024],
-      tablet: [768, 1280],
-      desktop: [1023, 1920],
-    } as const);
-    const noMenu = page.locator('.menu').getByRole('link', { name: 'Currículo (PDF)' });
-    await page.setViewportSize({ width: estreita, height: 900 });
-    await page.goto(`${site()}/pt/`);
-    const botao = page.getByRole('button', { name: 'Menu' });
-    await expect(botao).toBeVisible();
-    await expect(noMenu).toHaveCount(0);
-
-    await botao.click();
-    await expect(noMenu).toBeVisible();
-
-    await page.setViewportSize({ width: larga, height: 900 });
-    await expect(page.locator('.menu').getByRole('link', { name: 'Contato' })).toBeVisible();
-    await expect(noMenu).toHaveCount(0);
   });
 });
 
@@ -166,7 +147,7 @@ test.describe('copiar e-mail (R-06)', () => {
     // Um e-mail só deste projeto: o que outro teste copiou não passaria por ele.
     const email = `${test.info().project.name}@exemplo.test`;
     await permitirCopiar(page);
-    await page.goto(`${site()}${caminho}`);
+    await abrirNoContato(page, caminho);
     await page.locator('#contato-email').evaluate((link, novo) => {
       link.textContent = novo;
     }, email);
@@ -195,7 +176,7 @@ test.describe('copiar e-mail (R-06)', () => {
       desktop: ['/pt/', 'Copiar e-mail', NAO_COPIADO],
     } as const);
     await recusarACopia(page);
-    await page.goto(`${site()}${caminho}`);
+    await abrirNoContato(page, caminho);
     // Pelo teclado, para quem o foco importa: no Mac, o WebKit nem o dá ao botão clicado.
     await secao(page).getByRole('button', { name: botao }).press('Enter');
 
@@ -266,7 +247,7 @@ test.describe('nada transborda nem se cobre', () => {
       page,
     }) => {
       await recusarACopia(page);
-      await page.goto(`${site()}/pt/`);
+      await abrirNoContato(page);
       await page.locator('#contato-email').evaluate((link, texto) => {
         link.textContent = texto;
       }, email);
@@ -284,13 +265,13 @@ test.describe('nada transborda nem se cobre', () => {
     });
 
   test('controle: acusa dois textos juntos e o que passa da tela', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
+    await abrirNoContato(page);
     await expect(secao(page).getByRole('button')).toBeVisible();
     await acrescentarRegra(page, `${SECAO} { position: relative }`);
     await acrescentarRegra(page, '.contato-links { position: relative; left: 100vw }');
     await acrescentarRegra(
       page,
-      '.contato > .rotulo, .contato > [data-ilha] { position: absolute; top: 0; left: 0; display: block }',
+      '.contato > .rotulo, .contato > .copiar-email { position: absolute; top: 0; left: 0; display: block }',
     );
 
     const achados = await defeitos(page);
@@ -339,7 +320,7 @@ test.describe('acessibilidade da seção', () => {
       colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
     });
     await permitirCopiar(page);
-    await page.goto(`${site()}/pt/`);
+    await abrirNoContato(page);
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
 
@@ -348,7 +329,7 @@ test.describe('acessibilidade da seção', () => {
 
   test('controle: acusa o ✓ quase da cor do selo', async ({ page }) => {
     await permitirCopiar(page);
-    await page.goto(`${site()}/pt/`);
+    await abrirNoContato(page);
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
     await acrescentarRegra(page, '.copiar-email-selo path { stroke: rgb(20 90 60) !important }');
@@ -365,7 +346,7 @@ test.describe('acessibilidade da seção', () => {
     test(`o axe não acusa nada na seção, no estado ${estado}`, async ({ page }) => {
       if (estado === 'copiado') await permitirCopiar(page);
       if (estado === 'nao-copiado') await recusarACopia(page);
-      await page.goto(`${site()}/pt/`);
+      await abrirNoContato(page);
       await expect(secao(page).getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
       if (estado === 'inicial') await expect(mensagem(page)).toBeEmpty();
       else {
@@ -379,12 +360,12 @@ test.describe('acessibilidade da seção', () => {
 
   test('controle: o axe acusa a mensagem sem contraste', async ({ page }) => {
     await permitirCopiar(page);
-    await page.goto(`${site()}/pt/`);
+    await abrirNoContato(page);
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
     await acrescentarRegra(
       page,
-      '.copiar-email-mensagem { color: var(--superficie-peca) !important }',
+      '.copiar-email-mensagem { color: var(--superficie-recuo) !important }',
     );
 
     expect((await analisar(page)).map(({ id }) => id)).toContain('color-contrast');

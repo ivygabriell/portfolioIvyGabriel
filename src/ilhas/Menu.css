@@ -5,7 +5,8 @@
   flex: 1 1 0;
 }
 
-.menu-botao {
+.menu-botao,
+.menu:not([data-estado])::before {
   min-height: 44px;
   padding: 0 16px;
   border: var(--traco-medio) solid transparent;
@@ -91,9 +92,17 @@
   }
 }
 
-/* Antes de a ilha montar, a lista não aparece: o cabeçalho já tem a altura do botão que vem, e
-   montar não mexe a página. */
+/* Antes de a ilha montar, um botão invisível guarda o lugar do que vem: montar não mexe a página. A
+   palavra é a mesma nos dois idiomas. */
 @media (width < 1000px) and (scripting: enabled) {
+  .menu:not([data-estado])::before {
+    display: inline-block;
+    box-sizing: border-box;
+    align-content: center;
+    content: 'Menu';
+    visibility: hidden;
+  }
+
   .menu:not([data-estado]) .menu-lista {
     display: none;
   }
