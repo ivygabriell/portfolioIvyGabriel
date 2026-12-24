@@ -77,6 +77,15 @@ test('acusa um erro no console', async ({ page, guarda }) => {
 // A raiz que salta não pede as fontes, e por isso a guarda não tem exceção para elas (issue #153):
 // uma fonte do site que falha na página que fica é acusada nos três motores.
 test('acusa uma fonte do site que não carrega na página que fica', async ({ page, guarda }) => {
+  // Sem o pedido antecipado (LetrasDoTexto.tsx): no reload, o WebKit o atende com a cópia da memória,
+  // e a falha não aconteceria.
+  await page.route(/\/pt\/$/, async (rota) => {
+    const resposta = await rota.fetch();
+    const html = await resposta.text();
+    const semPedido = html.replace(/<link rel="preload"[^>]*as="font"[^>]*>/g, '');
+    expect(semPedido, 'o HTML tinha o pedido antecipado').not.toBe(html);
+    await rota.fulfill({ response: resposta, body: semPedido });
+  });
   await page.route(/\/fontes\/figtree\/300-900\.woff2$/, (rota) =>
     rota.fulfill({ status: 404, body: '' }),
   );
