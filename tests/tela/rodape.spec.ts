@@ -1,6 +1,6 @@
-// O rodapé no navegador (R-06), com as fixtures: a volta ao topo com e sem JavaScript e com
-// movimento reduzido; o bot, que não cobre nada; e o axe. O HTML é conferido em
-// src/paginas/Rodape.test.tsx.
+// O rodapé no navegador (R-06), com as fixtures: a volta ao topo com a decolagem, sem JavaScript e
+// com movimento reduzido; o bot, que não cobre nada; e o axe. O HTML é conferido em
+// src/paginas/Rodape.test.tsx, e a decolagem, em src/secoes/rodape/Rodape.ilha.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -58,6 +58,136 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
     folha.insertRule(texto, folha.cssRules.length);
   }, regra);
 }
+
+// A ilha montou, e o rodapé está na tela, com o ponteiro longe do link.
+async function esperarOsPulinhos(pagina: Page): Promise<void> {
+  await pagina.mouse.move(1, 1);
+  await irAoRodape(pagina);
+  await expect(voltar(pagina)).toHaveAttribute('data-pulando', 'true');
+}
+
+interface Quadro {
+  fase: string | undefined;
+  cor: string;
+  rolagem: number;
+  /** O meio do bot, em px do alto da tela. */
+  meio: number;
+}
+
+// Anota cada quadro da página, até o teste pedir a lista.
+async function anotarOsQuadros(pagina: Page): Promise<() => Promise<Quadro[]>> {
+  const lista = await pagina.evaluateHandle(() => {
+    const quadros: Quadro[] = [];
+    const link = document.querySelector<HTMLElement>('footer a[href="#topo"]');
+    const bot = link?.querySelector('[data-bot]');
+    if (!link || !bot) throw new Error('sem o link ou o bot');
+    requestAnimationFrame(function anotar() {
+      const { top, bottom } = bot.getBoundingClientRect();
+      quadros.push({
+        fase: link.dataset.fase,
+        cor: bot.getAttribute('class') ?? '',
+        rolagem: window.scrollY,
+        meio: (top + bottom) / 2,
+      });
+      requestAnimationFrame(anotar);
+    });
+    return quadros;
+  });
+  return () => lista.jsonValue();
+}
+
+test.describe('a decolagem (R-06)', () => {
+  for (const modo of ['mouse', 'Enter'] as const)
+    test(`com ${modo}, o bot sobe com a página, e a rolagem e o foco chegam ao topo`, async ({
+      page,
+    }) => {
+      await esperarOsPulinhos(page);
+      const quadros = await anotarOsQuadros(page);
+
+      if (modo === 'mouse') await voltar(page).click();
+      else await voltar(page).press('Enter');
+
+      await expect(nome(page)).toBeFocused();
+      expect(await rolagem(page)).toBe(0);
+      await expect(page).toHaveURL(`${site()}/pt/#topo`);
+      const voo = (await quadros()).filter(({ fase }) => fase === 'voa');
+      const altura = page.viewportSize()?.height ?? 0;
+      // No meio da subida, com a página andando, o bot está no meio da tela.
+      const noMeio = voo.filter(({ meio }) => Math.abs(meio - altura / 2) < 30);
+      expect(new Set(noMeio.map((quadro) => quadro.rolagem)).size).toBeGreaterThan(3);
+      expect(new Set(voo.map(({ cor }) => cor)).size, 'cores do voo').toBe(4);
+      // Depois, o bot está de volta ao rodapé.
+      await expect(voltar(page)).toHaveAttribute('data-fase', 'pousou');
+      expect((await rodape(page).locator('[data-bot]').boundingBox())?.y).toBeGreaterThan(altura);
+    });
+
+  test('rolar no meio da subida para ali, e a página fica com quem rolou', async ({ page }) => {
+    await esperarOsPulinhos(page);
+    await voltar(page).click();
+    await expect(voltar(page)).toHaveAttribute('data-fase', 'voa');
+
+    await page.mouse.wheel(0, 40);
+
+    await expect(voltar(page)).toHaveAttribute('data-fase', 'pousou');
+    // Mais do que a subida inteira duraria.
+    await page.waitForTimeout(1800);
+    expect(await rolagem(page)).toBeGreaterThan(200);
+    await expect(nome(page)).not.toBeFocused();
+  });
+
+  test('com o ponteiro no link, os pulinhos param; sem ele, a cor troca a cada um', async ({
+    page,
+  }) => {
+    await esperarOsPulinhos(page);
+    const bot = rodape(page).locator('[data-bot]');
+    await expect(bot).toHaveCSS('animation-name', 'rodape-pulinho');
+    await expect(bot).toHaveClass(/bot-cor-designer/);
+    await expect(bot).toHaveClass(/bot-cor-builder/);
+
+    await voltar(page).hover();
+
+    await expect(bot).toHaveCSS('animation-name', 'none');
+  });
+
+  // O lugar da ilha já está no HTML com o tamanho certo: a página não pula quando ela monta.
+  test('montar a ilha não muda o tamanho do rodapé', async ({ page }) => {
+    let soltar = () => {};
+    const solta = new Promise<void>((pronto) => (soltar = pronto));
+    await page.route('**/Rodape.ilha-*.js', async (rota) => {
+      await solta;
+      await rota.continue();
+    });
+    await irAoRodape(page);
+    await expect(voltar(page)).toHaveAttribute('data-pulando', 'false');
+    const antes = await rodape(page).boundingBox();
+
+    soltar();
+
+    await expect(voltar(page)).toHaveAttribute('data-pulando', 'true');
+    const depois = await rodape(page).boundingBox();
+    expect(depois?.height).toBe(antes?.height);
+  });
+});
+
+test.describe('com movimento reduzido', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('o salto é direto, sem decolagem, e o bot não se mexe', async ({ page }) => {
+    const ilha = page.waitForResponse(/Rodape\.ilha-.*\.js$/);
+    await irAoRodape(page);
+    await ilha;
+    const quadros = await anotarOsQuadros(page);
+
+    await voltar(page).click();
+
+    await expect(nome(page)).toBeFocused();
+    expect(await rolagem(page)).toBe(0);
+    const vistos = await quadros();
+    expect(vistos.filter(({ fase }) => fase !== undefined)).toEqual([]);
+    expect(new Set(vistos.map(({ cor }) => cor)).size).toBe(1);
+    await expect(rodape(page).locator('[data-bot]')).toHaveCSS('animation-name', 'none');
+  });
+});
 
 test.describe('voltar ao topo sem a decolagem (R-06)', () => {
   test('sem JavaScript, o link leva a rolagem e o foco ao nome', async ({ page }) => {

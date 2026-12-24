@@ -181,13 +181,14 @@ describe('a decolagem', () => {
   });
 
   // Quem demora a soltar o Enter não cancela o que acabou de pedir.
-  it('o Enter que continua apertado não cancela', () => {
+  it('o Enter que continua apertado não cancela nem recomeça a subida', () => {
     abrir();
     fireEvent.click(link());
+    passar(ABAIXA + SUBIDA / 2);
 
     fireEvent.keyDown(link(), { key: 'Enter', repeat: true });
     fireEvent.click(link());
-    passar(FIM);
+    passar(SUBIDA / 2 + 50);
 
     expect(scrollY).toBe(0);
   });
@@ -214,14 +215,17 @@ describe('o link faz o que sempre faz, sem decolagem', () => {
     expect(link().dataset.fase).toBeUndefined();
   });
 
-  it.each(['ctrlKey', 'metaKey', 'shiftKey'])('com %s, que abre em outro lugar', (tecla) => {
-    abrir();
+  it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])(
+    'com %s, que abre em outro lugar',
+    (tecla) => {
+      abrir();
 
-    fireEvent.click(link(), { [tecla]: true });
+      fireEvent.click(link(), { [tecla]: true });
 
-    expect(seguidos).toBe(1);
-    expect(link().dataset.fase).toBeUndefined();
-  });
+      expect(seguidos).toBe(1);
+      expect(link().dataset.fase).toBeUndefined();
+    },
+  );
 });
 
 describe('onde o bot está na tela durante a subida', () => {

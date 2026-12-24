@@ -30,7 +30,8 @@ export function VoltarAoTopo({ texto }: PropriedadesDoVoltarAoTopo) {
 
   function aoClicar(evento: MouseEvent) {
     // Sem movimento, já no topo ou para abrir em outro lugar, o link faz o que sempre faz.
-    if (!anima || scrollY < 1 || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    const emOutroLugar = evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey;
+    if (!anima || scrollY < 1 || emOutroLugar) return;
     evento.preventDefault();
     if (subindo || !bot.current) return;
     setFase('abaixa');
