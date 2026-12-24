@@ -2,9 +2,10 @@
 // Os casos ficam divididos em arquivos para o Vitest rodá-los em paralelo (issue #109); cada
 // caso roda o scripts/segredos.mjs de verdade, com o gitleaks fixado e o .gitleaks.toml do
 // projeto. Numa lista em que só o texto muda, o script roda uma vez, com um arquivo por caso, e
-// cada caso confere todos os achados do seu arquivo (issue #113). Um caso de cada tipo de achado
-// fica com execução própria: num grupo, o código 1 pode vir do vizinho. Mudar este arquivo para um
-// teste passar vale como mudar o CONSTRAINTS.md.
+// cada caso confere todos os achados do seu arquivo (issue #113). Num grupo, o código 1 pode vir
+// do vizinho. Por isso um caso de cada tipo de achado fica com execução própria, em
+// segredos-telefone, segredos-telefone-revisao e segredos-outros: não os agrupe. Mudar este arquivo
+// para um teste passar vale como mudar o CONSTRAINTS.md.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +28,7 @@ export function pasta(arquivos: Record<string, string>): string {
   return raiz;
 }
 
-/** Apaga as pastas criadas por pasta(); cada arquivo de teste a chama no afterEach. */
+/** Apaga as pastas criadas por pasta(). Quem chama pasta() a chama no afterEach. */
 export function limparPastas(): void {
   for (const raiz of pastas.splice(0)) rmSync(raiz, { recursive: true, force: true });
 }
@@ -66,8 +67,11 @@ export function varrerPorCaso(
       arquivo(i),
       `export const texto = '${texto}';\n${comTestemunha ? TESTEMUNHA : ''}`,
     ]);
-    r = varrer(pasta(Object.fromEntries(arquivos) as Record<string, string>));
-    limparPastas();
+    try {
+      r = varrer(pasta(Object.fromEntries(arquivos) as Record<string, string>));
+    } finally {
+      limparPastas();
+    }
   }, TEMPO_DE_UM_GRUPO);
   return {
     codigo: () => r.codigo,
