@@ -21,8 +21,10 @@
   line-height: 0.764;
 }
 
-/* Encolhe quando os quatros precisam de mais lugar, como com o espaçamento de texto aumentado. */
+/* Nada fica atrás deste bot: sem o contorno, ele tem a altura dos quatros. A largura encolhe quando os quatros precisam de mais lugar, como com o espaçamento de texto aumentado. */
 .nao-encontrada-zero {
+  --bot-contorno: transparent;
+
   width: 33vw;
   min-width: 0;
 }
@@ -54,7 +56,7 @@
 
 .nao-encontrada-voltar {
   min-height: 56px;
-  padding-inline: 28px;
+  padding-inline: calc(28px - var(--traco-medio));
   font-size: var(--tamanho-4);
 }
 
