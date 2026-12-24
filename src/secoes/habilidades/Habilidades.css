@@ -246,8 +246,13 @@
   }
 }
 
-/* No alto contraste a cor some: a escolhida fica com as cores de seleção do sistema. */
+/* No alto contraste a cor some: cada item tem o contorno do texto, e a escolhida fica com as cores de
+   seleção do sistema. */
 @media (forced-colors: active) {
+  .habilidades-item {
+    border-color: CanvasText;
+  }
+
   .habilidades-botao[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;

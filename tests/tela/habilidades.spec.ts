@@ -516,17 +516,34 @@ test.describe('escolher uma categoria', () => {
   test('no alto contraste escuro, o anel do foco se vê também na escolhida', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
     await abrirMontada(page);
-    const anel = (nome: string) =>
-      botao(page, nome).evaluate((elemento) => getComputedStyle(elemento).outlineColor);
-
-    await botao(page, 'Banco de Dados').focus();
-    await page.keyboard.press('Tab');
-    const antes = await anel('Frameworks');
+    const frameworks = botao(page, 'Frameworks');
+    await frameworks.focus();
     await page.keyboard.press('Enter');
+    await expect(frameworks).toHaveAttribute('aria-pressed', 'true');
 
-    await expect(botao(page, 'Frameworks')).toHaveAttribute('aria-pressed', 'true');
-    // O sistema é quem escolhe a cor do anel nos outros botões, e ela se vê no fundo dele.
-    expect(await anel('Frameworks')).toBe(antes);
+    const { anel, estilo, ...sistema } = await frameworks.evaluate((elemento) => {
+      const doSistema = (cor: string) => {
+        const amostra = document.createElement('span');
+        amostra.style.setProperty('forced-color-adjust', 'none');
+        amostra.style.color = cor;
+        elemento.append(amostra);
+        const { color } = getComputedStyle(amostra);
+        amostra.remove();
+        return color;
+      };
+      const { outlineColor, outlineStyle } = getComputedStyle(elemento);
+      return {
+        anel: outlineColor,
+        estilo: outlineStyle,
+        destaque: doSistema('Highlight'),
+        fundo: doSistema('Canvas'),
+      };
+    });
+
+    // A cor que o sistema usa para o anel dos outros botões, que se vê no fundo dele.
+    expect(estilo).toBe('solid');
+    expect(anel).toBe(sistema.destaque);
+    expect(anel).not.toBe(sistema.fundo);
   });
 
   test('com poucas categorias, o nome e a fileira da escolhida cabem na seção', async ({
