@@ -87,6 +87,7 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
+/** Só numa página semJavaScript: a ilha refaria a parte que saiu. */
 const montar = (pagina: Page, falta: NomeDaFalta) =>
   pagina.locator(SECAO).evaluate(montarFalta, FALTAS[falta]);
 
@@ -216,7 +217,7 @@ test.describe('nada transborda nem se cobre', () => {
       test(`${falta}, em ${idioma}: de 320 a 1920 px, com a letra em 16, 20 e 32 px`, async ({
         page,
       }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await semJavaScript(page);
         await page.goto(`${site()}/${idioma}/`);
         await montar(page, falta);
         for (const raiz of LETRAS) {
@@ -433,6 +434,7 @@ test.describe('acessibilidade da seção', () => {
     test(`o axe não acusa nada em cada caso (${vez + 1} de 2)`, async ({ page }) => {
       const falta = NOMES[3 * vez + doProjeto({ celular: 0, tablet: 1, desktop: 2 })];
       if (!falta) throw new Error('faltou um caso');
+      await semJavaScript(page);
       await abrirNaLargura(page, DO_DESENHO);
       await montar(page, falta);
       for (const [parte, seletor] of Object.entries(PARTES))

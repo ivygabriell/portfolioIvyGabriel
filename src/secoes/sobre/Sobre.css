@@ -133,24 +133,23 @@
   perspective: calc(110 * var(--parte));
 }
 
+/* A barra, a fita e o furo ficam no fluxo, com margens que devolvem o lugar deles: com um
+   pseudo-elemento absoluto por perto, o axe desiste de medir o contraste do crachá. */
 .sobre-gancho::before {
-  position: absolute;
+  position: relative;
   z-index: 1;
   top: -5px;
-  left: 50%;
+  display: block;
   width: max(120px, 11 * var(--parte));
   height: 10px;
+  margin: 0 auto -10px;
   border-radius: 5px;
   background: var(--superficie-escura);
   content: '';
-  translate: -50%;
 }
 
 .sobre-pendurado {
   position: relative;
-  /* A sombra, de z-index negativo, fica atrás do cartão, e não atrás da página. */
-  isolation: isolate;
-  padding-top: calc(6 * var(--parte));
   /* O pendulo.ts muda os dois ângulos, no navegador. */
   transform: rotate(var(--angulo, 0deg)) rotateY(var(--giro, 0deg));
   transform-origin: 50% 0;
@@ -170,18 +169,19 @@
 
 /* A fita. Começa um pouco abaixo do meio da barra: inclinada, o canto dela não aparece por cima. */
 .sobre-pendurado::before {
-  position: absolute;
+  position: relative;
   top: 4px;
-  left: calc(50% - 1.6 * var(--parte));
+  display: block;
   width: calc(3.2 * var(--parte));
   height: calc(8.6 * var(--parte));
+  margin: 0 auto calc(-2.6 * var(--parte));
   background: var(--bot-topo);
   content: '';
 }
 
 .sobre-cracha {
   position: relative;
-  padding: calc(5.2 * var(--parte)) calc(2 * var(--parte)) calc(2 * var(--parte));
+  padding: calc(1.5 * var(--parte)) calc(2 * var(--parte)) calc(2 * var(--parte));
   border-radius: calc(2.4 * var(--parte));
   background: var(--superficie-cartao);
   /* Por dentro, para a borda não mudar as medidas. */
@@ -189,13 +189,12 @@
   outline-offset: calc(-1 * var(--traco-medio));
 }
 
-/* A sombra: uma cópia escura e desfocada, atrás do cartão. */
-.sobre-pendurado::after {
+/* Uma cópia escura e desfocada, atrás do cartão e da fita. */
+.sobre-sombra-do-cracha {
   position: absolute;
   z-index: -1;
   border-radius: calc(2.4 * var(--parte));
   background: var(--superficie-escura);
-  content: '';
   filter: blur(calc(1.7 * var(--parte)));
   inset: calc(7.6 * var(--parte)) 0 calc(-1.6 * var(--parte));
   opacity: 0.13;
@@ -203,11 +202,10 @@
 
 /* O furo por onde a fita passa. */
 .sobre-cracha::before {
-  position: absolute;
-  top: calc(1.5 * var(--parte));
-  left: calc(50% - 4 * var(--parte));
+  display: block;
   width: calc(8 * var(--parte));
   height: calc(1.9 * var(--parte));
+  margin: 0 auto calc(1.8 * var(--parte));
   border-radius: calc(1 * var(--parte));
   background: var(--superficie-escura);
   content: '';
@@ -322,15 +320,11 @@
     margin-block: calc(-5.4 * var(--u)) calc(-1.5 * var(--u));
   }
 
-  .sobre-pendurado {
-    padding-top: calc(8 * var(--parte));
-  }
-
   .sobre-pendurado::before {
     height: calc(10.6 * var(--parte));
   }
 
-  .sobre-pendurado::after {
+  .sobre-sombra-do-cracha {
     top: calc(9.6 * var(--parte));
   }
 

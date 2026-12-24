@@ -131,6 +131,7 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
         onPointerMove={levar}
         onLostPointerCapture={() => (mao.current = undefined)}
       >
+        <div className="sobre-sombra-do-cracha" />
         <div className="sobre-cracha">
           <div className="sobre-rosto">
             <div ref={bot} className="sobre-bot">
