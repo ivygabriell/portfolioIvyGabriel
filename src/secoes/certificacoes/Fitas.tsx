@@ -1,12 +1,20 @@
 // As fitas das certificações (R-19): uma por grupo, com os temas em texto e o bot que a desenrola.
-// Saem do build abertas e completas.
+// Saem do build abertas e completas; no navegador, o useFitas as move.
+import { useRef } from 'react';
 import { Bot, type CorDoBot } from '../../bots/Bot';
+import { useOlhos } from '../../bots/olhos';
+import { useMovimento } from '../../ilhas/movimento';
 import type { Grupo } from './emissores';
+import { useFitas } from './movimento-das-fitas';
 
 /** Um emissor na página. A linha dele só vem aqui quando não está ao lado do título da seção. */
 export interface FitasDoEmissor {
   readonly linha?: string;
   readonly grupos: readonly Grupo[];
+}
+
+export interface PropriedadesDasFitas {
+  readonly emissores: readonly FitasDoEmissor[];
 }
 
 /** As cores do desenho, na ordem. A quinta fita recomeça da primeira. */
@@ -38,9 +46,14 @@ function Fita({ grupo, numero }: { grupo: Grupo; numero: number }) {
   );
 }
 
-export function Fitas({ emissores }: { emissores: readonly FitasDoEmissor[] }) {
+export function Fitas({ emissores }: PropriedadesDasFitas) {
+  const cena = useRef<HTMLDivElement>(null);
+  const anima = useMovimento(cena);
+  useFitas(cena, anima);
+  useOlhos(cena, anima);
+
   return (
-    <div className="certificacoes">
+    <div ref={cena} className="certificacoes" data-anima={anima || undefined}>
       {emissores.map(({ linha, grupos }, i) => {
         // A conta das fitas segue de um emissor para o outro: as cores não se repetem lado a lado.
         const antes = emissores.slice(0, i).flatMap((emissor) => emissor.grupos).length;

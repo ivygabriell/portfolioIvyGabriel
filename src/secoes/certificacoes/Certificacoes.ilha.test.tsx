@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+// As fitas montadas como o carregador as monta (src/ilhas/carregador.ts). O jsdom não anima nem
+// mede: aqui se confere quem se mexe e quando. O desenho do movimento, no navegador, está em
+// tests/tela/certificacoes.spec.ts.
+import { act, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { carregarConteudo } from '../../conteudo/ler';
+import { porNaPagina } from '../../ilhas/apoio-dos-testes';
+import { Certificacoes } from './Certificacoes';
+import { montar } from './Certificacoes.ilha';
+
+/** Uma animação pedida: em qual fita, com quanto de espera, e se rola (o bot gira) ou só pula. */
+interface Pedida {
+  fita: number;
+  espera: number;
+  rola: boolean;
+}
+
+let pedidas: Pedida[];
+let correndo: Map<Animation, Element>;
+let porNaTela: (naTela: boolean) => void;
+let menosMovimento: boolean;
+let topoDasFitas: number;
+
+const cena = () => document.querySelector<HTMLElement>('.certificacoes') as HTMLElement;
+const fitas = () => [...document.querySelectorAll<HTMLElement>('.certificacoes-fita')];
+const enroladas = () => cena().dataset.enroladas !== undefined;
+const roladas = () => pedidas.filter(({ rola }) => rola).map(({ fita, espera }) => [fita, espera]);
+const pulos = () => pedidas.filter(({ rola }) => !rola).map(({ fita }) => fita);
+
+/** Todas as animações chegam ao fim, inclusive as que uma delas começa ao terminar. */
+function terminarTudo(): void {
+  while (correndo.size > 0)
+    for (const animacao of [...correndo.keys()]) {
+      correndo.delete(animacao);
+      animacao.onfinish?.(new Event('finish') as AnimationPlaybackEvent);
+    }
+}
+
+beforeEach(async () => {
+  pedidas = [];
+  correndo = new Map();
+  menosMovimento = false;
+  topoDasFitas = 2000;
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: menosMovimento }));
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(avisar: (entradas: { isIntersecting: boolean }[]) => void) {
+        porNaTela = (isIntersecting) => act(() => avisar([{ isIntersecting }]));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, topoDasFitas, 300, 400),
+  );
+  // O que as fitas usam da Web Animations API, que o jsdom não tem.
+  Element.prototype.animate = function (quadros, tempo) {
+    const animacao: Animation = {
+      onfinish: null,
+      cancel: () => correndo.delete(animacao),
+    } as unknown as Animation;
+    correndo.set(animacao, this);
+    // A tira se abre junto com o bot: conta só o bot.
+    if (!this.matches('.certificacoes-tira'))
+      pedidas.push({
+        fita: fitas().findIndex((fita) => fita.contains(this)),
+        espera: Number((tempo as KeyframeAnimationOptions).delay ?? 0),
+        rola: 'rotate' in (quadros ?? {}),
+      });
+    return animacao;
+  };
+  Element.prototype.getAnimations = function () {
+    return [...correndo].filter(([, dono]) => this.contains(dono)).map(([animacao]) => animacao);
+  };
+
+  const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  porNaPagina(<Certificacoes idioma="pt" conteudo={conteudo.valor} />);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  Reflect.deleteProperty(Element.prototype, 'animate');
+  Reflect.deleteProperty(Element.prototype, 'getAnimations');
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const montarAsFitas = () =>
+  act(() => montar(document.querySelector('[data-ilha="certificacoes"]') as HTMLElement));
+
+describe('ilha das certificações (R-19)', () => {
+  // Se o HTML da ilha não fosse o do build, o React jogaria fora os elementos e faria outros.
+  it('monta sobre o HTML do build, e as fitas continuam sendo os mesmos elementos', () => {
+    const doBuild = fitas();
+    expect(doBuild).toHaveLength(4);
+
+    montarAsFitas();
+    porNaTela(true);
+
+    expect(cena().dataset.anima).toBe('true');
+    expect(fitas().every((fita, i) => fita === doBuild[i])).toBe(true);
+  });
+
+  it('montadas fora da tela, as fitas se enrolam e abrem em fila quando a seção entra', () => {
+    montarAsFitas();
+    expect(enroladas()).toBe(true);
+    expect(roladas()).toEqual([]);
+
+    porNaTela(true);
+
+    expect(enroladas()).toBe(false);
+    expect(roladas()).toEqual([
+      [0, 0],
+      [1, 230],
+      [2, 460],
+      [3, 690],
+    ]);
+  });
+
+  it('montadas já na tela, não se enrolam: nenhum tema some de quem está lendo', () => {
+    topoDasFitas = 100;
+
+    montarAsFitas();
+    porNaTela(true);
+
+    expect(enroladas()).toBe(false);
+    expect(roladas()).toEqual([]);
+  });
+
+  it('cada bot pula ao chegar; depois, um por vez, a cada 1,9 s', () => {
+    montarAsFitas();
+    porNaTela(true);
+    terminarTudo();
+    expect(pulos()).toEqual([0, 1, 2, 3]);
+
+    pedidas = [];
+    for (let vez = 0; vez < 5; vez += 1) {
+      vi.advanceTimersByTime(1900);
+      terminarTudo();
+    }
+
+    expect(pulos()).toEqual([0, 1, 2, 3, 0]);
+  });
+
+  it('o bot que ainda rola não pula', () => {
+    montarAsFitas();
+    porNaTela(true);
+
+    vi.advanceTimersByTime(1900);
+
+    expect(pulos()).toEqual([]);
+  });
+
+  it('com o mouse em cima, o bot da fita pula; com o toque, não', () => {
+    topoDasFitas = 100;
+    montarAsFitas();
+    porNaTela(true);
+
+    fireEvent.pointerEnter(fitas()[2] as HTMLElement, { pointerType: 'touch' });
+    expect(pulos()).toEqual([]);
+
+    fireEvent.pointerEnter(fitas()[2] as HTMLElement, { pointerType: 'mouse' });
+    expect(pulos()).toEqual([2]);
+  });
+
+  it('o clique desenrola só aquela fita de novo, e não quem seleciona o texto dela', () => {
+    topoDasFitas = 100;
+    montarAsFitas();
+    porNaTela(true);
+    const fita = fitas()[1] as HTMLElement;
+
+    getSelection()?.selectAllChildren(fita);
+    fireEvent.click(fita);
+    expect(roladas()).toEqual([]);
+
+    getSelection()?.removeAllRanges();
+    fireEvent.click(fita);
+    expect(roladas()).toEqual([[1, 0]]);
+  });
+
+  it('fora da tela, tudo para, e as fitas ficam abertas', () => {
+    montarAsFitas();
+    porNaTela(true);
+    porNaTela(false);
+    expect(correndo.size).toBe(0);
+    expect(enroladas()).toBe(false);
+
+    pedidas = [];
+    vi.advanceTimersByTime(19_000);
+    fireEvent.click(fitas()[0] as HTMLElement);
+
+    expect(pedidas).toEqual([]);
+  });
+
+  it('com movimento reduzido, nada se move, nem com o clique', () => {
+    menosMovimento = true;
+    montarAsFitas();
+    porNaTela(true);
+
+    vi.advanceTimersByTime(19_000);
+    fireEvent.click(fitas()[0] as HTMLElement);
+
+    expect(pedidas).toEqual([]);
+  });
+});

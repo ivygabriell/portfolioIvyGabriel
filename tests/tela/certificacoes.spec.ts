@@ -1,7 +1,8 @@
 // A seção de certificações no navegador (R-19), com as fixtures: tudo à vista sem JavaScript, nada
 // que passe da fita ou entre embaixo do bot, com a letra em 16, 20 e 32 px e com o espaçamento da
-// WCAG, o alto contraste e o axe. O HTML é conferido em
-// src/secoes/certificacoes/Certificacoes.test.tsx.
+// WCAG, as fitas que se desenrolam, o alto contraste e o axe. O HTML é conferido em
+// src/secoes/certificacoes/Certificacoes.test.tsx, e quem se mexe e quando, em
+// Certificacoes.ilha.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -131,6 +132,124 @@ test.describe('nada sai da fita', () => {
     await acrescentarRegra(page, '.certificacoes-grupo { white-space: nowrap; font-size: 40rem }');
 
     expect(await foraDoLugar(page)).toContain('Grupo A');
+  });
+});
+
+// O corte de cada fita, como o navegador o calcula: 'none' é a fita inteira.
+const cortes = (pagina: Page) =>
+  pagina
+    .locator('.certificacoes-tira')
+    .evaluateAll((tiras) => tiras.map((tira) => getComputedStyle(tira).clipPath));
+const ABERTAS = ['none', 'none', 'none', 'none'];
+const ENROLADA = 'inset(0px 100% 0px 0px)';
+const ENROLADAS = [ENROLADA, ENROLADA, ENROLADA, ENROLADA];
+
+// Deixa a seção logo abaixo da tela: perto o bastante para o carregador pedir o arquivo dela.
+async function chegarPerto(pagina: Page): Promise<void> {
+  await pagina.locator('.certificacoes').evaluate((lugar) => {
+    const { top } = lugar.getBoundingClientRect();
+    scrollBy({ top: top - innerHeight - 40, behavior: 'instant' });
+  });
+}
+async function entrar(pagina: Page): Promise<void> {
+  await pagina
+    .locator('.certificacoes')
+    .evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
+}
+
+test.describe('as fitas que se desenrolam (R-19)', () => {
+  test('enroladas fora da tela, abrem quando a seção entra, e os bots terminam em pé', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    expect(await cortes(page)).toEqual(ABERTAS);
+
+    await chegarPerto(page);
+    await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
+
+    await entrar(page);
+    await expect.poll(() => cortes(page), { timeout: 15_000 }).toEqual(ABERTAS);
+    const longeDaPonta = await fitas(page).evaluateAll((todas) =>
+      todas.map((fita) => {
+        const bot = fita.querySelector('.certificacoes-bot');
+        if (!bot) throw new Error('fita sem bot');
+        const { rotate, translate } = getComputedStyle(bot);
+        const falta = fita.getBoundingClientRect().right - bot.getBoundingClientRect().right;
+        return [rotate, translate, Math.round(falta)];
+      }),
+    );
+    expect(longeDaPonta).toEqual([
+      ['none', 'none', 0],
+      ['none', 'none', 0],
+      ['none', 'none', 0],
+      ['none', 'none', 0],
+    ]);
+  });
+
+  test('no meio do caminho, o corte da fita fica embaixo do meio do bot, e nada sobra de lado', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await chegarPerto(page);
+    await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
+    // O relógio das animações para no instante em que elas nascem, e o teste as leva ao meio.
+    await page.evaluate(() => {
+      const animar = Element.prototype.animate;
+      Element.prototype.animate = function (...pedido) {
+        const animacao = animar.apply(this, pedido);
+        animacao.pause();
+        animacao.currentTime = 700;
+        return animacao;
+      };
+    });
+    await entrar(page);
+    await expect(page.locator('[data-enroladas]')).toHaveCount(0);
+
+    const [longe, sobra] = await fitas(page)
+      .first()
+      .evaluate((fita) => {
+        const tira = fita.querySelector('.certificacoes-tira');
+        const bot = fita.querySelector('.certificacoes-bot')?.getBoundingClientRect();
+        if (!tira || !bot) throw new Error('fita sem tira ou sem bot');
+        // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
+        const falta = Number(/inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath)?.[1]);
+        const ponta = tira.getBoundingClientRect().right - falta;
+        const pagina = document.documentElement;
+        return [
+          Math.abs(ponta - (bot.left + bot.right) / 2),
+          pagina.scrollWidth - pagina.clientWidth,
+        ];
+      });
+    expect(longe).toBeLessThan(1);
+    expect(sobra).toBe(0);
+  });
+
+  test('no papel, as fitas saem abertas, mesmo sem ter passado por elas', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await chegarPerto(page);
+    await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
+
+    await page.emulateMedia({ media: 'print' });
+
+    expect(await cortes(page)).toEqual(ABERTAS);
+    await expect(fitas(page).first().locator('svg')).toBeVisible();
+  });
+
+  test('com movimento reduzido, as fitas nunca se enrolam', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${site()}/pt/`);
+    await chegarPerto(page);
+    // A ilha montou: ela marca as fitas, e o CSS não obedece.
+    await expect(page.locator('[data-enroladas]')).toHaveCount(1);
+    expect(await cortes(page)).toEqual(ABERTAS);
+
+    await entrar(page);
+
+    expect(await cortes(page)).toEqual(ABERTAS);
+    const animacoes = await secao(page).evaluate(
+      (lugar) => lugar.getAnimations({ subtree: true }).length,
+    );
+    expect(animacoes).toBe(0);
   });
 });
 

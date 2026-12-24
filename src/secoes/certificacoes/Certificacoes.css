@@ -59,9 +59,26 @@
 
 .certificacoes-bot {
   position: absolute;
-  top: 50%;
+  inset-block: 0;
   right: 0;
-  translate: 0 -50%;
+  display: grid;
+  align-items: center;
+}
+
+/* Enroladas, à espera de a seção entrar (movimento-das-fitas.ts). Só na tela e com movimento: no
+   papel e para quem pediu menos movimento, as fitas estão sempre abertas. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .certificacoes[data-enroladas] .certificacoes-tira {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .certificacoes[data-enroladas] .certificacoes-bot {
+    visibility: hidden;
+  }
+
+  .certificacoes[data-anima] .certificacoes-fita {
+    cursor: pointer;
+  }
 }
 
 @media (width >= 1000px) {
