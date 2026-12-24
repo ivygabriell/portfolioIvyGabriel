@@ -12,3 +12,6 @@
 @import '../paginas/NaoEncontrada.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';
+/* Só a imagem de prévia do link usa estas duas, até a imagem nova (issue #202). */
+@import '../pecas/API.css';
+@import '../pecas/PecaTela.css';

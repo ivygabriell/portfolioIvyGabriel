@@ -1,0 +1,51 @@
+/* A peça Tela: o corpo, o formulário em miniatura, o rótulo e as portas. */
+.peca-tela {
+  overflow: visible;
+  fill: none;
+  stroke: var(--borda-forte);
+  stroke-width: 2;
+}
+
+.peca-tela-corpo {
+  fill: var(--superficie-peca);
+}
+
+.peca-tela-janela {
+  fill: var(--superficie-pagina);
+}
+
+.peca-tela-campo {
+  stroke: var(--borda-suave);
+}
+
+.peca-tela-sinal {
+  fill: var(--destaque-sinal);
+}
+
+.peca-tela-texto {
+  fill: var(--texto-principal);
+  font-size: 13px;
+  font-weight: var(--peso-negrito);
+  stroke: none;
+  text-anchor: middle;
+}
+
+/* Na forma pequena, o rótulo, que não caberia, sai. */
+@media (width < 768px) {
+  .peca-tela-pequena-ate-767 .peca-tela-rotulo {
+    display: none;
+  }
+}
+
+@media (width < 1024px) {
+  .peca-tela-pequena-ate-1023 .peca-tela-rotulo {
+    display: none;
+  }
+}
+
+/* No alto contraste, o contorno de tinta some no fundo forçado: ele passa à cor do texto. */
+@media (forced-colors: active) {
+  .peca-tela {
+    stroke: CanvasText;
+  }
+}
