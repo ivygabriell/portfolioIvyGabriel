@@ -1,0 +1,45 @@
+/* O lugar do botão, que só chega quando a seção está perto: assim ele não empurra o que vem depois. */
+@media (scripting: enabled) {
+  .copiar-email {
+    min-height: 50px;
+  }
+}
+
+/* A mensagem fica embaixo do botão. Vazia, a região continua para o leitor de tela, sem ocupar uma linha. */
+.copiar-email-mensagem:empty {
+  position: absolute;
+}
+
+.copiar-email-mensagem[data-resultado='copiado'] {
+  display: flex;
+  align-items: center;
+  font-weight: var(--peso-negrito);
+  gap: var(--espaco-2);
+}
+
+.copiar-email-selo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  fill: var(--superficie-escura);
+  stroke: var(--borda-forte);
+  stroke-width: 1.5;
+}
+
+.copiar-email-selo path {
+  fill: none;
+  stroke: var(--texto-inverso);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (forced-colors: active) {
+  .copiar-email-selo,
+  .copiar-email-selo path {
+    stroke: CanvasText;
+  }
+
+  .copiar-email-selo {
+    fill: Canvas;
+  }
+}
