@@ -104,10 +104,14 @@ describe('crachá parado, como sai do build', () => {
     expect(lidos(pagina, '[data-acesa]')).toEqual(['Comunicação']);
   });
 
-  it('o destaque não é anunciado: nenhum aria-current, aria-selected ou aria-live', async () => {
+  it('o destaque não é anunciado: nem estado, nem nome, nem aviso', async () => {
     const pagina = await abrir('pt', await conteudoFicticio());
 
-    expect(pagina.querySelector('[aria-current], [aria-selected], [aria-live]')).toBeNull();
+    expect(
+      pagina.querySelector(
+        '[aria-current], [aria-selected], [aria-live], .sobre-gancho :is([aria-label], .so-leitor)',
+      ),
+    ).toBeNull();
   });
 
   it('o bot é laranja, e a seção não tem foto', async () => {
@@ -179,6 +183,15 @@ describe('prêmio', () => {
     const pagina = await abrir('en', await com({ premio: { ...premio, colocacao } }));
 
     expect(lidos(pagina, `${PREMIO} h3`)).toEqual([`${lugar} at the Sample Marathon`]);
+  });
+
+  it.each([
+    [1, false],
+    [11, true],
+  ])('na medalha, a letra de %s em inglês é menor: %s', async (colocacao, menor) => {
+    const pagina = await abrir('en', await com({ premio: { ...premio, colocacao } }));
+
+    expect(pagina.querySelector('.sobre-lugar')?.matches('.sobre-lugar-comprido')).toBe(menor);
   });
 
   it('sem link, só o link some', async () => {

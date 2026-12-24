@@ -154,16 +154,39 @@ test.describe('conteúdo (R-19)', () => {
     const caso = doProjeto<typeof pt>({ celular: pt, tablet: en, desktop: pt });
     await abrirNaLargura(page, DO_DESENHO, caso.idioma);
 
-    await expect(page.locator('.sobre-gancho')).toMatchAriaSnapshot(`
-      - paragraph: Pessoa Fictícia
-      - paragraph: Full Stack Developer
-      - list:
-        - listitem: ${caso.softSkills[0]}
-        - listitem: ${caso.softSkills[1]}
-        - listitem: ${caso.softSkills[2]}
-        - listitem: ${caso.softSkills[3]}
-        - listitem: ${caso.softSkills[4]}
-    `);
+    // O texto exato: o toMatchAriaSnapshot deixaria passar um nome a mais, como "acesa".
+    expect(await page.locator('.sobre-gancho').ariaSnapshot()).toBe(
+      [
+        '- paragraph: Pessoa Fictícia',
+        '- paragraph: Full Stack Developer',
+        '- list:',
+        ...caso.softSkills.map((qualidade) => `  - listitem: ${qualidade}`),
+      ].join('\n'),
+    );
+  });
+
+  test('a qualidade acesa tem a cor do bot, e só ela', async ({ page }) => {
+    await abrirNaLargura(page, DO_DESENHO);
+    const fundos = await page
+      .locator('.sobre-qualidade')
+      .evaluateAll((todas) => todas.map((uma) => getComputedStyle(uma).backgroundColor));
+    const corpo = await page
+      .locator('.sobre-bot .bot-corpo')
+      .evaluate((bot) => getComputedStyle(bot).fill);
+
+    expect(fundos.map((fundo) => fundo === corpo)).toEqual([true, false, false, false, false]);
+  });
+
+  test('sem texto e sem prêmio, o crachá fica no lugar dele', async ({ page }) => {
+    const esquerda = () =>
+      page.locator('.sobre-gancho').evaluate((gancho) => gancho.getBoundingClientRect().x);
+    await semJavaScript(page);
+    await abrirNaLargura(page, DO_DESENHO);
+    const antes = await esquerda();
+
+    await page.locator('.sobre-coluna').evaluate((coluna) => coluna.remove());
+
+    expect(await esquerda()).toBeCloseTo(antes, 0);
   });
 });
 
@@ -287,11 +310,27 @@ test.describe('o crachá se mexe (R-19 e R-36)', () => {
     page,
   }) => {
     await page.goto(`${site()}/pt/`);
+    const cracha = page.locator('.sobre-gancho');
+    const lido = await cracha.ariaSnapshot();
+    // A página anota cada quadro: o balanço logo diminui, e uma leitura de fora chegaria tarde.
+    const extremos = await pendurado(page).evaluateHandle((elemento) => {
+      const vistos = { menor: 0, maior: 0 };
+      requestAnimationFrame(function anotar() {
+        const { a, b } = new DOMMatrix(getComputedStyle(elemento).transform);
+        const graus = (Math.atan2(b, a) * 180) / Math.PI;
+        vistos.menor = Math.min(vistos.menor, graus);
+        vistos.maior = Math.max(vistos.maior, graus);
+        requestAnimationFrame(anotar);
+      });
+      return vistos;
+    });
     await levarATela(page);
 
-    await expect.poll(() => inclinacao(page), { intervals: [50] }).toBeGreaterThan(2);
-    await expect.poll(() => inclinacao(page), { intervals: [50] }).toBeLessThan(-2);
     await expect(page.locator('[data-acesa]')).toHaveText('Diagnóstico de problemas');
+    const { menor, maior } = await extremos.jsonValue();
+    expect(maior).toBeGreaterThan(2);
+    expect(menor).toBeLessThan(-2);
+    expect(await cracha.ariaSnapshot(), 'o destaque não muda o que se ouve').toBe(lido);
   });
 
   test('puxado até o fim, volta, sem rolar a página para o lado nem mudar o foco', async ({
@@ -332,12 +371,18 @@ test.describe('o crachá se mexe (R-19 e R-36)', () => {
   }) => {
     await abrirNaLargura(page, DO_DESENHO);
     await levarATela(page);
+    await expect(page.locator('[data-ilha="sobre"]')).toHaveAttribute('data-montada');
     // Mais do que a vez de uma qualidade: se algo fosse mudar, já teria mudado.
     await page.waitForTimeout(2600);
 
     expect(await inclinacao(page)).toBeCloseTo(0);
     await expect(page.locator('[data-acesa]')).toHaveText('Comunicação');
     await expect(page.locator('[data-puxavel]')).toHaveCount(0);
+    const selecao = await pendurado(page).evaluate((cracha) => {
+      const estilo = getComputedStyle(cracha);
+      return estilo.userSelect || estilo.webkitUserSelect;
+    });
+    expect(selecao).not.toBe('none');
   });
 
   test('montar o crachá não mexe na altura da seção', async ({ page }) => {
@@ -448,6 +493,17 @@ test.describe('acessibilidade da seção', () => {
 
       expect((await analisar(page)).violations, falta).toEqual([]);
     });
+
+  test('o axe não acusa nada em nenhuma das cores que acendem', async ({ page }) => {
+    await semJavaScript(page);
+    await abrirNaLargura(page, DO_DESENHO);
+    await page.locator('.sobre-qualidade').evaluateAll(async (todas) => {
+      for (const uma of todas) uma.setAttribute('data-acesa', '');
+      await Promise.all(document.getAnimations().map((animacao) => animacao.finished));
+    });
+
+    expect((await analisar(page)).violations).toEqual([]);
+  });
 
   test('controle: o axe acusa um texto com pouco contraste', async ({ page }) => {
     const classe = doProjeto({

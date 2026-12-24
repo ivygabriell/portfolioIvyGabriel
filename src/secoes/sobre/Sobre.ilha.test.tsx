@@ -13,6 +13,8 @@ type AoVer = (entradas: { isIntersecting: boolean }[]) => void;
 let vigias: AoVer[];
 /** A pessoa liga a preferência de menos movimento com a página aberta. */
 let pedirMenosMovimento: () => void;
+/** O pulinho do bot. */
+const animar = vi.fn(() => ({}) as Animation);
 
 // O jsdom não tem telas, animação nem captura do ponteiro: a preferência é a que o teste pede, e o
 // ponteiro capturado manda os eventos para quem o capturou, que é onde o teste os dispara.
@@ -36,7 +38,8 @@ function simularONavegador({ larga = true, menosMovimento = false } = {}) {
       disconnect() {}
     },
   );
-  Element.prototype.animate = () => ({}) as Animation;
+  animar.mockClear();
+  Element.prototype.animate = animar;
   Element.prototype.setPointerCapture = () => {};
 }
 
@@ -104,6 +107,23 @@ describe('as qualidades', () => {
     expect(qualidade(1).className).toContain('bot-cor-builder');
   });
 
+  it('o bot pula a cada qualidade', async () => {
+    await abrir();
+    await verNaTela(true);
+    animar.mockClear();
+
+    await passar(2300);
+
+    expect(animar).toHaveBeenCalledTimes(1);
+  });
+
+  it('da sexta em diante, as cores se repetem', async () => {
+    await abrir(['A', 'B', 'C', 'D', 'E', 'F'].map((nome) => ({ pt: nome, en: nome })));
+
+    expect(qualidade(5).className).toBe(qualidade(0).className);
+    expect(qualidade(4).className).not.toBe(qualidade(0).className);
+  });
+
   it('a que está embaixo do mouse acende na hora, e o passeio continua dela', async () => {
     await abrir();
     await verNaTela(true);
@@ -166,6 +186,21 @@ describe('o balanço', () => {
     expect(Math.max(...angulos)).toBeLessThan(2);
   });
 
+  it('depois de um quadro atrasado, continua de onde estava, sem salto', async () => {
+    await abrir();
+    await verNaTela(true);
+    await passar(100);
+    const antes = angulo();
+    const relogio = performance.now.bind(performance);
+    const atrasado = vi.spyOn(performance, 'now').mockImplementation(() => relogio() + 2000);
+
+    await passar(17);
+
+    expect(angulo()).not.toBe(antes);
+    expect(Math.abs(angulo() - antes)).toBeLessThan(4);
+    atrasado.mockRestore();
+  });
+
   it('na tela estreita, é mais curto, para o crachá não sair dela', async () => {
     simularONavegador({ larga: false });
     await abrir();
@@ -212,6 +247,18 @@ describe('puxar', () => {
     expect(angulo()).toBeGreaterThan(0);
   });
 
+  it('outro ponteiro não leva o crachá', async () => {
+    await abrir();
+    await verNaTela(true);
+    segurar(500);
+    levar(600);
+
+    fireEvent.pointerMove(pendurado(), { clientX: 300, pointerId: 2 });
+    await passar(1000);
+
+    expect(angulo()).toBeCloseTo(-9, 0);
+  });
+
   it('outro dedo que encosta e sai não solta o crachá', async () => {
     await abrir();
     await verNaTela(true);
@@ -249,6 +296,18 @@ describe('puxar', () => {
   });
 });
 
+it('o bot acompanha o ponteiro com os olhos', async () => {
+  const olho = () => document.querySelector('[data-olho]')?.getAttribute('d');
+  await abrir();
+  const deFrente = olho();
+  await verNaTela(true);
+
+  fireEvent.pointerMove(document.body, { clientX: 900, clientY: 0 });
+  await passar(500);
+
+  expect(olho()).not.toBe(deFrente);
+});
+
 describe('movimento reduzido', () => {
   it('nada se mexe, e o crachá não se deixa puxar', async () => {
     simularONavegador({ menosMovimento: true });
@@ -262,6 +321,7 @@ describe('movimento reduzido', () => {
 
     expect(pendurado().hasAttribute('data-puxavel')).toBe(false);
     expect(pendurado().getAttribute('style')).toBeNull();
+    expect(animar, 'o pulinho do bot').not.toHaveBeenCalled();
     expect(acesas()).toEqual(['Comunicação']);
   });
 
@@ -287,7 +347,7 @@ describe('acessibilidade', () => {
     expect(pendurado().hasAttribute('data-puxavel')).toBe(true);
     expect(
       document.querySelectorAll(
-        '.sobre-gancho :is(a, button, input, [tabindex], [role], [aria-live], [aria-current])',
+        '.sobre-gancho :is(a, button, input, [tabindex], [role], [aria-live], [aria-current], [aria-label])',
       ),
     ).toHaveLength(0);
   });
