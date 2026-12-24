@@ -64,10 +64,6 @@ export interface Textos {
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
-    /** A contagem de itens de uma categoria, no singular com um: "1 item", "7 itens". */
-    readonly contagem: (quantos: number) => string;
-    /** A marca da categoria com rede, ao lado da contagem. */
-    readonly rede: string;
   };
   readonly sobre: {
     /** O título da lista das soft skills. */

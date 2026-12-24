@@ -1,1 +1,144 @@
-/* O desenho desta seção (R-11), com as classes .habilidades-*. Vazio até a tarefa dela. */
+/* As habilidades (R-11; design-system.md, "5 · Habilidades"). O celular vem primeiro: o nome da
+   categoria em cima dos itens dela. */
+.habilidades {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--espaco-5);
+  gap: var(--espaco-4);
+}
+
+.habilidades-nome {
+  margin: 0;
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.habilidades-itens {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  gap: 6px;
+}
+
+/* É texto, não botão. A borda aparece nas cores claras e, no alto contraste, em todas. */
+.habilidades-item {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: var(--traco-medio) solid var(--borda);
+  border-radius: var(--raio-pilula);
+  background: var(--fundo);
+  color: var(--letra);
+  font-size: var(--tamanho-2);
+  font-weight: var(--peso-negrito);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* Do tablet até a quebra do desenho: uma linha por categoria, com o nome à esquerda. */
+@media (600px <= width < 1000px) {
+  .habilidades {
+    border-top: 1px solid var(--borda-cartao);
+    gap: 0;
+  }
+
+  .habilidades-categoria {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: 13px;
+    border-bottom: 1px solid var(--borda-cartao);
+    column-gap: var(--espaco-4);
+  }
+
+  .habilidades-nome {
+    font-size: var(--tamanho-5);
+  }
+
+  .habilidades-itens {
+    margin-top: 0;
+  }
+
+  .habilidades-item {
+    padding: 6px 13px;
+    font-size: var(--tamanho-3);
+  }
+}
+
+/* No desktop, três colunas, na ordem da leitura. */
+@media (width >= 1000px) {
+  .habilidades {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: calc(1.5 * var(--u));
+    gap: calc(1.1 * var(--u)) calc(1.2 * var(--u));
+  }
+
+  .habilidades-inteira {
+    grid-column: 1 / -1;
+  }
+
+  .habilidades-nome {
+    font-size: clamp(var(--tamanho-3), 1.55 * var(--u), var(--tamanho-6));
+  }
+
+  .habilidades-itens {
+    margin-top: calc(0.5 * var(--u));
+    gap: calc(0.6 * var(--u));
+  }
+
+  .habilidades-item {
+    padding: calc(0.48 * var(--u)) calc(0.95 * var(--u));
+    font-size: clamp(var(--tamanho-2), 1.36 * var(--u), var(--tamanho-6));
+  }
+}
+
+/* As cores de cada categoria. As claras levam borda escura: sozinhas não se veem sobre o papel. */
+.habilidades-cor-linguagens {
+  --fundo: var(--habilidade-linguagens);
+  --letra: var(--texto-inverso);
+  --borda: var(--habilidade-linguagens);
+}
+
+.habilidades-cor-engenharia {
+  --fundo: var(--habilidade-engenharia);
+  --letra: var(--texto-principal);
+  --borda: var(--borda-forte);
+}
+
+.habilidades-cor-banco {
+  --fundo: var(--habilidade-banco);
+  --letra: var(--texto-inverso);
+  --borda: var(--habilidade-banco);
+}
+
+.habilidades-cor-frameworks {
+  --fundo: var(--habilidade-frameworks);
+  --letra: var(--texto-principal);
+  --borda: var(--habilidade-frameworks);
+}
+
+.habilidades-cor-ferramentas {
+  --fundo: var(--habilidade-ferramentas);
+  --letra: var(--texto-principal);
+  --borda: var(--borda-forte);
+}
+
+.habilidades-cor-metodologias {
+  --fundo: var(--habilidade-metodologias);
+  --letra: var(--texto-principal);
+  --borda: var(--borda-forte);
+}
+
+.habilidades-cor-idiomas {
+  --fundo: var(--habilidade-idiomas);
+  --letra: var(--texto-principal);
+  --borda: var(--borda-forte);
+}
+
+.habilidades-cor-ia {
+  --fundo: var(--habilidade-ia);
+  --letra: var(--superficie-pagina);
+  --borda: var(--habilidade-ia);
+}

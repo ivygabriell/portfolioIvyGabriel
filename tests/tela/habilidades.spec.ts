@@ -1,6 +1,6 @@
-// A seção de habilidades no navegador (R-11), com as fixtures: as categorias, os itens e a contagem
-// nos dois idiomas, com e sem JavaScript; nada que transborda, com a letra em 16, 20 e 32 px; e o
-// axe. O HTML (section, h3, ul) é conferido em src/secoes/habilidades/Habilidades.test.tsx.
+// A seção de habilidades no navegador (R-11), com as fixtures: as categorias e os itens nos dois
+// idiomas, com e sem JavaScript; a grade de cada largura; nada que transborda, com a letra em 16, 20
+// e 32 px e com o espaçamento da WCAG 1.4.12; o contraste, o alto contraste e o axe. O HTML (section, h3, ul) é conferido em src/secoes/habilidades/Habilidades.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -58,24 +58,24 @@ const secao = (pagina: Page, nome: string) => pagina.getByRole('region', { name:
 // As fixtures: as categorias do conteúdo de exemplo, menos "Em breve", que não tem itens.
 const CATEGORIAS = {
   pt: [
-    ['Linguagens', '5 itens'],
-    ['Engenharia de Software', '3 itens'],
-    ['Banco de Dados', '2 itens'],
-    ['Frameworks', '2 itens'],
-    ['Ferramentas e DevOps', '4 itens'],
-    ['Metodologias Ágeis', '1 item'],
-    ['IA Aplicada', '8 itens'],
-    ['Idiomas', '2 itens'],
+    'Linguagens',
+    'Engenharia de Software',
+    'Banco de Dados',
+    'Frameworks',
+    'Ferramentas e DevOps',
+    'Metodologias Ágeis',
+    'IA Aplicada',
+    'Idiomas',
   ],
   en: [
-    ['Programming languages', '5 items'],
-    ['Software engineering', '3 items'],
-    ['Databases', '2 items'],
-    ['Frameworks', '2 items'],
-    ['Tools and DevOps', '4 items'],
-    ['Agile methods', '1 item'],
-    ['Applied AI', '8 items'],
-    ['Spoken languages', '2 items'],
+    'Programming languages',
+    'Software engineering',
+    'Databases',
+    'Frameworks',
+    'Tools and DevOps',
+    'Agile methods',
+    'Applied AI',
+    'Spoken languages',
   ],
 } as const;
 
@@ -86,9 +86,7 @@ test.describe('categorias e itens (R-11)', () => {
     desktop: { caminho: '/en/', idioma: 'en', nome: 'Skills', comJavaScript: true },
   } as const;
 
-  test('as categorias, a contagem e todos os itens ficam à vista, na ordem do conteúdo', async ({
-    page,
-  }) => {
+  test('as categorias e todos os itens ficam à vista, na ordem do conteúdo', async ({ page }) => {
     const { caminho, idioma, nome, comJavaScript } = doProjeto<(typeof casos)[Tamanho]>(casos);
     const bloqueados = comJavaScript ? undefined : await semJavaScript(page);
     await page.goto(`${site()}${caminho}`, { waitUntil: 'load' });
@@ -97,29 +95,45 @@ test.describe('categorias e itens (R-11)', () => {
     const habilidades = secao(page, nome);
     const categorias = habilidades.locator('section');
 
-    await expect(habilidades.getByRole('heading', { level: 3 })).toHaveText(
-      CATEGORIAS[idioma].map(([categoria]) => categoria),
-    );
-    await expect(categorias.locator('[data-contagem]')).toHaveText(
-      CATEGORIAS[idioma].map(([, contagem]) => contagem),
-    );
+    await expect(habilidades.getByRole('heading', { level: 3 })).toHaveText([
+      ...CATEGORIAS[idioma],
+    ]);
     await expect(categorias.getByRole('listitem')).toHaveCount(27);
     for (const item of await categorias.getByRole('listitem').all())
       await expect(item).toBeVisible();
     await expect(habilidades.getByText(/Em breve|Coming soon/)).toHaveCount(0);
   });
+});
 
-  test('o leitor de tela recebe a contagem com a marca da rede', async ({ page }) => {
-    const [idioma, texto] = doProjeto({
-      celular: ['pt', '8 itens · ligados em rede'],
-      tablet: ['en', '8 items · linked in a network'],
-      desktop: ['pt', '8 itens · ligados em rede'],
-    } as const);
-    await page.goto(`${site()}/${idioma}/`);
+// A posição de cada categoria na grade: a esquerda dela e se o nome está ao lado dos itens.
+async function grade(pagina: Page) {
+  return pagina.locator('.habilidades > section').evaluateAll((categorias) =>
+    categorias.map((categoria) => {
+      const nome = categoria.querySelector('h3')?.getBoundingClientRect();
+      const itens = categoria.querySelector('li')?.getBoundingClientRect();
+      if (!nome || !itens) throw new Error('categoria sem nome ou sem itens');
+      return { x: Math.round(nome.x), aoLado: itens.x > nome.x, embaixo: itens.y >= nome.bottom };
+    }),
+  );
+}
 
-    await expect(
-      page.locator('.habilidades-contagem').filter({ hasText: '·' }),
-    ).toMatchAriaSnapshot(`- paragraph: ${texto}`);
+test.describe('a grade de cada largura (05-habilidades-parado)', () => {
+  test('o nome fica em cima dos itens no celular e no desktop, e ao lado no tablet', async ({
+    page,
+  }) => {
+    const esperado = doProjeto({
+      celular: { colunas: 1, aoLado: false, embaixo: true },
+      tablet: { colunas: 1, aoLado: true, embaixo: false },
+      desktop: { colunas: 3, aoLado: false, embaixo: true },
+    });
+    await page.goto(`${site()}/pt/`);
+
+    const categorias = await grade(page);
+
+    expect(categorias).toHaveLength(8);
+    expect(new Set(categorias.map(({ x }) => x)).size, 'colunas').toBe(esperado.colunas);
+    for (const { aoLado, embaixo } of categorias)
+      expect({ aoLado, embaixo }).toEqual({ aoLado: esperado.aoLado, embaixo: esperado.embaixo });
   });
 });
 
@@ -165,6 +179,20 @@ test.describe('nada transborda', () => {
     }
   });
 
+  // WCAG 1.4.12: https://www.w3.org/TR/WCAG22/#text-spacing
+  test('com o espaçamento de texto da WCAG, nada passa da categoria', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
+    );
+
+    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await transbordam(page), `${width} px`).toEqual([]);
+    }
+  });
+
   test('controle: acusa o texto que passa da caixa da categoria', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(page, '.habilidades h3 { white-space: nowrap; font-size: 9rem }');
@@ -190,5 +218,44 @@ test.describe('acessibilidade da seção', () => {
       .analyze();
 
     expect(violations).toEqual([]);
+  });
+
+  // Os pares do design-system.md, "Contraste": texto comum pede 4,5 (WCAG 1.4.3).
+  test('o texto de cada categoria se lê sobre a cor dela', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+
+    const contrastes = await page.locator('.habilidades li:first-child').evaluateAll((itens) => {
+      const luz = (cor: string) => {
+        const [r = 0, g = 0, b = 0] = (cor.match(/\d+/g) ?? []).map((texto) => {
+          const parte = Number(texto) / 255;
+          return parte <= 0.04045 ? parte / 12.92 : ((parte + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return itens.map((item) => {
+        const { color, backgroundColor } = getComputedStyle(item);
+        const [clara = 0, escura = 0] = [luz(color), luz(backgroundColor)].sort((a, b) => b - a);
+        return Number(((clara + 0.05) / (escura + 0.05)).toFixed(2));
+      });
+    });
+
+    // Na ordem da página: cobalto, mostarda, verdete, sinal, cobalto claro, sinal claro, tinta e
+    // verdete claro.
+    expect(contrastes).toEqual([6.67, 9.55, 5.28, 4.93, 10.8, 12.01, 16.8, 12.93]);
+  });
+
+  test('no alto contraste, cada item continua com contorno', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto(`${site()}/pt/`);
+
+    const semContorno = await page.locator('.habilidades li').evaluateAll(
+      (itens) =>
+        itens.filter((item) => {
+          const { borderTopWidth, borderTopColor, backgroundColor } = getComputedStyle(item);
+          return borderTopWidth !== '2px' || borderTopColor === backgroundColor;
+        }).length,
+    );
+
+    expect(semContorno).toBe(0);
   });
 });

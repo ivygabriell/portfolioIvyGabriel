@@ -75,22 +75,6 @@ describe('categorias e itens (R-11)', () => {
     ]);
   });
 
-  it.each([
-    ['pt', ['2 itens', '1 item']],
-    ['en', ['2 items', '1 item']],
-  ] as const)('em %s, a contagem fica no plural e no singular: %j', async (idioma, contagens) => {
-    const conteudo = await com(
-      [BACK, FRONT],
-      [
-        ['Java', 'back-end'],
-        ['SQL', 'back-end'],
-        ['React', 'front-end'],
-      ],
-    );
-
-    expect(textos(await abrir(idioma, conteudo), '[data-contagem]')).toEqual(contagens);
-  });
-
   it('a categoria sem itens some, e só ela', async () => {
     const vazia = { id: 'vazia', nome: { pt: 'Vazia', en: 'Empty' } };
     const conteudo = await com(
@@ -105,6 +89,7 @@ describe('categorias e itens (R-11)', () => {
 
     expect(textos(pagina, 'h3')).toEqual(['Servidores', 'Interfaces']);
     expect(pagina.querySelectorAll('section section')).toHaveLength(2);
+    expect(pagina.body.textContent).not.toContain('Vazia');
   });
 
   it('mostra como texto um item que parece HTML', async () => {
@@ -130,31 +115,64 @@ describe('estrutura de cada categoria', () => {
     expect(pagina.querySelectorAll('a, button, input, [tabindex]:not(h2)')).toHaveLength(0);
   });
 
-  it.each([
-    ['pt', ['1 item', '2 itens · ligados em rede']],
-    ['en', ['1 item', '2 items · linked in a network']],
-  ] as const)(
-    'em %s, só a categoria com rede traz a marca, ao lado da contagem: %j',
-    async (idioma, contagens) => {
-      const conteudo = await com(
-        [BACK, IA],
-        [
-          ['Java', 'back-end'],
-          ['RAG', 'ia'],
-          ['MCP', 'ia'],
-        ],
-      );
-
-      expect(textos(await abrir(idioma, conteudo), '.habilidades-contagem')).toEqual(contagens);
-    },
-  );
-
-  it('com a categoria da rede vazia, a marca não aparece', async () => {
-    const conteudo = await com([BACK, IA], [['Java', 'back-end']]);
+  it('sem JavaScript não há botão, nem o lugar vazio de um: só o que se lê', async () => {
+    const conteudo = await com([BACK], [['Java', 'back-end']]);
 
     const pagina = await abrir('pt', conteudo);
 
-    expect(textos(pagina, 'h3')).toEqual(['Servidores']);
-    expect(textos(pagina, '.habilidades-contagem')).toEqual(['1 item']);
+    expect(pagina.querySelector('[role="group"], [aria-pressed], [data-bot]')).toBeNull();
+    expect(pagina.body.textContent).not.toMatch(/Bagunçar|Montar tudo/);
+  });
+});
+
+describe('cor de cada categoria', () => {
+  // A classe da cor de cada categoria da página, na ordem.
+  const cores = (pagina: Document) =>
+    [...pagina.querySelectorAll('section section')].map(
+      (categoria) => /habilidades-cor-([a-z]+)/.exec(categoria.className)?.[1],
+    );
+  const categorias = (quantas: number): Categoria[] =>
+    Array.from({ length: quantas }, (_, i) => ({
+      id: `categoria-${i}`,
+      nome: { pt: `Categoria ${i}`, en: `Category ${i}` },
+    }));
+  const umItemEmCada = (lista: Categoria[]): [string, string][] =>
+    lista.map(({ id }) => ['Java', id]);
+
+  it('segue a ordem do catálogo, sem pular a cor de quem sumiu por não ter itens', async () => {
+    const [primeira, vazia, segunda] = categorias(3) as [Categoria, Categoria, Categoria];
+    const conteudo = await com(
+      [primeira, vazia, segunda],
+      [
+        ['Java', primeira.id],
+        ['SQL', segunda.id],
+      ],
+    );
+
+    expect(cores(await abrir('pt', conteudo))).toEqual(['linguagens', 'engenharia']);
+  });
+
+  it('a categoria com rede é a escura, na linha inteira, e não gasta a cor da seguinte', async () => {
+    const conteudo = await com([BACK, IA, FRONT], umItemEmCada([BACK, IA, FRONT]));
+
+    const pagina = await abrir('pt', conteudo);
+
+    expect(cores(pagina)).toEqual(['linguagens', 'ia', 'engenharia']);
+    expect(textos(pagina, '.habilidades-inteira h3')).toEqual(['IA Aplicada']);
+  });
+
+  it('com mais categorias do que cores, a ordem recomeça, sem usar a escura', async () => {
+    const lista = categorias(8);
+
+    expect(cores(await abrir('pt', await com(lista, umItemEmCada(lista))))).toEqual([
+      'linguagens',
+      'engenharia',
+      'banco',
+      'frameworks',
+      'ferramentas',
+      'metodologias',
+      'idiomas',
+      'linguagens',
+    ]);
   });
 });

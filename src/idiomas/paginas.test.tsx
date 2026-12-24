@@ -170,7 +170,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     '404',
     // A marca, e o que falta dela para o nome inteiro, no link da 404.
     ...partesDoNome(conteudo.valor.site.topo.nome),
-    ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
     ...conteudo.valor.projetos.flatMap(({ titulo }, i) => [
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
       TEXTOS[idioma].projetos.abertura(i + 1),

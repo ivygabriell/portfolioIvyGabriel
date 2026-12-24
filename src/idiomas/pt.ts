@@ -52,8 +52,6 @@ export const pt: Textos = {
   },
   habilidades: {
     abertura: 'As peças com que eu construo.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
-    rede: 'ligados em rede',
   },
   sobre: {
     acessos: 'Acessos liberados',

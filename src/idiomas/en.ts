@@ -66,8 +66,6 @@ export const en: Textos = {
   },
   habilidades: {
     abertura: 'The pieces I build with.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
-    rede: 'linked in a network',
   },
   sobre: {
     acessos: 'Access granted',
