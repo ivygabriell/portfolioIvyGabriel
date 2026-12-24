@@ -5,17 +5,24 @@
 // esperada na saída. Apagar ou enfraquecer este teste é mudança de regra
 // (CONSTRAINTS.md, piso). Os casos estão divididos nos tests/seguranca/segredos-*.test.ts
 // para o Vitest rodá-los em paralelo (issue #109).
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { OUTRAS_DATAS } from '../fixtures/contato';
-import { limparPastas, pasta, varrer } from './segredos-apoio';
+import { SO_A_TESTEMUNHA, varrerPorCaso } from './segredos-apoio';
 
-afterEach(limparPastas);
+const TEXTOS = [...OUTRAS_DATAS];
 
 // A lista "aceita %s, que não é telefone" está repartida em segredos-periodos e
 // segredos-datas.
 describe('segredos: o que passa', () => {
-  it.each(OUTRAS_DATAS)('aceita %s, que não é telefone', (texto) => {
-    const r = varrer(pasta({ 'conteudo/item.ts': `export const texto = '${texto}';\n` }));
-    expect(r.codigo, r.saida).toBe(0);
-  });
+  const grupo = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`);
+  const lidos = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`, { comTestemunha: true });
+
+  it.each(TEXTOS.map((texto, i) => [texto, i] as const))(
+    'aceita %s, que não é telefone',
+    (_texto, i) => {
+      expect(grupo.achados(i), grupo.saida()).toEqual([]);
+      expect(grupo.codigo(), grupo.saida()).toBe(grupo.codigoPelosAchados());
+      expect(lidos.achados(i), lidos.saida()).toEqual(SO_A_TESTEMUNHA);
+    },
+  );
 });

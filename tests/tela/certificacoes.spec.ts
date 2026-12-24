@@ -7,9 +7,9 @@ import { expect, test } from '../apoio/tela';
 const site = () => enderecoDe('previa');
 const SECAO = 'section[aria-labelledby="certificacoes"]';
 
-for (const [idioma, titulo, emissor] of [
-  ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos'],
-  ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses'],
+for (const [idioma, titulo, emissor, grupo] of [
+  ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos', 'Grupo'],
+  ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses', 'Group'],
 ] as const)
   test(`em /${idioma}/, sem JavaScript, o emissor, as horas e os temas ficam à vista`, async ({
     page,
@@ -23,8 +23,13 @@ for (const [idioma, titulo, emissor] of [
     const secao = page.locator(SECAO);
 
     await expect(secao.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
-    await expect(secao.getByText(emissor, { exact: true })).toBeVisible();
-    await expect(secao.getByRole('listitem')).toHaveCount(15);
+    const doEmissor = secao.getByRole('group', { name: emissor, exact: true });
+    await expect(doEmissor).toBeVisible();
+    for (const letra of ['A', 'B', 'C', 'D'])
+      await expect(
+        doEmissor.getByRole('list', { name: `${grupo} ${letra}`, exact: true }),
+      ).toBeVisible();
+    await expect(doEmissor.getByRole('listitem')).toHaveCount(15);
     for (const tema of await secao.getByRole('listitem').all()) await expect(tema).toBeVisible();
   });
 

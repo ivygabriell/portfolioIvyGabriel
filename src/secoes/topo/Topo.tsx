@@ -55,8 +55,9 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
         {topo.titulo[idioma]}
       </p>
       <p className="topo-nivel">
-        {topo.nivel[idioma]} · {topo.modalidade[idioma]}
+        {[topo.nivel[idioma], ...(topo.tecnologias ?? []), topo.modalidade[idioma]].join(' · ')}
       </p>
+      {topo.prompt && <p className="topo-prompt">{topo.prompt[idioma]}</p>}
       <FraseEFoco
         frase={topo.frase[idioma]}
         foco={topo.foco[idioma]}

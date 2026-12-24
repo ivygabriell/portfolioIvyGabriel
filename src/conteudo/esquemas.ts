@@ -19,9 +19,48 @@ const texto = z.string().trim().min(1);
 /** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
 const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
-/** O texto do sobre mim: até 400 caracteres (R-19). */
-const ate400 = texto.max(400, { error: 'precisa ter até 400 caracteres' });
-const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
+/**
+ * O texto que se conta ou se compara: o acento escrito de dois jeitos no Unicode vira um só, e
+ * uma quebra de linha, vários espaços ou o espaço que não quebra viram um espaço comum.
+ */
+const textoCorrido = z
+  .string()
+  .normalize('NFC')
+  .overwrite((valor) => valor.replace(/\s+/g, ' '))
+  .trim()
+  .min(1);
+const corridoNosDoisIdiomas = z.strictObject({ pt: textoCorrido, en: textoCorrido });
+
+/** O texto curto nos dois idiomas: até 90 caracteres em cada um. */
+const ate90 = textoCorrido.max(90, { error: 'precisa ter até 90 caracteres' });
+const textoCurto = z.strictObject({ pt: ate90, en: ate90 });
+
+/** O prompt do topo (R-01): até 40 caracteres em cada idioma. */
+const ate40 = textoCorrido.max(40, { error: 'precisa ter até 40 caracteres' });
+const textoDoPrompt = z.strictObject({ pt: ate40, en: ate40 });
+
+/** O texto do sobre mim (R-19): de 1 a 3 parágrafos, até 400 caracteres somados em cada idioma. */
+const paragrafo = z
+  .string()
+  .refine((valor) => !/\n\s*\n/.test(valor.trim()), {
+    error: 'tem uma linha em branco; faça de cada parágrafo um item da lista',
+    abort: true,
+  })
+  .pipe(textoCorrido);
+const textoDoSobreMim = z
+  .array(z.strictObject({ pt: paragrafo, en: paragrafo }))
+  .min(1)
+  .max(3, { error: 'precisa ter até 3 parágrafos' })
+  .superRefine((paragrafos, ctx) => {
+    for (const idioma of ['pt', 'en'] as const) {
+      const total = paragrafos.reduce((soma, paragrafo) => soma + [...paragrafo[idioma]].length, 0);
+      if (total > 400)
+        ctx.addIssue({
+          code: 'custom',
+          message: `precisa ter até 400 caracteres em ${idioma}, somando os parágrafos; tem ${total}`,
+        });
+    }
+  });
 
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
@@ -144,6 +183,10 @@ const categoria = z.strictObject({
   rede: z.literal(true, { error: seVeio('use rede: true, ou apague a linha') }).optional(),
 });
 
+/** Os desenhos dos projetos, que Projetos e o Ecossistema mostram (design-system.md). */
+export const ILUSTRACOES = ['cartao', 'cubos', 'moedas', 'esferas'] as const;
+export type Ilustracao = (typeof ILUSTRACOES)[number];
+
 const inteiroMaiorQueZero = z
   .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
   .positive({ error: 'precisa ser um número inteiro maior que zero' });
@@ -164,8 +207,8 @@ function fimDepoisDoInicio(periodo: { inicio?: string; fim?: string }, ctx: z.co
 }
 
 /**
- * A chave que compara dois nomes (habilidade, tecnologia, emissor ou tema): Java e JAVA, "Spring Boot" e "Spring  Boot",
- * e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
+ * A chave que compara dois nomes (habilidade, tecnologia, emissor, grupo ou tema): Java e
+ * JAVA, "Spring Boot" e "Spring  Boot", e o acento escrito de dois jeitos no Unicode (NFC e NFD) são o mesmo item.
  */
 export function chaveDoNome(nome: string): string {
   return nome.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
@@ -186,38 +229,115 @@ const premio = z.strictObject({
   link: linkSemRastro.optional(),
 });
 
-/** O projeto diz pelo menos o problema ou o que a pessoa fez (R-03); os dois podem vir juntos. */
-function problemaOuOQueFiz(
-  projeto: { problema?: unknown; oQueFiz?: unknown },
-  ctx: z.core.$RefinementCtx,
-) {
-  if (projeto.problema === undefined && projeto.oQueFiz === undefined)
-    ctx.addIssue({
-      code: 'custom',
-      path: ['problema'],
-      message: 'escreva este campo ou o oQueFiz, pelo menos um dos dois',
-    });
+/** As posições dos nomes que já apareceram antes na lista. */
+function repetidos(nomes: readonly string[]): number[] {
+  const vistos = new Set<string>();
+  return nomes.flatMap((nome, i) => {
+    if (vistos.has(chaveDoNome(nome))) return [i];
+    vistos.add(chaveDoNome(nome));
+    return [];
+  });
 }
 
 /**
  * Cada tecnologia aparece uma vez no projeto: a mesma não pode ser usada e planejada (R-03).
  */
 function tecnologiasSemRepetir(
-  projeto: { tecnologias?: string[]; tecnologiasPlanejadas?: string[] },
+  {
+    tecnologias = [],
+    tecnologiasPlanejadas = [],
+  }: Partial<Record<'tecnologias' | 'tecnologiasPlanejadas', string[]>>,
   ctx: z.core.$RefinementCtx,
 ) {
-  const vistas = new Set<string>();
-  for (const lista of ['tecnologias', 'tecnologiasPlanejadas'] as const)
-    projeto[lista]?.forEach((nome, i) => {
-      if (vistas.has(chaveDoNome(nome)))
-        ctx.addIssue({
-          code: 'custom',
-          path: [lista, i],
-          message: `"${nome}" já está nas tecnologias deste projeto`,
-        });
-      vistas.add(chaveDoNome(nome));
+  const todas = [...tecnologias, ...tecnologiasPlanejadas];
+  for (const i of repetidos(todas))
+    ctx.addIssue({
+      code: 'custom',
+      path:
+        i < tecnologias.length
+          ? ['tecnologias', i]
+          : ['tecnologiasPlanejadas', i - tecnologias.length],
+      message: `"${todas[i] ?? ''}" já está nas tecnologias deste projeto`,
     });
 }
+
+/** As tecnologias do topo (R-01), cada uma uma vez. */
+const tecnologiasDoTopo = z
+  .array(texto)
+  .min(1)
+  .superRefine((nomes, ctx) => {
+    for (const i of repetidos(nomes))
+      ctx.addIssue({
+        code: 'custom',
+        path: [i],
+        message: `"${nomes[i] ?? ''}" já está nesta lista`,
+      });
+  });
+
+/**
+ * O Ecossistema (R-37): os projetos por onde um pagamento passa, na ordem da lista. O nome e a
+ * ilustração vêm do projeto; validar.ts confere que ele existe, e ecossistema.ts monta as paradas.
+ */
+const ecossistema = z.strictObject({
+  /** Enquanto os projetos não conversam de verdade, a página diz que a ligação é planejada. */
+  ligacao: z.enum(['planejada', 'pronta'], {
+    error: (problema) =>
+      problema.input === undefined
+        ? 'diga "planejada" enquanto os projetos não conversam de verdade; "pronta", só depois'
+        : undefined,
+  }),
+  paradas: z
+    .array(
+      z.strictObject({
+        /** O id do projeto: o nome do arquivo dele, sem o .ts. */
+        projeto: texto,
+        /** O que o projeto faz com o pagamento. */
+        frase: textoNosDoisIdiomas,
+        /** O projeto do método com IA, que fica fora do caminho do pagamento. */
+        metodo: z
+          .literal(true, { error: seVeio('use metodo: true, ou apague a linha') })
+          .optional(),
+      }),
+    )
+    .min(1),
+});
+
+/** Um dos quatro bots: o nome e o que ele faz. */
+const bot = z.strictObject({ nome: textoNosDoisIdiomas, funcao: textoNosDoisIdiomas });
+
+/** O destaque é um trecho da mensagem e aparece nela uma vez só, para se saber qual marcar. */
+function destaqueNaMensagem(
+  secao: { mensagem: Record<'pt' | 'en', string>; destaque?: Record<'pt' | 'en', string> },
+  ctx: z.core.$RefinementCtx,
+) {
+  const { mensagem, destaque } = secao;
+  if (!destaque) return;
+  for (const idioma of ['pt', 'en'] as const) {
+    // O texto vazio já tem o erro dele.
+    if (!mensagem[idioma] || !destaque[idioma]) continue;
+    const onde = mensagem[idioma].indexOf(destaque[idioma]);
+    if (onde >= 0 && !mensagem[idioma].includes(destaque[idioma], onde + 1)) continue;
+    ctx.addIssue({
+      code: 'custom',
+      path: ['destaque', idioma],
+      message:
+        onde < 0
+          ? `precisa ser um trecho da mensagem em ${idioma}, escrito igual`
+          : `aparece mais de uma vez na mensagem em ${idioma}; escreva um trecho maior, que apareça uma vez só`,
+    });
+  }
+}
+
+/** Quem constrói (R-38): a mensagem, quem decide e os quatro bots, sempre os mesmos. */
+const quemConstroi = z
+  .strictObject({
+    mensagem: corridoNosDoisIdiomas,
+    /** O trecho da mensagem que ganha o destaque. */
+    destaque: corridoNosDoisIdiomas.optional(),
+    quemDecide: textoNosDoisIdiomas,
+    bots: z.strictObject({ lead: bot, designer: bot, builder: bot, revisao: bot }),
+  })
+  .superRefine(destaqueNaMensagem);
 
 export const esquemaDoSite = z.strictObject({
   exemplo,
@@ -226,8 +346,11 @@ export const esquemaDoSite = z.strictObject({
     titulo: textoNosDoisIdiomas,
     nivel: textoNosDoisIdiomas,
     modalidade: textoNosDoisIdiomas,
-    frase: textoNosDoisIdiomas,
+    frase: textoCurto,
     foco: textoNosDoisIdiomas,
+    /** A linha com cara de terminal, como "construo com Spring e React". */
+    prompt: textoDoPrompt.optional(),
+    tecnologias: tecnologiasDoTopo.optional(),
   }),
   // O que falta aqui some da página (R-19).
   sobreMim: z.strictObject({
@@ -244,39 +367,54 @@ export const esquemaDoSite = z.strictObject({
   habilidades: z.strictObject({
     categorias: z.array(categoria),
   }),
+  /** Sem ele, a seção some (R-37). */
+  ecossistema: ecossistema.optional(),
+  quemConstroi,
 });
 
 export const esquemaDoProjeto = z
   .strictObject({
     exemplo,
     titulo: textoNosDoisIdiomas,
-    /** Pelo menos um dos dois (problemaOuOQueFiz). O que falta some da página. */
-    problema: textoNosDoisIdiomas.optional(),
-    oQueFiz: textoNosDoisIdiomas.optional(),
-    decisao: textoNosDoisIdiomas.optional(),
-    aprendizado: textoNosDoisIdiomas.optional(),
+    /** Uma frase curta: é o que a página diz do projeto. */
+    resumo: textoCurto,
     /** Só as que o projeto usa de fato. */
     tecnologias: z.array(texto).min(1).optional(),
     /** As que ainda não estão no projeto: aparecem marcadas como "planejada". */
     tecnologiasPlanejadas: z.array(texto).min(1).optional(),
-    estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
+    estado: z.enum(['em-inicio', 'em-construcao', 'concluido', 'arquivado']),
     destaque: z.boolean().optional(),
     /**
-     * Nicho financeiro (R-03): a linha que diz que problema de finanças o projeto resolve. A
-     * presença dela marca o projeto como de finanças, que vem primeiro entre os destaques.
+     * Nicho financeiro (R-03): o projeto marcado vem primeiro entre os destaques e entra na conta
+     * da frase da abertura.
      */
-    financas: textoNosDoisIdiomas.optional(),
+    financas: z.boolean().optional(),
+    /** Sem ela, a página mostra só o disco de cor. */
+    ilustracao: z.enum(ILUSTRACOES).optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
     repositorio: linkSemRastro.optional(),
     demonstracao: linkDaDemonstracao.optional(),
-    feitoComIa: textoNosDoisIdiomas.optional(),
     /** O cliente do trabalho de freelance, só com a autorização. */
     cliente: nomeAutorizado.optional(),
   })
   .superRefine(fimDepoisDoInicio)
-  .superRefine(problemaOuOQueFiz)
   .superRefine(tecnologiasSemRepetir);
+
+/** A marca de atual é só para quem não tem data: com o início e sem o fim, "atual" já aparece. */
+function atualSemDatas(
+  experiencia: { atual?: unknown; inicio?: unknown; fim?: unknown },
+  ctx: z.core.$RefinementCtx,
+) {
+  const { atual, inicio, fim } = experiencia;
+  if (atual === true && (inicio !== undefined || fim !== undefined))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['atual'],
+      message:
+        'só vale sem inicio e sem fim; apague esta linha (com inicio e sem fim, a página já mostra "atual")',
+    });
+}
 
 export const esquemaDaExperiencia = z
   .strictObject({
@@ -288,9 +426,13 @@ export const esquemaDaExperiencia = z
     empresa: nomeAutorizado.optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
-    descricao: textoNosDoisIdiomas,
+    /** O trabalho atual sem a data de início (R-05): no lugar do período aparece só "atual". */
+    atual: z.literal(true, { error: seVeio('use atual: true, ou apague a linha') }).optional(),
+    /** O que a pessoa faz ou fez, em frases curtas (R-05). */
+    itens: z.array(textoCurto).min(1).max(4, { error: 'precisa ter até 4 itens' }),
   })
-  .superRefine(fimDepoisDoInicio);
+  .superRefine(fimDepoisDoInicio)
+  .superRefine(atualSemDatas);
 
 export const esquemaDaHabilidade = z.strictObject({
   exemplo,
@@ -307,7 +449,12 @@ export const esquemaDaCertificacao = z.strictObject({
   emissor: texto,
   /** As horas somam por emissor; sem elas, a página mostra só o emissor. */
   horas: inteiroMaiorQueZero.optional(),
-  temas: z.array(textoNosDoisIdiomas).min(1),
+  /** Os temas em grupos com nome: a página mostra uma fita por grupo (R-19). */
+  grupos: z
+    .array(
+      z.strictObject({ nome: textoNosDoisIdiomas, temas: z.array(textoNosDoisIdiomas).min(1) }),
+    )
+    .min(1),
   /** Opcional: a pessoa pode ter só o total por emissor. */
   concluidaEm: mes.optional(),
   link: linkSemRastro.optional(),
