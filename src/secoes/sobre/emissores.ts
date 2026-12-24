@@ -1,4 +1,4 @@
-// As certificações agrupadas por emissor (R-19): a página mostra um cartão para cada um, com as
+// As certificações agrupadas por emissor (R-19): a página mostra uma lista para cada um, com as
 // horas somadas e os temas. Função pura, chamada no build.
 import { chaveDoNome, type Certificacao } from '../../conteudo/esquemas';
 import type { Idioma } from '../../idiomas/tipos';

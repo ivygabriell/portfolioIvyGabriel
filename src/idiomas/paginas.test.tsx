@@ -1,5 +1,6 @@
 // As páginas de cada idioma, no HTML que o build gera (R-02 e R-30). O HTML é lido sem rodar
 // nenhum script: o que se afirma aqui vale também sem JavaScript.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
@@ -14,9 +15,6 @@ const ARQUIVOS = {
 };
 const PREVIA = { ambiente: 'previa', siteUrl: 'https://previa.test', token: null } as const;
 const FIXTURES = 'tests/fixtures/conteudo';
-
-// Tudo o que recebe o foco, como em tests/tela/estrutura.spec.ts.
-const QUEM_RECEBE_O_FOCO = 'a, button, input, select, textarea, summary, [tabindex]';
 
 async function abrir(arquivo: string): Promise<Document> {
   const html = (await gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).get(arquivo);
@@ -143,11 +141,9 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
-// nomes dos dois serviços do contato, o "404", os nomes curtos de tecnologia e o código 201 nas
-// peças do sistema, que não se traduzem, e, no idioma da página, a contagem de itens das
+// nomes dos dois serviços do contato, o "404" e, no idioma da página, a contagem de itens das
 // habilidades, a frase da abertura dos projetos e o fim do nome dos links deles. No sobre mim, a
-// colocação do prêmio, as horas somadas do emissor, os dois-pontos depois da duração e a régua do
-// cartão.
+// colocação do prêmio, as horas somadas do emissor e os dois-pontos depois da duração.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -176,8 +172,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
       TEXTOS[idioma].projetos.abertura(i + 1),
     ]),
-    // O teste separa as partes no " · ".
-    ...sobre.cracha.split(' · '),
     ...(premio
       ? [
           sobre.ordinal(premio.colocacao),
@@ -186,13 +180,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
       : []),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
     ':',
-    '0123456789',
-    'CI',
-    'Docker',
-    'JWT',
-    'HTTP',
-    '201',
-    'Spring',
   ]);
 }
 
@@ -212,7 +199,7 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
     return !idioma || partes.some((parte) => parte !== '' && !listas[idioma].has(parte));
   };
   const achados = fora(pagina.title, pagina.documentElement) ? [pagina.title] : [];
-  // O h1 conta inteiro: o nome do topo tem uma letra por caixa, para o movimento.
+  // O h1 conta inteiro, mesmo que o desenho ponha cada letra numa caixa.
   for (const titulo of pagina.querySelectorAll('h1')) {
     const texto = titulo.textContent ?? '';
     if (texto.trim() !== '' && fora(texto, titulo)) achados.push(texto);
@@ -484,59 +471,6 @@ describe('rodapé (R-06)', () => {
   });
 });
 
-// A estação do rodapé (design-system.md, 5A) parada, como sai do build e fica sem JavaScript.
-describe('estação do rodapé (5A)', () => {
-  it('todos os desenhos do rodapé ficam num bloco só, fora do leitor de tela', async () => {
-    const blocos = [...(await abrir('pt/index.html')).querySelectorAll('footer svg')].map(
-      (desenho) => desenho.closest('[aria-hidden="true"]'),
-    );
-
-    // O para-choque, os quatro bots e a vagoneta.
-    expect(blocos).toHaveLength(6);
-    expect(new Set(blocos).size).toBe(1);
-    expect(blocos[0]).not.toBeNull();
-  });
-
-  it('nada na estação recebe o foco', async () => {
-    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
-
-    expect(estacao?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
-  });
-
-  // O clique viria de uma ilha do React: no HTML gerado, o onClick não aparece.
-  it('a estação não fica numa ilha, e por isso nada nela se clica', async () => {
-    const estacao = (await abrir('pt/index.html')).querySelector('footer [aria-hidden="true"]');
-
-    expect(estacao).not.toBeNull();
-    expect(estacao?.closest('[data-ilha]')).toBeNull();
-    expect(estacao?.querySelectorAll('[data-ilha]')).toHaveLength(0);
-  });
-
-  it.each([
-    ['pt/index.html', 'Até logo!'],
-    ['en/index.html', 'See you!'],
-  ])('%s diz a despedida dos bots em texto, no idioma da página', async (arquivo, despedida) => {
-    const estacao = (await abrir(arquivo)).querySelector('footer [aria-hidden="true"]');
-
-    expect(estacao?.textContent).toBe(despedida);
-  });
-
-  it('os quatro bots esperam na ordem do desenho, com o Lead por último', async () => {
-    const bots = [...(await abrir('pt/index.html')).querySelectorAll('footer [data-bot]')].map(
-      (bot) => bot.getAttribute('data-bot'),
-    );
-
-    expect(bots).toEqual(['revisao', 'builder', 'designer', 'lead']);
-  });
-
-  it('o trilho do início é enfeite e fica vazio', async () => {
-    const trilho = (await abrir('pt/index.html')).querySelector('main [data-trilho]');
-
-    expect(trilho?.getAttribute('aria-hidden')).toBe('true');
-    expect(trilho?.childNodes).toHaveLength(0);
-  });
-});
-
 describe('raiz (R-02)', () => {
   it('sem JavaScript, mostra os links dos dois idiomas, cada um no próprio idioma', async () => {
     const pagina = await abrir('index.html');
@@ -632,25 +566,42 @@ describe('página não encontrada (R-30)', () => {
     expect(robots?.getAttribute('content')).toBe('noindex');
   });
 
-  // A peça Tela desligada, com o selo ✕ 404 e o cabo solto (design-system.md, "Estados").
-  it.each(['404.html', 'en/404.html'])(
-    '%s tem a peça Tela desligada, fora do leitor de tela',
-    async (arquivo) => {
-      const desenhos = [...(await abrir(arquivo)).querySelectorAll('main svg')];
+  it.each(['404.html', 'en/404.html'])('%s não tem ilha', async (arquivo) => {
+    expect((await abrir(arquivo)).querySelectorAll('[data-ilha]')).toHaveLength(0);
+  });
+});
 
-      expect(desenhos).toHaveLength(1);
-      expect(desenhos[0]?.closest('[aria-hidden="true"]')).not.toBeNull();
-    },
-  );
+describe('as letras do texto pedidas já no HTML (#149)', () => {
+  // Pelo CSS: quem trocar a letra do texto e esquecer o pedido antecipado vê o teste falhar.
+  const letrasDoTexto = () => {
+    const tokens = readFileSync('src/estilos/tokens.css', 'utf8');
+    const familia = /--fonte-texto: ('[^']+')/.exec(tokens)?.[1];
+    if (!familia) throw new Error('sem a família do texto em tokens.css');
+    return readFileSync('src/estilos/fontes.css', 'utf8')
+      .split('@font-face')
+      .filter((regra) => regra.includes(`font-family: ${familia}`))
+      .map((regra) => /url\('([^']+)'\)/.exec(regra)?.[1]);
+  };
+  const pedidas = async (arquivo: string) =>
+    [...(await abrir(arquivo)).querySelectorAll('link[rel="preload"]')].map((link) => [
+      link.getAttribute('href'),
+      link.getAttribute('as'),
+      link.getAttribute('type'),
+      // Sem ele, o navegador baixa a letra duas vezes.
+      link.hasAttribute('crossorigin'),
+    ]);
 
-  it.each(['404.html', 'en/404.html'])(
-    'na peça de %s, nada recebe o foco, e a página não tem ilha',
-    async (arquivo) => {
-      const pagina = await abrir(arquivo);
-      const peca = pagina.querySelector('main svg')?.closest('[aria-hidden]');
+  it.each(['pt/index.html', 'en/index.html'])('%s pede as duas do texto', async (arquivo) => {
+    const letras = letrasDoTexto();
 
-      expect(peca?.querySelectorAll(QUEM_RECEBE_O_FOCO)).toHaveLength(0);
-      expect(pagina.querySelectorAll('[data-ilha]')).toHaveLength(0);
-    },
-  );
+    expect(letras).toHaveLength(2);
+    expect(await pedidas(arquivo)).toEqual(
+      letras.map((letra) => [letra, 'font', 'font/woff2', true]),
+    );
+  });
+
+  // O salto da raiz cancelaria os pedidos (#153).
+  it('a raiz não pede nenhuma', async () => {
+    expect(await pedidas('index.html')).toEqual([]);
+  });
 });

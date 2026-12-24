@@ -1,8 +1,8 @@
 // A seção de contato e o currículo no navegador (R-06 e R-12), com as fixtures: só o português tem
 // o PDF. O e-mail e os perfis com e sem JavaScript; o arquivo baixado nos três lugares, com o nome
-// legível; o copiar de verdade e a alternativa sem permissão, nos três motores; a peça e os textos
-// sem se cobrir, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é
-// conferido em src/secoes/contato/Contato.test.tsx, e a ilha, em src/ilhas/ilhas.test.tsx.
+// legível; o copiar de verdade e a alternativa sem permissão, nos três motores; nada que se
+// cobre, com a letra em 16, 20 e 32 px; o alto contraste e o axe em cada estado. O HTML é conferido
+// em src/secoes/contato/Contato.test.tsx, e a ilha, em src/ilhas/ilhas.test.tsx.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -209,58 +209,56 @@ test.describe('copiar e-mail (R-06)', () => {
 
 type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
 
-// A caixa de cada coisa da seção: a peça e os alvos pela borda; os textos, pelas letras.
-async function caixasDaSecao(pagina: Page): Promise<{ solidos: Caixa[]; peca: Caixa[] }> {
-  return secao(pagina).evaluate((raiz) => {
-    const caixa = (elemento: Element, nome: string, pelasLetras: boolean) => {
-      let alvo: Element | Range = elemento;
-      if (pelasLetras) {
-        alvo = document.createRange();
-        alvo.selectNodeContents(elemento);
-      }
-      const { x, y, width, height } = alvo.getBoundingClientRect();
-      return { nome, x, y, largura: width, altura: height };
-    };
-    const itens = [...raiz.querySelectorAll('h2, p, a, button')].filter(
-      (item) => item.textContent !== '',
-    );
-    return {
-      solidos: itens.map((item) =>
-        caixa(item, (item.textContent ?? '').trim(), !item.matches('.botao')),
-      ),
-      peca: [...raiz.querySelectorAll('svg[role="img"]')].map((svg) => caixa(svg, 'peça', false)),
-    };
-  });
+// A caixa de cada coisa da seção, com o anel do foco em quem o recebe: os botões pela borda; o
+// resto, pelas letras.
+async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
+  return secao(pagina).evaluate(
+    (raiz, anel) =>
+      [...raiz.querySelectorAll('h2, p, a, button')]
+        .filter((item) => item.textContent !== '')
+        .map((item) => {
+          const letras = document.createRange();
+          letras.selectNodeContents(item);
+          const { x, y, width, height } = (
+            item.matches('.botao') ? item : letras
+          ).getBoundingClientRect();
+          const folga = item.matches('a, button') ? anel : 0;
+          return {
+            nome: (item.textContent ?? '').trim(),
+            x: x - folga,
+            y: y - folga,
+            largura: width + 2 * folga,
+            altura: height + 2 * folga,
+          };
+        }),
+    ANEL,
+  );
 }
 
-const seCruzam = (uma: Caixa, outra: Caixa, folga: number) =>
-  uma.x < outra.x + outra.largura + folga &&
-  outra.x - folga < uma.x + uma.largura &&
-  uma.y < outra.y + outra.altura + folga &&
-  outra.y - folga < uma.y + uma.altura;
+const seCruzam = (uma: Caixa, outra: Caixa) =>
+  uma.x < outra.x + outra.largura &&
+  outra.x < uma.x + uma.largura &&
+  uma.y < outra.y + outra.altura &&
+  outra.y < uma.y + uma.altura;
 
-// Os pares que se cobrem (a peça também não encosta no anel do foco) e o que passa da tela.
+// Os pares que se cobrem e o que passa da tela.
 async function defeitos(pagina: Page): Promise<string[]> {
-  const { solidos, peca } = await caixasDaSecao(pagina);
-  if (peca.length !== 1) throw new Error(`a seção tem ${peca.length} peças`);
+  const caixas = await caixasDaSecao(pagina);
   const largura = await pagina.evaluate(() => document.documentElement.clientWidth);
   return [
-    ...solidos.flatMap((uma, i) =>
-      solidos
+    ...caixas.flatMap((uma, i) =>
+      caixas
         .slice(i + 1)
-        .filter((outra) => seCruzam(uma, outra, 0))
+        .filter((outra) => seCruzam(uma, outra))
         .map((outra) => `${uma.nome} × ${outra.nome}`),
     ),
-    ...solidos
-      .filter((um) => peca.some((p) => seCruzam(p, um, ANEL)))
-      .map((um) => `peça × ${um.nome}`),
-    ...solidos
+    ...caixas
       .filter((um) => um.x < 0 || um.x + um.largura > largura)
       .map((um) => `${um.nome} fora`),
   ];
 }
 
-test.describe('desenho da seção', () => {
+test.describe('nada transborda nem se cobre', () => {
   for (const [estado, email] of [
     ['com o e-mail das fixtures', EMAIL],
     ['com um e-mail comprido', EMAIL_COMPRIDO],
@@ -280,95 +278,44 @@ test.describe('desenho da seção', () => {
         for (const width of doProjeto<readonly number[]>(LARGURAS)) {
           await page.setViewportSize({ width, height: 720 });
 
-          expect((await caixasDaSecao(page)).solidos).toHaveLength(10);
+          expect(await caixasDaSecao(page)).toHaveLength(9);
           expect(await defeitos(page), `${width} px, letra ${raiz}`).toEqual([]);
         }
       }
     });
 
-  test('controle: acusa a peça em cima do título, dois textos juntos e o que passa da tela', async ({
-    page,
-  }) => {
+  test('controle: acusa dois textos juntos e o que passa da tela', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await expect(secao(page).getByRole('button')).toBeVisible();
     await acrescentarRegra(page, `${SECAO} { position: relative }`);
-    await acrescentarRegra(
-      page,
-      '.contato-peca { position: absolute; top: var(--espaco-8); left: 0 }',
-    );
     await acrescentarRegra(page, '.contato-links { position: relative; left: 100vw }');
     await acrescentarRegra(
       page,
-      '.contato-endereco, .contato-copiar { position: absolute; top: 0; left: 0; display: block }',
+      '.contato > .rotulo, .contato > [data-ilha] { position: absolute; top: 0; left: 0; display: block }',
     );
 
     const achados = await defeitos(page);
 
-    expect(achados).toContain('peça × Contato');
     expect(achados).toContain('GitHub fora');
     expect(achados).toContain(`E-mail × Copiar e-mail`);
   });
 
-  // Como nas telas: no celular, "Sistema completo" embaixo da frase; dali para cima, da peça.
-  test('a peça fica à direita do título, e "Sistema completo", no lugar do desenho', async ({
-    page,
-  }) => {
+  test('controle: acusa os dois botões em que só os anéis do foco se cruzam', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    const caixa = async (seletor: string) => {
-      const achada = await secao(page).locator(seletor).boundingBox();
-      if (!achada) throw new Error(`sem ${seletor} na tela`);
-      return achada;
-    };
-    const [titulo, frase, peca, completo] = await Promise.all(
-      ['h2', '.inicio-frase', '.contato-peca svg', '.contato-completo'].map(caixa),
-    );
-    if (!titulo || !frase || !peca || !completo) throw new Error('faltou uma caixa');
-    const deCima = doProjeto({ celular: frase, tablet: peca, desktop: peca });
+    await expect(secao(page).getByRole('button')).toBeVisible();
+    expect(await defeitos(page)).toEqual([]);
+    await acrescentarRegra(page, '.contato { gap: 8px !important }');
 
-    expect(peca.x, 'a peça à direita da frase').toBeGreaterThan(frase.x + 200);
-    expect(peca.y, 'a peça ao lado do título').toBeLessThan(titulo.y + titulo.height);
-    expect(completo.y, 'embaixo de quem o desenho manda').toBeGreaterThanOrEqual(
-      deCima.y + deCima.height,
-    );
-    const esquerda = doProjeto({ celular: true, tablet: false, desktop: false });
-    expect(completo.x < peca.x - 50, 'à esquerda só no celular').toBe(esquerda);
-  });
-
-  // Quanto falta, em px, da ponta direita da linha da peça até o meio do trilho.
-  const daLinhaAoTrilho = (pagina: Page) =>
-    pagina.locator('.contato-peca').evaluate((peca) => {
-      const linha = getComputedStyle(peca, '::after');
-      const trilho = document.querySelector('main [data-trilho]');
-      if (!trilho) throw new Error('sem o trilho');
-      const traco = parseFloat(getComputedStyle(trilho).borderRightWidth);
-      const ponta = peca.getBoundingClientRect().right + parseFloat(linha.width);
-      return trilho.getBoundingClientRect().right - traco / 2 - ponta;
-    });
-
-  test('a linha da peça chega ao trilho, em todas as larguras', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
-      await page.setViewportSize({ width, height: 720 });
-
-      expect(Math.abs(await daLinhaAoTrilho(page)), `${width} px`).toBeLessThanOrEqual(2);
-    }
-  });
-
-  test('controle: acusa a linha que para antes do trilho', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.contato-peca::after { width: 4px !important }');
-
-    expect(await daLinhaAoTrilho(page)).toBeGreaterThan(2);
+    expect(await defeitos(page)).toContain('Copiar e-mail × Currículo (PDF)');
   });
 });
 
 test.describe('acessibilidade da seção', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  // O que se lê na peça e na mensagem, contra o que está atrás dele, pela razão de contraste da
-  // WCAG: 3 para o desenho (1.4.11) e 4,5 para o texto (1.4.3). No alto contraste, o SVG não troca
-  // de cor sozinho.
-  const semContraste = (pagina: Page) =>
+  // O ✓ do selo da mensagem contra o fundo dele, pela razão de contraste da WCAG: 3 para o desenho
+  // (1.4.11). No alto contraste, o SVG não troca de cor sozinho.
+  const contrasteDoSelo = (pagina: Page) =>
     secao(pagina).evaluate((raiz) => {
       const cor = (seletor: string, qual: 'fill' | 'stroke') => {
         const elemento = raiz.querySelector(seletor);
@@ -391,29 +338,10 @@ test.describe('acessibilidade da seção', () => {
         const [menor = 0, maior = 0] = [luminancia(uma), luminancia(outra)].sort((a, b) => a - b);
         return (maior + 0.05) / (menor + 0.05);
       };
-      return (
-        [
-          [
-            3,
-            'envelope',
-            cor('.requisicao-envelope', 'stroke'),
-            cor('.requisicao-envelope', 'fill'),
-          ],
-          [4.5, '201', cor('.requisicao-codigo', 'fill'), cor('.requisicao-selo', 'fill')],
-          [
-            4.5,
-            'HTTP',
-            cor('.requisicao-texto', 'fill'),
-            cor('.requisicao-caixa-do-rotulo', 'fill'),
-          ],
-          [3, '✓', cor('.copiar-email-selo path', 'stroke'), cor('.copiar-email-selo', 'fill')],
-        ] as const
-      )
-        .filter(([minimo, , frente, fundo]) => razao(frente, fundo) < minimo)
-        .map(([, nome]) => nome);
+      return razao(cor('.copiar-email-selo path', 'stroke'), cor('.copiar-email-selo', 'fill'));
     });
 
-  test('no alto contraste, a peça e o selo da mensagem se leem, no tema claro e no escuro', async ({
+  test('no alto contraste, o selo da mensagem se lê, no tema claro e no escuro', async ({
     page,
   }) => {
     await page.emulateMedia({
@@ -425,28 +353,28 @@ test.describe('acessibilidade da seção', () => {
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
 
-    expect(await semContraste(page)).toEqual([]);
-    // Sem isso, o texto do sistema e o fundo do desenho poderiam ser quase da mesma cor.
-    const cores = await secao(page).evaluate((raiz) => {
+    expect(await contrasteDoSelo(page)).toBeGreaterThanOrEqual(3);
+    // As cores normais também passariam: o fundo do selo tem de ser o do sistema.
+    const [selo, doSistema] = await secao(page).evaluate((raiz) => {
       const prova = document.createElement('p');
       prova.style.color = 'Canvas';
       raiz.append(prova);
-      const envelope = raiz.querySelector('.requisicao-envelope');
-      const lidas = [getComputedStyle(prova).color, envelope && getComputedStyle(envelope).fill];
+      const desenho = raiz.querySelector('.copiar-email-selo');
+      const lidas = [desenho && getComputedStyle(desenho).fill, getComputedStyle(prova).color];
       prova.remove();
       return lidas;
     });
-    expect(cores[1], 'o fundo do envelope é o do sistema').toBe(cores[0]);
+    expect(selo, 'o fundo do selo é o do sistema').toBe(doSistema);
   });
 
-  test('controle: acusa o 201 quase da cor do selo', async ({ page }) => {
+  test('controle: acusa o ✓ quase da cor do selo', async ({ page }) => {
     await permitirCopiar(page);
     await page.goto(`${site()}/pt/`);
     await copiar(page);
     await expect(mensagem(page)).toHaveText(COPIADO);
-    await acrescentarRegra(page, '.requisicao-codigo { fill: rgb(20 90 60) !important }');
+    await acrescentarRegra(page, '.copiar-email-selo path { stroke: rgb(20 90 60) !important }');
 
-    expect(await semContraste(page)).toEqual(['201']);
+    expect(await contrasteDoSelo(page)).toBeLessThan(3);
   });
 
   const analisar = async (pagina: Page) =>

@@ -1,6 +1,5 @@
 // O topo do início (R-01 e R-12), no HTML gerado: o nome no h1, o título, o nível e a
-// modalidade, a frase com o foco, os atalhos que somem quando faltam e os desenhos, que são
-// enfeite, menos a peça Tela, que tem nome (R4). A tela, a dobra e o movimento estão em
+// modalidade, a frase com o foco e os atalhos que somem quando faltam. A dobra está em
 // tests/tela/topo.spec.ts.
 import { text } from 'node:stream/consumers';
 import type { ReactNode } from 'react';
@@ -8,7 +7,6 @@ import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Site } from '../../conteudo/esquemas';
-import { escalaDoNome } from './escala';
 import { Topo } from './Topo';
 
 const NOS_DOIS = (texto: string) => ({ pt: texto, en: texto });
@@ -48,13 +46,12 @@ describe('nome', () => {
     expect(h1?.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('tem o nome inteiro como texto e como nome para o leitor de tela, com as letras separadas', async () => {
+  it('tem o nome inteiro como texto, que é o nome para o leitor de tela', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
     const h1 = pagina.querySelector('h1');
     expect(h1?.textContent).toBe('Pessoa Fictícia');
-    expect(h1?.getAttribute('aria-label')).toBe('Pessoa Fictícia');
-    expect(h1?.querySelectorAll('.topo-letra')).toHaveLength(14);
+    expect(h1?.hasAttribute('aria-label')).toBe(false);
   });
 
   it('guarda os espaços de um nome com mais de duas palavras', async () => {
@@ -65,26 +62,6 @@ describe('nome', () => {
     expect(pagina.querySelector('h1')?.textContent).toBe('Nome de Exemplo');
   });
 
-  it('um nome de uma palavra só fica numa linha, com o mesmo texto e o mesmo nome', async () => {
-    const topo = { ...TOPO, nome: 'Ana' };
-
-    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
-
-    const h1 = pagina.querySelector('h1');
-    expect(h1?.textContent).toBe('Ana');
-    expect(h1?.getAttribute('aria-label')).toBe('Ana');
-    expect(h1?.querySelectorAll('.topo-linha')).toHaveLength(1);
-  });
-
-  it('um acento separado da letra fica na mesma caixa que ela', async () => {
-    const topo = { ...TOPO, nome: 'Zoé Lía'.normalize('NFD') };
-
-    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
-
-    const letras = [...pagina.querySelectorAll('.topo-letra')].map((letra) => letra.textContent);
-    expect(letras).toEqual([...'ZoéLía']);
-  });
-
   it('mostra como texto um nome que parece HTML', async () => {
     const topo = { ...TOPO, nome: '<img src=x onerror=alert(1)>' };
 
@@ -92,70 +69,6 @@ describe('nome', () => {
 
     expect(pagina.querySelector('h1')?.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(pagina.querySelector('img')).toBeNull();
-  });
-});
-
-describe('escala do nome', () => {
-  // As mesmas escalas estão no tests/tela/topo.spec.ts, que confere na tela que o nome cabe.
-  it('um nome do tamanho do real fica na regra do desenho', () => {
-    expect(escalaDoNome('Ivo Gabriel')).toEqual({ celular: 100, desktop: 100 });
-  });
-
-  it('o nome das fixtures cabe inteiro no celular e diminui numa linha só', () => {
-    expect(escalaDoNome('Pessoa Fictícia')).toEqual({ celular: 100, desktop: 70 });
-  });
-
-  // Um pouco acima do que cabe em 100%: 3467 de 3420 milésimos no celular, 4995 de 4978 numa linha.
-  it('um nome logo acima do que cabe já diminui', () => {
-    expect(escalaDoNome('Ruy Chaves').celular).toBe(85);
-    expect(escalaDoNome('Davi Lopez')).toEqual({ celular: 100, desktop: 85 });
-  });
-
-  it('um nome de letras largas diminui mais que um de letras estreitas', () => {
-    expect(escalaDoNome('Nome de Exemplo')).toEqual({ celular: 55, desktop: 55 });
-    expect(escalaDoNome('Pilili de Filiti')).toEqual({ celular: 100, desktop: 85 });
-  });
-
-  it('no celular, conta a linha mais larga, seja a primeira palavra ou o resto', () => {
-    expect(escalaDoNome('Mamma Ivo').celular).toBe(85);
-    expect(escalaDoNome('Ivo Mamma').celular).toBe(85);
-  });
-
-  it('o acento não muda a escala, escrito junto ou separado da letra', () => {
-    expect(escalaDoNome('Ívó Gábríêl')).toEqual({ celular: 100, desktop: 100 });
-    expect(escalaDoNome('Ívó Gábríêl'.normalize('NFD'))).toEqual({ celular: 100, desktop: 100 });
-  });
-
-  it('espaços a mais ou inseparáveis não mudam a escala', () => {
-    expect(escalaDoNome(' Ivo  Gabriel ')).toEqual({ celular: 100, desktop: 100 });
-    expect(escalaDoNome('Ivo\u00a0Gabriel')).toEqual({ celular: 100, desktop: 100 });
-  });
-
-  it('o apóstrofo curvo conta como estreito', () => {
-    expect(escalaDoNome('Ivo D’Ávila')).toEqual({ celular: 100, desktop: 100 });
-  });
-
-  it('uma letra fora da tabela conta como a mais larga', () => {
-    expect(escalaDoNome('ЖЖЖЖ')).toEqual(escalaDoNome('WWWW'));
-  });
-
-  it('um nome curto não cresce além da regra', () => {
-    expect(escalaDoNome('Ana')).toEqual({ celular: 100, desktop: 100 });
-  });
-
-  it('um nome muito longo para no menor passo', () => {
-    expect(escalaDoNome('Maria Aparecida dos Santos Albuquerque Ferreira')).toEqual({
-      celular: 25,
-      desktop: 25,
-    });
-  });
-
-  it('o topo leva as classes da escala, que valem para o nome e para o avatar', async () => {
-    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
-
-    expect(pagina.querySelector('h1')?.closest('.topo')?.className).toBe(
-      'topo topo-escala-celular-100 topo-escala-desktop-70',
-    );
   });
 });
 
@@ -314,42 +227,5 @@ describe('atalhos (R-01 e R-12)', () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={contato} />);
 
     expect(pagina.querySelector('.topo-links')).toBeNull();
-  });
-});
-
-describe('desenhos', () => {
-  it.each([
-    ['pt', 'Tela em React: formulário do pagamento fictício'],
-    ['en', 'Screen in React: the form of the sample payment'],
-  ] as const)('em %s, a peça Tela tem nome (R4)', async (idioma, nome) => {
-    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
-
-    const peca = pagina.querySelector('svg[role="img"]');
-    const titulo = peca?.querySelector('title');
-    expect(titulo?.textContent).toBe(nome);
-    expect(peca?.getAttribute('aria-labelledby')).toBe(titulo?.id);
-    expect(peca?.closest('[aria-hidden="true"]')).toBeNull();
-  });
-
-  it('o avatar, o Lead e as ligações são enfeite, e nada neles recebe o foco', async () => {
-    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
-
-    const enfeites = [...pagina.querySelectorAll('[aria-hidden="true"]')];
-    expect(enfeites.some((enfeite) => enfeite.textContent?.includes('avatar a definir'))).toBe(
-      true,
-    );
-    expect(enfeites.some((enfeite) => enfeite.querySelector('[data-bot="lead"]'))).toBe(true);
-    expect(
-      enfeites.flatMap((enfeite) => [...enfeite.querySelectorAll('a, button, [tabindex]')]),
-    ).toEqual([]);
-  });
-
-  it('só a peça Tela fica fora dos enfeites', async () => {
-    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
-
-    const desenhos = [...pagina.querySelectorAll('svg')].filter(
-      (desenho) => !desenho.closest('[aria-hidden="true"]'),
-    );
-    expect(desenhos.map((desenho) => desenho.getAttribute('role'))).toEqual(['img']);
   });
 });

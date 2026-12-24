@@ -1,8 +1,8 @@
 // A seção de projetos no navegador (R-03), com as fixtures: a ordem, o estado e os links nos dois
 // idiomas; o botão "Detalhes" com o mouse, com o teclado e sem JavaScript; nada que transborda ou
-// se cobre, com os detalhes fechados e abertos e a letra em 16, 20 e 32 px; a peça API ligada ao
-// trilho; o contorno das planejadas; o alto contraste e o axe em cada estado. Os alvos de toque são
-// medidos em estrutura.spec.ts, e o HTML (article, h3, rótulos, listas), em Projetos.test.tsx.
+// se cobre, com os detalhes fechados e abertos e a letra em 16, 20 e 32 px; e o axe em cada estado.
+// Os alvos de toque são medidos em estrutura.spec.ts, e o HTML (article, h3, rótulos, listas), em
+// Projetos.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -283,7 +283,7 @@ type Caixa = { nome: string; x: number; y: number; largura: number; altura: numb
 async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]> {
   return pagina
     .locator(
-      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-rotulo-da-linha, .projetos-planejada, .projetos-ia, .projetos-sem-demonstracao), ${SECAO} svg[role="img"]`,
+      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-rotulo-da-linha, .projetos-planejada, .projetos-ia, .projetos-sem-demonstracao)`,
     )
     .evaluateAll(
       (elementos, anel) =>
@@ -293,7 +293,7 @@ async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]>
             const { x, y, width, height } = elemento.getBoundingClientRect();
             const folga = elemento.matches('summary, a, h2') ? anel : 0;
             return {
-              nome: elemento instanceof SVGElement ? 'peça' : (elemento.textContent ?? ''),
+              nome: elemento.textContent ?? '',
               x: x - folga,
               y: y - folga,
               largura: width + 2 * folga,
@@ -358,7 +358,7 @@ async function transbordam(pagina: Page): Promise<string[]> {
   });
 }
 
-test.describe('desenho das linhas', () => {
+test.describe('nada transborda nem se cobre', () => {
   for (const abertos of [false, true])
     test(`com os detalhes ${abertos ? 'abertos' : 'fechados'}, nada transborda nem se cobre, com a letra em 16, 20 e 32 px`, async ({
       page,
@@ -385,8 +385,8 @@ test.describe('desenho das linhas', () => {
     });
     await page.goto(`${site()}/pt/`);
     await abrirDetalhes(page, true);
-    const textos = page.locator(`${PROJETOS} :is(h3, .projetos-linha, li, dd, .projetos-ia span)`);
-    await expect(page.locator(`${PROJETOS} .projetos-ia span`).first()).toBeVisible();
+    const textos = page.locator(`${PROJETOS} :is(h3, .projetos-linha, li, dd, .projetos-ia)`);
+    await expect(page.locator(`${PROJETOS} .projetos-ia`).first()).toBeVisible();
     await textos.evaluateAll((lista) => {
       for (const texto of lista)
         texto.textContent = 'Infraestruturacomocodigoeobservabilidade'.repeat(3);
@@ -404,7 +404,7 @@ test.describe('desenho das linhas', () => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
       page,
-      '.projetos-titulo { white-space: nowrap; font-size: 9rem !important }',
+      `${PROJETOS} h3 { white-space: nowrap; font-size: 9rem !important }`,
     );
 
     expect(await transbordam(page)).toContain('Projeto fictício');
@@ -416,7 +416,7 @@ test.describe('desenho das linhas', () => {
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-links { margin-top: 0 !important }');
+    await acrescentarRegra(page, '.projetos-links { margin-top: -20px !important }');
 
     expect(cruzamentos(await caixasDaSecao(page))).toContain(
       'Detalhes de Outro projeto fictício × Código de Outro projeto fictício',
@@ -429,206 +429,15 @@ test.describe('desenho das linhas', () => {
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(
-      page,
-      '.projetos-links { margin-top: calc(var(--projetos-botao) + 4px) !important }',
-    );
+    await acrescentarRegra(page, '.projetos-links { margin-top: 4px !important }');
     const par = 'Detalhes de Outro projeto fictício × Código de Outro projeto fictício';
 
     expect(cruzamentos(await caixasDaSecao(page, 0))).not.toContain(par);
     expect(cruzamentos(await caixasDaSecao(page))).toContain(par);
   });
-
-  // Como nas telas: a partir de 768 px, o botão na coluna da direita, na altura do título; no
-  // celular, embaixo do texto. Os links ficam embaixo do botão ou, no celular, ao lado dele.
-  test('o botão e os links ficam no lugar da tela de cada largura', async ({ page }) => {
-    const [width, noCelular] = doProjeto({
-      celular: [360, true],
-      tablet: [768, false],
-      desktop: [1280, false],
-    } as const);
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`${site()}/pt/`);
-    const linha = projeto(page, 'Outro projeto fictício');
-    const caixa = async (seletor: string) => {
-      const lida = await linha.locator(seletor).boundingBox();
-      if (!lida) throw new Error(`sem caixa: ${seletor}`);
-      return { ...lida, direita: lida.x + lida.width, base: lida.y + lida.height };
-    };
-    const [titulo, texto, botao, links] = await Promise.all(
-      ['h3', '.projetos-tecnologias', 'summary', '.projetos-links'].map(caixa),
-    );
-    if (!titulo || !texto || !botao || !links) throw new Error('faltou uma caixa');
-
-    if (noCelular) {
-      expect(botao.x).toBeCloseTo(titulo.x, 0);
-      expect(botao.y).toBeGreaterThan(texto.base);
-      expect(links.x).toBeGreaterThan(botao.direita);
-    } else {
-      expect(botao.direita).toBeCloseTo(width - titulo.x, 0);
-      expect(botao.y).toBeLessThan(titulo.base);
-      expect(botao.x).toBeGreaterThan(texto.x);
-      expect(links.y).toBeGreaterThan(botao.base);
-    }
-  });
-});
-
-// Do meio da porta da peça ao trilho: onde a linha de sinal começa e termina.
-async function ligacaoDaPeca(pagina: Page) {
-  return pagina.locator('.projetos-peca').evaluate((peca) => {
-    const caixa = peca.getBoundingClientRect();
-    const linha = getComputedStyle(peca, '::after');
-    const trilho = document.querySelector('main [data-trilho]')?.getBoundingClientRect();
-    return {
-      visivel: linha.content !== 'none' && parseFloat(linha.height) > 0,
-      sobraAteOTrilho: (trilho?.right ?? NaN) - (caixa.right + parseFloat(linha.width)),
-      tracoDoTrilho: parseFloat(getComputedStyle(peca).getPropertyValue('--traco-forte')),
-    };
-  });
-}
-
-test.describe('peça API (R-36)', () => {
-  test('aparece ligada, com o nome do idioma, e a linha chega ao trilho', async ({ page }) => {
-    const [caminho, nome] = doProjeto({
-      celular: ['/pt/', 'API em Java com Spring Boot: recebe e valida o pagamento'],
-      tablet: ['/en/', 'API in Java with Spring Boot: receives and validates the payment'],
-      desktop: ['/pt/', 'API em Java com Spring Boot: recebe e valida o pagamento'],
-    } as const);
-    await page.goto(`${site()}${caminho}`);
-
-    await expect(page.getByRole('img', { name: nome })).toBeVisible();
-    await expect(page.getByRole('img', { name: nome })).toHaveAttribute('data-estado', 'ligada');
-    const { visivel, sobraAteOTrilho, tracoDoTrilho } = await ligacaoDaPeca(page);
-    expect(visivel).toBe(true);
-    // A linha entra no traço do trilho, sem buraco e sem passar dele.
-    expect(sobraAteOTrilho).toBeGreaterThanOrEqual(-0.5);
-    expect(sobraAteOTrilho).toBeLessThanOrEqual(tracoDoTrilho + 0.5);
-  });
-
-  test('controle: acusa a linha que não chega ao trilho', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-peca::after { width: 4px }');
-    const { sobraAteOTrilho, tracoDoTrilho } = await ligacaoDaPeca(page);
-
-    expect(sobraAteOTrilho).toBeGreaterThan(tracoDoTrilho + 0.5);
-  });
-
-  test('controle: acusa a peça em cima do título', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.inicio-secao { position: relative }');
-    await acrescentarRegra(page, '.projetos-peca { position: absolute; top: 64px; left: 0 }');
-
-    expect(cruzamentos(await caixasDaSecao(page))).toContain('Projetos × peça');
-  });
-});
-
-// No alto contraste, os que perdem o contorno, saem das cores do sistema ou ficam com o texto da
-// cor do fundo.
-async function semContrasteForcado(pagina: Page): Promise<string[]> {
-  return pagina
-    .locator(
-      `${PROJETOS} :is(.projetos-tecnologia, .projetos-estado, .projetos-planejada, .projetos-botao)`,
-    )
-    .evaluateAll((elementos) =>
-      elementos
-        .filter((elemento) => {
-          const estilo = getComputedStyle(elemento);
-          const transparente = estilo.backgroundColor === 'rgba(0, 0, 0, 0)';
-          const fundo = transparente
-            ? getComputedStyle(document.body).backgroundColor
-            : estilo.backgroundColor;
-          return (
-            estilo.forcedColorAdjust === 'none' ||
-            estilo.color === fundo ||
-            !['solid', 'dashed'].includes(estilo.borderTopStyle)
-          );
-        })
-        .map((elemento) => elemento.textContent ?? '?'),
-    );
-}
-
-// Os desenhos da seção que não ficam com o traço da cor do texto do sistema.
-async function desenhosForaDoContraste(pagina: Page): Promise<string[]> {
-  return pagina
-    .locator(`${SECAO} :is(.projetos-icone, svg[role="img"])`)
-    .evaluateAll((desenhos) => {
-      const amostra = document.createElement('i');
-      amostra.style.color = 'CanvasText';
-      document.body.append(amostra);
-      const doTexto = getComputedStyle(amostra).color;
-      amostra.remove();
-      return desenhos
-        .filter((desenho) => getComputedStyle(desenho).stroke !== doTexto)
-        .map((desenho) => desenho.getAttribute('class') ?? '?');
-    });
-}
-
-// O traço do contorno de cada tecnologia da lista com esse nome.
-const contornos = (pagina: Page, lista: string) =>
-  pagina
-    .locator(`${SECAO} ul[aria-label="${lista}"] > li`)
-    .evaluateAll((itens) => itens.map((item) => getComputedStyle(item).borderTopStyle));
-
-test.describe('tecnologias (decisão 8 da prévia)', () => {
-  test('as usadas têm o contorno contínuo, e as planejadas, tracejado', async ({ page }) => {
-    const [caminho, usadas, planejadas] = doProjeto({
-      celular: ['/pt/', 'Tecnologias', 'Tecnologias planejadas'],
-      tablet: ['/en/', 'Technologies', 'Planned technologies'],
-      desktop: ['/pt/', 'Tecnologias', 'Tecnologias planejadas'],
-    } as const);
-    await page.goto(`${site()}${caminho}`);
-
-    expect(await contornos(page, planejadas)).toEqual(['dashed', 'dashed']);
-    const dasUsadas = await contornos(page, usadas);
-    expect(dasUsadas.length, 'há usadas').toBeGreaterThan(2);
-    expect(new Set(dasUsadas)).toEqual(new Set(['solid']));
-  });
-
-  test('controle: acusa a planejada com o contorno da usada', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.projetos-tecnologia { border-style: solid !important }');
-
-    expect(await contornos(page, 'Tecnologias planejadas')).toEqual(['solid', 'solid']);
-  });
 });
 
 test.describe('acessibilidade da seção', () => {
-  test('no alto contraste, os chips, o estado e o botão continuam à vista', async ({ page }) => {
-    await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto(`${site()}/pt/`);
-
-    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
-    await expect(page.locator('.projetos-tecnologia').first()).toBeVisible();
-    expect(await semContrasteForcado(page)).toEqual([]);
-    expect(await desenhosForaDoContraste(page)).toEqual([]);
-  });
-
-  test('controle: fora do alto contraste, acusa os ícones e a peça', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    const acusados = await desenhosForaDoContraste(page);
-
-    expect(acusados).toContain('api');
-    expect(acusados).toContain('projetos-icone');
-  });
-
-  // O WebKit não tem forced-color-adjust: ali, quem sai das cores do sistema aparece como texto da
-  // cor do fundo.
-  test('controle: acusa o chip sem contorno, e o texto que se perde no fundo', async ({ page }) => {
-    const noWebKit = test.info().project.name.startsWith('webkit');
-    const [regra, acusado] = doProjeto({
-      celular: ['.projetos-tecnologia-planejada { border-style: none }', 'Docker'],
-      tablet: ['.projetos-estado { color: var(--superficie-pagina) }', 'Concluído'],
-      desktop: noWebKit
-        ? ['.projetos-planejada { color: var(--superficie-pagina) }', 'planejada']
-        : ['.projetos-planejada { forced-color-adjust: none }', 'planejada'],
-    } as const);
-    await page.goto(`${site()}/pt/`);
-    expect(await semContrasteForcado(page)).toEqual([]);
-    await acrescentarRegra(page, regra);
-
-    expect(await semContrasteForcado(page)).toContain(acusado);
-  });
-
   const analisar = (pagina: Page) =>
     new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze();
 

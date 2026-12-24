@@ -6,22 +6,12 @@
 @import './comuns.css';
 @import '../ilhas/CopiarEmail.css';
 @import '../ilhas/Menu.css';
-@import '../paginas/Bot.css';
 @import '../paginas/Cabecalho.css';
-@import '../paginas/Estacao.css';
 @import '../paginas/Idiomas.css';
 @import '../paginas/Inicio.css';
 @import '../paginas/NaoEncontrada.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';
+/* Só a imagem de prévia do link usa estas duas, até a imagem nova (issue #202). */
 @import '../pecas/API.css';
-@import '../pecas/Autenticacao.css';
-@import '../pecas/CI.css';
-@import '../pecas/Conteiner.css';
 @import '../pecas/PecaTela.css';
-@import '../pecas/Requisicao.css';
-@import '../secoes/contato/Contato.css';
-@import '../secoes/habilidades/Habilidades.css';
-@import '../secoes/projetos/Projetos.css';
-@import '../secoes/sobre/Sobre.css';
-@import '../secoes/topo/Topo.css';

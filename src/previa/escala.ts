@@ -1,11 +1,12 @@
-// O tamanho do nome no topo. A regra fluida do design-system.md ("O nome é fluido") foi medida
+// O tamanho do nome na imagem de prévia, o mesmo do topo no visual da Bancada, até a imagem nova
+// (issue #202). A regra fluida do design-system.md ("O nome é fluido") foi medida
 // com o nome real; um nome mais largo diminui até caber. O que conta é a largura das letras, e
 // não quantas são: um "m" ocupa o mesmo que três "i".
 const PASSOS = [100, 85, 70, 55, 40, 25] as const;
 export type Escala = (typeof PASSOS)[number];
 
 // O que cabe com a escala em 100%, em milésimos do tamanho da letra: a largura do h1 dividida
-// pelo tamanho do nome (--nome, no Topo.css), na largura de tela em que sobra menos. No celular,
+// pelo tamanho do nome no topo daquele desenho, na largura de tela em que sobra menos. No celular,
 // 301 / 88 px (tela de 349 px). Numa linha só, 1155 / 232 px (tela de 1290 px): o h1 tem
 // 1152 px, e o nome pode passar 3 px dele, na margem antes do trilho.
 const CABE = { celular: 3420, desktop: 4978 };

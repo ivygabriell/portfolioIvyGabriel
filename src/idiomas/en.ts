@@ -39,7 +39,7 @@ export const en: Textos = {
   },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
-  topo: { avatarADefinir: 'avatar to come', curriculo: 'Résumé (PDF)' },
+  topo: { curriculo: 'Résumé (PDF)' },
   projetos: {
     abertura: aberturaDosProjetos,
     estados: { 'em-construcao': 'In progress', concluido: 'Completed', arquivado: 'Archived' },
@@ -64,10 +64,8 @@ export const en: Textos = {
     abertura: 'The pieces I build with.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
     rede: 'linked in a network',
-    redeCurta: 'networked',
   },
   sobre: {
-    cracha: 'Access · about me',
     acessos: 'Access granted',
     liberado: 'granted',
     ordinal,
@@ -80,24 +78,17 @@ export const en: Textos = {
   },
   contato: {
     abertura: 'Shall we talk about a role?',
-    completo: 'System complete',
     copiar: 'Copy email',
     copiado: 'Email copied.',
     naoCopiado: 'Could not copy. Copy it by hand: the email is already selected.',
   },
   pecas: {
     api: 'API in Java with Spring Boot: receives and validates the payment',
-    autenticacao: 'Authentication with a JWT token: allows or blocks the request',
-    ci: 'CI: tests, builds and publishes',
-    conteiner: 'Docker container: where the API runs',
-    requisicao: 'HTTP request: the payment travels and comes back with the status',
-    tela: 'Screen in React: the form of the sample payment',
   },
   rodape: {
     focoEm: 'focused on',
     email: 'Email',
     voltarAoTopo: 'Back to top',
-    ateLogo: 'See you!',
   },
   naoEncontrada: {
     titulo: 'Page not found',

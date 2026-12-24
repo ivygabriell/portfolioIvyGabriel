@@ -1,10 +1,8 @@
 /* O que vale para toda página: as medidas da tela, o texto, os títulos e o foco. O celular
    vem primeiro, e as telas maiores só acrescentam. */
 :root {
-  /* A margem da página e a distância do conteúdo até a borda de fora do trilho, que corre à
-     direita dele. Tirado o traço de 3 px, sobra mais que os 6 px do anel de foco. */
+  /* A margem da página. */
   --margem: var(--espaco-5);
-  --ate-o-trilho: var(--espaco-3);
   /* O anel de foco; o rodapé, que é escuro, troca a cor. */
   --anel-de-foco: var(--acao-foco);
   --sublinhado: var(--destaque-sinal);
@@ -13,7 +11,6 @@
 @media (width >= 768px) {
   :root {
     --margem: var(--espaco-6);
-    --ate-o-trilho: var(--espaco-4);
   }
 }
 
@@ -21,7 +18,6 @@
   :root {
     /* Acima de 1280 px, o conteúdo fica no meio, com os mesmos 1152 px. */
     --margem: max(var(--espaco-8), (100% - 1152px) / 2);
-    --ate-o-trilho: var(--espaco-6);
   }
 }
 
@@ -86,9 +82,12 @@ ul {
   margin: 0;
 }
 
+/* Sem marcador à vista, com um texto vazio no lugar do none: com none, o WebKit deixa de dizer ao
+   leitor de tela que é uma lista. Vale enquanto o li é list-item: o flex vai num elemento dentro
+   dele. */
 ul {
   padding: 0;
-  list-style: none;
+  list-style: '';
 }
 
 h1,

@@ -1,5 +1,5 @@
 // A seção de projetos no HTML do build (R-03), sem rodar script: o que vale aqui vale também sem
-// JavaScript. O desenho e o abrir e fechar dos detalhes são conferidos no navegador, em
+// JavaScript. O abrir e fechar dos detalhes é conferido no navegador, em
 // tests/tela/projetos.spec.ts.
 import { text } from 'node:stream/consumers';
 import { prerenderToNodeStream } from 'react-dom/static';
@@ -8,7 +8,7 @@ import { lerHtml } from '../../../scripts/ler-html.mjs';
 import type { Conteudo, Projeto } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
 import type { Idioma } from '../../idiomas/tipos';
-import { fraseDosProjetos, PecasDeProjetos, Projetos } from './Projetos';
+import { fraseDosProjetos, Projetos } from './Projetos';
 
 const MINIMO: Projeto = {
   id: 'minimo',
@@ -122,7 +122,7 @@ describe('cada projeto (R-03)', () => {
     expect(pagina.querySelector('dl')).toBeNull();
   });
 
-  it('sem o que a IA gerou, a linha dela some, com o ícone', async () => {
+  it('sem o que a IA gerou, a linha dela some', async () => {
     const pagina = await abrir('pt', { ...COMPLETO, feitoComIa: undefined });
 
     expect(pagina.querySelectorAll('details dt')).toHaveLength(3);
@@ -142,30 +142,11 @@ describe('cada projeto (R-03)', () => {
     ['en', 'em-construcao', 'In progress'],
     ['en', 'concluido', 'Completed'],
     ['en', 'arquivado', 'Archived'],
-  ] as const)(
-    'em %s, o estado %s diz "%s", com o ícone fora do leitor de tela',
-    async (...caso) => {
-      const [idioma, estado, palavra] = caso;
-      const pagina = await abrir(idioma, { ...MINIMO, estado });
+  ] as const)('em %s, o estado %s diz "%s"', async (...caso) => {
+    const [idioma, estado, palavra] = caso;
+    const pagina = await abrir(idioma, { ...MINIMO, estado });
 
-      expect(textos(pagina, '.projetos-estado')).toEqual([palavra]);
-      expect(pagina.querySelectorAll('.projetos-estado svg[aria-hidden="true"]')).toHaveLength(1);
-    },
-  );
-
-  it('cada estado tem o próprio desenho', async () => {
-    const pagina = await abrir(
-      'pt',
-      { ...MINIMO, id: 'a', estado: 'em-construcao' },
-      { ...MINIMO, id: 'b', estado: 'concluido' },
-      { ...MINIMO, id: 'c', estado: 'arquivado' },
-    );
-    const desenhos = [...pagina.querySelectorAll('.projetos-estado svg')].map((icone) =>
-      [...icone.children].map((traco) => traco.getAttribute('d') ?? traco.tagName).join(' '),
-    );
-
-    expect(desenhos).toHaveLength(3);
-    expect(new Set(desenhos).size).toBe(3);
+    expect(textos(pagina, '.projetos-estado')).toEqual([palavra]);
   });
 
   it('mostra como texto um conteúdo que parece HTML', async () => {
@@ -333,23 +314,5 @@ describe('frase da abertura (R-03, nicho financeiro)', () => {
 
   it('sem nenhum projeto de finanças, não há frase', async () => {
     expect(fraseDosProjetos('pt', await comFinancas(0))).toBeUndefined();
-  });
-});
-
-describe('peça da seção (R-36)', () => {
-  it.each([
-    ['pt', 'API em Java com Spring Boot: recebe e valida o pagamento'],
-    ['en', 'API in Java with Spring Boot: receives and validates the payment'],
-  ] as const)('em %s, a peça API abre a seção, ligada e com nome', async (idioma, nome) => {
-    const { prelude } = await prerenderToNodeStream(<PecasDeProjetos idioma={idioma} />);
-
-    const pagina = lerHtml(`<body>${await text(prelude)}</body>`);
-    const peca = pagina.querySelector('svg[role="img"]');
-
-    expect(pagina.getElementById(peca?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
-      nome,
-    );
-    expect(peca?.getAttribute('data-estado')).toBe('ligada');
-    expect(peca?.closest('[aria-hidden="true"]')).toBeNull();
   });
 });

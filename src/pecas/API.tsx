@@ -1,5 +1,6 @@
-// A peça API (design-system.md, "Peças do sistema"): a engrenagem com o rótulo Spring. Abre a
-// seção de projetos, ligada ao trilho (R-36). O nome acessível vem do idioma da página (R4).
+// A peça API (design-system.md, "Peças do sistema"): a engrenagem com o rótulo Spring.
+// Nenhuma página a usa: fica só para a imagem de prévia do link, até a imagem nova (issue #202), e
+// aqui, porque o scripts/imagem-de-previa.mjs lê o CSS deste caminho.
 import { useId } from 'react';
 import { TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';

@@ -1,29 +1,14 @@
 // A peça Tela (design-system.md, "Peças do sistema"): o formulário em miniatura, o rótulo React
-// e as duas portas. O topo a usa ligada, com nome (R4); a 404, desligada, como enfeite, com o
-// cabo solto e o selo ✕ 404 que ela mesma desenha. O data-estado, gancho de teste do estado,
-// ainda falta aqui, e já existe na CI e no Contêiner: entra com o movimento das peças (R-36).
-import type { ReactNode } from 'react';
-
+// e as duas portas. Nenhuma página a usa: fica só para a imagem de prévia do link, até a imagem nova
+// (issue #202), e aqui, porque o scripts/imagem-de-previa.mjs lê o CSS deste caminho.
 interface Propriedades {
   /** Até que largura da tela a peça fica pequena, sem o rótulo, que não caberia. */
   pequenaAte: 767 | 1023;
-  /** Com nome, a peça é uma imagem para o leitor de tela; sem ele, quem a usa a esconde. */
-  nome?: { id: string; texto: string };
-  /** O que fica por trás do corpo e o que fica na frente de tudo, como o cabo e o selo. */
-  atras?: ReactNode;
-  frente?: ReactNode;
 }
 
-export function PecaTela({ pequenaAte, nome, atras, frente }: Propriedades) {
+export function PecaTela({ pequenaAte }: Propriedades) {
   return (
-    <svg
-      className={`peca-tela peca-tela-pequena-ate-${pequenaAte}`}
-      viewBox="0 0 170 170"
-      role={nome ? 'img' : undefined}
-      aria-labelledby={nome?.id}
-    >
-      {nome && <title id={nome.id}>{nome.texto}</title>}
-      {atras}
+    <svg className={`peca-tela peca-tela-pequena-ate-${pequenaAte}`} viewBox="0 0 170 170">
       <rect className="peca-tela-corpo" x="1" y="1" width="168" height="168" rx="4" />
       <rect className="peca-tela-janela" x="33" y="34" width="102" height="74" rx="8" />
       <path className="peca-tela-campo" d="M47 47H121V57H47ZM47 65H121V75H47Z" />
@@ -36,7 +21,6 @@ export function PecaTela({ pequenaAte, nome, atras, frente }: Propriedades) {
       </g>
       <circle className="peca-tela-sinal" cx="1" cy="85" r="8" />
       <circle className="peca-tela-sinal" cx="169" cy="85" r="8" />
-      {frente}
     </svg>
   );
 }

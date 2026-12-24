@@ -941,33 +941,6 @@ test.describe('o link focado aparece inteiro', () => {
   });
 });
 
-// A abertura das seções (Inicio.css), como nas telas: a peça sozinha fica ao lado do título em
-// toda largura; as duas das habilidades, no celular, ficam em cima dele.
-test('a peça sozinha fica ao lado do título, e as duas das habilidades, em cima no celular', async ({
-  page,
-}) => {
-  await page.goto(`${site()}/pt/`);
-  await letrasProntas(page);
-  const lugares = await page.locator('.inicio-abertura').evaluateAll((aberturas) =>
-    aberturas.map((abertura) => {
-      const titulo = abertura.querySelector('h2');
-      const texto = abertura.querySelector('.inicio-abertura-texto')?.getBoundingClientRect();
-      const peca = abertura.querySelector('svg[role="img"]')?.getBoundingClientRect();
-      if (!titulo || !texto || !peca) throw new Error('faltou o título ou a peça');
-      const lugar =
-        peca.left >= texto.right ? 'ao lado' : peca.bottom <= texto.top ? 'em cima' : 'no texto';
-      return `${titulo.textContent}: ${lugar}`;
-    }),
-  );
-
-  expect(lugares).toEqual([
-    'Projetos: ao lado',
-    `Habilidades: ${doProjeto({ celular: 'em cima', tablet: 'ao lado', desktop: 'ao lado' })}`,
-    'Sobre mim: ao lado',
-    'Contato: ao lado',
-  ]);
-});
-
 // As próximas seções trazem botões, rádios, caixas de marcar e "Detalhes" (design-system.md): a
 // folga do cabeçalho vale para eles também. Cada um começa atrás do cabeçalho e recebe o foco.
 // Campos de texto ficam de fora: o site não tem formulário, e o WebKit, para mostrar o cursor,
@@ -1236,6 +1209,62 @@ test.describe('nomes das regiões', () => {
   });
 });
 
+// O WebKit tira da árvore de acessibilidade a lista em que nenhum item tem marcador, e o VoiceOver
+// deixa de dizer "lista, N itens". Marcador, ali, é o item continuar list-item com um
+// list-style-type que não seja none; o texto vazio conta e não desenha nada
+// (determineListRoleWithCleanChildren, em AccessibilityNodeObject.cpp do WebKit). O leitor de tela
+// de verdade é da T17 (#68).
+test.describe('listas no Safari', () => {
+  // Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+  const acrescentarRegra = (pagina: Page, regra: string) =>
+    pagina.evaluate((texto) => {
+      const folha = document.styleSheets[0];
+      if (!folha) throw new Error('a página não tem a folha do site');
+      folha.insertRule(texto, folha.cssRules.length);
+    }, regra);
+  const listasSemMarcador = (pagina: Page) =>
+    pagina.locator('ul').evaluateAll((listas) =>
+      listas
+        .filter((lista) =>
+          [...lista.children].every((item) => {
+            const { display, listStyleType } = getComputedStyle(item);
+            return display !== 'list-item' || listStyleType === 'none';
+          }),
+        )
+        .map((lista) => lista.className || lista.parentElement?.className),
+    );
+  const marcadores = (pagina: Page) =>
+    pagina
+      .locator('ul > li')
+      .evaluateAll((itens) => [
+        ...new Set(itens.map((item) => getComputedStyle(item).listStyleType)),
+      ]);
+
+  for (const caminho of ['/pt/', '/en/'])
+    test(`em ${caminho}, toda lista tem o marcador que o Safari exige, sem desenho`, async ({
+      page,
+    }) => {
+      await page.goto(`${site()}${caminho}`);
+
+      expect(await page.locator('ul').count()).toBeGreaterThan(10);
+      expect(await listasSemMarcador(page)).toEqual([]);
+      expect(await marcadores(page)).toEqual(['""']);
+    });
+
+  test('controle: acusa a lista sem marcador e a de itens que não são list-item', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.topo-links { list-style: none }');
+    await acrescentarRegra(page, '.contato-links > li { display: flex }');
+
+    expect(await listasSemMarcador(page)).toEqual([
+      'topo-links inicio-fila',
+      'contato-links inicio-fila',
+    ]);
+  });
+});
+
 test('as letras são as do site, nos pesos do catálogo', async ({ page }) => {
   await abrirComAIlha(page);
 
@@ -1305,6 +1334,61 @@ test.describe('idioma no cabeçalho', () => {
         );
       expect(atual, lugar).not.toBe(outro);
     }
+  });
+});
+
+test.describe('botões no alto contraste', () => {
+  // Os botões à vista sem contorno, fora das cores do sistema ou com o texto da cor do fundo.
+  const semContraste = (pagina: Page) =>
+    pagina
+      .locator('.botao')
+      .filter({ visible: true })
+      .evaluateAll((botoes) =>
+        botoes
+          .filter((botao) => {
+            const estilo = getComputedStyle(botao);
+            return (
+              estilo.borderTopStyle !== 'solid' ||
+              parseFloat(estilo.borderTopWidth) === 0 ||
+              estilo.forcedColorAdjust === 'none' ||
+              estilo.color === estilo.backgroundColor
+            );
+          })
+          .map((botao) => botao.textContent),
+      );
+
+  async function abrirNoAltoContraste(pagina: Page): Promise<void> {
+    await abrirComAIlha(pagina);
+    await expect(pagina.getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
+    await pagina.emulateMedia({ forcedColors: 'active' });
+    expect(await pagina.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  }
+
+  test('cada botão continua com contorno e texto legível', async ({ page }) => {
+    await abrirNoAltoContraste(page);
+
+    // Os dois do topo, os dois do contato e "Voltar ao topo".
+    expect(
+      await page.locator(':is(main, footer) .botao').filter({ visible: true }).count(),
+    ).toBeGreaterThanOrEqual(5);
+    expect(await semContraste(page)).toEqual([]);
+  });
+
+  test('controle: acusa o botão sem contorno e o que tem o texto da cor do fundo', async ({
+    page,
+  }) => {
+    await abrirNoAltoContraste(page);
+    // O <style> novo a CSP bloquearia. O texto e o fundo iguais valem também com as cores do sistema.
+    await page.evaluate(() => {
+      const folha = document.styleSheets[0];
+      folha?.insertRule('.topo-contato { border-style: none !important }', folha.cssRules.length);
+      folha?.insertRule(
+        '.copiar-email-botao { color: Canvas !important; background: Canvas !important }',
+        folha.cssRules.length,
+      );
+    });
+
+    expect(await semContraste(page)).toEqual(['Contato', 'Copiar e-mail']);
   });
 });
 

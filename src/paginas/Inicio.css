@@ -1,67 +1,60 @@
+/* O início em HTML simples, até o desenho da identidade nova: só o respiro para ler. */
 .inicio {
-  position: relative;
-  padding: 0 var(--margem) var(--espaco-9);
+  padding: var(--espaco-5) var(--margem) var(--espaco-9);
+  overflow-wrap: anywhere;
 }
 
-/* O lugar da seção: o que entra nela vem nas tarefas de cada uma. */
 .inicio-secao {
-  padding-block: var(--espaco-8);
+  padding-top: var(--espaco-8);
 }
 
-/* A abertura da seção que tem frase ou peças (Inicio.tsx): o h2 e a frase de um lado e as
-   peças do outro, na altura do título. O h2 vem primeiro no HTML. No celular, as peças ficam
-   numa linha só delas, acima do título (wrap-reverse); de 768 px para cima, ao lado dele, e
-   descem para a linha de baixo quando o título ou a letra crescem, sem cobri-lo. */
-.inicio-abertura {
+.inicio-secao :is(article, section, div) + :is(article, section, div) {
+  margin-top: var(--espaco-6);
+}
+
+.inicio :is(h3, p, ul, dl, details) {
+  margin-block: var(--espaco-3) 0;
+}
+
+.inicio dd {
+  margin-left: 0;
+}
+
+/* A linha do texto não passa do que se lê bem. */
+.inicio :is(p, dl) {
+  max-width: 44rem;
+}
+
+/* O alvo de toque de 44 px, com a seta do navegador, que diz se está aberto. */
+.inicio summary {
+  padding-block: var(--espaco-3);
+  cursor: pointer;
+  font-weight: var(--peso-negrito);
+  /* Um rem a mais que a margem comum (base.css). No foco, o Firefox não rola quando sobra mais de
+     uma linha do alvo abaixo da folga: com 2rem, o botão podia parar com o anel embaixo do
+     cabeçalho. */
+  scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 3rem);
+}
+
+/* Botões ou links lado a lado, que descem quando não cabem. */
+.inicio-fila {
   display: flex;
-  flex-wrap: wrap-reverse;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--espaco-5) var(--espaco-6);
+  margin-top: var(--espaco-4);
+  gap: var(--espaco-3) var(--espaco-5);
 }
 
-.inicio-abertura-texto {
-  min-width: 0;
-  flex: 1 1 100%;
+/* Um embaixo do outro, sem que o anel de foco de um encoste no vizinho. */
+.inicio-coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: var(--espaco-4);
+  gap: var(--espaco-4);
 }
 
-.inicio-frase {
-  margin-top: var(--espaco-3);
-  color: var(--texto-secundario);
-}
-
-/* No celular, a peça sozinha fica ao lado do título, no alto dele, como nas telas de 360. O texto
-   pede só a largura da palavra mais comprida: se ela e a peça não couberem lado a lado (um título
-   longo, a letra grande), a peça vai para a linha de cima. Com duas peças, vale a regra de cima. */
-@media (width < 768px) {
-  .inicio-abertura:not(:has(svg[role='img'] ~ svg[role='img'])) {
-    align-items: start;
-  }
-
-  .inicio-abertura:not(:has(svg[role='img'] ~ svg[role='img'])) .inicio-abertura-texto {
-    flex-basis: min-content;
-  }
-}
-
-/* O trilho desce pela direita e continua no rodapé (Estacao.css). */
-.inicio-trilho {
-  position: absolute;
-  top: var(--espaco-8);
-  right: calc(var(--margem) - var(--ate-o-trilho));
-  bottom: 0;
-  border-right: var(--traco-forte) solid var(--destaque-linha-ligada);
-}
-
-@media (width >= 768px) {
-  .inicio-abertura {
-    flex-wrap: wrap;
-  }
-
-  .inicio-abertura-texto {
-    flex-basis: auto;
-  }
-
-  .inicio-frase {
-    font-size: var(--tamanho-3);
-  }
+/* Aqui, quem separa é o vão. Os links ficam de fora: no foco, a margem deles muda (comuns.css). */
+.inicio :is(.inicio-fila, .inicio-coluna) > :is(p, ul, div) {
+  margin-block: 0;
 }

@@ -1,5 +1,5 @@
 // A seção de contato no HTML do build (R-06 e R-12), sem rodar script: o que vale aqui vale
-// também sem JavaScript. A ilha é conferida em src/ilhas/ilhas.test.tsx, e o desenho no navegador,
+// também sem JavaScript. A ilha é conferida em src/ilhas/ilhas.test.tsx, e a seção no navegador,
 // em tests/tela/contato.spec.ts.
 import { renderToString } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import type { Curriculo } from '../../conteudo/curriculo';
 import type { Conteudo } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
 import type { Idioma } from '../../idiomas/tipos';
-import { Contato, PecaDeContato } from './Contato';
+import { Contato } from './Contato';
 
 let conteudo: Conteudo;
 beforeAll(async () => {
@@ -69,21 +69,5 @@ describe('currículo (R-12)', () => {
 
   it('sem o PDF, não há botão', () => {
     expect(abrir('pt', conteudo).querySelector('.botao')).toBeNull();
-  });
-});
-
-describe('peça da seção (R-36)', () => {
-  it.each([
-    ['pt', 'Requisição HTTP: o pagamento viaja e volta com o status', 'Sistema completo'],
-    ['en', 'HTTP request: the payment travels and comes back with the status', 'System complete'],
-  ] as const)('em %s, a peça sai ligada, com o nome do idioma', (idioma, nome, completo) => {
-    const pagina = lerHtml(renderToString(<PecaDeContato idioma={idioma} />));
-    const peca = pagina.querySelector('svg[role="img"]');
-
-    expect(pagina.getElementById(peca?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
-      nome,
-    );
-    expect(peca?.getAttribute('data-estado')).toBe('ligada');
-    expect(pagina.querySelector('p')?.textContent).toBe(completo);
   });
 });

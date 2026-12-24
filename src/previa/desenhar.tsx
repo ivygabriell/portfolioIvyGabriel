@@ -9,7 +9,7 @@ import type { Idioma } from '../idiomas/tipos';
 import { IDIOMAS } from '../paginas/Idiomas';
 import { API } from '../pecas/API';
 import { PecaTela } from '../pecas/PecaTela';
-import { escalaDoNome } from '../secoes/topo/escala';
+import { escalaDoNome } from './escala';
 import { textoGuardado, textosDaImagem } from './textos';
 
 // Onde cada texto precisa acabar: o nome, antes da porta de sinal; os outros, antes das peças.

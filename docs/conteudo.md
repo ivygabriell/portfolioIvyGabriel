@@ -38,7 +38,7 @@ conteudo/
 2. Troque `categoria` pelo id de outra categoria. As categorias ficam em `conteudo/site.ts`, em `habilidades.categorias`.
 3. Troque `ordem` pela posição do item na categoria nova (veja "A ordem na página", abaixo).
 4. Para criar uma categoria, acrescente `{ id: 'banco-de-dados', nome: { pt: 'Banco de dados', en: 'Databases' }, icone: 'banco' }` nessa lista. O id usa só letras minúsculas sem acento, números e hífen. O `icone` é opcional (veja "Categoria de habilidades", abaixo).
-5. Para a categoria virar o módulo escuro, com os itens ligados em rede, acrescente `rede: true` nela. Só uma categoria pode ter a rede.
+5. Para a categoria dizer que os itens são ligados em rede, acrescente `rede: true` nela. Só uma categoria pode ter a rede.
 6. Rode `AMBIENTE=previa npm run build`.
 
 Uma categoria sem nenhuma habilidade não aparece na página; sem nenhuma habilidade, a seção e o item do menu somem.
@@ -154,22 +154,22 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `evento`    | sim         | o evento, nos dois idiomas, com a preposição, porque continua o título: `'no Evento de Exemplo'` e `'at the Sample Event'` |
 | `duracao`   | sim         | quanto durou, nos dois idiomas, como `'24 horas'`                                                                          |
 | `frase`     | sim         | o que foi feito, numa frase, nos dois idiomas; vem depois da duração e dos dois-pontos                                     |
-| `valor`     | sim         | o texto da etiqueta, nos dois idiomas, como `'Prêmio de exemplo'`                                                          |
+| `valor`     | sim         | o que foi ganho, nos dois idiomas, como `'Prêmio de exemplo'`                                                              |
 | `link`      | não         | a sua publicação sobre o prêmio, começando com `https://` e sem nada do `?` ou do `#` em diante                            |
 
 - O nome do time não tem campo, porque a página não o mostra (R-19). Não o escreva nos outros textos nem nos comentários do arquivo, que também são públicos.
 - Abra a publicação antes e confira se ela não expõe colegas que não autorizaram.
 
-Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, o crachá fica com o texto; sem `texto`, com a lista; sem os dois, o crachá some. Sem `premio`, a medalha some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
+Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, fica o texto; sem `texto`, a lista. Sem `premio`, o prêmio some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
 
 **Categoria de habilidades** (cada item de `habilidades.categorias`)
 
-| Campo   | Obrigatório | O que é                                                                                                                              |
-| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`    | sim         | o id, com letras minúsculas sem acento, números e hífen, como `'banco-de-dados'`                                                     |
-| `nome`  | sim         | o nome da categoria, nos dois idiomas                                                                                                |
-| `icone` | não         | um destes: `'chaves'`, `'blocos'`, `'banco'`, `'engrenagem'`, `'lupa'`, `'quadro'`, `'idiomas'`, `'grafo'`; sem ele, um ícone neutro |
-| `rede`  | não         | `true` para o módulo escuro, com os itens ligados em rede; só uma categoria pode ter                                                 |
+| Campo   | Obrigatório | O que é                                                                                                                               |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`    | sim         | o id, com letras minúsculas sem acento, números e hífen, como `'banco-de-dados'`                                                      |
+| `nome`  | sim         | o nome da categoria, nos dois idiomas                                                                                                 |
+| `icone` | não         | um destes: `'chaves'`, `'blocos'`, `'banco'`, `'engrenagem'`, `'lupa'`, `'quadro'`, `'idiomas'`, `'grafo'`; o site ainda não o mostra |
+| `rede`  | não         | `true` para dizer que os itens são ligados em rede; só uma categoria pode ter                                                         |
 
 **Projeto** (`projetos/`)
 
@@ -182,7 +182,7 @@ O mínimo é o título, o estado e pelo menos um entre `problema` e `oQueFiz`. O
 | `problema`, `oQueFiz`         | um dos dois | o problema que o projeto resolve e o que você fez, nos dois idiomas                                             |
 | `decisao`, `aprendizado`      | não         | uma decisão técnica e o que você aprendeu, nos dois idiomas                                                     |
 | `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                 |
-| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto; aparecem com contorno tracejado e a palavra "planejada"             |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto; aparecem numa lista à parte, com a palavra "planejada"              |
 | `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                          |
 | `fim`                         | não         | o mês em que terminou                                                                                           |
 | `destaque`                    | não         | `true` para aparecer entre os destaques                                                                         |
@@ -193,7 +193,7 @@ O mínimo é o título, o estado e pelo menos um entre `problema` e `oQueFiz`. O
 
 Como o projeto aparece:
 
-- **O primeiro projeto da página fica aberto**, se tiver `destaque: true`. Os outros aparecem em linhas, com o botão "Detalhes".
+- **O primeiro projeto da página fica aberto**, se tiver `destaque: true`. Os outros ficam fechados, com o botão "Detalhes".
 - **A linha à vista** é a de `financas`; sem ela, a do `problema`; sem ele, a de `oQueFiz`. Os outros textos ficam em "Detalhes". Sem nenhum outro texto, o botão some.
 - **Sem `demonstracao`**, o projeto diz "Sem demonstração online". Sem `repositorio`, só o link do código some.
 - **A frase embaixo do título "Projetos"** conta os projetos com `financas`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
@@ -231,7 +231,7 @@ Só entra curso concluído.
 
 Como as certificações aparecem:
 
-- **Um cartão por emissor**, com a soma das `horas` e os temas de todos os cursos dele. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
+- **Uma lista por emissor**, com a soma das `horas` e os temas de todos os cursos dele. O curso sem `horas` não entra na soma; sem nenhuma, aparece só o emissor.
 - **Se você tem só o total por emissor**, faça um arquivo só para ele, com o total em `horas` e todos os temas.
 - **Um tema repetido** no mesmo emissor aparece uma vez. A ordem está em "A ordem na página".
 

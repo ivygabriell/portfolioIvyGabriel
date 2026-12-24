@@ -1,19 +1,12 @@
-/* O botão e a mensagem da ilha. O lugar dela é o do contato (Contato.css): até 1023 px, os dois
-   entram direto na fila de lá, e a mensagem fica na linha de baixo; dali para cima, ao lado do
-   botão, como na tela dos estados. */
+/* O botão e a mensagem da ilha, um embaixo do outro. */
 .copiar-email-botao {
-  flex: 1 1 100%;
   border-radius: 0;
   cursor: pointer;
   font-family: inherit;
   line-height: inherit;
 }
 
-.copiar-email-mensagem {
-  flex: 1 1 100%;
-}
-
-/* Vazia, a região continua para o leitor de tela, sem ocupar a linha nem o vão dela. */
+/* Vazia, a região continua para o leitor de tela, sem ocupar uma linha. */
 .copiar-email-mensagem:empty {
   position: absolute;
 }
@@ -40,23 +33,6 @@
   stroke: var(--texto-inverso);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-@media (width >= 768px) {
-  .copiar-email-botao {
-    min-width: 11.5rem;
-    flex: 0 1 auto;
-  }
-
-  .copiar-email-mensagem {
-    order: 1;
-  }
-}
-
-@media (width >= 1024px) {
-  .copiar-email-mensagem {
-    flex: 1 1 12rem;
-  }
 }
 
 @media (forced-colors: active) {
