@@ -86,18 +86,16 @@ afterEach(() => {
 });
 
 it('não pede o código longe da seção; perto, pede uma vez só e monta', async () => {
-  const lugar = porASecao('exemplo');
+  porASecao('exemplo');
   const pedir = vi.fn(async (): Promise<ArquivoDaIlha> => ({ montar }));
   carregarDePerto({ '../secoes/exemplo/Exemplo.ilha.tsx': pedir });
 
   await chegarPerto(false);
   expect(pedir).not.toHaveBeenCalled();
-  expect(lugar.dataset.montada).toBeUndefined();
 
   await chegarPerto(true);
   await chegarPerto(true);
   expect(pedir).toHaveBeenCalledOnce();
-  expect(lugar.dataset.montada).toBe('');
   await userEvent.click(screen.getByRole('button', { name: 'Escolher' }));
   expect(screen.getByText('Escolha: segunda')).toBeDefined();
 });

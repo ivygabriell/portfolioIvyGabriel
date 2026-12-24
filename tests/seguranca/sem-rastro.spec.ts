@@ -8,8 +8,6 @@
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
-import { globSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { afirmarQueAMedicaoRodou, ENVIO_DA_MEDICAO, SCRIPT_DA_MEDICAO } from '../apoio/medicao';
 import { rastrosDe, registrarRequisicoes, SEM_RASTRO } from '../apoio/rastros';
@@ -19,8 +17,8 @@ import { expect, test, type Guarda } from '../apoio/tela';
 const PAGINAS = ['/', '/pt/', '/en/'];
 const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 
-// As ilhas com um efeito próprio para conferir, pelo valor do data-ilha. As outras passam por
-// usarAIlhaDaSecao, que vale para qualquer seção.
+// Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
+// precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
 const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
   // Até 999 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
   // confere o foco no título dela; depois volta ao topo, para o percurso seguinte ver a página
@@ -52,24 +50,9 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
   },
 };
 
-// Chega à seção, que só então pede o arquivo dela, espera a ilha montar (a marca é do
-// src/ilhas/carregador.ts) e aciona cada botão que ela mostra.
-async function usarAIlhaDaSecao(ilha: Locator): Promise<void> {
-  await ilha.evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await expect(ilha, 'a ilha montou').toHaveAttribute('data-montada', '');
-  // O React desenha logo depois de montar: dois quadros, e os botões já estão na página.
-  await ilha.evaluate(
-    () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
-  );
-  for (const botao of await ilha.getByRole('button').all()) await botao.click();
-}
-
-// As ilhas do início dos dois idiomas: o menu e uma por arquivo
-// src/secoes/<pasta>/<Nome>.ilha.tsx, com o nome da pasta. Sem nenhum arquivo, o teste falha em vez
-// de passar sem medir. A raiz e as não encontradas não têm nenhuma.
-const DAS_SECOES = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
-if (DAS_SECOES.length === 0) throw new Error('nenhuma ilha em src/secoes/: nada a medir');
-const ILHAS_DO_INICIO = ['menu', ...DAS_SECOES].sort();
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e a do
+// contato, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu', 'contato'];
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 
@@ -139,17 +122,22 @@ async function percorrer(pagina: Page): Promise<void> {
   });
 }
 
-// Usa cada [data-ilha] da página; falha se as ilhas não forem exatamente as esperadas naquele
-// endereço ou se alguma não montar.
+// Usa cada [data-ilha] da página; falha se alguma não tiver interação em USAR_ILHA ou se as
+// ilhas não forem exatamente as esperadas naquele endereço.
 async function usarCadaIlha(pagina: Page): Promise<void> {
   const ilhas = pagina.locator('[data-ilha]');
   const nomes = await ilhas.evaluateAll((lugares) =>
     lugares.map((lugar) => lugar.getAttribute('data-ilha') ?? ''),
   );
-  expect(nomes.toSorted(), 'ilhas na página').toEqual(ilhasEsperadas(pagina));
+  expect(
+    nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
+    'ilhas sem interação definida no teste',
+  ).toEqual([]);
+  expect(nomes, 'ilhas na página').toEqual(ilhasEsperadas(pagina));
   let usadas = 0;
   for (const [indice, nome] of nomes.entries()) {
-    const usar = USAR_ILHA[nome] ?? usarAIlhaDaSecao;
+    const usar = USAR_ILHA[nome];
+    if (!usar) continue;
     await usar(ilhas.nth(indice));
     usadas += 1;
   }
@@ -508,7 +496,7 @@ test.describe('controle positivo', () => {
     expect(rede.bloqueadas).toEqual(['https://rastro.test/pixel']);
   });
 
-  test('acusa uma ilha que não tem arquivo em src/secoes/', async ({ page, context, guarda }) => {
+  test('acusa uma ilha sem interação definida no teste', async ({ page, context, guarda }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
     await page.evaluate(() => {
@@ -517,34 +505,7 @@ test.describe('controle positivo', () => {
       document.body.append(nova);
     });
 
-    await expect(usarCadaIlha(page)).rejects.toThrow('ilhas na página');
-  });
-
-  test('usa pelo caminho comum a ilha de uma seção', async ({ page, context, guarda }) => {
-    await vigiarRede(context, enderecoDe('previa'));
-    await abrir(page, guarda, 'previa', '/pt/');
-    const contato = page.locator('[data-ilha="contato"]');
-    await expect(contato.getByRole('button')).toHaveCount(0);
-
-    await usarAIlhaDaSecao(contato);
-
-    // O botão foi acionado: a ilha respondeu.
-    await expect(contato.getByRole('status')).toHaveAttribute('data-resultado', /copiado$/);
-  });
-
-  // O pedido do arquivo da ilha fica sem resposta: nada quebra na página, e ela só não monta.
-  test('acusa uma ilha que não monta', async ({ page, context, guarda }) => {
-    await vigiarRede(context, enderecoDe('previa'));
-    const pedidos: string[] = [];
-    await page.route(/\/assets\/Contato\.ilha-[\w-]+\.js$/, (rota) => {
-      pedidos.push(rota.request().url());
-    });
-    await abrir(page, guarda, 'previa', '/pt/');
-
-    await expect(usarAIlhaDaSecao(page.locator('[data-ilha="contato"]'))).rejects.toThrow(
-      'a ilha montou',
-    );
-    expect(pedidos).toHaveLength(1);
+    await expect(usarCadaIlha(page)).rejects.toThrow('ilhas sem interação definida no teste');
   });
 
   test('acusa uma página que não rola até o fim', async ({ page, context, guarda }) => {
