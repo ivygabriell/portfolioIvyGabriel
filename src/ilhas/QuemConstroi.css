@@ -245,6 +245,19 @@
 /* O lugar do balão, com as medidas dele e sem nada à vista. No celular, ele guarda também o lugar
    da dica, numa linha própria embaixo do balão. A entrelinha é herdada, para seguir a de quem a
    aumenta (WCAG 1.4.12). */
+.quem-constroi-reserva,
+.quem-constroi-balao {
+  --altura-da-cabeca: 1.5rem;
+}
+
+/* Com a letra muito grande numa tela estreita, o "fechar Esc" desce para a segunda linha. */
+@container (width < 13rem) {
+  .quem-constroi-reserva,
+  .quem-constroi-balao {
+    --altura-da-cabeca: 3rem;
+  }
+}
+
 .quem-constroi-reserva {
   display: contents;
   line-height: 1.4;
@@ -254,7 +267,8 @@
 .quem-constroi-reserva::before {
   display: block;
   box-sizing: border-box;
-  padding: calc(var(--espaco-3) + 1.5rem + var(--espaco-2)) var(--espaco-3) var(--espaco-3);
+  padding: calc(var(--espaco-3) + var(--altura-da-cabeca) + var(--espaco-2)) var(--espaco-3)
+    var(--espaco-3);
   border: var(--traco-medio) solid;
   margin: var(--ate-o-balao) 0 var(--espaco-4);
   content: attr(data-fala);
@@ -295,11 +309,13 @@
 
 .quem-constroi-cabeca {
   display: flex;
-  height: 1.5rem;
+  height: var(--altura-da-cabeca);
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--espaco-2);
-  gap: var(--espaco-3);
+  gap: 0 var(--espaco-3);
+  white-space: nowrap;
 }
 
 .quem-constroi-etiqueta {

@@ -219,6 +219,27 @@ async function textosCobertos(
   );
 }
 
+/** Na linha do nome, a etiqueta e o "fechar Esc" não quebram nem passam por cima da fala. */
+async function cabecaDoBalao(pagina: Page) {
+  return balao(pagina).evaluate((regiao) => {
+    const medir = (seletor: string) => {
+      const elemento = regiao.querySelector(seletor);
+      if (!elemento) throw new Error(`sem ${seletor}`);
+      const texto = document.createRange();
+      texto.selectNodeContents(elemento);
+      const topos = [...texto.getClientRects()].map(({ top }) => Math.round(top));
+      return { linhas: new Set(topos).size, pe: elemento.getBoundingClientRect().bottom };
+    };
+    const [etiqueta, fechar] = [medir('.quem-constroi-etiqueta'), medir('.quem-constroi-fechar')];
+    const fala = regiao.querySelector('.quem-constroi-cabeca + *')?.getBoundingClientRect().top;
+    return {
+      linhasDaEtiqueta: etiqueta.linhas,
+      linhasDoFechar: fechar.linhas,
+      cobreAFala: !(Math.max(etiqueta.pe, fechar.pe) <= (fala ?? NaN) + 0.5),
+    };
+  });
+}
+
 /** O que o balão aberto cobre: os bots (com o anel de foco), e o texto e os controles de fora dele. */
 async function cobertosPeloBalao(pagina: Page): Promise<string[]> {
   return faixa(pagina).evaluate((figura, anel) => {
@@ -430,6 +451,11 @@ test.describe('o balão', () => {
             expect(await cobertosPeloBalao(page), `${nome} em ${width} px, letra ${raiz}`).toEqual(
               [],
             );
+            expect(await cabecaDoBalao(page), `${nome} em ${width} px, letra ${raiz}`).toEqual({
+              linhasDaEtiqueta: 1,
+              linhasDoFechar: 1,
+              cobreAFala: false,
+            });
           }
         }
       }
