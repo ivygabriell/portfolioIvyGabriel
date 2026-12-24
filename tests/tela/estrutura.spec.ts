@@ -1331,13 +1331,15 @@ test('quem chega por um link com âncora já encontra a página na seção', asy
   expect(posicoes.filter((posicao) => posicao < fim - 100)).toEqual([]);
 });
 
+// A rolagem só fica suave depois da carga e das letras do site (ilhas.tsx), e o goto volta antes
+// disso: os dois testes esperam a suave chegar (issue #208). A direta, que vem depois, é lida na hora.
 test('a rolagem só é suave para quem não pediu menos movimento', async ({ page }) => {
   await abrirComAIlha(page);
   const rolagem = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await rolagem()).toBe('smooth');
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await rolagem()).toBe('auto');
@@ -1349,7 +1351,7 @@ test('com o teclado, a rolagem é direta', async ({ page }) => {
   const rolagem = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await rolagem()).toBe('smooth');
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
 
   await page.keyboard.press('Shift');
   await page.getByRole('link', { name: 'Voltar ao topo' }).focus();
