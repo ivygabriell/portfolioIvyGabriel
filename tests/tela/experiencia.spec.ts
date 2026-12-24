@@ -1,0 +1,541 @@
+// A experiência no navegador (R-05), com as fixtures, que têm duas, e com uma, três e quatro feitas a
+// partir delas: tudo à vista sem JavaScript; no desktop, uma porta aberta por vez, com clique, toque,
+// teclado e mouse; no celular, todas abertas, e o bot na que está sendo lida; o movimento reduzido; nada
+// cortado na porta aberta, com a letra em 16, 20 e 32 px e com o espaçamento da WCAG 1.4.12; o alto
+// contraste e o axe. O HTML é conferido em src/secoes/experiencia/Experiencia.test.tsx, e a ilha, em
+// Experiencia.ilha.test.tsx.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { TAGS_DO_AXE } from '../apoio/axe';
+import { enderecoDe } from '../apoio/servidores-da-tela';
+import { expect, test } from '../apoio/tela';
+
+const site = () => enderecoDe('previa');
+
+// Cada projeto roda um caso diferente, como em tests/tela/estrutura.spec.ts.
+type Tamanho = 'celular' | 'tablet' | 'desktop';
+function doProjeto<T>(casos: Record<Tamanho, T>): T {
+  const tamanho = test.info().project.name.split('-')[1];
+  if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
+    throw new Error(`projeto sem caso: ${test.info().project.name}`);
+  return casos[tamanho];
+}
+// A largura do projeto e as bordas da quebra do CSS perto dela, de 320 a 1920 px.
+const LARGURAS = {
+  celular: [320, 360, 767],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
+} as const;
+const LETRAS = ['16px', '20px', '32px'] as const;
+// Os dois arranjos passam pelos três projetos, cada um numa largura.
+const LADO_A_LADO = { celular: 1000, tablet: 1280, desktop: 1920 };
+const EMPILHADAS = { celular: 360, tablet: 768, desktop: 999 };
+
+const SECAO = 'section[aria-labelledby="experiencia"]';
+const portas = (pagina: Page) => pagina.locator(`${SECAO} article`);
+const botoes = (pagina: Page) => pagina.locator(SECAO).getByRole('button');
+const bot = (pagina: Page) => pagina.locator('.experiencia-bot');
+
+async function alargar(pagina: Page, larguras: Record<Tamanho, number>): Promise<void> {
+  await pagina.setViewportSize({ width: doProjeto(larguras), height: 900 });
+}
+
+async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
+  await pagina.evaluate(async (tamanho) => {
+    document.documentElement.style.fontSize = tamanho;
+    await document.fonts.ready;
+  }, raiz);
+}
+
+// Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
+  await pagina.evaluate((texto) => {
+    const folha = document.styleSheets[0];
+    if (!folha) throw new Error('a página não tem a folha do site');
+    folha.insertRule(texto, folha.cssRules.length);
+  }, regra);
+}
+
+// Uma porta por nome, no HTML e nas propriedades da ilha, com o conteúdo das duas das fixtures. O
+// React confere um com o outro ao montar: se não baterem, avisa no console, e a guarda acusa.
+const CORES = ['topo', 'builder', 'revisao'];
+async function comAsPortas(pagina: Page, nomes: readonly string[]): Promise<void> {
+  await pagina.route(`${site()}/pt/`, async (rota) => {
+    const resposta = await rota.fetch();
+    const html = await resposta.text();
+    const [, propriedades = ''] =
+      /data-ilha="experiencia" data-propriedades="([^"]+)"/.exec(html) ?? [];
+    const originais = JSON.parse(propriedades.replaceAll('&quot;', '"')) as {
+      portas: { id: string; nome: { texto: string } }[];
+    };
+    const artigos = html.match(/<article class="experiencia-porta.*?<\/article>/gs) ?? [];
+    if (originais.portas.length !== 2 || artigos.length !== 2)
+      throw new Error('as fixtures não têm mais duas experiências');
+
+    const novas = nomes.map((nome, i) => {
+      const {
+        id,
+        nome: antigo,
+        ...resto
+      } = originais.portas[i % 2] as (typeof originais.portas)[0];
+      const artigo = (artigos[i % 2] as string)
+        .replace(/experiencia-porta-\w+/, `experiencia-porta-${CORES[i % 3]}`)
+        .replace(`id="experiencia-${id}"`, `id="experiencia-${id}-${i}"`)
+        .replace(
+          /<h3 class="[^"]+"/,
+          `<h3 class="experiencia-nome${nome.length > 9 ? ' experiencia-nome-comprido' : ''}"`,
+        )
+        .replace(`>${antigo.texto}</h3>`, `>${nome}</h3>`);
+      return { artigo, porta: { ...resto, id: `${id}-${i}`, nome: { texto: nome } } };
+    });
+    const arranjo =
+      nomes.length > 3 ? '' : ` experiencia-lado-a-lado experiencia-lado-a-lado-${nomes.length}`;
+    const body = html
+      .replace(
+        propriedades,
+        JSON.stringify({ portas: novas.map(({ porta }) => porta) }).replaceAll('"', '&quot;'),
+      )
+      .replace(/ experiencia-lado-a-lado experiencia-lado-a-lado-2/, arranjo)
+      .replace(artigos.join(''), novas.map(({ artigo }) => artigo).join(''));
+    return rota.fulfill({ response: resposta, body });
+  });
+}
+
+/** Chega à seção e espera a ilha: só ela põe a vez numa porta. */
+async function chegar(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`);
+  await pagina.locator(SECAO).scrollIntoViewIfNeeded();
+  await expect(pagina.locator('[data-porta="da-vez"]')).toHaveCount(1);
+}
+
+/** Com movimento reduzido nada tem vez ao chegar: a ilha está pronta quando os botões aparecem. */
+async function chegarSemMovimento(pagina: Page, quantosBotoes: number): Promise<void> {
+  await pagina.emulateMedia({ reducedMotion: 'reduce' });
+  const chegou = pagina.waitForResponse(/Experiencia\.ilha-[\w-]+\.js$/);
+  await pagina.goto(`${site()}/pt/`);
+  await pagina.locator(SECAO).scrollIntoViewIfNeeded();
+  await chegou;
+  await expect(botoes(pagina)).toHaveCount(quantosBotoes);
+}
+
+const larguras = (pagina: Page) =>
+  portas(pagina).evaluateAll((todas) =>
+    todas.map((porta) => Math.round(porta.getBoundingClientRect().width)),
+  );
+
+/** Só a porta `aberta` diz que está aberta, mostra os itens e tem 2,9 vezes a largura das outras. */
+async function conferirAberta(pagina: Page, aberta: number): Promise<void> {
+  const quantas = await botoes(pagina).count();
+  for (let i = 0; i < quantas; i += 1) {
+    await expect(botoes(pagina).nth(i)).toHaveAttribute('aria-expanded', String(i === aberta));
+    await expect(portas(pagina).nth(i).getByRole('listitem').first()).toBeVisible({
+      visible: i === aberta,
+    });
+  }
+  await expect(async () => {
+    const medidas = await larguras(pagina);
+    const fechada = medidas[(aberta + 1) % quantas] as number;
+    expect((medidas[aberta] as number) / fechada).toBeCloseTo(2.9, 1);
+  }).toPass();
+}
+
+/** O bot pisa na borda de cima da porta, 3 px para dentro, na cor dela. */
+async function conferirOBot(pagina: Page, porta: number, onde: number): Promise<void> {
+  await expect(async () => {
+    const [doBot, daPorta] = [
+      await bot(pagina).boundingBox(),
+      await portas(pagina).nth(porta).boundingBox(),
+    ];
+    if (!doBot || !daPorta) throw new Error('sem bot ou sem porta');
+    expect(Math.abs(doBot.x + doBot.width / 2 - (daPorta.x + daPorta.width * onde))).toBeLessThan(
+      2,
+    );
+    expect(Math.abs(doBot.y + doBot.height - 3 - daPorta.y)).toBeLessThan(1.5);
+    const cor = await portas(pagina)
+      .nth(porta)
+      .evaluate((e) => getComputedStyle(e).backgroundColor);
+    const doCorpo = await bot(pagina)
+      .locator('circle')
+      .evaluate((e) => getComputedStyle(e).fill);
+    expect(doCorpo).toBe(cor);
+  }).toPass();
+}
+
+test.describe('sem JavaScript', () => {
+  test('todas as portas ficam abertas, inteiras e sem botão, com a altura do conteúdo', async ({
+    page,
+  }) => {
+    const bloqueados: string[] = [];
+    await page.route(`${site()}/**`, (rota) => {
+      if (rota.request().resourceType() !== 'script') return rota.fallback();
+      bloqueados.push(rota.request().url());
+      return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    });
+    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+
+    expect(bloqueados.length, 'scripts bloqueados').toBeGreaterThan(0);
+    await expect(portas(page).getByRole('heading', { level: 3 })).toHaveText(['Freelance', 'CLT']);
+    await expect(portas(page).getByRole('listitem')).toHaveCount(7);
+    for (const item of await portas(page).getByRole('listitem').all())
+      await expect(item).toBeVisible();
+    await expect(botoes(page)).toHaveCount(0);
+    expect(await defeitos(page)).toEqual([]);
+  });
+});
+
+test.describe('lado a lado, uma aberta por vez', () => {
+  test.beforeEach(async ({ page }) => alargar(page, LADO_A_LADO));
+
+  test('ao aparecer, a primeira abre; o clique abre a outra e leva o bot', async ({ page }) => {
+    await chegar(page);
+    await conferirAberta(page, 0);
+    await conferirOBot(page, 0, 0.5);
+
+    await botoes(page).nth(1).click();
+
+    await conferirAberta(page, 1);
+    await conferirOBot(page, 1, 0.5);
+  });
+
+  test('com três, cada uma abre, e a porta inteira responde ao clique', async ({ page }) => {
+    await comAsPortas(page, ['Primeira', 'Segunda', 'Terceira']);
+    await chegar(page);
+
+    for (const i of [2, 1, 0]) {
+      const caixa = await portas(page).nth(i).boundingBox();
+      if (!caixa) throw new Error('sem porta');
+      // Perto do pé da porta, longe do nome.
+      await portas(page)
+        .nth(i)
+        .click({ position: { x: 30, y: caixa.height - 30 } });
+
+      await conferirAberta(page, i);
+      await conferirOBot(page, i, 0.5);
+    }
+  });
+
+  test('o Tab passa pelas portas, com o anel dentro delas, e Enter e espaço abrem', async ({
+    page,
+  }) => {
+    await chegar(page);
+    await botoes(page).first().focus();
+    // O foco dado por script só mostra o anel se veio do teclado.
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(botoes(page).nth(0)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(botoes(page).nth(1)).toBeFocused();
+
+    const anel = await portas(page)
+      .nth(1)
+      .evaluate((porta) => {
+        const { outlineStyle, outlineWidth, outlineOffset, outlineColor, color } =
+          getComputedStyle(porta);
+        return { outlineStyle, outlineWidth, outlineOffset, daLetra: outlineColor === color };
+      });
+    expect(anel).toEqual({
+      outlineStyle: 'solid',
+      outlineWidth: '3px',
+      outlineOffset: '-13px',
+      daLetra: true,
+    });
+
+    await page.keyboard.press('Enter');
+    await conferirAberta(page, 1);
+    await expect(botoes(page).nth(1)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    await conferirAberta(page, 0);
+  });
+
+  test('o mouse abre a porta em que entra, e a roda dele continua rolando a página', async ({
+    page,
+  }) => {
+    await chegar(page);
+    await conferirAberta(page, 0);
+    const caixa = await portas(page).nth(1).boundingBox();
+    if (!caixa) throw new Error('sem porta');
+
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200, { steps: 3 });
+    await conferirAberta(page, 1);
+
+    const antes = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(antes + 100);
+  });
+
+  test('o bot salta em 760 ms, e a porta cresce em 750', async ({ page }) => {
+    await chegar(page);
+    await conferirAberta(page, 0);
+    await conferirOBot(page, 0, 0.5);
+
+    const { salto, subiu, porta } = await page.evaluate(async () => {
+      const corpo = document.querySelector('.experiencia-corpo');
+      const segunda = document.querySelectorAll('.experiencia-porta')[1];
+      if (!corpo || !segunda) throw new Error('sem bot ou sem porta');
+      const chao = corpo.getBoundingClientRect().y;
+      segunda.querySelector('button')?.click();
+      while (corpo.getAnimations().length === 0) await new Promise(requestAnimationFrame);
+      const animacoes = corpo.getAnimations();
+      const [subida] = animacoes;
+      // No meio do salto, sem depender da pressa da máquina.
+      for (const animacao of animacoes) animacao.pause();
+      if (subida) subida.currentTime = 380;
+      return {
+        salto: subida?.effect?.getTiming().duration,
+        subiu: Math.round(chao - corpo.getBoundingClientRect().y),
+        porta: getComputedStyle(segunda).transitionDuration,
+      };
+    });
+
+    expect({ salto, porta }).toEqual({ salto: 760, porta: '0.75s' });
+    expect(subiu).toBeGreaterThan(50);
+  });
+
+  // O conteúdo das fixtures passa um pouco da altura guardada, a do desenho.
+  test('a ilha chega sem mexer a página', async ({ page }) => {
+    const altura = () => page.locator(SECAO).evaluate((e) => e.getBoundingClientRect().height);
+    let soltar: () => void = () => undefined;
+    const solto = new Promise<void>((resolve) => (soltar = resolve));
+    await page.route(/Experiencia\.ilha-[\w-]+\.js$/, async (rota) => {
+      await solto;
+      await rota.fallback();
+    });
+    await page.goto(`${site()}/pt/`);
+    await page.locator(SECAO).scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(botoes(page)).toHaveCount(0);
+    const antes = await altura();
+
+    soltar();
+    await conferirAberta(page, 0);
+
+    expect(Math.abs((await altura()) - antes)).toBeLessThan(12);
+  });
+
+  test('uma porta só ocupa a largura toda e não tem botão', async ({ page }) => {
+    await comAsPortas(page, ['Primeira']);
+    await chegar(page);
+
+    await expect(botoes(page)).toHaveCount(0);
+    await expect(portas(page).getByRole('listitem')).toHaveCount(3);
+    const [porta, titulo] = [
+      await portas(page).boundingBox(),
+      await page.locator(SECAO).boundingBox(),
+    ];
+    expect(porta?.width).toBeGreaterThan((titulo?.width ?? 0) * 0.9);
+    await conferirOBot(page, 0, 0.5);
+  });
+});
+
+test.describe('com o toque', () => {
+  test.use({ hasTouch: true });
+
+  test('lado a lado, o toque abre a porta', async ({ page }) => {
+    await alargar(page, LADO_A_LADO);
+    await chegar(page);
+
+    await botoes(page).nth(1).tap();
+
+    await conferirAberta(page, 1);
+  });
+
+  test('uma sobre a outra, o toque na porta chama o bot', async ({ page }) => {
+    await alargar(page, EMPILHADAS);
+    await chegar(page);
+
+    await portas(page).nth(1).tap();
+
+    await conferirOBot(page, 1, 0.8);
+  });
+});
+
+test.describe('uma sobre a outra, todas abertas', () => {
+  test('sem botão, e o bot vai para a que passa pelo meio da tela', async ({ page }) => {
+    await alargar(page, EMPILHADAS);
+    await chegar(page);
+    await expect(botoes(page)).toHaveCount(0);
+
+    for (const i of [1, 0]) {
+      await portas(page)
+        .nth(i)
+        .evaluate((porta) => porta.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await conferirOBot(page, i, 0.8);
+    }
+    for (const item of await portas(page).getByRole('listitem').all())
+      await expect(item).toBeVisible();
+  });
+
+  test('com quatro, também no desktop', async ({ page }) => {
+    await alargar(page, LADO_A_LADO);
+    await comAsPortas(page, ['Primeira', 'Segunda', 'Terceira', 'Quarta']);
+    await chegar(page);
+
+    await expect(botoes(page)).toHaveCount(0);
+    const topos = await portas(page).evaluateAll((todas) =>
+      todas.map((porta) => porta.getBoundingClientRect().top),
+    );
+    expect(topos).toEqual(topos.toSorted((a, b) => a - b));
+    expect(new Set(topos).size).toBe(4);
+    await portas(page)
+      .nth(3)
+      .evaluate((porta) => porta.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await conferirOBot(page, 3, 0.8);
+  });
+});
+
+test.describe('com movimento reduzido', () => {
+  test('lado a lado, todas chegam abertas, o mouse não troca, e a escolha abre na hora', async ({
+    page,
+  }) => {
+    await alargar(page, LADO_A_LADO);
+    await chegarSemMovimento(page, 2);
+    for (const i of [0, 1])
+      await expect(botoes(page).nth(i)).toHaveAttribute('aria-expanded', 'true');
+    const [primeira, segunda] = await larguras(page);
+    expect(primeira).toBe(segunda);
+
+    await portas(page).nth(1).hover();
+    await expect(botoes(page).nth(0)).toHaveAttribute('aria-expanded', 'true');
+
+    await botoes(page).nth(1).click();
+    await conferirAberta(page, 1);
+    const mexendo = await page
+      .locator(SECAO)
+      .evaluate((secao) => secao.getAnimations({ subtree: true }).length);
+    expect(mexendo).toBe(0);
+  });
+
+  test('uma sobre a outra, o bot não anda com a leitura', async ({ page }) => {
+    await alargar(page, EMPILHADAS);
+    await chegarSemMovimento(page, 0);
+
+    await portas(page)
+      .nth(1)
+      .evaluate((porta) => porta.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
+    await expect(page.locator('[data-porta]')).toHaveCount(0);
+    await conferirOBot(page, 0, 0.8);
+  });
+});
+
+// O texto que passa da porta ou cobre o de baixo. A porta fechada não conta: ela corta o nome no
+// desenho, e o nome inteiro está no botão.
+async function defeitos(pagina: Page): Promise<string[]> {
+  return pagina.locator(SECAO).evaluate((secao) => {
+    const achados: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth) achados.push('a página rola de lado');
+    const algumaTemAVez = secao.querySelector('.experiencia-uma-por-vez [data-porta]') !== null;
+    for (const porta of secao.querySelectorAll('article')) {
+      if (algumaTemAVez && !porta.hasAttribute('data-porta')) continue;
+      const caixa = porta.getBoundingClientRect();
+      let fim = caixa.top;
+      for (const texto of porta.querySelectorAll('h3, p, li')) {
+        const trecho = document.createRange();
+        trecho.selectNodeContents(texto);
+        const { left, right } = trecho.getBoundingClientRect();
+        const { top, bottom } = texto.getBoundingClientRect();
+        const nome = texto.textContent ?? '';
+        if (left < caixa.left || right > caixa.right || bottom > caixa.bottom)
+          achados.push(`${nome} passa da porta`);
+        if (top < fim - 0.5) achados.push(`${nome} cobre o de cima`);
+        fim = bottom;
+      }
+    }
+    return achados;
+  });
+}
+
+test.describe('nada cortado nem coberto na porta aberta', () => {
+  // O nome mais largo que ainda fica no tamanho cheio, um comprido e uma palavra comprida.
+  const NOMES = ['MMWWMMWWM', 'Empresa Fictícia de Exemplo', 'Desenvolvimentos', 'CLT'];
+
+  for (const quantas of [1, 2, 3, 4])
+    test(`com ${quantas}, com a letra em 16, 20 e 32 px`, async ({ page }) => {
+      await comAsPortas(page, NOMES.slice(0, quantas));
+      const comBotao = quantas > 1 && quantas < 4;
+      const [primeira = 0, ...outras] = doProjeto<readonly number[]>(LARGURAS);
+      await page.setViewportSize({ width: primeira, height: 900 });
+      await chegarSemMovimento(page, comBotao && primeira >= 1000 ? quantas : 0);
+
+      // Primeiro todas abertas, como chegam; depois, cada uma escolhida.
+      for (let escolhida = -1; escolhida < quantas; escolhida += 1) {
+        if (escolhida >= 0)
+          await portas(page)
+            .nth(escolhida)
+            .click({ position: { x: 30, y: 60 } });
+        for (const width of [primeira, ...outras, primeira]) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const raiz of LETRAS) {
+            await mudarALetra(page, raiz);
+            expect
+              .soft(await defeitos(page), `${width} px, letra ${raiz}, porta ${escolhida}`)
+              .toEqual([]);
+          }
+        }
+      }
+    });
+
+  // https://www.w3.org/TR/WCAG22/#text-spacing
+  test('com o espaçamento de texto da WCAG 1.4.12', async ({ page }) => {
+    const [primeira = 0, ...outras] = doProjeto<readonly number[]>(LARGURAS);
+    await page.setViewportSize({ width: primeira, height: 900 });
+    await chegarSemMovimento(page, primeira >= 1000 ? 2 : 0);
+    await acrescentarRegra(
+      page,
+      `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
+    );
+
+    for (const escolhida of [-1, 0, 1]) {
+      if (escolhida >= 0)
+        await portas(page)
+          .nth(escolhida)
+          .click({ position: { x: 30, y: 60 } });
+      for (const width of [primeira, ...outras, primeira]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect.soft(await defeitos(page), `${width} px, porta ${escolhida}`).toEqual([]);
+      }
+    }
+  });
+
+  test('controle: acusa o nome que passa da porta e o texto que cobre outro', async ({ page }) => {
+    await chegarSemMovimento(page, doProjeto({ celular: 0, tablet: 0, desktop: 2 }));
+    expect(await defeitos(page)).toEqual([]);
+
+    await acrescentarRegra(page, '.experiencia-nome { font-size: 40vw; white-space: nowrap }');
+    await acrescentarRegra(page, '.experiencia-item { margin-top: -30px }');
+
+    const achados = await defeitos(page);
+    expect(achados).toContain('CLT passa da porta');
+    expect(achados).toContain('Exemplo de entrega 2 cobre o de cima');
+  });
+});
+
+test.describe('acessibilidade da seção', () => {
+  const violacoes = async (pagina: Page) =>
+    (await new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze())
+      .violations;
+
+  test('o axe não acusa nada com três, ao chegar e depois da escolha', async ({ page }) => {
+    await alargar(page, { celular: 360, tablet: 1000, desktop: 1280 });
+    await comAsPortas(page, ['Primeira', 'Segunda', 'Terceira']);
+    await chegarSemMovimento(page, doProjeto({ celular: 0, tablet: 3, desktop: 3 }));
+    expect(await violacoes(page)).toEqual([]);
+
+    await portas(page)
+      .nth(2)
+      .click({ position: { x: 30, y: 60 } });
+    await expect(portas(page).nth(2)).toHaveAttribute('data-porta', 'escolhida');
+    expect(await violacoes(page)).toEqual([]);
+  });
+
+  test('no alto contraste, cada porta tem borda', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await chegar(page);
+
+    for (const i of [0, 1]) {
+      await expect(portas(page).nth(i)).toHaveCSS('border-top-style', 'solid');
+      await expect(portas(page).nth(i)).toHaveCSS('border-top-width', '2px');
+    }
+  });
+});
