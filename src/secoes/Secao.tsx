@@ -25,6 +25,8 @@ interface Propriedades {
   className?: string;
   /** No lugar do nome da seção, quando o desenho monta o título de outro jeito. */
   titulo?: ReactNode;
+  /** A classe de um elemento em volta de tudo, para a seção que prende o título na tela com a cena. */
+  moldura?: string;
   children?: ReactNode;
 }
 
@@ -35,10 +37,11 @@ export function Secao({
   fraseSoNoDesktop = false,
   className,
   titulo,
+  moldura,
   children,
 }: Propriedades) {
-  return (
-    <section className={className ? `secao ${className}` : 'secao'} aria-labelledby={id}>
+  const miolo = (
+    <>
       {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
       <h2 id={id} tabIndex={-1}>
         {titulo ?? TEXTOS[idioma].secoes[id]}
@@ -49,6 +52,11 @@ export function Secao({
         </p>
       )}
       {children}
+    </>
+  );
+  return (
+    <section className={className ? `secao ${className}` : 'secao'} aria-labelledby={id}>
+      {moldura ? <div className={moldura}>{miolo}</div> : miolo}
     </section>
   );
 }
