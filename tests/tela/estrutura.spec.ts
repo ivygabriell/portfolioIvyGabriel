@@ -1193,7 +1193,7 @@ test.describe('botões no alto contraste', () => {
 
   async function abrirNoAltoContraste(pagina: Page): Promise<void> {
     await abrirComAIlha(pagina);
-    await expect(pagina.getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
+    await chegarAoCopiar(pagina);
     await pagina.emulateMedia({ forcedColors: 'active' });
     expect(await pagina.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
   }
