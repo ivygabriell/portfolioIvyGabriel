@@ -207,18 +207,32 @@ describe('conteúdo de cada seção', () => {
     expect(pagina.querySelector(`h2#${ancora} + .secao-frase`)?.textContent).toBe(frase);
   });
 
-  it.each([
-    ['projetos', 'article', 4],
-    ['ecossistema', 'ol > li', 3],
-    ['quem-constroi', 'li', 4],
-    ['habilidades', 'h3', 8],
-    ['sobre-mim', 'h3', 1],
-    ['certificacoes', 'ul', 4],
-  ])('em %s, o conteúdo inteiro está na seção: %s × %i', async (ancora, seletor, quantos) => {
-    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
+  // Pelos textos, e não pelas tags: o desenho de cada seção muda sem mexer aqui.
+  it.each<[ancora: string, textos: (conteudo: Conteudo) => (string | undefined)[]]>([
+    ['projetos', ({ projetos }) => projetos.map(({ titulo }) => titulo.pt)],
+    ['ecossistema', ({ site }) => (site.ecossistema?.paradas ?? []).map(({ frase }) => frase.pt)],
+    [
+      'quem-constroi',
+      ({ site }) => Object.values(site.quemConstroi.bots).map(({ funcao }) => funcao.pt),
+    ],
+    ['habilidades', ({ habilidades }) => habilidades.map(({ nome }) => nome)],
+    ['sobre-mim', ({ site }) => (site.sobreMim.texto ?? []).map(({ pt }) => pt)],
+    [
+      'certificacoes',
+      ({ certificacoes }) =>
+        certificacoes.flatMap(({ grupos }) =>
+          grupos.flatMap(({ temas }) => temas.map(({ pt }) => pt)),
+        ),
+    ],
+    ['contato', ({ site }) => [site.contato.email]],
+  ])('em %s, o conteúdo inteiro está na seção', async (ancora, textos) => {
+    const conteudo = await conteudoFicticio();
+    const esperados = textos(conteudo);
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
+    const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`)?.textContent ?? '';
 
-    expect(secao?.querySelectorAll(seletor)).toHaveLength(quantos);
+    expect(esperados.length).toBeGreaterThan(0);
+    expect(esperados.filter((texto) => !texto || !secao.includes(texto))).toEqual([]);
   });
 
   it('sem projeto de finanças, a frase da abertura some, sem parágrafo vazio', async () => {
@@ -228,7 +242,7 @@ describe('conteúdo de cada seção', () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={{ ...conteudo, projetos }} />);
     const secao = pagina.querySelector('section[aria-labelledby="projetos"]');
 
-    expect(secao?.querySelectorAll('article')).toHaveLength(4);
+    for (const { titulo } of projetos) expect(secao?.textContent).toContain(titulo.pt);
     expect(secao?.querySelector('.secao-frase')).toBeNull();
   });
 
