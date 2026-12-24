@@ -114,7 +114,10 @@ test.describe('categorias e itens (R-11)', () => {
     await expect(habilidades.getByText(/Em breve|Coming soon/)).toHaveCount(0);
     // O lugar guardado para os botões só existe para quem vai ganhar os botões.
     for (const lugar of ['.habilidades-acao', '.habilidades-lugar-da-faixa'])
-      await expect(habilidades.locator(lugar)).toBeVisible({ visible: comJavaScript });
+      await expect(habilidades.locator(lugar)).toHaveCSS(
+        'display',
+        comJavaScript ? 'block' : 'none',
+      );
   });
 });
 
