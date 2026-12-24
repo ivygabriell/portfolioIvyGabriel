@@ -142,3 +142,223 @@
   --letra: var(--superficie-pagina);
   --borda: var(--habilidade-ia);
 }
+
+/* Os lugares do botão e da faixa já ficam guardados antes de a ilha montar, para nada se mexer. Sem
+   JavaScript, ou com movimento reduzido, não há botão nem lugar: só a lista (design-system.md). */
+.habilidades-acao,
+.habilidades-lugar-da-faixa,
+.habilidades-destaque {
+  display: none;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* A seção inteira é a caixa: a lista desce até o chão, que é a borda de baixo. */
+  .habilidades {
+    margin-bottom: calc(var(--espaco-3) - 120px);
+  }
+
+  .habilidades::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--traco-forte);
+    background: var(--borda-forte);
+    content: '';
+  }
+
+  .habilidades-acao,
+  .habilidades-lugar-da-faixa {
+    display: block;
+  }
+
+  .habilidades-acao {
+    height: 46px;
+    margin-top: var(--espaco-3);
+  }
+
+  /* O espaço em cima é o do bot, com o do pulo; o de baixo, o do anel de foco. */
+  .habilidades-lugar-da-faixa {
+    --lugar-do-bot: 36px;
+    --pulo: 22px;
+
+    height: calc(var(--pulo) + var(--lugar-do-bot) + 44px + var(--folga-do-anel));
+    margin-inline: calc(-1 * var(--margem));
+  }
+
+  .habilidades-lugar-da-faixa + .habilidades,
+  .habilidades-destaque + .habilidades {
+    margin-top: 6px;
+  }
+}
+
+.habilidades-monta {
+  min-height: 46px;
+  padding-block: 0;
+}
+
+/* Quando os botões não cabem, a faixa rola de lado. */
+.habilidades-faixa {
+  position: relative;
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  align-items: flex-end;
+  padding: 0 var(--margem) var(--folga-do-anel);
+  gap: 14px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.habilidades-botao {
+  height: 44px;
+  flex: none;
+  padding: 0 11px;
+  border: var(--traco-medio) solid var(--borda-suave);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--texto-principal);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--tamanho-2);
+  font-weight: var(--peso-negrito);
+  line-height: 1.2;
+  scroll-margin-inline: var(--margem);
+  transition:
+    background-color var(--duracao-toque),
+    border-color var(--duracao-toque),
+    color var(--duracao-toque);
+  white-space: nowrap;
+}
+
+.habilidades-botao:is([aria-pressed='true'], [data-com-o-bot]) {
+  border-color: var(--borda);
+  background: var(--fundo);
+  color: var(--letra);
+}
+
+@media (hover: hover) {
+  .habilidades-botao:hover {
+    border-color: var(--borda-forte);
+  }
+}
+
+/* No alto contraste a cor some: a escolhida fica com as cores de seleção do sistema. */
+@media (forced-colors: active) {
+  .habilidades-botao[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Anda de um botão para o outro por translate, escrito no navegador; o pulo é do desenho dele. */
+.habilidades-bot {
+  --bot-contorno: var(--borda);
+
+  position: absolute;
+  bottom: calc(44px + var(--folga-do-anel) - 2px);
+  left: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: translate 360ms linear;
+}
+
+/* O nome da categoria escolhida, por cima do começo da lista. As cores claras levam contorno. */
+.habilidades-destaque {
+  position: absolute;
+  max-width: calc(100% - 2 * var(--margem));
+  animation: habilidades-destaque var(--duracao-detalhe) var(--curva-saida);
+  color: var(--fundo);
+  font-size: clamp(1.25rem, 7.2vw, 2.375rem);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px var(--borda);
+}
+
+@keyframes habilidades-destaque {
+  from {
+    clip-path: inset(-10% 100% -20% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -5% -20% -5%);
+  }
+}
+
+/* Com as peças fora do lugar, os nomes das categorias saem da vista, e continuam para quem ouve. */
+.habilidades-nome {
+  transition: opacity var(--duracao-toque);
+}
+
+.habilidades[data-baguncada] .habilidades-nome {
+  opacity: 0;
+}
+
+.habilidades[data-baguncada] .habilidades-item {
+  cursor: grab;
+}
+
+.habilidades[data-baguncada],
+.habilidades[data-baguncada] .habilidades-categoria {
+  border-color: transparent;
+}
+
+/* As escolhidas passam por cima da pilha. */
+.habilidades-categoria[data-em-destaque] .habilidades-item {
+  z-index: 1;
+  cursor: auto;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .habilidades-destaque {
+    display: block;
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (width >= 1000px) {
+  .habilidades {
+    margin-bottom: calc(-6.9 * var(--u));
+  }
+
+  /* À direita do título. */
+  .habilidades-acao {
+    position: absolute;
+    z-index: 1;
+    top: calc(5 * var(--u));
+    right: var(--margem);
+    margin-top: 0;
+  }
+
+  .habilidades-lugar-da-faixa {
+    --lugar-do-bot: calc(3.5 * var(--u));
+    --pulo: calc(2 * var(--u));
+
+    margin-top: calc(-1.4 * var(--u));
+    margin-inline: calc(-1 * var(--folga-do-anel));
+  }
+
+  .habilidades-lugar-da-faixa + .habilidades,
+  .habilidades-destaque + .habilidades {
+    margin-top: calc(0.6 * var(--u));
+  }
+}
+
+@media (width >= 1000px) {
+  .habilidades-faixa {
+    padding-inline: var(--folga-do-anel);
+  }
+
+  .habilidades-botao {
+    padding-inline: calc(0.9 * var(--u));
+    font-size: clamp(0.8rem, 1.18 * var(--u), 1.25rem);
+  }
+
+  .habilidades-destaque {
+    font-size: calc(4.6 * var(--u));
+    letter-spacing: -0.05em;
+    -webkit-text-stroke-width: 3px;
+  }
+}

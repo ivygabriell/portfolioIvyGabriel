@@ -64,6 +64,11 @@ export interface Textos {
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
+    /** O nome da faixa de botões, para o leitor de tela. */
+    readonly categorias: string;
+    /** O mesmo botão: solta as peças, e depois as devolve ao lugar. */
+    readonly baguncar: string;
+    readonly montar: string;
   };
   readonly sobre: {
     /** O título da lista das soft skills. */

@@ -1,6 +1,7 @@
 // A seção de habilidades no navegador (R-11), com as fixtures: as categorias e os itens nos dois
 // idiomas, com e sem JavaScript; a grade de cada largura; nada que transborda, com a letra em 16, 20
-// e 32 px e com o espaçamento da WCAG 1.4.12; o contraste, o alto contraste e o axe. O HTML (section, h3, ul) é conferido em src/secoes/habilidades/Habilidades.test.tsx.
+// e 32 px e com o espaçamento da WCAG 1.4.12; o contraste, o alto contraste e o axe. Com a ilha: bagunçar,
+// montar e escolher com mouse, toque e teclado, e o movimento reduzido. O HTML (section, h3, ul) é conferido em src/secoes/habilidades/Habilidades.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -257,5 +258,260 @@ test.describe('acessibilidade da seção', () => {
     );
 
     expect(semContorno).toBe(0);
+  });
+});
+
+// A partir daqui, a seção com a ilha montada.
+const botao = (pagina: Page, nome: string) =>
+  pagina.locator('.secao:has(#habilidades)').getByRole('button', { name: nome, exact: true });
+
+async function abrirMontada(pagina: Page, idioma: 'pt' | 'en' = 'pt'): Promise<void> {
+  await pagina.goto(`${site()}/${idioma}/#habilidades`);
+  await expect(botao(pagina, idioma === 'pt' ? 'Bagunçar' : 'Mess it up')).toBeVisible();
+}
+
+interface Peca {
+  nome: string;
+  x: number;
+  y: number;
+  direita: number;
+  embaixo: number;
+}
+/** Onde cada peça está na seção, em px inteiros. */
+const pecas = (pagina: Page) =>
+  pagina.locator('.secao:has(#habilidades)').evaluate((secao): Peca[] => {
+    const daSecao = secao.getBoundingClientRect();
+    return [...secao.querySelectorAll('li')].map((item) => {
+      const { left, top, right, bottom } = item.getBoundingClientRect();
+      return {
+        nome: item.textContent ?? '',
+        x: Math.round(left - daSecao.left),
+        y: Math.round(top - daSecao.top),
+        direita: Math.round(right - daSecao.left),
+        embaixo: Math.round(bottom - daSecao.top),
+      };
+    });
+  });
+
+/** Espera as peças pararem: duas leituras seguidas iguais. */
+async function pecasParadas(pagina: Page): Promise<Peca[]> {
+  let antes: Peca[] = [];
+  let agora: Peca[] = [];
+  await expect(async () => {
+    [antes, agora] = [agora, await pecas(pagina)];
+    expect(agora).toEqual(antes);
+  }).toPass({ intervals: [300], timeout: 15_000 });
+  return agora;
+}
+
+const tamanhoDaSecao = (pagina: Page) =>
+  pagina
+    .locator('.secao:has(#habilidades)')
+    .evaluate(({ clientWidth, clientHeight }) => ({ clientWidth, clientHeight }));
+
+test.describe('a ilha monta sem mexer a página', () => {
+  test('as peças e o tamanho da seção são os mesmos antes e depois', async ({ page }) => {
+    // Primeiro sem o arquivo da ilha; depois, com ele.
+    let segurar = true;
+    await page.route(/Habilidades\.ilha/, (rota) => (segurar ? undefined : rota.fallback()));
+    await page.goto(`${site()}/pt/`);
+    await page.evaluate(() => document.fonts.ready);
+    const [semIlha, tamanho] = [await pecas(page), await tamanhoDaSecao(page)];
+    await expect(botao(page, 'Bagunçar')).toHaveCount(0);
+
+    segurar = false;
+    await abrirMontada(page);
+    await page.reload();
+    await expect(botao(page, 'Bagunçar')).toBeVisible();
+
+    expect(await pecas(page)).toEqual(semIlha);
+    expect(await tamanhoDaSecao(page)).toEqual(tamanho);
+  });
+});
+
+test.describe('bagunçar e montar', () => {
+  test('as peças caem dentro da seção, e o mesmo botão as devolve ao lugar', async ({ page }) => {
+    await abrirMontada(page);
+    const [montadas, ordem] = [
+      await pecas(page),
+      await page.locator('.habilidades li').allTextContents(),
+    ];
+
+    await botao(page, 'Bagunçar').click();
+    const caidas = await pecasParadas(page);
+
+    const { clientWidth, clientHeight } = await tamanhoDaSecao(page);
+    const deFora = caidas.filter(
+      ({ x, direita, embaixo }) => x < -1 || direita > clientWidth + 1 || embaixo > clientHeight,
+    );
+    expect(deFora, 'peças fora da caixa').toEqual([]);
+    // Todas desceram, menos as que já estavam no chão.
+    expect(caidas[0]?.y).toBeGreaterThan((montadas[0]?.y ?? 0) + 50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    // Para o leitor de tela, nada mudou de ordem.
+    await expect(page.locator('.habilidades li')).toHaveText(ordem);
+
+    await botao(page, 'Montar tudo').click();
+    expect(await pecasParadas(page)).toEqual(montadas);
+  });
+
+  test('com o mouse, uma peça solta pode ser arrastada', async ({ page }) => {
+    await abrirMontada(page);
+    await botao(page, 'Bagunçar').click();
+    await pecasParadas(page);
+    const java = page.locator('.habilidades li').first();
+    await java.scrollIntoViewIfNeeded();
+    const antes = await java.boundingBox();
+    if (!antes) throw new Error('a peça não está na página');
+
+    const [x, y] = [antes.x + antes.width / 2, antes.y + antes.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y - 120, { steps: 5 });
+
+    await expect.poll(async () => (await java.boundingBox())?.y).toBeLessThan(antes.y - 80);
+    await page.mouse.up();
+  });
+});
+
+test.describe('escolher uma categoria', () => {
+  // A mais cheia, na tela mais estreita: é onde a fileira do alto e a pilha ficam mais perto.
+  test('as peças dela ficam em cima, embaixo do nome, e longe das outras', async ({ page }) => {
+    const width = doProjeto({ celular: 320, tablet: 768, desktop: 1000 });
+    await page.setViewportSize({ width, height: 720 });
+    await abrirMontada(page, 'en');
+
+    await botao(page, 'Applied AI').click();
+    const paradas = await pecasParadas(page);
+
+    await expect(botao(page, 'Applied AI')).toHaveAttribute('aria-pressed', 'true');
+    const nome = page.locator('.habilidades-destaque');
+    await expect(nome).toHaveText('Applied AI');
+    const DA_IA = await page
+      .locator('.habilidades section')
+      .filter({ hasText: 'LLMs' })
+      .getByRole('listitem')
+      .allTextContents();
+    const escolhidas = paradas.filter((peca) => DA_IA.includes(peca.nome));
+    const outras = paradas.filter((peca) => !DA_IA.includes(peca.nome));
+    expect(escolhidas).toHaveLength(8);
+    const nomeAte = await nome.evaluate(
+      (elemento) => (elemento as HTMLElement).offsetTop + (elemento as HTMLElement).offsetHeight,
+    );
+    expect(Math.min(...escolhidas.map(({ y }) => y))).toBeGreaterThanOrEqual(Math.floor(nomeAte));
+    expect(Math.min(...outras.map(({ y }) => y))).toBeGreaterThan(
+      Math.max(...escolhidas.map(({ embaixo }) => embaixo)),
+    );
+  });
+
+  test('só com o teclado, escolhe, e a escolhida de novo monta tudo', async ({ page }) => {
+    await abrirMontada(page);
+    const montadas = await pecas(page);
+    const frameworks = botao(page, 'Frameworks');
+
+    await frameworks.focus();
+    await page.keyboard.press('Enter');
+    await expect(frameworks).toHaveAttribute('aria-pressed', 'true');
+    await expect(botao(page, 'Montar tudo')).toBeVisible();
+
+    await page.keyboard.press('Space');
+    await expect(frameworks).toHaveAttribute('aria-pressed', 'false');
+    await expect(botao(page, 'Bagunçar')).toBeVisible();
+    expect(await pecasParadas(page)).toEqual(montadas);
+  });
+
+  test('o leitor de tela recebe os botões, com a escolhida ligada, e a lista na ordem de sempre', async ({
+    page,
+  }) => {
+    await abrirMontada(page);
+
+    await botao(page, 'Frameworks').click();
+
+    await expect(secao(page, 'Habilidades')).toMatchAriaSnapshot(`
+      - heading "Habilidades" [level=2]
+      - button "Montar tudo"
+      - group "Categorias":
+        - button "Linguagens"
+        - button "Engenharia de Software"
+        - button "Banco de Dados"
+        - button "Frameworks" [pressed]
+      - region:
+        - heading "Linguagens" [level=3]
+        - list:
+          - listitem: Java
+    `);
+  });
+
+  test('com uma categoria escolhida, a seção não tem violação do axe', async ({ page }) => {
+    await abrirMontada(page);
+    await botao(page, 'Engenharia de Software').click();
+    await pecasParadas(page);
+
+    const { violations } = await new AxeBuilder({ page })
+      .include('section[aria-labelledby="habilidades"]')
+      .withTags(TAGS_DO_AXE)
+      .analyze();
+
+    expect(violations).toEqual([]);
+  });
+
+  test('no alto contraste, a escolhida continua diferente das outras', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await abrirMontada(page);
+    await botao(page, 'Frameworks').click();
+    const fundo = (nome: string) =>
+      botao(page, nome).evaluate((elemento) => getComputedStyle(elemento).backgroundColor);
+
+    expect(await fundo('Frameworks')).not.toBe(await fundo('Linguagens'));
+  });
+});
+
+test.describe('com o toque', () => {
+  test.use({ hasTouch: true });
+
+  test('bagunça, escolhe e monta', async ({ page }) => {
+    await abrirMontada(page);
+
+    await botao(page, 'Bagunçar').tap();
+    await expect(page.locator('.habilidades')).toHaveAttribute('data-baguncada', 'true');
+
+    await botao(page, 'Idiomas').tap();
+    await expect(page.locator('.habilidades-destaque')).toHaveText('Idiomas');
+
+    await botao(page, 'Montar tudo').tap();
+    await expect(page.locator('.habilidades')).not.toHaveAttribute('data-baguncada');
+  });
+});
+
+test.describe('com movimento reduzido', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('fica a lista inteira, montada e sem botões', async ({ page }) => {
+    const montou = page.waitForResponse(/Habilidades\.ilha/);
+    await page.goto(`${site()}/pt/#habilidades`);
+    await montou;
+    await expect(page.locator('.habilidades-faixa')).toHaveCount(1);
+
+    await expect(secao(page, 'Habilidades').getByRole('button')).toHaveCount(0);
+    for (const item of await page.locator('.habilidades li').all())
+      await expect(item).toBeVisible();
+  });
+
+  test('pedido no meio da bagunça, devolve tudo ao lugar', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${site()}/pt/#habilidades`);
+    await expect(page.locator('.habilidades-faixa')).toHaveCount(1);
+    const montadas = await pecas(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await botao(page, 'Bagunçar').click();
+    await pecasParadas(page);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(await pecasParadas(page)).toEqual(montadas);
+    await expect(secao(page, 'Habilidades').getByRole('heading', { level: 3 }).first()).toHaveCSS(
+      'opacity',
+      '1',
+    );
   });
 });

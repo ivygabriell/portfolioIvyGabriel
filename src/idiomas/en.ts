@@ -66,6 +66,9 @@ export const en: Textos = {
   },
   habilidades: {
     abertura: 'The pieces I build with.',
+    categorias: 'Categories',
+    baguncar: 'Mess it up',
+    montar: 'Build it all',
   },
   sobre: {
     acessos: 'Access granted',

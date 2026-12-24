@@ -52,6 +52,9 @@ export const pt: Textos = {
   },
   habilidades: {
     abertura: 'As peças com que eu construo.',
+    categorias: 'Categorias',
+    baguncar: 'Bagunçar',
+    montar: 'Montar tudo',
   },
   sobre: {
     acessos: 'Acessos liberados',

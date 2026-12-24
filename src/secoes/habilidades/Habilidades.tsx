@@ -1,8 +1,9 @@
 // A seção de habilidades (R-11): as categorias, cada uma com os seus itens, montadas e legíveis já no
-// HTML do build. Aqui se decide o que aparece e em que cor; a Caixa mostra.
+// HTML do build. Aqui se decide o que aparece e em que cor; a Caixa mostra e, no navegador, se mexe.
 import { TEXTOS } from '../../idiomas/textos';
+import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { Secao, type PropriedadesDaSecao } from '../Secao';
-import { Caixa, type CategoriaNaCaixa } from './Caixa';
+import { Caixa, type CategoriaNaCaixa, type PropriedadesDaCaixa } from './Caixa';
 import { CORES_EM_ORDEM } from './cores';
 
 function categoriasDaPagina({
@@ -35,9 +36,16 @@ const corDaVez = (posicao: number) =>
   CORES_EM_ORDEM[posicao % CORES_EM_ORDEM.length] ?? CORES_EM_ORDEM[0];
 
 export function Habilidades({ idioma, conteudo }: PropriedadesDaSecao) {
+  const { abertura, categorias, baguncar, montar } = TEXTOS[idioma].habilidades;
+  const caixa: PropriedadesDaCaixa = {
+    categorias: categoriasDaPagina({ idioma, conteudo }),
+    textos: { categorias, baguncar, montar },
+  };
   return (
-    <Secao id="habilidades" idioma={idioma} frase={TEXTOS[idioma].habilidades.abertura}>
-      <Caixa categorias={categoriasDaPagina({ idioma, conteudo })} />
+    <Secao id="habilidades" idioma={idioma} frase={abertura}>
+      <LugarDaIlha secao="habilidades" propriedades={caixa}>
+        <Caixa categorias={caixa.categorias} textos={caixa.textos} />
+      </LugarDaIlha>
     </Secao>
   );
 }
