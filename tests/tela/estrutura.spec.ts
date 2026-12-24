@@ -945,11 +945,11 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu, os dois idiomas, os quatro do topo
-    // (Currículo, Contato, GitHub e LinkedIn), os três "Detalhes" e os quatro links dos projetos,
+    // O botão, os cinco links do menu, os dois idiomas, os três do topo
+    // (Currículo, LinkedIn e GitHub), os três "Detalhes" e os quatro links dos projetos,
     // o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do
     // rodapé.
-    expect(aberto.medidos).toBe(31);
+    expect(aberto.medidos).toBe(30);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {
@@ -1105,10 +1105,7 @@ test.describe('listas no Safari', () => {
     await acrescentarRegra(page, '.topo-links { list-style: none }');
     await acrescentarRegra(page, '.contato-links > li { display: flex }');
 
-    expect(await listasSemMarcador(page)).toEqual([
-      'topo-links inicio-fila',
-      'contato-links inicio-fila',
-    ]);
+    expect(await listasSemMarcador(page)).toEqual(['topo-links', 'contato-links inicio-fila']);
   });
 });
 
@@ -1201,10 +1198,10 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    // Os dois do topo, os dois do contato e "Voltar ao topo".
+    // O do topo, os dois do contato e "Voltar ao topo".
     expect(
       await page.locator(':is(main, footer) .botao').filter({ visible: true }).count(),
-    ).toBeGreaterThanOrEqual(5);
+    ).toBeGreaterThanOrEqual(4);
     expect(await semContraste(page)).toEqual([]);
   });
 
@@ -1215,14 +1212,14 @@ test.describe('botões no alto contraste', () => {
     // O <style> novo a CSP bloquearia. O texto e o fundo iguais valem também com as cores do sistema.
     await page.evaluate(() => {
       const folha = document.styleSheets[0];
-      folha?.insertRule('.topo-contato { border-style: none !important }', folha.cssRules.length);
+      folha?.insertRule('.topo-curriculo { border-style: none !important }', folha.cssRules.length);
       folha?.insertRule(
         '.copiar-email-botao { color: Canvas !important; background: Canvas !important }',
         folha.cssRules.length,
       );
     });
 
-    expect(await semContraste(page)).toEqual(['Contato', 'Copiar e-mail']);
+    expect(await semContraste(page)).toEqual(['Currículo (PDF)', 'Copiar e-mail']);
   });
 });
 

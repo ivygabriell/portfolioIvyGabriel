@@ -126,15 +126,12 @@ test.describe('currículo (R-12)', () => {
     expect(readFileSync(await baixado.path()).equals(original), 'o mesmo arquivo').toBe(true);
   });
 
-  test('no idioma sem o PDF, o botão some nos dois lugares, e Contato é o principal do topo', async ({
-    page,
-  }) => {
+  test('no idioma sem o PDF, o botão some nos dois lugares', async ({ page }) => {
     await abrirNoContato(page, '/en/');
     await expect(secao(page).getByRole('button', { name: 'Copy email' })).toBeVisible();
 
     await expect(curriculos(page)).toHaveCount(0);
     await expect(page.getByText('Résumé (PDF)')).toHaveCount(0);
-    await expect(page.locator('main .botao-principal')).toHaveText(['Contact']);
   });
 });
 

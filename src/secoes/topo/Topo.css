@@ -1,1 +1,404 @@
-/* O desenho desta seção (R-01), com as classes .topo-*. Vazio até a tarefa dela. */
+/* O topo (R-01), nas classes .topo-*. No celular é uma coluna: nome, retrato, prompt e apresentação.
+   A partir de 1000 px, a Cena.tsx ocupa a seção inteira, e a apresentação fica por cima dela. */
+.topo {
+  /* A letra de cada linha do nome, se ele tiver o tamanho do desenho. */
+  --nome-1: calc(47 * var(--f));
+  --nome-2: calc(24.4 * var(--f));
+  /* A largura que cada linha pode ocupar. */
+  --largura-1: calc(100 * var(--f));
+  --largura-2: var(--largura-1);
+  --lente-raio: clamp(84px, 14.3vw, 110px);
+  /* O raio do retrato, e quanto os três bots se afastam do centro dele. */
+  --raio: 31vw;
+  --volta: min(50vw - 34px, 1.36 * var(--raio));
+  --achatada: 0.3;
+
+  position: relative;
+  padding: 72px var(--margem) 110px;
+  overflow-x: clip;
+}
+
+/* Os andares da cena não se misturam com os do cabeçalho: o menu aberto fica por cima de todos. */
+.topo-cena {
+  position: relative;
+  z-index: 0;
+}
+
+/* O nome. As linhas têm lugar e altura fixos: nem a letra que chega depois, nem o espaçamento de
+   quem lê, tiram do lugar o que vem embaixo. */
+.topo-nome {
+  /* A lente parada: no VY do desenho. */
+  --lente-x: calc(1.05 * var(--nome-1));
+  --lente-y: calc(0.382 * var(--nome-1));
+
+  position: relative;
+  height: calc(37.5 * var(--f) + 0.764 * var(--nome-2));
+  color: var(--texto-principal);
+  font-size: var(--nome-1);
+  font-weight: var(--peso-nome);
+  /* Quase nada, e fixo: não cresce com a letra, como no desenho. */
+  letter-spacing: -0.045rem;
+  text-transform: uppercase;
+}
+
+.topo-linha {
+  --letras: 3;
+
+  position: absolute;
+  display: flex;
+  height: 0.764em;
+  align-items: center;
+  line-height: 0.74;
+}
+
+/* Quantas letras precisam caber na linha: a letra do desenho ou, se for grande demais, a que cabe.
+   O 0,585 é a largura média de uma letra da Figtree em caixa alta, em relação à altura dela. */
+.topo-linha-1 {
+  top: 0;
+  left: -0.055em;
+  max-width: calc(var(--largura-1) + 0.055em);
+  color: var(--texto-destaque-grande);
+  font-size: min(var(--nome-1), var(--largura-1) / (0.585 * var(--letras)));
+}
+
+.topo-linha-2 {
+  top: calc(37.5 * var(--f));
+  left: -0.05em;
+  max-width: calc(var(--largura-2) + 0.05em);
+  font-size: min(var(--nome-2), var(--largura-2) / (0.585 * var(--letras)));
+}
+
+.topo-linha[data-cabem='5'] {
+  --letras: 5;
+}
+
+.topo-linha[data-cabem='7'] {
+  --letras: 7;
+}
+
+.topo-linha[data-cabem='9'] {
+  --letras: 9;
+}
+
+.topo-linha[data-cabem='12'] {
+  --letras: 12;
+}
+
+.topo-linha[data-cabem='15'] {
+  --letras: 15;
+}
+
+/* Se a linha não cabe, quem encolhe é a caixa de cada letra, e não a letra: com o espaçamento da
+   WCAG 1.4.12, o espaço a mais some, e o nome continua na tela. */
+.topo-letra {
+  min-width: 0;
+}
+
+/* A cópia no contorno, só dentro do círculo da lente. O miolo da letra é da cor da página e cobre a
+   cheia; do traço, metade fica à vista. */
+.topo-vazado {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(var(--lente-raio) at var(--lente-x) var(--lente-y));
+}
+
+.topo-vazado .topo-letra {
+  color: var(--superficie-pagina);
+  -webkit-text-stroke: var(--traco-contorno) var(--texto-principal);
+  paint-order: stroke fill;
+}
+
+.topo-vazado .topo-linha-1 .topo-letra {
+  -webkit-text-stroke-color: var(--texto-destaque-grande);
+}
+
+/* Do tamanho do nome, para o anel de foco dar a volta nele. */
+.topo-titulo-lido {
+  position: absolute;
+  inset: 0;
+}
+
+/* O ponto no meio da lente. */
+.topo-lente {
+  position: absolute;
+  top: calc(var(--lente-y) - 6px);
+  left: calc(var(--lente-x) - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--texto-destaque-grande);
+}
+
+/* O retrato, com lugar para os bots darem a volta. */
+.topo-volta {
+  position: relative;
+  height: calc(2 * var(--raio) + 90px);
+  margin-top: calc(57 * var(--f) - 37.5 * var(--f) - 0.764 * var(--nome-2));
+}
+
+.topo-retrato {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - var(--raio));
+  left: calc(50% - var(--raio));
+  display: grid;
+  width: calc(2 * var(--raio));
+  height: calc(2 * var(--raio));
+  border-radius: 50%;
+  background: var(--acao-principal-fundo);
+  place-items: center;
+}
+
+/* O lugar da foto, até ela existir. */
+.topo-avatar {
+  display: grid;
+  box-sizing: border-box;
+  width: 87.5%;
+  height: 87.5%;
+  border: var(--traco-medio) dashed var(--borda-forte);
+  border-radius: 50%;
+  color: var(--acao-principal-texto);
+  font-size: clamp(16px, 0.155 * var(--raio), 36px);
+  font-weight: var(--peso-negrito);
+  line-height: 1.2;
+  place-items: center;
+  text-align: center;
+}
+
+/* Em duas linhas, como no desenho. */
+.topo-avatar > span {
+  max-width: 6.5em;
+}
+
+/* Cada bot fica num ângulo da volta, uma elipse achatada: o cosseno o leva para os lados; o seno,
+   para a frente, onde ele desce, cresce e passa por cima do retrato, ou para trás. */
+.topo-volta .topo-bot {
+  --seno: sin(var(--angulo));
+  --cosseno: cos(var(--angulo));
+
+  position: absolute;
+  z-index: max(1, 2 + 4 * var(--seno));
+  top: calc(50% + (0.3 + var(--achatada) * var(--seno) - 0.12 * var(--cosseno)) * var(--raio));
+  left: calc(50% + var(--volta) * var(--cosseno));
+  transform: translate(-50%, -50%) scale(calc(0.93 + 0.17 * var(--seno)));
+}
+
+.topo-bot-designer {
+  --angulo: 0deg;
+}
+
+.topo-bot-builder {
+  --angulo: 120deg;
+}
+
+.topo-bot-revisao {
+  --angulo: 240deg;
+}
+
+/* O bot do nome, sentado na primeira letra. */
+.topo-bot-lead {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% - 0.022 * var(--nome-1));
+  left: calc(0.096 * var(--nome-1));
+  translate: -50%;
+}
+
+/* O prompt, na letra de código do sistema. */
+.topo .topo-prompt {
+  position: relative;
+  z-index: 5;
+  margin-top: 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: min(var(--tamanho-4), 4.6vw);
+  font-weight: var(--peso-semi);
+  line-height: 1.2;
+}
+
+.topo-sinal,
+.topo-barra {
+  color: var(--texto-destaque);
+}
+
+.topo-sinal {
+  font-weight: var(--peso-negrito);
+}
+
+/* Uma caixa sem texto, na linha: não quebra a palavra em que está nem empurra o resto. */
+.topo-cursor {
+  margin-right: -0.7em;
+  margin-left: 0.15em;
+  padding-left: 0.55em;
+  background: var(--texto-destaque-grande);
+}
+
+/* O nível, o título com a frase e os atalhos. */
+.topo-apresentacao {
+  position: relative;
+  z-index: 0;
+  max-width: 420px;
+  margin-top: 18px;
+}
+
+.topo-barra {
+  padding-inline: 0.3em 0.2em;
+}
+
+.topo .topo-frase {
+  max-width: 12em;
+  margin-top: var(--espaco-2);
+  font-size: 1.625rem;
+  font-weight: var(--peso-semi);
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+}
+
+/* O traço laranja embaixo da frase, ou da linha do foco. */
+.topo-frase:not(:has(+ .topo-foco))::after,
+.topo-foco::after {
+  display: block;
+  width: 48px;
+  height: var(--traco-forte);
+  margin-block: 14px;
+  background: var(--texto-destaque-grande);
+  content: '';
+}
+
+.topo-foco {
+  margin-top: var(--espaco-2);
+  color: var(--texto-secundario);
+}
+
+.topo-curriculo {
+  min-height: 48px;
+  padding-inline: 20px;
+}
+
+.topo-links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-3);
+}
+
+.topo-links > li + li::before {
+  padding-inline: 0.55em;
+  color: var(--texto-destaque);
+  content: '/';
+  content: '/' / '';
+}
+
+.topo-link {
+  display: inline-block;
+  padding-block: 10px;
+  font-size: 0.9375rem;
+  font-weight: var(--peso-negrito);
+  text-decoration: underline transparent var(--traco-medio);
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color var(--duracao-toque);
+}
+
+.topo-link:is(:hover, :focus-visible) {
+  text-decoration-color: var(--texto-destaque-grande);
+}
+
+@media (width >= 1000px) {
+  .topo {
+    --nome-1: calc(24.6 * var(--u));
+    --nome-2: calc(17.9 * var(--u));
+    --largura-1: calc(93.75 * var(--u));
+    /* A coluna do texto, e o que sobra ao lado dela para o segundo nome. */
+    --coluna: max(18.6 * var(--u), 216px);
+    --largura-2: min(73.8 * var(--u), var(--largura-1) - var(--coluna) - 16px);
+    --lente-raio: min(11.72 * var(--u), 150px);
+    --raio: calc(13 * var(--u));
+    --volta: calc(1.62 * var(--raio));
+    --achatada: 0.34;
+
+    box-sizing: border-box;
+    min-height: max(56.25 * var(--u), 640px);
+    padding-block: calc(27.4 * var(--u)) var(--espaco-7);
+  }
+
+  .topo-cena {
+    position: absolute;
+    inset: 0;
+  }
+
+  .topo-nome {
+    position: absolute;
+    top: calc(6.6 * var(--u));
+    right: var(--margem);
+    left: var(--margem);
+    height: calc(18.8 * var(--u) + 0.764 * var(--nome-2));
+  }
+
+  .topo-linha-2 {
+    top: calc(18.8 * var(--u));
+    right: 0.01em;
+    left: auto;
+  }
+
+  .topo-volta {
+    position: absolute;
+    top: calc(30 * var(--u));
+    left: calc(50% - 1 * var(--u));
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
+    margin: 0;
+  }
+
+  .topo-bot-lead {
+    top: calc(6.6 * var(--u) + 0.022 * var(--nome-1));
+    bottom: auto;
+    left: calc(var(--margem) + 0.096 * var(--nome-1));
+    translate: -50% -100%;
+  }
+
+  /* Encosta no segundo nome por baixo: se tiver mais linhas, cresce para cima. */
+  .topo .topo-prompt {
+    position: absolute;
+    bottom: calc(100% - 24.5 * var(--u));
+    left: calc(50% + 1 * var(--u));
+    max-width: 10em;
+    margin: 0;
+    font-size: calc(3.7 * var(--u));
+    letter-spacing: -0.03em;
+  }
+
+  .topo-apresentacao {
+    width: var(--coluna);
+    margin: 0;
+  }
+
+  .topo .topo-frase {
+    margin-top: var(--espaco-3);
+    font-size: clamp(1.3125rem, 1.95 * var(--u), 1.75rem);
+  }
+
+  .topo-frase:not(:has(+ .topo-foco))::after,
+  .topo-foco::after {
+    margin-block: 18px;
+  }
+
+  /* Com o foco numa linha própria, o texto fica mais junto, para caber em 720 px de altura. */
+  .topo-foco {
+    font-size: var(--tamanho-2);
+  }
+
+  .topo-foco::after {
+    margin-block: var(--espaco-2);
+  }
+
+  .topo-apresentacao:has(.topo-foco) {
+    margin-top: calc(-1 * var(--espaco-2));
+  }
+}
+
+/* No alto contraste, o navegador põe um fundo atrás de cada letra: a cópia no contorno esconderia o
+   nome cheio. */
+@media (forced-colors: active) {
+  .topo-vazado,
+  .topo-lente {
+    display: none;
+  }
+}

@@ -183,6 +183,9 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
       : []),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
     ':',
+    // As barras entre as tecnologias e o sinal do prompt, no topo.
+    '/',
+    '>',
   ]);
 }
 
@@ -202,7 +205,7 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
     return !idioma || partes.some((parte) => parte !== '' && !listas[idioma].has(parte));
   };
   const achados = fora(pagina.title, pagina.documentElement) ? [pagina.title] : [];
-  // O h1 conta inteiro, mesmo que o desenho ponha cada letra numa caixa.
+  // O h1 conta inteiro. As letras soltas do nome, que são desenho, ficam fora da leitura e da conta.
   for (const titulo of pagina.querySelectorAll('h1')) {
     const texto = titulo.textContent ?? '';
     if (texto.trim() !== '' && fora(texto, titulo)) achados.push(texto);
@@ -211,7 +214,12 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
   for (let no = caminhante.nextNode(); no; no = caminhante.nextNode()) {
     const pai = no.parentElement;
     const texto = no.textContent ?? '';
-    if (pai && !pai.closest('script, style, h1') && texto.trim() !== '' && fora(texto, pai))
+    if (
+      pai &&
+      !pai.closest('script, style, h1, .topo-letra') &&
+      texto.trim() !== '' &&
+      fora(texto, pai)
+    )
       achados.push(texto);
   }
   for (const elemento of pagina.querySelectorAll('[aria-label], [alt], [title]'))
@@ -526,11 +534,11 @@ describe('raiz (R-02)', () => {
 });
 
 describe('scripts de cada página', () => {
-  // Só o início tem ilhas, o menu e o copiar e-mail. As outras não pedem o React à toa.
+  // Só o início tem ilhas: o menu, o topo e o copiar e-mail. As outras não pedem o React à toa.
   it.each([
     ['index.html', ['/assets/idioma-abc.js'], 0],
-    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
-    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
+    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 3],
+    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 3],
     ['404.html', ['/assets/idioma-abc.js'], 0],
     ['en/404.html', ['/assets/idioma-abc.js'], 0],
   ])('%s carrega %j, e nenhum outro, com %i ilha(s)', async (arquivo, esperados, ilhas) => {
