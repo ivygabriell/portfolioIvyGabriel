@@ -1,1 +1,177 @@
-/* O desenho desta seção (R-05), com as classes .experiencia-*. Vazio até a tarefa dela. */
+/* As portas da experiência (R-05): uma cor cada uma, e o bot em cima da que se olha. Primeiro, uma
+   sobre a outra; de 1000 px para cima, até três ficam lado a lado. */
+.experiencia-portas {
+  --vao: 58px;
+  --nome: min(13.6vw, 96px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--espaco-4);
+  padding-top: 48px;
+  gap: var(--vao);
+}
+
+.experiencia-porta {
+  border-radius: var(--raio-4);
+  background: var(--fundo);
+  color: var(--letra);
+}
+
+.experiencia-porta-topo {
+  --fundo: var(--bot-topo);
+  --letra: var(--texto-principal);
+}
+
+.experiencia-porta-builder {
+  --fundo: var(--bot-builder);
+  --letra: var(--texto-inverso);
+}
+
+.experiencia-porta-revisao {
+  --fundo: var(--bot-revisao);
+  --letra: var(--texto-inverso);
+}
+
+.experiencia-dentro {
+  padding: var(--espaco-5) 22px;
+}
+
+/* O nome pode passar um pouco do texto de baixo, dos dois lados, sem chegar à borda. */
+.experiencia-nome {
+  margin: 0 -14px 0 -0.05em;
+  font-size: var(--nome);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.experiencia-nome-comprido {
+  font-size: calc(var(--nome) / 2);
+}
+
+.experiencia-cargo {
+  margin-top: var(--espaco-2);
+  font-size: var(--tamanho-3);
+  line-height: 1.3;
+}
+
+.experiencia-papel {
+  margin-right: 0.5em;
+}
+
+.experiencia-papel b {
+  font-weight: var(--peso-titulo);
+}
+
+/* Não quebra no meio: se não couber ao lado do papel, desce inteiro. */
+.experiencia-periodo {
+  display: inline-block;
+}
+
+.experiencia-itens {
+  margin-top: var(--espaco-4);
+  font-size: 1.125rem;
+  font-weight: var(--peso-negrito);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.experiencia-item {
+  position: relative;
+  padding-block: calc(10px + var(--traco-medio)) 10px;
+}
+
+/* O traço entre os itens, da cor da letra e mais fraco. */
+.experiencia-item::before {
+  position: absolute;
+  height: var(--traco-medio);
+  background: currentcolor;
+  content: '';
+  inset: 0 0 auto;
+  opacity: 0.28;
+}
+
+/* Em cima da borda da porta, 3 px para dentro. */
+.experiencia-bot {
+  position: absolute;
+  top: -1px;
+  left: 80%;
+  translate: -50% 0;
+}
+
+@media (width >= 1000px) {
+  .experiencia-portas {
+    --vao: calc(7 * var(--u));
+
+    margin-top: calc(1.6 * var(--u));
+    padding-top: calc(6.2 * var(--u));
+  }
+
+  .experiencia-bot {
+    top: 0;
+  }
+
+  .experiencia-lado-a-lado {
+    --vao: calc(1.2 * var(--u));
+    --nome: calc(7 * var(--u));
+    /* As portas somadas, sem os vãos entre elas. */
+    --portas: calc(93.75 * var(--u) - (var(--quantas) - 1) * var(--vao));
+
+    flex-direction: row;
+  }
+
+  .experiencia-lado-a-lado-1 {
+    --quantas: 1;
+  }
+
+  .experiencia-lado-a-lado-2 {
+    --quantas: 2;
+  }
+
+  .experiencia-lado-a-lado-3 {
+    --nome: calc(4.6 * var(--u));
+    --quantas: 3;
+  }
+
+  .experiencia-lado-a-lado .experiencia-porta {
+    min-width: 0;
+    flex: 1 1 0;
+    border-radius: var(--raio-5);
+  }
+
+  .experiencia-lado-a-lado .experiencia-dentro {
+    padding: calc(3 * var(--u)) calc(3.4 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-nome {
+    margin-right: calc(-1.5 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-cargo {
+    margin-top: calc(0.9 * var(--u));
+    font-size: clamp(var(--tamanho-3), 1.7 * var(--u), 1.5rem);
+  }
+
+  .experiencia-lado-a-lado .experiencia-itens {
+    margin-top: calc(2.2 * var(--u));
+    font-size: calc(2 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-item {
+    padding-block: calc(0.72 * var(--u) + var(--traco-medio)) calc(0.72 * var(--u));
+  }
+
+  /* No meio da primeira porta. */
+  .experiencia-lado-a-lado .experiencia-bot {
+    left: calc(var(--portas) / var(--quantas) / 2);
+  }
+}
+
+/* No alto contraste o fundo some: a borda mostra a porta. */
+@media (forced-colors: active) {
+  .experiencia-porta {
+    border: var(--traco-medio) solid;
+  }
+}

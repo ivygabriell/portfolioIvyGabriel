@@ -53,6 +53,14 @@ export const pt: Textos = {
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
     rede: 'ligados em rede',
   },
+  experiencia: {
+    abertura: (quantas, aoMesmoTempo) =>
+      `${NUMEROS[quantas - 1] ?? quantas} ${quantas === 1 ? 'trabalho' : 'trabalhos'}${aoMesmoTempo ? ', ao mesmo tempo' : ''}.`,
+    clt: 'CLT',
+    atual: 'atual',
+    desde: (inicio) => `desde ${inicio}`,
+    entre: (inicio, fim) => `${inicio} a ${fim}`,
+  },
   sobre: {
     acessos: 'Acessos liberados',
     liberado: 'liberado',
