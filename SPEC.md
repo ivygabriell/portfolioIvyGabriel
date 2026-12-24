@@ -197,7 +197,7 @@ Não entram classes em hierarquia, Singleton, contêiner de injeção, nem uma b
 - **Estilo posto pelo JavaScript:** o protótipo usa `style=` no HTML, que o site proíbe. No site, as posições do movimento entram por propriedades CSS, no navegador, e a CSP não muda.
 - **Sem JavaScript:** todo o conteúdo, o menu, o currículo e os links de contato funcionam. "Copiar e-mail" só aparece quando a ilha carrega.
 - **Dados estruturados (R-07):** um bloco `application/ld+json`, montado pelo `gerar.tsx` com `JSON.stringify` e `<` escapado. Pelo padrão HTML, esse bloco é dado e não é executado. Ele precisa de uma exceção estreita na meta "Nada em linha", só para esse tipo. A fundação prova no navegador que a CSP não muda.
-- **Currículo (R-12):** PDFs em `public/curriculo/`, um por idioma. Uma verificação do CI extrai o texto e falha se achar telefone.
+- **Currículo (R-12):** PDFs em `public/curriculo/`, um por idioma. O texto deles pode trazer um número de telefone com o DDD, o mesmo nos dois (decisão da pessoa em 2026-12-23). Uma verificação do CI lê o PDF inteiro e falha com dois números diferentes, com o telefone fora do texto da página (link, metadado, comentário, formulário) e com CPF ou e-mail fora da lista. Um PDF ou um link simbólico em `public/` fora de `curriculo/` faz o build e a verificação falharem.
 
 ## Testing Strategy
 
@@ -223,7 +223,7 @@ As verificações de segredos, de piso, de testes pulados e de cobertura, o CI e
 
 - **Sempre:** seguir o desenho registrado e o `CONSTRAINTS.md`; teste antes do código; começar pelo celular; rodar `check:tarefa` antes de entregar; escrever código que a Ivy consiga explicar.
 - **Perguntar antes (à Lead):** dependência nova; mudança de desenho; ilha nova; qualquer script ou estilo em linha; domínio novo na CSP. Mudança no CI ou na hospedagem vai à pessoa.
-- **Nunca:** telefone, e-mail pessoal ou token no repositório, em teste ou em log; afirmar no site algo que a Ivy não confirmou; cookies; scripts, fontes ou mídia de terceiros fora da medição; afrouxar meta ou desativar teste para passar; publicar sem a aprovação da pessoa.
+- **Nunca:** telefone, e-mail pessoal ou token no repositório, em teste ou em log (a única exceção é o telefone dela no texto do `pt.pdf` e do `en.pdf` do currículo, decisão da pessoa em 2026-12-23); afirmar no site algo que a Ivy não confirmou; cookies; scripts, fontes ou mídia de terceiros fora da medição; afrouxar meta ou desativar teste para passar; publicar sem a aprovação da pessoa.
 
 ## Success Criteria
 

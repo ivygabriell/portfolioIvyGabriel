@@ -55,7 +55,7 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
 
 const secao = (pagina: Page, nome: string) => pagina.getByRole('region', { name: nome });
 
-// As fixtures: as categorias da tela 2A, menos "Em breve", que não tem itens.
+// As fixtures: as categorias do conteúdo de exemplo, menos "Em breve", que não tem itens.
 const CATEGORIAS = {
   pt: [
     ['Linguagens', '5 itens'],

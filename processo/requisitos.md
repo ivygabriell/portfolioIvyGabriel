@@ -53,17 +53,17 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 - **Necessidade:** "preciso entender em segundos quem é essa pessoa, o que ela faz e para que vaga serve, para decidir se continuo lendo." Confirmada em 2026-11-28.
 - **História:** como recrutador, quero ver logo no topo o nome, a área e o nível buscado, para decidir se a pessoa serve para a vaga.
 - **Regras de negócio:**
-  - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). Tudo aparece sem rolar, no celular (360 × 640) e no desktop (1280 × 720).
+  - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). No desktop (1280 × 720), tudo aparece sem rolar. No celular, a primeira tela traz o nome e o retrato, e o título, o nível, a frase e o currículo vêm logo abaixo; a modalidade não aparece no topo, e o contato fica no menu (escolha da pessoa em 2026-12-24, vendo as duas versões).
   - Links para o GitHub e o LinkedIn ficam no topo e no contato.
   - **Nicho financeiro** (pedido da pessoa em 2026-12-19): o topo deixa claro o foco em sistemas financeiros (pagamentos, análise de risco e banco), na frase ou numa linha curta ao lado do título. A frase diz foco e interesse, nunca experiência que ela não tem.
-  - O menu leva às seções que existem. O link de uma seção vazia não aparece.
+  - O menu leva a Projetos, Habilidades, Experiência, Sobre mim e Contato. As outras seções aparecem ao rolar. O link de uma seção vazia não aparece. O cabeçalho rola com a página.
   - Os textos vêm do conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do GitHub ou do LinkedIn, ou PDF do currículo, ausente: o atalho some, e o resto continua.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Nome, título, nível, modalidade, frase e botões visíveis sem rolar nos dois tamanhos e nos dois idiomas.
+  - [ ] `[auto]` No desktop, nome, título, nível, modalidade, frase e botões visíveis sem rolar; no celular, o nome e o retrato sem rolar, e o resto na ordem do desenho. Nos dois idiomas.
   - [ ] `[auto]` Sem um dos links no conteúdo, só aquele atalho some.
-  - [ ] `[auto]` O menu leva a cada seção existente e não mostra seção vazia.
-  - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, sem rolar, nos dois tamanhos e nos dois idiomas.
+  - [ ] `[auto]` O menu leva a cada uma dessas cinco seções e não mostra seção vazia.
+  - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, nos dois tamanhos e nos dois idiomas; no desktop, sem rolar.
   - [ ] `[manual: pessoa]` Título e frase aprovados por ela, e sustentáveis numa entrevista.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (decide os 30 segundos); esforço P; risco baixo.
@@ -124,7 +124,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
   - Os nomes ficam em lista, grandes. O projeto que se vê ganha cor, e o bot da seção veste a mesma cor. O resumo, o estado e os links de todos os projetos continuam alcançáveis por teclado, toque e leitor de tela.
   - **Campos que podem faltar:** nome, estado e resumo são obrigatórios. Tecnologias, ilustração, links e data de início são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
   - Cada projeto tem um estado visível: `em início`, `em construção`, `concluído` ou `arquivado`. Sem repositório público, o projeto diz "código em breve". Sem demonstração, o link dela não aparece.
-  - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
+  - O projeto não traz uma linha sobre código gerado com IA (decisão da pessoa em 2026-12-24). O fluxo com IA aparece em "Quem constrói" (R-38), e o `README.md` diz o que a IA gerou neste site.
   - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques.
   - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título. Projeto sem data de início vem depois dos que têm.
@@ -191,7 +191,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 - **História:** como recrutador, quero achar o contato em qualquer ponto da página, para convidar a pessoa para uma entrevista.
 - **Regras de negócio:**
   - A seção traz o e-mail profissional em texto, com link `mailto:` e "copiar e-mail", o LinkedIn e o GitHub.
-  - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece no site.
+  - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece nas páginas do site; ele existe só dentro do PDF do currículo (R-12; decisão da pessoa em 2026-12-23).
   - Não há formulário nem conversa: o site não recebe nem guarda dados de quem visita.
   - O rodapé traz o nome e o título, o contato rápido (e-mail, LinkedIn e GitHub), o seletor de idioma e "Voltar ao topo". Não diz como o site foi feito nem as tecnologias dele; isso fica no README.
   - No desenho aprovado em 2026-12-24, a seção inteira é o rosto de um bot, e a cor segue a opção escolhida. No rodapé, o bot é o botão "Voltar ao topo": ele decola e sobe com a página.
@@ -210,11 +210,15 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 - **História:** como recrutador, quero baixar o currículo no idioma da página, para anexar ao processo seletivo.
 - **Regras de negócio:**
   - Um botão no topo e outro no contato baixam o PDF do idioma da página.
-  - O PDF não traz telefone, endereço nem documento, porque fica público.
+  - O PDF pode trazer **um** número de telefone, o mesmo no `pt.pdf` e no `en.pdf`, escrito com o DDD no texto da página, como `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN` (decisão da pessoa em 2026-12-23, depois de avisada de que o repositório é público, que o histórico não se apaga e que robôs copiam esse dado). O número não vai em link (`tel:`, `wa.me`), metadado, comentário nem campo de formulário.
+  - O PDF não traz endereço nem documento, porque fica público.
+  - O PDF fica só em `public/curriculo/`. Um PDF ou um link simbólico em outro lugar de `public/` faz o build falhar.
 - **Casos de erro:** PDF de um idioma ausente: o botão não aparece nesse idioma.
 - **Critérios de sucesso:**
   - [ ] `[auto]` O botão baixa o PDF do idioma certo; sem o arquivo, não aparece.
-  - [ ] `[auto]` Com `pdftotext` ou equivalente, o PDF não contém número de telefone.
+  - [ ] `[auto]` No texto extraído dos dois PDFs há no máximo um número de telefone, o mesmo nos dois; dois números diferentes falham. O telefone em outra parte do PDF, em outro PDF, no site ou no repositório falha.
+  - [ ] `[auto]` CPF, e-mail fora da lista e link de telefone no PDF falham.
+  - [ ] `[auto]` Um PDF ou um link simbólico em `public/` fora de `curriculo/` faz o build e a verificação falharem.
   - [ ] `[manual: pessoa]` Ela conferiu o texto e os dados do PDF antes da publicação.
 - **Dependências:** R-02.
 - **Peso:** valor alto (faz parte da candidatura); esforço P; risco médio (dado pessoal dentro do PDF).
@@ -434,7 +438,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 - Entram no `CONSTRAINTS.md`: o tablet (768) nos testes de tela e os três motores de navegador (R-33).
 - Para o R-36 ao R-38, a spec diz como animar sem biblioteca nova e como dividir em ilhas. Nenhuma meta é afrouxada: se um efeito não couber, muda o efeito.
 - O `script` de dados estruturados (R-07) precisa conviver com a meta "Nada em linha" e com a CSP. A spec resolve isso sem afrouxar a regra para código executável; se não der, a decisão vai à pessoa.
-- As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12).
+- As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12), com a exceção do telefone no texto do currículo (decisão da pessoa em 2026-12-23).
 
 ## Decisões da pessoa
 
@@ -443,6 +447,10 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 2. **Habilidades abrem montadas**, e bagunçar vira a ação do botão (R-11).
 3. **Sem sons na estreia** (R-39).
 4. **Bots sem botão de pausa**, parados para quem usa "reduzir movimento" (R-38).
+5. **Topo no celular como na página aprovada**, com o retrato antes do texto e do currículo (R-01).
+6. **Telas que faltavam aprovadas:** menu aberto, 404, imagem de prévia do link, tablet e estados. Os projetos ficam sem a linha sobre IA (R-03).
+
+**2026-12-23 (telefone no currículo):** o currículo em PDF é publicado com o telefone dela. A alternativa, um PDF sem o telefone, foi oferecida e recusada. A exceção é só essa: o texto do `pt.pdf` e do `en.pdf` (R-12), e continua barrado em todo o resto (R-06).
 
 **2026-12-20 (escolha das variações):** entre duas variações por ponto, ela escolheu:
 1. **Quem constrói:** linha de montagem, só com os bots interagindo e nada sobre o método (R-38). A lista visível de passos do pagamento sai (R-37).

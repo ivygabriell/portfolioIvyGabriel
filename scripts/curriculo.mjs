@@ -13,7 +13,8 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, posix } from 'node:path';
+import { basename, dirname, join, posix, relative, sep } from 'node:path';
+import { caminhoParaMostrar } from './regras-de-dados-pessoais.mjs';
 
 /**
  * Os bytes do PDF de cada idioma que tem um.
@@ -99,12 +100,71 @@ export function lerCurriculos(raiz, pasta) {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
   const problemas = itens.flatMap((item) => {
     const problema = problemaDe(join(caminho, item.name), item);
-    return problema ? [`${pasta}/${item.name}: ${problema}`] : [];
+    return problema ? [`${caminhoParaMostrar(`${pasta}/${item.name}`)}: ${problema}`] : [];
   });
   if (problemas.length > 0) throw new Error(`o currículo tem problemas:\n${problemas.join('\n')}`);
   return Object.fromEntries(
     itens.map(({ name }) => [basename(name, '.pdf'), readFileSync(join(caminho, name))]),
   );
+}
+
+/**
+ * Os únicos arquivos com um telefone permitido, e só no texto das páginas (decisão da pessoa em
+ * 2026-12-23, issue #166).
+ */
+export const COM_TELEFONE = [`${PASTA_DO_REPOSITORIO}/pt.pdf`, `${PASTA_DO_REPOSITORIO}/en.pdf`];
+
+/**
+ * O que há numa pasta e nas subpastas dela, sem seguir os links simbólicos.
+ * @param {string} pasta
+ * @returns {import('node:fs').Dirent[]}
+ */
+function itensSemSeguirLinks(pasta) {
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((item) =>
+    item.isDirectory() ? [item, ...itensSemSeguirLinks(join(pasta, item.name))] : [item],
+  );
+}
+
+/**
+ * Os leitores de PDF aceitam o cabeçalho em qualquer lugar do primeiro quilobyte.
+ * @param {Buffer} bytes
+ */
+export function ehPdf(bytes) {
+  return bytes.subarray(0, 1024).includes(INICIO_DE_PDF);
+}
+
+/**
+ * Os PDFs de public/ fora de curriculo/ (issue #159), pela extensão ou pelo conteúdo: o Vite os
+ * copiaria para o site sem botão e sem a conferência do currículo. Um link simbólico também
+ * entra, porque o Vite copia o que está do outro lado dele.
+ * @param {string} raiz
+ * @returns {string[]}
+ */
+export function pdfsForaDoCurriculo(raiz) {
+  const publica = join(raiz, 'public');
+  if (!existsSync(publica)) return [];
+  return itensSemSeguirLinks(publica)
+    .map((item) => ({ item, caminho: join(item.parentPath, item.name) }))
+    .filter(
+      ({ item, caminho }) =>
+        item.isSymbolicLink() ||
+        (item.isFile() && (/\.pdf$/i.test(item.name) || ehPdf(readFileSync(caminho)))),
+    )
+    .map(({ caminho }) => relative(raiz, caminho).split(sep).join('/'))
+    .filter((caminho) => !caminho.startsWith(`${PASTA_DO_REPOSITORIO}/`))
+    .sort();
+}
+
+/**
+ * Falha se houver em public/ um PDF fora da pasta do currículo.
+ * @param {string} raiz
+ */
+export function recusarPdfsForaDoCurriculo(raiz) {
+  const fora = pdfsForaDoCurriculo(raiz);
+  if (fora.length > 0)
+    throw new Error(
+      `PDF (ou link simbólico) fora de ${PASTA_DO_REPOSITORIO}/, que iria para o site sem conferência. Tire de public/:\n${fora.map(caminhoParaMostrar).join('\n')}`,
+    );
 }
 
 /**
