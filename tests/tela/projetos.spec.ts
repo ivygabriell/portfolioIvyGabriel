@@ -116,9 +116,12 @@ test.describe('cada projeto (R-03)', () => {
     const secao = page.locator(SECAO);
 
     await expect(secao.getByText(frase, { exact: true })).toBeVisible();
-    await expect(secao.getByRole('heading', { level: 3 })).toHaveText(
-      projetos.map(([titulo]) => titulo),
-    );
+    // O último h3 da seção é o da faixa dos bots (R-38).
+    const faixa = idioma === 'pt' ? 'Quem constrói' : 'Who builds it';
+    await expect(secao.getByRole('heading', { level: 3 })).toHaveText([
+      ...projetos.map(([titulo]) => titulo),
+      faixa,
+    ]);
     await expect(secao.locator('.projetos-estado')).toHaveText(projetos.map(([, nome]) => nome));
     for (const estado of await secao.locator('.projetos-estado').all())
       await expect(estado).toBeVisible();

@@ -294,7 +294,7 @@ test.describe('estação do rodapé (5A)', () => {
   test('controle: acusa o balão em cima de um bot', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await page.evaluate(() => {
-      const bot = document.querySelector('[data-bot="builder"]')?.getBoundingClientRect();
+      const bot = document.querySelector('footer [data-bot="builder"]')?.getBoundingClientRect();
       const balao = [...document.querySelectorAll('footer [aria-hidden="true"] *')].find(
         (elemento) => elemento.children.length === 0 && elemento.textContent?.trim(),
       );

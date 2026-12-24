@@ -77,6 +77,18 @@ async function abrirComAIlha(pagina: Page, caminho = '/pt/'): Promise<void> {
   );
 }
 
+// A faixa dos bots só monta perto da tela, e então ganha quatro botões. Quem percorre a página pela
+// posição dos elementos a monta antes: no meio do caminho, os índices mudariam.
+async function montarAFaixaDosBots(pagina: Page): Promise<void> {
+  const rolarAte = (seletor: string) =>
+    pagina
+      .locator(seletor)
+      .evaluate((alvo) => alvo.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await rolarAte('.quem-constroi');
+  await expect(pagina.locator('.quem-constroi button'), 'a faixa montou').toHaveCount(4);
+  await rolarAte('h1');
+}
+
 // O elemento, com o anel de foco, está na tela e abaixo do cabeçalho (WCAG 2.4.11). O cabeçalho
 // é fixo; só sem a ilha e com a letra grande ele rola com a página: ali o teste confere que ele
 // está onde a rolagem o pôs, e vale o pé dele na tela.
@@ -229,6 +241,7 @@ for (const comJavaScript of [true, false]) {
     test('com a letra em 200%, o cabeçalho não cobre quem recebe o foco', async ({ page }) => {
       await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
       await aumentarALetra(page, '32px');
+      if (comJavaScript) await montarAFaixaDosBots(page);
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
       await page.keyboard.press('Shift');
       const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
@@ -720,6 +733,7 @@ test.describe('foco', () => {
   test('de baixo para cima, o cabeçalho nunca cobre quem recebe o foco', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
+    await montarAFaixaDosBots(page);
     // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
     await page.keyboard.press('Shift');
     const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
@@ -983,7 +997,7 @@ test('links, botões, rádios, caixas de marcar e resumos param abaixo do cabeç
   });
   const novos = await page
     .locator('main')
-    .locator(':is(a, button, input, select, summary)[aria-label]')
+    .locator(':is(a, button, input, select, summary)[aria-label]:not(.quem-constroi *)')
     .all();
   expect(novos).toHaveLength(6);
 
@@ -1094,6 +1108,7 @@ async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos:
 test.describe('alvos de toque (WCAG 2.5.8)', () => {
   test('no início, com o menu fechado e aberto', async ({ page }) => {
     await abrirComAIlha(page);
+    await montarAFaixaDosBots(page);
     const fechado = await alvosPequenos(page);
     expect(fechado.pequenos).toEqual([]);
     expect(fechado.medidos).toBeGreaterThanOrEqual(8);
@@ -1108,9 +1123,9 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     expect(aberto.pequenos).toEqual([]);
     // O botão, os cinco links do menu e o currículo, o outro idioma, os quatro do topo
     // (Currículo, Contato, GitHub e LinkedIn), os três "Detalhes" e os quatro links dos projetos,
-    // o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do
-    // rodapé.
-    expect(aberto.medidos).toBe(31);
+    // os quatro bots, o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e
+    // os seis do rodapé.
+    expect(aberto.medidos).toBe(35);
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {
