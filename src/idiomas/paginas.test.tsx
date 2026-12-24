@@ -530,11 +530,11 @@ describe('raiz (R-02)', () => {
 });
 
 describe('scripts de cada página', () => {
-  // Só o início tem ilhas, o menu e o copiar e-mail. As outras não pedem o React à toa.
+  // Só o início tem ilhas: o menu, as habilidades e o copiar e-mail. As outras não pedem o React à toa.
   it.each([
     ['index.html', ['/assets/idioma-abc.js'], 0],
-    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
-    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
+    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 3],
+    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 3],
     ['404.html', ['/assets/idioma-abc.js'], 0],
     ['en/404.html', ['/assets/idioma-abc.js'], 0],
   ])('%s carrega %j, e nenhum outro, com %i ilha(s)', async (arquivo, esperados, ilhas) => {
