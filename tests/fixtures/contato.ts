@@ -24,6 +24,45 @@ export const TELEFONE_SO_DIGITOS = [DDD, PRIMEIRA, SEGUNDA].join('');
 export const TELEFONE_E164 = ['+55', DDD, PRIMEIRA, SEGUNDA].join('');
 export const LINK_WHATSAPP = `https://wa.me/${['55', DDD, PRIMEIRA, SEGUNDA].join('')}`;
 
+// O mesmo número nas quatro formas que a exceção do currículo aceita (issue #166), e em outras,
+// que ela recusa mesmo sendo o mesmo número.
+export const TELEFONES_NA_FORMA_ACEITA = [
+  TELEFONE_FORMATADO,
+  `${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `+55 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+55 ${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+];
+export const TELEFONES_EM_FORMA_RECUSADA = [
+  TELEFONE_SO_DIGITOS,
+  TELEFONE_E164,
+  `${DDD} ${PRIMEIRA} ${SEGUNDA}`,
+  `(0${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `(${DDD}) - ${PRIMEIRA}-${SEGUNDA}`,
+  `(+55 ${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `(${DDD}) 9 ${PRIMEIRA.slice(1)}-${SEGUNDA}`,
+  `+55 ${PRIMEIRA}-${SEGUNDA}`,
+  `+54 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+54 9 ${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `(${DDD}) ${PRIMEIRA}-${SEGUNDA}/22`,
+  `(${DDD}) ${PRIMEIRA}-${SEGUNDA}-22`,
+  `(${DDD}) ${PRIMEIRA}-${SEGUNDA},22`,
+  // Um fixo, e um DDD com zero na frente.
+  `(${DDD}) 3456-7890`,
+  `(05) ${PRIMEIRA}-${SEGUNDA}`,
+  // O código de outro país, também longe do número, e um dígito, um "+" ou uma letra antes.
+  `0054 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+1 234 567 (${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `+(${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `5(${DDD}) ${PRIMEIRA}-${SEGUNDA}`,
+  `5${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `1.${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `x${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+  `_${DDD} ${PRIMEIRA}-${SEGUNDA}`,
+];
+export const OUTRO_TELEFONE = `(${DDD}) ${PRIMEIRA}-4322`;
+/** De outro país (+1), com onze dígitos que, sem o "+", teriam a forma de um celular daqui. */
+export const TELEFONE_DE_OUTRO_PAIS = ['+1', '6', '93456', '7890'].join('');
+
 // Formatos comuns que a regra telefone-br também acusa.
 export const TELEFONES_EM_FORMATOS_COMUNS = [
   `${DDD} ${PRIMEIRA}${SEGUNDA}`,
