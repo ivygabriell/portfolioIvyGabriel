@@ -402,6 +402,29 @@ test.describe('acessibilidade da seção', () => {
     expect(await analisar(page)).toEqual([]);
   });
 
+  test('no alto contraste, as letras e o chão têm a cor de texto do sistema', async ({ page }) => {
+    await page.emulateMedia({
+      forcedColors: 'active',
+      colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
+    });
+    await abrirNaObra(page);
+    const { cores, doSistema } = await secao(page).evaluate((raiz) => {
+      const prova = document.createElement('p');
+      prova.style.color = 'CanvasText';
+      raiz.append(prova);
+      const doSistema = getComputedStyle(prova).color;
+      prova.remove();
+      const letras = [...raiz.querySelectorAll('[data-letra]')].map(
+        (letra) => getComputedStyle(letra, '::before').color,
+      );
+      const bots = raiz.querySelector('.quem-constroi-bots');
+      const chao = bots && getComputedStyle(bots, '::before').borderTopColor;
+      return { cores: [...new Set([...letras, chao])], doSistema };
+    });
+
+    expect(cores).toEqual([doSistema]);
+  });
+
   test('controle: o axe acusa a seção com um botão sem nome', async ({ page }) => {
     await abrirNaObra(page);
     await botao(page).evaluate((elemento) => elemento.replaceChildren());
