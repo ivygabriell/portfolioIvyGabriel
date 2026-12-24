@@ -8,6 +8,8 @@
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
+import { globSync, readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { afirmarQueAMedicaoRodou, ENVIO_DA_MEDICAO, SCRIPT_DA_MEDICAO } from '../apoio/medicao';
 import { rastrosDe, registrarRequisicoes, SEM_RASTRO } from '../apoio/rastros';
@@ -17,8 +19,39 @@ import { expect, test, type Guarda } from '../apoio/tela';
 const PAGINAS = ['/', '/pt/', '/en/'];
 const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 
+// O uso da ilha de uma seção, em tests/tela/ilhas/<pasta da seção>.json, com seletores que valem
+// dentro da ilha.
+interface UsoDaIlha {
+  /** O que clicar. Sem ele, a ilha responde só de chegar à tela. */
+  acionar?: string;
+  /** O que passa a existir na tela depois do uso, e que o HTML do build não traz. */
+  efeito: string;
+}
+
+// Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava no HTML
+// do build, ou na tela antes do clique: ele prova que a ilha montou e respondeu.
+async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): Promise<void> {
+  const pagina = ilha.page();
+  const nome = await ilha.getAttribute('data-ilha');
+  const html = await (await pagina.request.get(pagina.url())).text();
+  const jaNoHtml = await pagina.evaluate(
+    ([texto = '', seletor = '']) =>
+      new DOMParser().parseFromString(texto, 'text/html').querySelector(seletor) !== null,
+    [html, `[data-ilha="${nome}"] :is(${efeito})`],
+  );
+  expect(jaNoHtml, 'o efeito da ilha já está no HTML do build').toBe(false);
+
+  await ilha.evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  if (acionar) {
+    await expect(ilha.locator(acionar).first(), 'a ilha montou').toBeVisible();
+    await expect(ilha.locator(efeito), 'o efeito antes do uso').toHaveCount(0);
+    await ilha.locator(acionar).first().click();
+  }
+  await expect(ilha.locator(efeito).first(), 'a ilha respondeu').toBeVisible();
+}
+
 // Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
-// precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
+// precisa aparecer na tela. Uma ilha nova sem interação faz o teste falhar.
 const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
   // Até 999 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
   // confere o foco no título dela; depois volta ao topo, para o percurso seguinte ver a página
@@ -38,21 +71,18 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
-  // Chega ao contato, que só então pede o arquivo dele, e copia o e-mail. Cada motor decide se
-  // deixa: vale a mensagem de copiado ou a alternativa.
-  contato: async (ilha) => {
-    await ilha.page().locator('#contato').scrollIntoViewIfNeeded();
-    await ilha.getByRole('button').click();
-    await expect(ilha.getByRole('status'), 'a ilha respondeu').toHaveAttribute(
-      'data-resultado',
-      /^(nao-)?copiado$/,
-    );
-  },
 };
+for (const arquivo of globSync('tests/tela/ilhas/*.json')) {
+  const uso = JSON.parse(readFileSync(arquivo, 'utf8')) as UsoDaIlha;
+  USAR_ILHA[basename(arquivo, '.json')] = (ilha) => usarAIlhaDaSecao(ilha, uso);
+}
 
-// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e a do
-// contato, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
-const ILHAS_DO_INICIO = ['menu', 'contato'];
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e uma por arquivo
+// src/secoes/<pasta>/<Nome>.ilha.tsx, e a raiz e as não encontradas não têm nenhuma. Se a busca não
+// acha nenhum arquivo, o teste falha em vez de passar sem medir.
+const DAS_SECOES = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
+if (DAS_SECOES.length === 0) throw new Error('nenhuma ilha em src/secoes/: nada a medir');
+const ILHAS_DO_INICIO = ['menu', ...DAS_SECOES].sort();
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 
@@ -133,7 +163,8 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
     nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
     'ilhas sem interação definida no teste',
   ).toEqual([]);
-  expect(nomes, 'ilhas na página').toEqual(ilhasEsperadas(pagina));
+  // A ordem das seções na página é conferida em src/idiomas/paginas.test.tsx.
+  expect(nomes.toSorted(), 'ilhas na página').toEqual(ilhasEsperadas(pagina));
   let usadas = 0;
   for (const [indice, nome] of nomes.entries()) {
     const usar = USAR_ILHA[nome];
@@ -506,6 +537,40 @@ test.describe('controle positivo', () => {
     });
 
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas sem interação definida no teste');
+  });
+
+  test('acusa a ilha cujo efeito não aparece, ou já estava lá', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    const contato = page.locator('[data-ilha="contato"]');
+
+    await expect(
+      usarAIlhaDaSecao(contato, { acionar: 'button', efeito: '.nunca-aparece' }),
+    ).rejects.toThrow('a ilha respondeu');
+    await expect(
+      usarAIlhaDaSecao(contato, { acionar: 'button', efeito: 'button' }),
+    ).rejects.toThrow('o efeito antes do uso');
+    // Uma ilha com o efeito já no HTML: o menu traz a lista de links do build.
+    await expect(
+      usarAIlhaDaSecao(page.locator('[data-ilha="menu"]'), { efeito: 'a' }),
+    ).rejects.toThrow('já está no HTML do build');
+  });
+
+  // O pedido do arquivo da ilha fica sem resposta: nada quebra na página, e ela só não monta.
+  test('acusa uma ilha que não monta', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    const pedidos: string[] = [];
+    await page.route(/\/assets\/Contato\.ilha-[\w-]+\.js$/, (rota) => {
+      pedidos.push(rota.request().url());
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await expect(usarCadaIlha(page)).rejects.toThrow('a ilha montou');
+    expect(pedidos).toHaveLength(1);
   });
 
   test('acusa uma página que não rola até o fim', async ({ page, context, guarda }) => {
