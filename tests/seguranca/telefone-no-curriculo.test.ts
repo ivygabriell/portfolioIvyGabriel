@@ -608,7 +608,14 @@ describe('o telefone do currículo no histórico do PR', () => {
 // de um telefone (o Chrome, com Helvetica). Só ela sai da leitura, só nos dois currículos e só
 // para a regra de telefone.
 describe('a caixa da fonte do PDF nos segredos do histórico', () => {
-  const CAIXA = ['/FontBBox [-1017.57813 -480.', '95703 1372', '.07031 962.40234]'].join('');
+  const CAIXA = `/FontBBox [${[
+    ['-1017', '57813'],
+    ['-480', '95703'],
+    ['1372', '07031'],
+    ['962', '40234'],
+  ]
+    .map((partes) => partes.join('.'))
+    .join(' ')}]`;
   const doHistorico = (arquivo: string, linha: string) => {
     const raiz = repositorio();
     commitar(raiz, { [arquivo]: `%PDF-1.4\n<< /Type /FontDescriptor ${linha} >>\n` });
@@ -660,6 +667,7 @@ describe('um caminho numa mensagem', () => {
     [`public/cv${TELEFONE_SO_DIGITOS}.pdf`, 'public/***'],
     [`public/${DDD}/${TELEFONE_FORMATADO.slice(5)}.pdf`, 'public/***/***'],
     [`public/${EMAIL_FORA_DA_LISTA}.pdf`, 'public/***'],
+    [`public/${CELULAR_SEM_DDD}ivy/${EMAIL_FORA_DA_LISTA}.pdf`, 'public/***/***'],
     ['public/curriculos/pt.pdf', 'public/curriculos/pt.pdf'],
     ['public/cv-2026.pdf', 'public/cv-2026.pdf'],
   ])('mostra %s sem o dado', (caminho, esperado) => {
@@ -705,6 +713,17 @@ describe('um PDF em public/ fora de curriculo/ (issue #159)', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('public/***: PDF fora de public/curriculo/');
+    semOsNumeros(r.saida);
+  });
+
+  it('nem nas outras linhas sobre o mesmo arquivo', () => {
+    const r = conferir({
+      [`public/cv${TELEFONE_SO_DIGITOS}.pdf`]: '%PDF-1.4\nquebrado',
+      [`public/curriculo/cv${TELEFONE_SO_DIGITOS}.pdf`]: curriculo(EMAIL_FORA_DA_LISTA),
+    });
+
+    expect(r.codigo, r.saida).not.toBe(0);
+    expect(r.saida).toContain('public/***: não deu para ler');
     semOsNumeros(r.saida);
   });
 

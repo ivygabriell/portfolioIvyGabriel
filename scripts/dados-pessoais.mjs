@@ -999,9 +999,14 @@ async function conferirArquivo(resultado, caminho, bytes, { soComoVeio = false }
  */
 function conferirNome(resultado, caminho, onde) {
   const regras = dadosNaLinha(caminho, caminho);
-  if (regras.length === 0) return;
-  const mascarado = mascarar(caminho);
-  resultado.ocultos.set(caminho, mascarado);
+  // Em public/ e no dist/, a máscara cobre também o número colado a uma letra, que as regras não
+  // acusam. No resto do repositório, não: ela esconderia as pastas com data no nome.
+  const mascarado = /^(?:public|dist)\//.test(caminho)
+    ? caminhoParaMostrar(caminho)
+    : regras.length > 0
+      ? mascarar(caminho)
+      : caminho;
+  if (mascarado !== caminho) resultado.ocultos.set(caminho, mascarado);
   for (const regra of regras) resultado.achados.push({ local: `${onde} (${mascarado})`, regra });
 }
 

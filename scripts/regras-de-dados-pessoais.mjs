@@ -693,10 +693,10 @@ export function mascarar(caminho) {
  * @param {string} caminho
  */
 export function caminhoParaMostrar(caminho) {
-  if ((caminho.match(/\p{N}/gu) ?? []).length >= 8)
-    return caminho
-      .split('/')
-      .map((parte) => (/\p{N}/u.test(parte) ? '***' : parte))
-      .join('/');
-  return dadosNaLinha(caminho, caminho).length > 0 ? mascarar(caminho) : caminho;
+  const semDado = dadosNaLinha(caminho, caminho).length > 0 ? mascarar(caminho) : caminho;
+  if ((caminho.match(/\p{N}/gu) ?? []).length < 8) return semDado;
+  return semDado
+    .split('/')
+    .map((parte) => (/\p{N}/u.test(parte) ? '***' : parte))
+    .join('/');
 }
