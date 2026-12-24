@@ -125,6 +125,7 @@ const larguras = (pagina: Page) =>
 
 /** Só a porta `aberta` diz que está aberta, mostra os itens e tem 2,9 vezes a largura das outras. */
 async function conferirAberta(pagina: Page, aberta: number): Promise<void> {
+  await expect(botoes(pagina).first()).toBeVisible();
   const quantas = await botoes(pagina).count();
   for (let i = 0; i < quantas; i += 1) {
     await expect(botoes(pagina).nth(i)).toHaveAttribute('aria-expanded', String(i === aberta));
@@ -202,16 +203,22 @@ test.describe('lado a lado, uma aberta por vez', () => {
     await chegar(page);
 
     for (const i of [2, 1, 0]) {
-      const caixa = await portas(page).nth(i).boundingBox();
-      if (!caixa) throw new Error('sem porta');
-      // Perto do pé da porta, longe do nome.
-      await portas(page)
-        .nth(i)
-        .click({ position: { x: 30, y: caixa.height - 30 } });
+      // No meio da porta, longe do nome.
+      await portas(page).nth(i).click();
 
       await conferirAberta(page, i);
       await conferirOBot(page, i, 0.5);
     }
+  });
+
+  test('o clique em cima de um item também escolhe a porta', async ({ page }) => {
+    await chegar(page);
+    const item = await portas(page).first().getByRole('listitem').nth(1).boundingBox();
+    if (!item) throw new Error('sem item');
+
+    await page.mouse.click(item.x + 20, item.y + item.height / 2);
+
+    await expect(portas(page).first()).toHaveAttribute('data-porta', 'escolhida');
   });
 
   test('o Tab passa pelas portas, com o anel dentro delas, e Enter e espaço abrem', async ({
@@ -319,11 +326,8 @@ test.describe('lado a lado, uma aberta por vez', () => {
 
     await expect(botoes(page)).toHaveCount(0);
     await expect(portas(page).getByRole('listitem')).toHaveCount(3);
-    const [porta, titulo] = [
-      await portas(page).boundingBox(),
-      await page.locator(SECAO).boundingBox(),
-    ];
-    expect(porta?.width).toBeGreaterThan((titulo?.width ?? 0) * 0.9);
+    const todas = await page.locator('.experiencia-portas').boundingBox();
+    expect((await portas(page).boundingBox())?.width).toBeCloseTo(todas?.width ?? 0, 0);
     await conferirOBot(page, 0, 0.5);
   });
 });
@@ -398,8 +402,11 @@ test.describe('com movimento reduzido', () => {
     await portas(page).nth(1).hover();
     await expect(botoes(page).nth(0)).toHaveAttribute('aria-expanded', 'true');
 
-    await botoes(page).nth(1).click();
-    await conferirAberta(page, 1);
+    // Cada clique cai na porta dele, também com todas abertas.
+    for (const i of [0, 1]) {
+      await portas(page).nth(i).click();
+      await conferirAberta(page, i);
+    }
     const mexendo = await page
       .locator(SECAO)
       .evaluate((secao) => secao.getAnimations({ subtree: true }).length);
@@ -506,7 +513,7 @@ test.describe('nada cortado nem coberto na porta aberta', () => {
     await acrescentarRegra(page, '.experiencia-item { margin-top: -30px }');
 
     const achados = await defeitos(page);
-    expect(achados).toContain('CLT passa da porta');
+    expect(achados).toContain('Freelance passa da porta');
     expect(achados).toContain('Exemplo de entrega 2 cobre o de cima');
   });
 });

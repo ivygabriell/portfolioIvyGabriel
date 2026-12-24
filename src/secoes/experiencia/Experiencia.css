@@ -17,6 +17,7 @@
 }
 
 .experiencia-porta {
+  position: relative;
   border-radius: var(--raio-4);
   background: var(--fundo);
   color: var(--letra);
@@ -37,7 +38,9 @@
   --letra: var(--texto-inverso);
 }
 
+/* A palavra que não cabe quebra, também dentro do botão: com break-word, ele ficaria da largura dela. */
 .experiencia-dentro {
+  overflow-wrap: anywhere;
   padding: var(--espaco-5) 22px;
 }
 
@@ -206,7 +209,6 @@
   }
 
   .experiencia-uma-por-vez .experiencia-porta {
-    position: relative;
     overflow: clip;
     min-height: calc(42 * var(--u));
     transition: flex-grow var(--duracao-porta) var(--curva-saida);
@@ -253,7 +255,7 @@
   }
 }
 
-/* O botão tem a letra do nome, e a área dele é a porta inteira. */
+/* O botão tem a letra do nome, e a área dele é a porta inteira, por cima dos itens. */
 .experiencia-botao {
   padding: 0;
   border: 0;
@@ -268,6 +270,7 @@
 
 .experiencia-botao::after {
   position: absolute;
+  z-index: 1;
   content: '';
   inset: 0;
 }
