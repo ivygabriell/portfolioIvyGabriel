@@ -1331,8 +1331,8 @@ test('quem chega por um link com âncora já encontra a página na seção', asy
   expect(posicoes.filter((posicao) => posicao < fim - 100)).toEqual([]);
 });
 
-// A rolagem só fica suave depois da carga e das letras do site (ilhas.tsx), e o goto volta antes
-// disso: os dois testes esperam a suave chegar (issue #208). A direta, que vem depois, é lida na hora.
+// A rolagem só fica suave depois da carga e das letras do site (ilhas.tsx), e o goto pode voltar
+// antes disso: os dois testes esperam a suave chegar (issue #208). A direta, depois, é lida na hora.
 test('a rolagem só é suave para quem não pediu menos movimento', async ({ page }) => {
   await abrirComAIlha(page);
   const rolagem = () =>
