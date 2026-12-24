@@ -19,33 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {nome: troca, motor: chromium, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: chromium, codigo: main, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: chromium, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: troca, motor: chromium, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: chromium, codigo: curta, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: chromium, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: linha, motor: chromium, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 60}
-          - {nome: troca, motor: firefox, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: firefox, codigo: main, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: firefox, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: troca, motor: firefox, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: firefox, codigo: curta, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: firefox, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: linha, motor: firefox, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 60}
-          - {nome: troca, motor: webkit, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: webkit, codigo: main, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: webkit, codigo: main, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: troca, motor: webkit, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: troca, motor: webkit, codigo: curta, parte: 2, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 45}
-          - {nome: letras, motor: webkit, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'letras (do site )?chegam', vezes: 20}
-          - {nome: linha, motor: webkit, codigo: curta, parte: 1, arquivo: tests/tela/idiomas.spec.ts, casos: 'leva a /../#', vezes: 60}
-          - {nome: sem-rastro, motor: webkit, codigo: main, parte: 1, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
-          - {nome: sem-rastro, motor: webkit, codigo: main, parte: 2, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
-          - {nome: sem-rastro, motor: webkit, codigo: main, parte: 3, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
-          - {nome: sem-rastro, motor: webkit, codigo: curta, parte: 1, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
-          - {nome: sem-rastro, motor: webkit, codigo: curta, parte: 2, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
-          - {nome: sem-rastro, motor: webkit, codigo: curta, parte: 3, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '.', vezes: 10}
+          - {nome: sem-rastro, motor: webkit, codigo: curta-a, parte: 1, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '/(pt|en)/ não deixa rastro', vezes: 30}
+          - {nome: sem-rastro, motor: webkit, codigo: curta-a, parte: 2, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '/(pt|en)/ não deixa rastro', vezes: 30}
+          - {nome: sem-rastro, motor: webkit, codigo: curta-a, parte: 3, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '/(pt|en)/ não deixa rastro', vezes: 30}
+          - {nome: sem-rastro, motor: webkit, codigo: main, parte: 1, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '/(pt|en)/ não deixa rastro', vezes: 30}
+          - {nome: sem-rastro, motor: webkit, codigo: main, parte: 2, arquivo: tests/seguranca/sem-rastro.spec.ts, casos: '/(pt|en)/ não deixa rastro', vezes: 30}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,8 +36,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps --only-shell "${{ matrix.motor }}"
       - if: matrix.codigo == 'main'
         run: |
-          git fetch --depth=1 origin 86f367a4d57741c4fe9ca5338a07c1e438e3ccb2
-          git checkout 86f367a4d57741c4fe9ca5338a07c1e438e3ccb2 -- src
+          git fetch --depth=1 origin 52833a707a7a71284d014b435e707c578ce33f7e
+          git checkout 52833a707a7a71284d014b435e707c578ce33f7e -- src
       - if: matrix.nome == 'linha'
         run: node prova/linha.mjs
       - name: Builds
