@@ -1,4 +1,12 @@
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Suspense } from 'react';
@@ -190,6 +198,12 @@ describe('site sem projetos (R-01)', () => {
     cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
     rmSync(join(raiz, 'conteudo/projetos'), { recursive: true });
     mkdirSync(join(raiz, 'conteudo/projetos'));
+    // Sem os projetos, o Ecossistema das fixtures apontaria para o que não existe.
+    const site = join(raiz, 'conteudo/site.ts');
+    const texto = readFileSync(site, 'utf8');
+    const semEcossistema = texto.replace(/^ {2}ecossistema: \{$[\s\S]*?^ {2}\},$/m, '');
+    if (semEcossistema === texto) throw new Error('as fixtures não têm o ecossistema');
+    writeFileSync(site, semEcossistema);
     vi.spyOn(process, 'cwd').mockReturnValue(raiz);
   });
 

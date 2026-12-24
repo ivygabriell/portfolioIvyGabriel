@@ -55,6 +55,8 @@ const FRASE_DO_DESENHO = {
   en: ['Focused on ', 'financial systems', ': payments, risk analysis and banking.'],
 } as const;
 
+const PROMPT = { pt: 'construo com Spring e React', en: 'I build with Spring and React' } as const;
+
 async function comoONomeReal(pagina: Page, idioma: Idioma): Promise<void> {
   await topoDe(pagina).evaluate(
     (topo, [antes = '', foco = '', depois = '']) => {
@@ -99,8 +101,9 @@ test.describe('dobra (R-01)', () => {
         if (comoReal) await comoONomeReal(page, idioma);
         const { nomes, fora } = await dobra(page);
 
-        // O nome, o título, o nível, a frase (e o foco), os dois botões e os dois links.
-        expect(nomes).toHaveLength(comoReal ? 8 : 9);
+        // O nome, o título, o nível, o prompt, a frase (e o foco), os dois botões e os dois links.
+        expect(nomes).toHaveLength(comoReal ? 9 : 10);
+        expect(nomes).toContain(PROMPT[idioma]);
         expect(nomes.slice(-4)).toEqual([CURRICULO[idioma], CONTATO[idioma], 'GitHub', 'LinkedIn']);
         expect(fora).toEqual([]);
       });

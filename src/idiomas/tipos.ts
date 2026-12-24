@@ -43,10 +43,6 @@ export interface Textos {
     /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
     readonly abertura: (quantos: number) => string;
     readonly estados: Readonly<Record<Projeto['estado'], string>>;
-    /** O rótulo de cada texto do projeto. */
-    readonly rotulos: Readonly<
-      Record<'financas' | 'problema' | 'oQueFiz' | 'decisao' | 'aprendizado', string>
-    >;
     readonly cliente: string;
     readonly detalhes: string;
     readonly codigo: string;

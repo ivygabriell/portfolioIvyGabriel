@@ -14,11 +14,14 @@ import {
   TELEFONES_EM_FORMATOS_COMUNS,
   TELEFONES_EM_OUTROS_FORMATOS,
 } from '../fixtures/contato';
-import { limparPastas, pasta, varrer } from './segredos-apoio';
+import { limparPastas, pasta, varrer, varrerPorCaso } from './segredos-apoio';
 
 afterEach(limparPastas);
 
 describe('segredos: o que viola', () => {
+  const comuns = varrerPorCaso(TELEFONES_EM_FORMATOS_COMUNS, (i) => `src/comum-${i}.ts`);
+  const outros = varrerPorCaso(TELEFONES_EM_OUTROS_FORMATOS, (i) => `src/outro-${i}.ts`);
+
   it('acha um celular brasileiro formatado', () => {
     const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${TELEFONE_FORMATADO}';\n` }));
     expect(r.codigo, r.saida).toBe(1);
@@ -34,17 +37,21 @@ describe('segredos: o que viola', () => {
     expect(r.saida).toContain('telefone-br');
   });
 
-  it.each(TELEFONES_EM_FORMATOS_COMUNS)('acha o celular no formato comum %s', (telefone) => {
-    const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${telefone}';\n` }));
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('telefone-br');
-  });
+  it.each(TELEFONES_EM_FORMATOS_COMUNS.map((telefone, i) => [telefone, i] as const))(
+    'acha o celular no formato comum %s',
+    (_telefone, i) => {
+      expect(comuns.codigo(), comuns.saida()).toBe(1);
+      expect(comuns.achados(i), comuns.saida()).toEqual(['telefone-br:1']);
+    },
+  );
 
-  it.each(TELEFONES_EM_OUTROS_FORMATOS)('acha o telefone no formato %s', (telefone) => {
-    const r = varrer(pasta({ 'src/contato.ts': `export const fone = '${telefone}';\n` }));
-    expect(r.codigo, r.saida).toBe(1);
-    expect(r.saida).toContain('telefone-br');
-  });
+  it.each(TELEFONES_EM_OUTROS_FORMATOS.map((telefone, i) => [telefone, i] as const))(
+    'acha o telefone no formato %s',
+    (_telefone, i) => {
+      expect(outros.codigo(), outros.saida()).toBe(1);
+      expect(outros.achados(i), outros.saida()).toEqual(['telefone-br:1']);
+    },
+  );
 
   it('acha um telefone na mesma linha do número de um certificado', () => {
     const linha = `${CAMINHOS_COM_NUMERO[0]} e ${TELEFONE_SO_DIGITOS}`;
