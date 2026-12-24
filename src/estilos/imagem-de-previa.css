@@ -1,0 +1,105 @@
+/* A imagem de prévia do link (R-07). Não é uma página do site e não entra na site.css: só o
+   scripts/imagem-de-previa.mjs a usa, junto com os tokens, as fontes e o CSS das duas peças. */
+.imagem-de-previa {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  margin: 0;
+  background: var(--superficie-pagina);
+  font-family: var(--fonte-texto);
+}
+
+.imagem-de-previa-fundo {
+  position: absolute;
+  inset: 0;
+  fill: var(--texto-principal);
+}
+
+.imagem-de-previa-linha,
+.imagem-de-previa-sublinhado {
+  fill: none;
+  stroke: var(--destaque-linha-ligada);
+  stroke-width: var(--traco-forte);
+}
+
+.imagem-de-previa-sublinhado {
+  stroke-width: 4px;
+}
+
+.imagem-de-previa-porta {
+  fill: var(--destaque-sinal);
+  stroke: var(--borda-forte);
+  stroke-width: var(--traco-medio);
+}
+
+/* O nome diminui nos mesmos passos do topo (escala.ts), sem sair da linha de base. */
+.imagem-de-previa-nome {
+  --escala: 1;
+
+  font-family: var(--fonte-nome);
+  font-size: calc(128px * var(--escala));
+  font-weight: var(--peso-nome);
+}
+
+.imagem-de-previa-nome-85 {
+  --escala: 0.85;
+}
+
+.imagem-de-previa-nome-70 {
+  --escala: 0.7;
+}
+
+.imagem-de-previa-nome-55 {
+  --escala: 0.55;
+}
+
+.imagem-de-previa-nome-40 {
+  --escala: 0.4;
+}
+
+.imagem-de-previa-nome-25 {
+  --escala: 0.25;
+}
+
+.imagem-de-previa-titulo {
+  font-family: var(--fonte-nome);
+  font-size: var(--tamanho-7);
+  font-weight: var(--peso-negrito);
+}
+
+.imagem-de-previa-nicho {
+  fill: var(--texto-secundario);
+  font-size: var(--tamanho-4);
+}
+
+.imagem-de-previa-dominio {
+  font-size: var(--tamanho-4);
+  font-weight: var(--peso-negrito);
+}
+
+.imagem-de-previa-peca {
+  position: absolute;
+  left: 966px;
+  width: 135px;
+  height: 135px;
+}
+
+.imagem-de-previa-tela {
+  top: 40px;
+}
+
+.imagem-de-previa-api {
+  top: 380px;
+}
+
+/* As peças aparecem menores que no site: com este traço, o contorno fica com os 2 px do desenho. */
+.imagem-de-previa .peca-tela,
+.imagem-de-previa .api {
+  stroke-width: var(--traco-modulo);
+}
+
+/* No tamanho da imagem, o rótulo das peças não se leria. */
+.imagem-de-previa .peca-tela-rotulo,
+.imagem-de-previa .api-rotulo {
+  display: none;
+}

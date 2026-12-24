@@ -192,6 +192,44 @@ describe('check:build na prévia', () => {
     expect(r.saida).toContain('dist/a.svg: image de outro endereço');
   });
 
+  // O que o site conta a quem mostra o link e aos buscadores (R-07).
+  it.each([
+    ['o og:url', 'dist/pt/index.html', 'property="og:url" content="https://previa.test/'],
+    ['a og:image', 'dist/en/index.html', 'property="og:image" content="https://previa.test/'],
+    ['a twitter:image', 'dist/index.html', 'name="twitter:image" content="https://previa.test/'],
+    ['uma página do mapa', 'dist/sitemap.xml', '<loc>https://previa.test/'],
+    ['o mapa no robots.txt', 'dist/robots.txt', 'Sitemap: https://previa.test/'],
+  ])('acusa %s com outro domínio', (_caso, arquivo, trecho) => {
+    trocar(arquivo, trecho, trecho.replace('previa.test', 'outro.test'));
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('1 achado(s)');
+    expect(r.saida).toMatch(
+      new RegExp(`${arquivo}: .*diferente do .*SITE_URL https://previa.test`),
+    );
+  });
+
+  it('acusa a página cuja imagem de prévia não existe', () => {
+    apagar('dist/midia/previa-en.png');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/en/index.html: /midia/previa-en.png não existe');
+  });
+
+  it('com o mapa malformado, falha dizendo o arquivo', () => {
+    projeto.escrever('dist/sitemap.xml', '<urlset><url><loc>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
+    expect(r.saida).toContain('dist/sitemap.xml: ');
+  });
+
+  it('acusa o mapa sem nenhuma página', () => {
+    projeto.escrever('dist/sitemap.xml', '<urlset></urlset>');
+    const r = projeto.npmRun('check:build', PREVIA);
+    expect(r.codigo, r.saida).toBe(CODIGO.achou);
+    expect(r.saida).toContain('dist/sitemap.xml: mapa sem nenhuma página');
+  });
+
   it('acusa o dist/ da produção conferido como prévia', () => {
     restaurar('producao');
     const r = projeto.npmRun('check:build', PREVIA);
@@ -298,6 +336,8 @@ describe('check:build: quando não dá para medir, falha', () => {
     ['falta uma página', 'dist/en/404.html', 'en/404.html'],
     ['falta o _headers', 'dist/_headers', '_headers'],
     ['falta o _redirects', 'dist/_redirects', '_redirects'],
+    ['falta o robots.txt', 'dist/robots.txt', 'robots.txt'],
+    ['falta o mapa do site', 'dist/sitemap.xml', 'sitemap.xml'],
     ['faltam os arquivos do navegador', 'dist/assets', 'JavaScript'],
   ])('porque %s', (_caso, arquivo, motivo) => {
     apagar(arquivo);
@@ -314,8 +354,11 @@ describe('check:build: quando não dá para medir, falha', () => {
   });
 
   it('porque nenhuma página diz qual é o endereço do site', () => {
-    for (const pagina of ['index', 'pt/index', 'en/index', '404', 'en/404'])
-      trocar(`dist/${pagina}.html`, '"url":', '"outro":');
+    // O <head> traz o canônico, as versões, a prévia do link e os dados estruturados (R-07).
+    for (const pagina of ['index', 'pt/index', 'en/index', '404', 'en/404']) {
+      const html = ler(`dist/${pagina}.html`);
+      projeto.escrever(`dist/${pagina}.html`, html.replace(/<head>.*<\/head>/s, '<head></head>'));
+    }
     const r = projeto.npmRun('check:build', PREVIA);
     expect(r.codigo, r.saida).toBe(CODIGO.naoMediu);
     expect(r.saida).toContain('SITE_URL');

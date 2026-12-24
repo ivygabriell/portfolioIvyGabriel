@@ -1,15 +1,14 @@
-// O <html> comum a todas as páginas (Composição): o cabeçalho do documento, o estilo, os
-// dados estruturados e a medição. Cada página põe o próprio corpo dentro dele.
+// O <html> comum a todas as páginas (Composição): o cabeçalho do documento, o estilo e a
+// medição. Cada página põe dentro dele o próprio corpo e o que diz aos buscadores.
 import type { ReactNode } from 'react';
-import { DadosEstruturados } from './DadosEstruturados';
 import { ScriptDaMedicao } from './ScriptDaMedicao';
 
 interface Propriedades {
   lang: 'pt-BR' | 'en';
   titulo: string;
-  nome: string;
+  /** A prévia do link e os dados estruturados, nas páginas que têm (R-07). */
+  cabeca?: ReactNode;
   estilos: string;
-  siteUrl: string;
   token: string | null;
   /** Só a página não encontrada fica fora dos buscadores (R-30). */
   foraDosBuscadores?: boolean;
@@ -19,9 +18,8 @@ interface Propriedades {
 export function Documento({
   lang,
   titulo,
-  nome,
+  cabeca,
   estilos,
-  siteUrl,
   token,
   foraDosBuscadores = false,
   children,
@@ -34,9 +32,7 @@ export function Documento({
         {foraDosBuscadores && <meta name="robots" content="noindex" />}
         <title>{titulo}</title>
         <link rel="stylesheet" href={estilos} />
-        <DadosEstruturados
-          dados={{ '@context': 'https://schema.org', '@type': 'WebSite', name: nome, url: siteUrl }}
-        />
+        {cabeca}
       </head>
       <body>
         {children}

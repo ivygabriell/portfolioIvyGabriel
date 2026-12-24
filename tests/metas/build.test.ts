@@ -68,7 +68,11 @@ describe('npm run build: o que sai', () => {
       'fontes/bricolage-grotesque/800.woff2',
       'fontes/bricolage-grotesque/OFL.txt',
       'index.html',
+      'midia/previa-en.png',
+      'midia/previa-pt.png',
       'pt/index.html',
+      'robots.txt',
+      'sitemap.xml',
     ]);
   });
 
