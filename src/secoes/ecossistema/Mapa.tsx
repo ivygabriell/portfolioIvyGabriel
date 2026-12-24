@@ -24,15 +24,20 @@ interface PropriedadesDoProjeto {
   lugar: Lugar | 'metodo';
   /** Fora da cena, na viagem. */
   fora?: boolean;
-  /** A ilustração se monta quando a câmera chega ao projeto. */
+  /** A câmera acaba de chegar: o disco dá um salto, e a ilustração se monta. */
   chegou?: boolean;
 }
 
 // O memo poupa as ilustrações, que têm muitas formas, quando só outra parte do mapa muda.
 const Projeto = memo(function Projeto({ parada, lugar, fora, chegou }: PropriedadesDoProjeto) {
   return (
-    <div className={`ecossistema-no ecossistema-no-${lugar}`} data-fora={fora ? '' : undefined}>
+    <div
+      className={`ecossistema-no ecossistema-no-${lugar}`}
+      data-fora={fora ? '' : undefined}
+      data-chegou={chegou ? '' : undefined}
+    >
       <div className={`ecossistema-disco ecossistema-cor-${parada.cores.disco}`}>
+        {/* A montagem é a mesma do disco dos projetos (Projetos.css). */}
         {parada.ilustracao && (
           <div className={chegou ? 'projetos-monta' : undefined}>
             <Ilustracao nome={parada.ilustracao} />
@@ -48,11 +53,13 @@ interface PropriedadesDoMapa {
   paradas: readonly Parada[];
   /** O que aparece neste momento da viagem. Sem ele, o mapa parado, com tudo. */
   quadro?: Quadro;
+  /** O projeto a que a câmera chegou, com a seção à vista. */
+  chegouA?: number;
   /** Na viagem, de qual projeto cada bot saiu: é a cor dele. */
   saiuDe?: readonly number[];
 }
 
-export function Mapa({ paradas, quadro, saiuDe }: PropriedadesDoMapa) {
+export function Mapa({ paradas, quadro, chegouA, saiuDe }: PropriedadesDoMapa) {
   const caminho = paradas.filter(({ metodo }) => !metodo);
   const metodo = paradas.find((parada) => parada.metodo);
   const lugares = lugaresPara(caminho.length) ?? [];
@@ -102,7 +109,7 @@ export function Mapa({ paradas, quadro, saiuDe }: PropriedadesDoMapa) {
           parada={parada}
           lugar={lugar}
           fora={quadro?.discos[i] === false}
-          chegou={quadro?.cena === i}
+          chegou={chegouA === i}
         />
       ))}
       {metodo && <Projeto parada={metodo} lugar="metodo" fora={foraDoMapa} />}

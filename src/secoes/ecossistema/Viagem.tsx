@@ -92,6 +92,9 @@ export function Viagem({ paradas }: PropriedadesDaViagem) {
     };
   }, [viaja, anima]);
 
+  const resposta = viaja ? 'sim' : 'nao';
+  // No HTML do build ainda não se sabe.
+  const estado = pode === undefined ? undefined : resposta;
   const naTela = viaja ? quadro : undefined;
   const caminho = paradas.filter(({ metodo }) => !metodo);
   const daVez = naTela && (caminho[naTela.cena] ?? paradas.find(({ metodo }) => metodo));
@@ -100,10 +103,15 @@ export function Viagem({ paradas }: PropriedadesDaViagem) {
     <div
       ref={cena}
       className="ecossistema-cena"
-      data-viagem={pode === undefined ? undefined : viaja ? 'sim' : 'nao'}
+      data-viagem={estado}
       data-titulo={naTela && !naTela.titulo ? 'fora' : undefined}
     >
-      <Mapa paradas={paradas} quadro={naTela} saiuDe={naTela?.saiuDe} />
+      <Mapa
+        paradas={paradas}
+        quadro={naTela}
+        chegouA={anima ? naTela?.cena : undefined}
+        saiuDe={naTela?.saiuDe}
+      />
       <Frases paradas={paradas} naVez={daVez?.id} />
     </div>
   );

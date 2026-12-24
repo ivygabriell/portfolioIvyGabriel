@@ -320,6 +320,10 @@
     transition: opacity var(--duracao-cor);
   }
 
+  .ecossistema-no[data-chegou] .ecossistema-disco {
+    animation: ecossistema-salto var(--duracao-peca-monta) var(--curva-saida);
+  }
+
   .ecossistema-mapa [data-fora],
   .ecossistema-mapa[data-de-perto] :is(.ecossistema-rotulo, .ecossistema-anel) {
     opacity: 0;
@@ -410,5 +414,11 @@
 
   .ecossistema-cena[data-viagem='sim'] [data-metodo] .ecossistema-nome {
     margin-right: 0.3em;
+  }
+}
+
+@keyframes ecossistema-salto {
+  40% {
+    scale: 1.12;
   }
 }
