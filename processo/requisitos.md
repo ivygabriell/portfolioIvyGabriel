@@ -6,6 +6,8 @@ Quem usa o site: recrutadores e líderes técnicos que chegam pelo LinkedIn, pel
 
 **Honestidade acima de tudo.** O site só afirma o que a Ivy consegue sustentar numa entrevista. As habilidades são listadas por categoria, sem separar o que está em estudo (decisão da pessoa em 2026-12-20), e ela confirma que consegue falar de cada item. Nos projetos, o que ainda não existe continua marcado como "planejada" (R-03 e R-37). Essa regra vale para todo texto.
 
+**Identidade nova (decisão da pessoa em 2026-12-24):** o site estreia com a página que ela aprovou inteira nesse dia, e não mais com a "Bancada". Mudam o R-03, o R-05, o R-06, o R-11, o R-19, o R-36, o R-37 e o R-38, e o R-39 (sons) sai desta versão. O texto anterior está no histórico do Git.
+
 Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTRAINTS.md`.
 
 **Como ler os critérios:** cada critério é marcado `[auto]` (vira teste automático da Builder) ou `[manual: quem]` (verificação feita por alguém, com registro na issue). Os testes usam conteúdo de fixture, com e-mail falso.
@@ -21,23 +23,20 @@ Metas de desempenho, acessibilidade e cabeçalhos de segurança ficam no `CONSTR
 | R-06 | Contato | alto | P | médio | Padrão | 7 |
 | R-12 | Currículo para baixar | alto | P | médio | Padrão | 8 |
 | R-19 | Sobre mim: jeito de trabalhar, prêmio e certificações | alto | M | baixo | Padrão | 9 |
-| R-36 | O sistema que se monta | alto | M | médio | Padrão | 10 |
-| R-37 | Projetos que conversam | alto | M | médio | Padrão | 11 |
-| R-38 | Bots do sistema | alto | M | médio | Padrão | 12 |
-| R-39 | Sons | médio | M | baixo | Padrão | 13 |
+| R-36 | Movimento pela página | alto | M | médio | Padrão | 10 |
+| R-37 | Ecossistema dos projetos | alto | M | médio | Padrão | 11 |
+| R-38 | Bots e "Quem constrói" | alto | M | médio | Padrão | 12 |
 | R-07 | Prévia do link e buscadores | médio | P | baixo | Padrão | 14 |
 | R-30 | Página não encontrada | médio | P | baixo | Padrão | 15 |
 | R-33 | Compatibilidade entre navegadores | médio | P | baixo | Padrão | 16 |
 | R-15 | Domínio próprio | alto | P | médio | Profundo | 17 |
 | R-10 | Medir visitas | médio | P | baixo | Profundo | 18 |
 
-Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
+Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de projetos e tema claro e escuro. Retirados: R-14, R-16, R-17 e R-18. Os motivos estão no fim.
 
-**Ordem proposta da página:** topo (R-01) · projetos (R-03) · habilidades (R-11) · experiência (R-05) · sobre mim (R-19) · contato e rodapé (R-06). É uma página só, com uma seção para cada item, no celular e no desktop. O desenho entra em `processo/telas/` depois de aprovado pela pessoa.
+**Ordem da página:** topo (R-01) · projetos (R-03) · ecossistema (R-37) · quem constrói (R-38) · habilidades (R-11) · experiência (R-05) · sobre mim e certificações, em duas seções (R-19) · contato e rodapé (R-06). É uma página só, no celular e no desktop. O desenho que vale é o registrado em `processo/telas/`.
 
-**Visual novo (decisão da pessoa em 2026-12-15):** a identidade, o estilo e as telas recomeçam do zero, num arquivo novo do Penpot criado por ela. A Direção B, "Pista dupla", e as telas aprovadas em 2026-12-10 deixam de valer e ficam só como histórico. As referências e a identidade novas passam pela aprovação dela antes das telas.
-
-**Ideia do site (pedido da pessoa em 2026-12-17):** o site é um sistema que se monta. Cada seção é uma área dele, e as áreas se conectam aos poucos, na rolagem (R-36). Os projetos conversam entre si (R-37), bots caminham e constroem à vista (R-38), e há sons (R-39). O perfil dela no GitHub é só um exemplo da ideia, com peças de um sistema que se juntam: o desenho não repete o estilo, as cores nem os personagens de lá. A identidade continua nova e passa pela aprovação dela.
+**Visual (2026-12-24):** nomes gigantes, círculos de cor, peças em 3D só onde fazem falta e bots redondos que acompanham o que se vê. Pouco texto e pouco gradiente. A "Bancada" (2026-12-19) e a "Pista dupla" (2026-12-10) ficam só como histórico.
 
 **Regras que a Lead propõe manter no desenho novo (vêm de 2026-12-10 e não dependem da identidade):**
 - Pouco texto: título curto e frases curtas em cada seção.
@@ -121,18 +120,19 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Necessidade:** "preciso ver provas de que a pessoa entrega." Confirmada em 2026-11-28.
 - **História:** como líder técnico, quero ver em cada projeto o problema, o que a pessoa fez, a stack e os links, para julgar a capacidade dela.
 - **Regras de negócio:**
-  - Cada projeto mostra título, o problema (até 2 frases), o que a Ivy fez, uma decisão técnica que ela tomou, o que aprendeu (uma frase), as tecnologias, uma imagem com texto alternativo e os links do repositório e da demonstração, quando existirem.
-  - **Campos que podem faltar** (decisão da pessoa em 2026-12-22): por enquanto, os projetos entram só com o que está no currículo dela, e ela completa depois. O título, o estado e pelo menos o problema ou o que ela fez são obrigatórios. Os outros campos (problema ou o que fez, decisão, aprendizado, tecnologias, imagem e data de início) são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
-  - Cada projeto tem um estado visível: `em construção`, `concluído` ou `arquivado`. Sem link de demonstração, o projeto diz "sem demonstração online".
+  - Cada projeto mostra o nome, o estado, um resumo de uma frase (até 90 caracteres), as tecnologias, uma ilustração e os links do código e da demonstração, quando existirem (desenho aprovado em 2026-12-24). O problema, a decisão técnica e o aprendizado saem da página nesta versão; ficam para o README de cada projeto.
+  - Os nomes ficam em lista, grandes. O projeto que se vê ganha cor, e o bot da seção veste a mesma cor. O resumo, o estado e os links de todos os projetos continuam alcançáveis por teclado, toque e leitor de tela.
+  - **Campos que podem faltar:** nome, estado e resumo são obrigatórios. Tecnologias, ilustração, links e data de início são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
+  - Cada projeto tem um estado visível: `em início`, `em construção`, `concluído` ou `arquivado`. Sem repositório público, o projeto diz "código em breve". Sem demonstração, o link dela não aparece.
   - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
-  - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques, e cada um diz, em uma linha, que problema de finanças resolve.
+  - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques.
   - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título. Projeto sem data de início vem depois dos que têm.
   - Trabalho de freelance só cita o nome do cliente com o registro da autorização (data e forma); sem ele, o build falha.
-- **Casos de erro:** sem demonstração, o aviso entra no lugar do botão; sem repositório, só o botão do código some. Sem projetos, a seção e o item do menu somem.
+- **Casos de erro:** sem repositório, "código em breve" entra no lugar do link. Sem projetos, a seção e o item do menu somem.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Cada projeto mostra os campos que tem, nos dois idiomas, na ordem definida; sem um campo opcional, só ele some; sem um obrigatório, o build falha.
-  - [ ] `[auto]` O estado aparece em cada projeto; sem demonstração, o aviso substitui o botão; sem repositório, só o botão do código some; sem projetos, a seção e o item do menu somem.
+  - [ ] `[auto]` O estado aparece em cada projeto; sem repositório, "código em breve" substitui o link; sem demonstração, só o link dela some; sem projetos, a seção e o item do menu somem.
   - [ ] `[auto]` Nome de cliente sem autorização registrada faz o build falhar.
   - [ ] `[manual: pessoa]` Ela consegue explicar, sem consulta, cada afirmação de cada projeto.
 - **Dependências:** R-02 e R-04.
@@ -148,11 +148,13 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - As categorias, os itens e a ordem são os que a pessoa define no conteúdo (R-04).
   - Nenhum item leva rótulo de "estudando", "usei em projeto" ou nível. Também não há barras, porcentagens nem notas.
   - A pessoa confirma que sustenta cada item numa entrevista antes de ele ir ao ar. O estado real de cada projeto continua no R-03.
-  - Cada categoria é um módulo da bancada, com ícone próprio, nome e número de itens. A categoria de IA tem um módulo maior, com os itens ligados em rede.
-  - Todos os itens ficam à vista, em texto de verdade. Nenhum depende de abrir, passar o mouse ou esperar a animação.
+  - A seção abre montada: todos os itens à vista, agrupados por categoria e legíveis, em texto de verdade. Nenhum depende de abrir, passar o mouse ou esperar a animação (decisão da pessoa em 2026-12-24).
+  - Um botão bagunça as peças, que caem e se empilham na caixa, e o mesmo botão monta tudo de novo.
+  - Escolher uma categoria destaca os itens dela, e o bot pula para o botão escolhido, na cor da categoria.
 - **Casos de erro:** categoria vazia: só ela some. Sem nenhuma habilidade: a seção e o item do menu somem.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` As categorias e os itens aparecem na ordem do conteúdo, nos dois idiomas, com a contagem certa, também sem JavaScript.
+  - [ ] `[auto]` As categorias e os itens aparecem na ordem do conteúdo, nos dois idiomas, montados e legíveis ao abrir, também sem JavaScript.
+  - [ ] `[auto]` Bagunçar, montar e escolher uma categoria funcionam com mouse, toque e teclado; arrastar uma peça nunca é o único jeito de fazer algo.
   - [ ] `[auto]` O mesmo item duas vezes na mesma categoria faz o build falhar.
   - [ ] `[auto]` Uma categoria vazia some sem deixar buraco; sem nenhuma, somem a seção e o item do menu.
   - [ ] `[manual: pessoa]` Antes da publicação, ela confere a lista e consegue falar de cada item numa entrevista.
@@ -166,19 +168,19 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Necessidade:** "preciso ver se a pessoa já trabalhou de verdade." Aceita em 2026-11-28.
 - **História:** como recrutador, quero ver a experiência como dev freelancer e em suporte, para avaliar a vivência profissional.
 - **Regras de negócio:**
-  - Cada experiência mostra o papel, o vínculo (freelance ou CLT), o período e de 1 a 3 frases sobre o que fez e o resultado.
+  - Cada experiência mostra o papel, o vínculo (freelance ou CLT, quando ela quiser dizer), o período e de 1 a 4 itens curtos sobre o que faz.
   - A experiência em suporte mostra o que serve para desenvolvimento, como diagnóstico, contato com usuários e conhecimento de sistemas.
   - A de desenvolvimento vem antes da de suporte; dentro de cada grupo, da mais recente à mais antiga.
   - Nome de empresa ou cliente só entra quando a pessoa confirmar que pode.
   - A falta dos dados completos não trava a publicação (decisão da pessoa em 2026-12-20). Até ela mandar os trabalhos, a seção vai ao ar com um texto provisório, só com o que ela já confirmou: experiência em suporte e como dev freelancer. Ele não inventa período, vínculo, empresa nem resultado, e por isso não é conteúdo de exemplo. Ela troca o texto depois, num arquivo só (R-04).
   - O período e o vínculo são opcionais: sem data de início ou sem vínculo, só aquele dado some, e o registro não deixa buraco.
-  - A seção muda conforme a rolagem (pedido da pessoa em 2026-12-20): cada experiência sai impressa num rolo de logs, e rolar de volta enrola o papel. O texto de todas já está na página desde o início.
-- **Casos de erro:** com movimento reduzido ou sem JavaScript, o papel aparece inteiro, com todas as experiências em lista. Sem data de fim, aparece "atual" ("present" em inglês).
+  - As experiências são portas lado a lado (no celular, uma sobre a outra). A porta que se olha cresce e mostra os itens; escolher a outra troca (desenho aprovado em 2026-12-24). A rolagem não fica presa.
+- **Casos de erro:** sem JavaScript, todas as portas aparecem abertas; com movimento reduzido, a troca é direta, sem animação. Sem data de fim, aparece "atual" ("present" em inglês).
 - **Critérios de sucesso:**
   - [ ] `[auto]` Papel, vínculo, período e descrição aparecem nos dois idiomas, na ordem definida.
   - [ ] `[auto]` Sem data de fim, aparece "atual" ou "present".
   - [ ] `[auto]` Sem data de início, o período some; sem vínculo, só ele some. Papel e descrição continuam.
-  - [ ] `[auto]` A impressão acompanha a rolagem nos dois sentidos; com movimento reduzido ou sem JavaScript, todas as experiências estão visíveis.
+  - [ ] `[auto]` Cada porta abre com mouse, toque e teclado, e o leitor de tela lê todas as experiências; sem JavaScript, todas estão abertas.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto; esforço P; risco baixo.
 - **Fora do escopo:** linha do tempo completa; o currículo (R-12) tem o resto.
@@ -192,6 +194,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
   - O e-mail fica só no arquivo de conteúdo. Nenhum telefone aparece nas páginas do site; ele existe só dentro do PDF do currículo (R-12; decisão da pessoa em 2026-12-23).
   - Não há formulário nem conversa: o site não recebe nem guarda dados de quem visita.
   - O rodapé traz o nome e o título, o contato rápido (e-mail, LinkedIn e GitHub), o seletor de idioma e "Voltar ao topo". Não diz como o site foi feito nem as tecnologias dele; isso fica no README.
+  - No desenho aprovado em 2026-12-24, a seção inteira é o rosto de um bot, e a cor segue a opção escolhida. No rodapé, o bot é o botão "Voltar ao topo": ele decola e sobe com a página.
 - **Casos de erro:** navegador sem permissão de copiar: o e-mail fica selecionável, com a mensagem "copie manualmente". Sem JavaScript, os links funcionam.
 - **Critérios de sucesso:**
   - [ ] `[auto]` E-mail, LinkedIn e GitHub têm o destino certo, também sem JavaScript.
@@ -227,126 +230,84 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - **Necessidade:** "quero saber quem é a pessoa, como ela trabalha e como aprende." Refeito a pedido da pessoa em 2026-12-20.
 - **História:** como recrutador, quero conhecer a pessoa, o que ela já conquistou e a formação complementar, para avaliar o potencial.
 - **Regras de negócio:**
-  - Esta parte não tem foto. O avatar continua no topo.
+  - São duas seções: Sobre mim, com o texto, o crachá e o prêmio, e Certificações.
+  - Esta parte não tem foto. O retrato fica no topo.
   - Um texto curto (até 400 caracteres) diz quem ela é, com as palavras dela.
-  - As soft skills aparecem em destaque, como itens de um crachá de acesso.
+  - As soft skills aparecem como itens de um crachá pendurado, que balança e pode ser puxado. Puxar é só enfeite.
   - O prêmio aparece em destaque: colocação, evento, duração, valor e link para a publicação dela. O nome do time não aparece.
-  - As certificações mostram o emissor, o total de horas e os temas, todos à vista. Só entra curso concluído.
-  - As chaves do crachá e os furos do cartão são só desenho: o leitor de tela lê listas, e não controles.
+  - As certificações mostram o emissor, o total de horas e os temas, em fitas por grupo, que os bots desenrolam. Todos os temas ficam em texto. Só entra curso concluído.
+  - O crachá, a medalha e as fitas são só desenho: o leitor de tela lê listas, e não controles.
 - **Casos de erro:** sem soft skills, sem prêmio ou sem certificações, só aquela parte some. Prêmio sem link: o link some, e o resto fica.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Texto, soft skills, prêmio e certificações aparecem nos dois idiomas, também sem JavaScript; sem uma das partes, só ela some.
   - [ ] `[auto]` O link do prêmio leva à publicação, sem parâmetros de rastreamento.
-  - [ ] `[auto]` Nenhum elemento decorativo do crachá ou do cartão recebe foco ou é anunciado como controle.
+  - [ ] `[auto]` Nenhum elemento decorativo do crachá ou das fitas recebe foco ou é anunciado como controle.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto (mostra resultado e jeito de trabalhar); esforço M; risco baixo.
 - **Fora do escopo:** biografia longa.
 
-## R-36 · O sistema que se monta
+## R-36 · Movimento pela página
 
-- **Necessidade:** "quero um site interativo, com as seções conversando entre si, uma completando a outra a cada rolagem, como as áreas de um sistema se conectando aos poucos." Pedido da pessoa em 2026-12-17.
-- **História:** como recrutador, quero ver as partes do perfil se ligando enquanto desço a página, para entender como tudo se completa e lembrar deste portfólio.
+- **Necessidade:** "quero um site interativo (...)". Pedido da pessoa em 2026-12-17; refeito com a página aprovada em 2026-12-24. As peças técnicas que se ligavam de seção em seção saem.
+- **História:** como recrutador, quero que a página reaja a mim enquanto desço, para lembrar deste portfólio.
 - **Regras de negócio:**
-  - Cada seção é uma peça do sistema. Ao chegar nela, a peça se encaixa na anterior, e no contato o sistema está completo:
-
-    | Seção | Área do sistema | O que passa para a próxima |
-    |---|---|---|
-    | Topo (R-01) | interface | a requisição de quem visita |
-    | Projetos (R-03) | serviços | as tecnologias que cada um usa |
-    | Habilidades (R-11) | ferramentas | o que ela usa para construir |
-    | Experiência (R-05) | registros e monitoramento | a prática em sistemas reais |
-    | Sobre mim (R-19) | quem opera o sistema | o jeito de trabalhar e os resultados |
-    | Contato (R-06) | resposta | o convite para conversar |
-
-  - **As peças são componentes técnicos de verdade** (pedido da pessoa em 2026-12-19), visuais e não verbais: cada uma se reconhece pela forma e por um ícone, com o mínimo de texto:
-    - tecnologias: a tela em React + TypeScript, a API em Java + Spring Boot, o banco PostgreSQL com linhas de tabela, e o contêiner Docker com o pipeline de CI;
-    - arquitetura: requisição e resposta com método, rota e status (por exemplo `POST /pagamentos → 201`), fila de eventos, autenticação com token, cache e logs.
-  - As peças usam ícones próprios, no estilo da identidade, sem logo de marca (escolha da pessoa). O texto se resume ao nome curto da tecnologia; o status é um selo com cor e símbolo, nunca só cor. Cada peça tem um nome acessível para o leitor de tela. Só aparecem tecnologias que a Ivy usa ou estuda, e o que ainda não existe nos projetos aparece como "planejada" (R-37).
-  - As ligações dizem algo verdadeiro: as tecnologias de cada projeto vêm dos dados do R-03. Os itens de Habilidades são só texto e não destacam projetos (escolha da pessoa em 2026-12-20).
-  - Uma seção vazia não deixa buraco: as peças vizinhas se ligam direto.
-  - A rolagem é a do navegador. O site não pula, não muda a velocidade nem bloqueia a rolagem. Só a Experiência (R-05) fica parada na tela enquanto o rolo imprime, por cerca de uma tela e meia de rolagem, e rolar sempre avança.
+  - Cada seção tem um movimento próprio, o do desenho registrado em `processo/telas/`. A cor do bot acompanha o que se vê.
   - Nenhum texto, link ou botão espera uma animação para aparecer ou funcionar. O topo continua cumprindo o R-01.
-- **Casos de erro:** sem JavaScript ou com movimento reduzido, o sistema aparece já montado, e todo o conteúdo está lá.
+  - A rolagem é a do navegador: o site não pula, não muda a velocidade nem bloqueia. No Ecossistema (R-37), a cena fica na tela enquanto se rola, e rolar sempre avança.
+  - O que se mexe para quando sai da tela.
+  - As animações abaixo do topo só carregam quando quem visita chega perto delas.
+- **Casos de erro:** sem JavaScript ou com movimento reduzido, cada seção aparece no estado parado do desenho, com todo o conteúdo.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Ao chegar a cada seção, a peça dela fica ligada à anterior; no contato, todas estão ligadas.
-  - [ ] `[auto]` A posição da rolagem só muda por ação de quem visita, e a Experiência solta a tela ao terminar de imprimir.
-  - [ ] `[auto]` Com `prefers-reduced-motion` ou sem JavaScript, nada se move e todo o conteúdo está visível.
-  - [ ] `[auto]` As metas do `CONSTRAINTS.md` passam sem mudança, inclusive os 100 KB de JavaScript.
-  - [ ] `[manual: pessoa]` No próprio celular e no computador, a rolagem é fluida e a ideia se entende sem explicação.
-- **Dependências:** R-03, R-05 e as telas.
+  - [ ] `[auto]` Com `prefers-reduced-motion` ou sem JavaScript, nada se move sozinho e todo o conteúdo está visível.
+  - [ ] `[auto]` A posição da rolagem só muda por ação de quem visita.
+  - [ ] `[auto]` Fora da tela, nenhuma animação continua rodando.
+  - [ ] `[auto]` As metas do `CONSTRAINTS.md` passam sem mudança, inclusive os 100 KB de JavaScript na abertura.
+  - [ ] `[manual: pessoa]` No próprio celular e no computador, a rolagem é fluida.
+- **Dependências:** as telas.
 - **Peso:** valor alto (é o que diferencia o site); esforço M; risco médio (desempenho no celular e excesso de movimento).
 - **Fora do escopo:** 3D com câmera livre e jogo.
 
-## R-37 · Projetos que conversam
+## R-37 · Ecossistema dos projetos
 
-- **Necessidade:** "quero pôr os projetos que estou criando agora conversando entre si." Pedido da pessoa em 2026-12-17.
-- **História:** como líder técnico, quero ver um pagamento passar pelos projetos, para entender o papel de cada um e como se encaixam.
+- **Necessidade:** "apresentar o ecossistema dos projetos." Pedido da pessoa em 2026-12-24, no lugar da simulação de pagamento.
+- **História:** como líder técnico, quero ver o papel de cada projeto e como eles se encaixam, para entender o raciocínio de sistema.
 - **Regras de negócio:**
-  - O caminho é: o **IvyPay** (gateway de pagamentos) recebe, o **IvyRisk** (motor antifraude) analisa, e o **IvyBanking** (banco digital) movimenta a conta.
-  - O pagamento passa pelas peças técnicas do R-36: a tela envia a requisição, a autenticação libera, a API valida, o evento entra na fila para o IvyRisk, o banco grava e os logs registram cada passo, com o status de cada resposta à vista, em selos. Os passos em texto ficam só para o leitor de tela (pedido da pessoa em 2026-12-20); sem JavaScript, ficam visíveis. O **IvyAIDevelopment** continua na lista de projetos (R-03) e não entra nesta demonstração.
-  - Quem visita envia um pagamento fictício e escolhe entre dois exemplos: um comum, que é aprovado, e um suspeito, que é barrado no IvyRisk.
-  - A demonstração diz "simulação, com dados fictícios", e cada projeto mostra o estado real (R-03). Enquanto a integração não existir no código, o texto diz que ela é **planejada**. Em 2026-12-17, o IvyPay e o IvyRisk ainda não têm código, e o IvyBanking roda no terminal.
-  - Os projetos, a ordem no caminho e os textos vêm do conteúdo (R-04).
-- **Casos de erro:** com menos de dois projetos no caminho, a simulação some e os projetos continuam na lista. Sem JavaScript, o caminho aparece como um diagrama parado, com os passos em texto.
+  - Rolar a página leva de um projeto ao outro: o **IvyPay** recebe o pagamento, o **IvyRisk** analisa o risco, o **IvyBanking** movimenta a conta, e o **IvyAIDevelopment** é o método de construção. Cada parada tem o nome e uma frase.
+  - A seção diz que a ligação entre os projetos é **planejada**, enquanto o conteúdo marcar assim. O estado real de cada projeto está no R-03.
+  - Os projetos, a ordem e as frases vêm do conteúdo (R-04).
+  - A frase do IvyAIDevelopment só vai ao ar quando a pessoa confirmar que já é verdade.
+- **Casos de erro:** com menos de dois projetos no caminho, a seção some. Sem JavaScript ou com movimento reduzido, as paradas aparecem em lista, na ordem.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` O pagamento comum passa pelos três e termina aprovado; o suspeito para no IvyRisk. Cada passo também é anunciado em texto.
-  - [ ] `[auto]` Cada passo mostra a peça técnica por onde passa e o status da resposta, e o mesmo aparece no texto.
-  - [ ] `[auto]` O aviso de simulação e o estado de cada projeto estão visíveis, e "planejada" aparece enquanto o conteúdo marcar a integração assim.
-  - [ ] `[auto]` Nada é enviado para fora do site.
+  - [ ] `[auto]` Todas as paradas aparecem na ordem do conteúdo, nos dois idiomas, e o leitor de tela lê a lista inteira.
+  - [ ] `[auto]` "Planejada" aparece enquanto o conteúdo marcar a ligação assim.
+  - [ ] `[auto]` Rolar para baixo e para cima percorre as paradas nos dois sentidos, sem prender a rolagem; quem usa teclado consegue passar pela seção.
   - [ ] `[manual: pessoa]` Ela explica o caminho inteiro sem consulta.
 - **Dependências:** R-03, R-04 e R-36.
 - **Peso:** valor alto (mostra raciocínio de sistema); esforço M; risco médio (parecer que os projetos já estão integrados).
-- **Fora do escopo:** chamar os projetos de verdade, que exige publicá-los.
+- **Fora do escopo:** simular um pagamento e chamar os projetos de verdade.
 
-## R-38 · Bots do sistema
+## R-38 · Bots e "Quem constrói"
 
-- **Necessidade:** "quero a IA visível, com bots construindo ou caminhando pelo site, IAs interativas." Pedido da pessoa em 2026-12-17.
-- **História:** como líder técnico, quero ver os agentes de IA trabalhando no site, para lembrar que a Ivy trabalha com IA.
+- **Necessidade:** "quero a IA visível, com bots pelo site." Pedido da pessoa em 2026-12-17; refeito com a página aprovada em 2026-12-24.
+- **História:** como líder técnico, quero ver como a Ivy trabalha com agentes de IA, para entender que quem decide é ela.
 - **Regras de negócio:**
-  - São quatro bots: Lead, Designer, Builder e Revisão.
-  - A parte "Quem constrói" mostra só os bots interagindo, sem texto sobre o método nem sobre o IvyAIDevelopment (pedido da pessoa em 2026-12-20). Eles montam uma peça juntos, numa linha de montagem: um traz, outro encaixa, outro confere e o último liga.
-  - No resto da página, caminham pelas ligações e levam as peças conforme a rolagem.
-  - Escolher um bot faz ele pular e abre um balão curto (até 120 caracteres), com uma fala sobre a peça que está montando. As falas são escritas antes e vêm do conteúdo (R-04).
-  - Os olhos dos bots acompanham o ponteiro do mouse (pedido da pessoa em 2026-12-19). No toque, olham para o último ponto tocado; no teclado, para o elemento com foco. Só os olhos se movem, e o bot continua no lugar.
+  - São quatro bots: Lead, Designer, Builder e Revisão. São redondos, só com os olhos, sem falas nem símbolos.
+  - Em "Quem constrói", as letras do título caem, e os quatro bots consertam em ordem. Ao lado fica a mensagem de que ela está se adaptando ao fluxo de desenvolvimento com IA, e que quem decide é ela. Cada bot tem o nome e o que faz, em texto. Um botão derruba as letras de novo.
+  - Nas outras seções, um bot acompanha o que se vê, na cor da peça.
+  - Os olhos acompanham o ponteiro. No toque, olham para o último ponto tocado; no teclado, para o elemento com foco.
+  - Os bots nunca cobrem texto, link ou botão. O leitor de tela não os anuncia, a não ser quando o bot é o botão.
   - O site não dá a entender que há uma IA respondendo ao vivo.
-  - Os bots nunca cobrem texto, link ou botão.
-  - Não há botão de pausa: os bots se mexem o tempo todo (decisão da pessoa em 2026-12-20). Isso deixa de cumprir o critério 2.2.2 da WCAG ("Pausar, parar, ocultar"), e o site registra a exceção. O ajuste "reduzir movimento" do aparelho de quem visita continua valendo.
-- **Casos de erro:** com movimento reduzido, os bots aparecem parados nos seus lugares, os olhos olham para a frente, e eles continuam respondendo à escolha. Sem JavaScript, aparecem parados, e as falas ficam em texto.
+  - Não há botão de pausa (decisão da pessoa em 2026-12-20, mantida em 2026-12-24). Isso deixa de cumprir o critério 2.2.2 da WCAG, e o site registra a exceção. O ajuste "reduzir movimento" do aparelho continua valendo.
+- **Casos de erro:** com movimento reduzido ou sem JavaScript, os bots aparecem parados, olhando para a frente, e o título "Quem constrói" aparece inteiro.
 - **Critérios de sucesso:**
-  - [ ] `[auto]` Cada bot abre e fecha o balão com mouse, toque e teclado, e a fala é lida pelo leitor de tela.
+  - [ ] `[auto]` O título é lido inteiro pelo leitor de tela em qualquer momento da animação.
+  - [ ] `[auto]` O botão que derruba as letras funciona com mouse, toque e teclado.
   - [ ] `[auto]` Com movimento reduzido, nenhum bot se move sozinho, inclusive os olhos.
-  - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado; com movimento reduzido, ficam parados.
-  - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot cobre um controle ou um texto.
-  - [ ] `[manual: pessoa]` Ela aprovou as falas, e nenhuma delas trata do método.
+  - [ ] `[auto]` Os olhos seguem o mouse, o último toque e o foco do teclado.
+  - [ ] `[auto]` Nos três tamanhos de tela, nenhum bot parado cobre um controle ou um texto.
 - **Dependências:** R-04 e R-36.
 - **Peso:** valor alto (mostra a IA no trabalho dela); esforço M; risco médio (distrair do contato e do currículo).
-- **Fora do escopo desta versão:** conversa ao vivo com uma IA. Exige servidor, chave secreta, custo por uso e proteção contra abuso, e muda a regra de não receber dados. Reavaliar depois de publicar.
-
-## R-39 · Sons
-
-- **Necessidade:** "quero efeitos sonoros." Pedido da pessoa em 2026-12-17; em 2026-12-19 ela pediu mais efeitos e escolheu os grupos abaixo.
-- **História:** como visitante, quero ouvir efeitos suaves enquanto uso o site, para a experiência ficar mais viva sem incomodar.
-- **Regras de negócio:**
-  - O som fica sempre ligado, sem botão para ligar ou desligar (decisão da pessoa em 2026-12-20).
-  - Os sons são suaves: volume baixo, sem estalo, pico ou som agudo e alto. Todos passam pelo mesmo volume, limitado no código.
-  - Os navegadores só deixam tocar som depois da primeira interação de quem visita (clique, toque ou tecla). Antes disso, nada toca, e a página não pede permissão.
-  - Todos os sons são efeitos curtos, de até 1 segundo. Não há som de fundo contínuo nem música (escolha da pessoa em 2026-12-19).
-  - **Rolagem e seções:** uma área que se conecta à anterior, uma peça encaixada e o sistema completo, no fim da página.
-  - **Bots:** passo quando um bot anda, fala quando ele diz uma frase, ferramenta quando ele monta uma peça e bot escolhido.
-  - **Projetos conversando:** a mensagem que passa de um projeto para outro, pagamento aprovado e pagamento barrado.
-  - **Cliques e escolhas:** abrir um projeto e trocar de idioma.
-  - Para não virar barulho, o mesmo som não se repete em menos de meio segundo, e a rolagem rápida toca no máximo um som por área.
-  - O som nunca é a única forma de saber que algo aconteceu.
-- **Casos de erro:** navegador sem suporte a áudio ou sem JavaScript: o site fica sem som, e o resto funciona.
-- **Critérios de sucesso:**
-  - [ ] `[auto]` Nenhum som toca antes da primeira interação; depois dela, cada evento da lista toca o seu.
-  - [ ] `[auto]` Nenhum som passa do volume máximo definido no código.
-  - [ ] `[auto]` O mesmo som não toca duas vezes em menos de meio segundo.
-  - [ ] `[manual: pessoa]` Ela ouviu todos os sons e nenhum soa estourado.
-  - [ ] `[auto]` Nada é gravado no navegador.
-- **Dependências:** R-36, R-37 e R-38.
-- **Peso:** valor médio; esforço M; risco médio (quem abre o site no trabalho não tem como calar o site, só o aparelho).
-- **Fora do escopo:** música, som de fundo contínuo, voz e controle de volume.
+- **Fora do escopo desta versão:** conversa ao vivo com uma IA. Exige servidor, chave secreta, custo por uso e proteção contra abuso.
 
 ## R-07 · Prévia do link e buscadores
 
@@ -455,6 +416,7 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 
 ## Depois de publicar
 
+- **R-39 Sons:** o desenho aprovado em 2026-12-24 não tem som, e a pessoa aceitou deixá-lo para depois da estreia. O texto completo está na versão de 2026-12-23.
 - **R-09 Gráfico de contribuições e R-13 Últimas contribuições no GitHub:** a pessoa pediu os dois em 2026-11-28. Exigem uma chave do GitHub guardada como segredo e republicação diária, duas áreas sensíveis. A proposta é publicar sem eles, com o link do GitHub visível, e acrescentá-los numa tarefa própria, Profunda. O texto completo está na versão de 2026-11-28.
 - **Filtros de projetos por tecnologia ou categoria:** com 2 a 6 projetos, atrapalham mais do que ajudam. Reavaliar por volta de 10.
 - **Tema claro e escuro:** a pessoa pediu e desistiu em 2026-12-20; o site sai só no tema claro. As cores do código usam tokens semânticos, para o segundo tema entrar sem refazer o site.
@@ -474,11 +436,17 @@ Depois de publicar: R-09 e R-13 (atividade no GitHub), filtros de projetos e tem
 - Continuam valendo: CSP restrita, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`, HSTS (R-15) e redirecionamentos só para caminhos fixos (R-02).
 - Saem ou mudam no `CONSTRAINTS.md`, com a aprovação da pessoa: as linhas sobre a conversa e o WhatsApp, e as que citam o Astro.
 - Entram no `CONSTRAINTS.md`: o tablet (768) nos testes de tela e os três motores de navegador (R-33).
-- Para o R-36 ao R-39, a spec decide como animar e gerar os sons sem biblioteca nova, se couber, e como dividir em ilhas. Nenhuma meta é afrouxada: se um efeito não couber, muda o efeito. O plano ganha as tarefas deles depois das seções prontas.
+- Para o R-36 ao R-38, a spec diz como animar sem biblioteca nova e como dividir em ilhas. Nenhuma meta é afrouxada: se um efeito não couber, muda o efeito.
 - O `script` de dados estruturados (R-07) precisa conviver com a meta "Nada em linha" e com a CSP. A spec resolve isso sem afrouxar a regra para código executável; se não der, a decisão vai à pessoa.
 - As linhas de segredo, telefone e e-mail fora da lista continuam, e passam a cobrir os PDFs (R-12), com a exceção do telefone no texto do currículo (decisão da pessoa em 2026-12-23).
 
 ## Decisões da pessoa
+
+**2026-12-24 (identidade nova):** ela aprovou a página inteira e decidiu estrear com ela, em vez da Bancada:
+1. **Seções:** projetos em letreiro, ecossistema em viagem pela rolagem, "Quem constrói" com as letras que caem, habilidades em caixa, experiência em duas portas, crachá no Sobre mim, certificações em fitas, contato como rosto e rodapé com a decolagem.
+2. **Habilidades abrem montadas**, e bagunçar vira a ação do botão (R-11).
+3. **Sem sons na estreia** (R-39).
+4. **Bots sem botão de pausa**, parados para quem usa "reduzir movimento" (R-38).
 
 **2026-12-23 (telefone no currículo):** o currículo em PDF é publicado com o telefone dela. A alternativa, um PDF sem o telefone, foi oferecida e recusada. A exceção é só essa: o texto do `pt.pdf` e do `en.pdf` (R-12), e continua barrado em todo o resto (R-06).
 
