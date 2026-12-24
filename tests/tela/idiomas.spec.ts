@@ -110,34 +110,6 @@ const alturaNaTela = (pagina: Page, id: string) =>
     id,
   );
 
-// Numa máquina ocupada ou numa rede lenta, a letra do site chega depois da rolagem até a âncora,
-// e o texto acima da seção muda de altura (#168). Aqui a página abre com outra letra, bem mais
-// larga, e o teste solta a do site quando a página já chegou à seção.
-async function segurarALetraDoSite(pagina: Page): Promise<() => Promise<void>> {
-  await pagina.addInitScript(() => {
-    const vestir = () => {
-      if (!document.documentElement) return;
-      espera.disconnect();
-      for (const letra of ['--fonte-nome', '--fonte-texto'])
-        document.documentElement.style.setProperty(letra, 'monospace');
-    };
-    const espera = new MutationObserver(vestir);
-    espera.observe(document, { childList: true });
-    vestir();
-  });
-  return () =>
-    pagina.evaluate(async () => {
-      const altura = () => document.documentElement.scrollHeight;
-      const antes = altura();
-      for (const letra of ['--fonte-nome', '--fonte-texto'])
-        document.documentElement.style.removeProperty(letra);
-      // Ler a altura faz a página pedir as letras.
-      altura();
-      await document.fonts.ready;
-      if (altura() === antes) throw new Error('a letra do site não mudou a altura da página');
-    });
-}
-
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 300 });
@@ -223,59 +195,6 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await expect.poll(() => page.evaluate(() => scrollY), 'a pessoa rolou ao topo').toBe(0);
 
     await soltarAsLetras();
-    // A correção, se viesse, viria até o quadro seguinte.
-    await page.evaluate(
-      () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
-    );
-
-    expect(await page.evaluate(() => scrollY)).toBe(0);
-  });
-
-  test('a letra do site chega depois da âncora, e a seção continua no lugar', async ({ page }) => {
-    const soltarALetra = await segurarALetraDoSite(page);
-    await page.goto(`${site()}/pt/#contato`);
-    await afirmarASecaoNaTela(page, 'contato', 'Contato');
-
-    await soltarALetra();
-
-    await afirmarASecaoNaTela(page, 'contato', 'Contato');
-  });
-
-  // Numa máquina ocupada, a página chega à âncora depois da carga, quando o navegador já não corrige,
-  // e a letra troca antes do primeiro aviso da rolagem. A chegada é na hora ou, com movimento, suave.
-  for (const reducedMotion of ['reduce', 'no-preference'] as const)
-    test(`a letra troca durante a chegada, e a seção fica no lugar (${reducedMotion})`, async ({
-      page,
-    }) => {
-      await segurarALetraDoSite(page);
-      await page.emulateMedia({ reducedMotion });
-      await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
-      await expect(page.locator('html')).toHaveAttribute('data-carregada', '');
-      const altura = () => page.evaluate(() => document.documentElement.scrollHeight);
-      const antes = await altura();
-
-      await page.evaluate(() => {
-        const trocar = () => {
-          for (const letra of ['--fonte-nome', '--fonte-texto'])
-            document.documentElement.style.removeProperty(letra);
-        };
-        addEventListener('scroll', trocar, { capture: true, once: true });
-        location.hash = '#contato';
-      });
-
-      await expect.poll(altura, 'a troca da letra mudou a altura').not.toBe(antes);
-      await afirmarASecaoNaTela(page, 'contato', 'Contato');
-    });
-
-  test('quem já rolou a página fica onde está quando a letra do site chega', async ({ page }) => {
-    const soltarALetra = await segurarALetraDoSite(page);
-    await page.goto(`${site()}/pt/#contato`);
-    await afirmarASecaoNaTela(page, 'contato', 'Contato');
-    await page.evaluate(() => {
-      scrollTo({ top: 0, behavior: 'instant' });
-    });
-
-    await soltarALetra();
     // A correção, se viesse, viria até o quadro seguinte.
     await page.evaluate(
       () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),

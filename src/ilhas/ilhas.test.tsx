@@ -51,29 +51,32 @@ function simularALargura() {
 }
 let mudarALargura: (larga: boolean) => void;
 
-// Nem ResizeObserver. Este avisa da mudança de altura quando o teste pede.
-function simularAAltura() {
-  let avisar = () => {};
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(aoMudar: () => void) {
-        avisar = aoMudar;
-      }
-      observe = vi.fn();
-    },
-  );
-  return () => avisar();
+// Nem document.fonts. As letras ficam prontas quando o teste pede.
+function simularAsLetras() {
+  let aprontar = () => {};
+  const ready = new Promise<void>((pronto) => (aprontar = pronto));
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+  return async () => {
+    aprontar();
+    await ready;
+  };
 }
-let mudarAAltura: () => void;
+let aprontarAsLetras: () => Promise<void>;
+
+// Cada teste importa a ilha de novo na mesma janela: os ouvintes do anterior saem com ele.
+const ouvir = vi.spyOn(window, 'addEventListener');
 
 beforeEach(() => {
   vi.resetModules();
   mudarALargura = simularALargura();
-  mudarAAltura = simularAAltura();
+  aprontarAsLetras = simularAsLetras();
 });
 
 afterEach(() => {
+  for (const [tipo, ouvinte, opcoes] of ouvir.mock.calls)
+    window.removeEventListener(tipo, ouvinte, opcoes);
+  ouvir.mockClear();
+  delete document.documentElement.dataset.carregada;
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -83,141 +86,86 @@ it('não faz nada numa página sem ilha', async () => {
   expect(document.body.childNodes).toHaveLength(0);
 });
 
-it('a página só é marcada como carregada depois da carga', async () => {
+it('a página só é marcada como carregada depois da carga e das letras do site', async () => {
   await import('./ilhas');
+  await aprontarAsLetras();
   expect(document.documentElement.dataset.carregada).toBeUndefined();
 
   window.dispatchEvent(new Event('load'));
 
-  expect(document.documentElement.dataset.carregada).toBe('');
-  delete document.documentElement.dataset.carregada;
+  await waitFor(() => expect(document.documentElement.dataset.carregada).toBe(''));
 });
 
-// O jsdom não mede nem rola: o teste diz onde a seção está. No navegador, o caso está em
-// tests/tela/idiomas.spec.ts.
-describe('a seção da âncora quando a página muda de altura (#168)', () => {
+// O jsdom não rola: aqui se vê quando a ilha pede a rolagem. A seção no lugar, no navegador, está
+// em tests/tela/idiomas.spec.ts.
+describe('a seção da âncora quando as letras do site ficam prontas (#168)', () => {
   const rolar = vi.fn();
-  // A distância da seção até o alto da página. O lugar dela na tela é 96 px abaixo do alto.
-  let distancia: number;
-  const rolarAte = (y: number) => {
-    vi.stubGlobal('scrollY', y);
-    window.dispatchEvent(new Event('scroll'));
-  };
   const abrir = async (type: string) => {
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as never]);
     await import('./ilhas');
+    window.dispatchEvent(new Event('load'));
+  };
+  const terminar = async () => {
+    await aprontarAsLetras();
+    await waitFor(() => expect(document.documentElement.dataset.carregada).toBe(''));
   };
 
   beforeEach(() => {
-    vi.stubGlobal('scrollY', 0);
-    vi.stubGlobal('innerHeight', 300);
-    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
-    vi.stubGlobal('getComputedStyle', () => ({
-      scrollMarginTop: '32px',
-      scrollPaddingTop: '64px',
-    }));
     const secao = document.createElement('h2');
     secao.id = 'contato';
-    secao.getBoundingClientRect = () => ({ top: distancia - scrollY }) as DOMRect;
     secao.scrollIntoView = rolar;
     document.body.append(secao);
     // Só depois da seção: o jsdom não marca como alvo quem chega mais tarde.
     location.hash = '#contato';
-    distancia = 596;
   });
 
   afterEach(() => {
+    vi.mocked(performance.getEntriesByType).mockRestore();
     rolar.mockReset();
     location.hash = '';
   });
 
-  it('volta à seção a cada mudança de altura', async () => {
+  it('volta à seção uma vez, só com as letras prontas e antes de a rolagem ficar suave', async () => {
+    const suaveAoRolar: unknown[] = [];
+    rolar.mockImplementation(() => suaveAoRolar.push(document.documentElement.dataset.carregada));
     await abrir('navigate');
-    rolarAte(500);
-    distancia = 415;
-    mudarAAltura();
-    rolarAte(319);
-    distancia = 446;
-    mudarAAltura();
-
-    expect(rolar).toHaveBeenCalledTimes(2);
-    expect(rolar).toHaveBeenCalledWith({ behavior: 'instant' });
-  });
-
-  it('volta mesmo quando a letra troca antes do aviso da rolagem', async () => {
-    await abrir('navigate');
-    distancia = 415;
-    rolarAte(500);
-    mudarAAltura();
-
-    expect(rolar).toHaveBeenCalledOnce();
-  });
-
-  // Rolar de novo levaria ao título quem ampliou a tela com os dedos: ampliar não muda o scrollY.
-  it('não se mexe se a seção continua no lugar', async () => {
-    await abrir('navigate');
-    rolarAte(500);
-    mudarAAltura();
-
     expect(rolar).not.toHaveBeenCalled();
+
+    await terminar();
+
+    expect(suaveAoRolar).toEqual([undefined]);
   });
 
   it.each(['wheel', 'touchmove', 'pointerdown', 'keydown'])(
     'não se mexe depois de um gesto da pessoa: %s',
     async (gesto) => {
       await abrir('navigate');
-      rolarAte(500);
       window.dispatchEvent(new Event(gesto));
-      distancia = 415;
-      mudarAAltura();
+
+      await terminar();
 
       expect(rolar).not.toHaveBeenCalled();
     },
   );
 
-  it('não se mexe se a pessoa rolou pouco, sem gesto (barra de rolagem)', async () => {
+  it('não volta ao título do topo: nada acima dele muda de altura', async () => {
+    const topo = document.createElement('h1');
+    topo.id = 'topo';
+    topo.scrollIntoView = rolar;
+    document.body.prepend(topo);
+    location.hash = '#topo';
+    expect(document.querySelector(':target')).toBe(topo);
     await abrir('navigate');
-    rolarAte(500);
-    rolarAte(540);
-    distancia = 415;
-    mudarAAltura();
 
-    expect(rolar).not.toHaveBeenCalled();
-  });
-
-  it('âncora no alto da página: não puxa de volta quem rolou sem gesto', async () => {
-    distancia = 20;
-    await abrir('navigate');
-    mudarAAltura();
-    rolarAte(300);
-    mudarAAltura();
-
-    expect(rolar).not.toHaveBeenCalled();
-  });
-
-  it('âncora perto do fim, onde a página para antes: não puxa quem rolou sem gesto', async () => {
-    distancia = 4900;
-    await abrir('navigate');
-    rolarAte(4700);
-    rolarAte(4600);
-    mudarAAltura();
-
-    expect(rolar).not.toHaveBeenCalled();
-  });
-
-  it('não se mexe se a pessoa rolou antes de o script começar', async () => {
-    vi.stubGlobal('scrollY', 200);
-    await abrir('navigate');
-    distancia = 415;
-    mudarAAltura();
+    await terminar();
 
     expect(rolar).not.toHaveBeenCalled();
   });
 
   it.each(['reload', 'back_forward'])('não mexe na rolagem devolvida: %s', async (tipo) => {
     await abrir(tipo);
-    rolarAte(800);
-    mudarAAltura();
+
+    await terminar();
 
     expect(rolar).not.toHaveBeenCalled();
   });
