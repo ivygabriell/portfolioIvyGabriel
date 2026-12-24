@@ -13,6 +13,7 @@ export default {
       en: 'Sample sentence, replaced by the real text before publishing.',
     },
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+    prompt: { pt: 'construo com Spring e React', en: 'I build with Spring and React' },
     tecnologias: ['Java', 'React'],
   },
   // O tamanho do texto e das listas é o das telas 4B; o prêmio tem link.

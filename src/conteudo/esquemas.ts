@@ -35,6 +35,10 @@ const corridoNosDoisIdiomas = z.strictObject({ pt: textoCorrido, en: textoCorrid
 const ate90 = textoCorrido.max(90, { error: 'precisa ter até 90 caracteres' });
 const textoCurto = z.strictObject({ pt: ate90, en: ate90 });
 
+/** O prompt do topo (R-01): até 40 caracteres em cada idioma. */
+const ate40 = textoCorrido.max(40, { error: 'precisa ter até 40 caracteres' });
+const textoDoPrompt = z.strictObject({ pt: ate40, en: ate40 });
+
 /** O texto do sobre mim (R-19): de 1 a 3 parágrafos, até 400 caracteres somados em cada idioma. */
 const paragrafo = z
   .string()
@@ -344,6 +348,8 @@ export const esquemaDoSite = z.strictObject({
     modalidade: textoNosDoisIdiomas,
     frase: textoCurto,
     foco: textoNosDoisIdiomas,
+    /** A linha com cara de terminal, como "construo com Spring e React". */
+    prompt: textoDoPrompt.optional(),
     tecnologias: tecnologiasDoTopo.optional(),
   }),
   // O que falta aqui some da página (R-19).

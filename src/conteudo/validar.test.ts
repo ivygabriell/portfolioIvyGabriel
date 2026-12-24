@@ -200,6 +200,35 @@ describe('campo obrigatório faltando', () => {
       'quemConstroi.destaque.pt',
       { ...SITE, quemConstroi: { ...quemConstroi, destaque: { pt: '  ', en: 'with AI' } } },
     ],
+    [
+      'site.ts',
+      'quemConstroi.quemDecide.pt',
+      { ...SITE, quemConstroi: { ...quemConstroi, quemDecide: VAZIO } },
+    ],
+    [
+      'site.ts',
+      'quemConstroi.bots.lead.nome.pt',
+      {
+        ...SITE,
+        quemConstroi: {
+          ...quemConstroi,
+          bots: { ...quemConstroi.bots, lead: { nome: VAZIO, funcao: { pt: 'x', en: 'x' } } },
+        },
+      },
+    ],
+    [
+      'site.ts',
+      'ecossistema.paradas[0].frase.pt',
+      {
+        ...SITE,
+        ecossistema: { ligacao: 'pronta', paradas: [{ projeto: 'loja', frase: VAZIO }] },
+      },
+    ],
+    [
+      'certificacoes/curso.ts',
+      'grupos[0].nome.pt',
+      { ...CERTIFICACAO, grupos: [{ nome: VAZIO, temas: [{ pt: 'x', en: 'x' }] }] },
+    ],
   ])('acusa o texto só com espaços em %s, no campo %s, e nada mais', (arquivo, campo, dados) => {
     expect(erros(arquivos({ [arquivo]: dados }))).toEqual([
       `conteudo/${arquivo}: ${campo}: está vazio`,
@@ -1555,6 +1584,34 @@ describe('topo (R-01)', () => {
     ]);
   });
 
+  it('aceita o prompt com 40 caracteres em cada idioma, e passa o texto às páginas', () => {
+    const prompt = { pt: 'a'.repeat(40), en: 'b'.repeat(40) };
+    const resultado = validarConteudo(PASTA, comTopo({ prompt }));
+
+    expect(resultado.ok && resultado.valor.site.topo.prompt).toEqual(prompt);
+  });
+
+  it('aceita o topo sem o prompt', () => {
+    expect(erros(comTopo({ prompt: undefined }))).toEqual([]);
+  });
+
+  it.each([
+    [
+      'com 41 caracteres em pt',
+      { pt: 'a'.repeat(41), en: 'a' },
+      'pt: precisa ter até 40 caracteres',
+    ],
+    [
+      'com 41 caracteres em en',
+      { pt: 'a', en: 'a'.repeat(41) },
+      'en: precisa ter até 40 caracteres',
+    ],
+    ['só com espaços', { pt: '  ', en: 'a' }, 'pt: está vazio'],
+    ['num idioma só', { pt: 'a' }, 'en: obrigatório, e está faltando'],
+  ])('recusa o prompt %s', (_caso, prompt, erro) => {
+    expect(erros(comTopo({ prompt }))).toEqual([`conteudo/site.ts: topo.prompt.${erro}`]);
+  });
+
   it('aceita o topo sem as tecnologias', () => {
     expect(erros(comTopo({ tecnologias: undefined }))).toEqual([]);
   });
@@ -1572,8 +1629,9 @@ describe('topo (R-01)', () => {
   });
 
   it('recusa a mesma tecnologia duas vezes, também com outras maiúsculas', () => {
-    expect(erros(comTopo({ tecnologias: ['Java', 'JAVA'] }))).toEqual([
+    expect(erros(comTopo({ tecnologias: ['Java', 'JAVA', 'React', 'react'] }))).toEqual([
       'conteudo/site.ts: topo.tecnologias[1]: "JAVA" já está nesta lista',
+      'conteudo/site.ts: topo.tecnologias[3]: "react" já está nesta lista',
     ]);
   });
 });
@@ -1805,6 +1863,37 @@ describe('quem constrói (R-38)', () => {
       mensagem: { pt: 'A minha adaptação com IA.', en: 'My way with AI.' },
       destaque: { pt: 'adaptação com IA', en: 'way with AI' },
     });
+  });
+
+  it.each([['IA e IA'], ['IAIA'], ['Uso IAIA']])(
+    'a repetição no começo ou colada também é recusada (%s)',
+    (pt) => {
+      const quemConstroi = {
+        ...SITE.quemConstroi,
+        mensagem: { ...MENSAGEM, pt },
+        destaque: { pt: 'IA', en: 'with AI' },
+      };
+
+      expect(erros(com(quemConstroi))).toEqual([
+        expect.stringContaining('quemConstroi.destaque.pt: aparece mais de uma vez'),
+      ]);
+    },
+  );
+
+  it('a repetição que se sobrepõe também é recusada', () => {
+    const mensagem = { ...MENSAGEM, pt: 'anana' };
+    const destaque = { pt: 'ana', en: 'with AI' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem, destaque }))).toHaveLength(1);
+  });
+
+  it('o destaque vazio num idioma não esconde o erro do outro', () => {
+    const destaque = { pt: ' ', en: 'fora' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem: MENSAGEM, destaque }))).toEqual([
+      'conteudo/site.ts: quemConstroi.destaque.en: precisa ser um trecho da mensagem em en, escrito igual',
+      'conteudo/site.ts: quemConstroi.destaque.pt: está vazio',
+    ]);
   });
 
   it('a repetição escondida por uma quebra de linha na mensagem também é recusada', () => {

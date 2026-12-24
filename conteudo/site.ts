@@ -14,6 +14,7 @@ export default {
       en: 'Sample sentence, replaced by the real text before publishing.',
     },
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+    prompt: { pt: 'construo com Spring e React', en: 'I build with Spring and React' },
     tecnologias: ['Java', 'React'],
   },
   sobreMim: {

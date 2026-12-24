@@ -64,7 +64,7 @@ public/curriculo/
 ```
 
 - **Trocar o currículo** é trocar o arquivo pelo novo, com o mesmo nome. O botão, no topo, no menu e no contato, já leva a ele.
-- **Sem um deles**, o botão some só naquele idioma, nos três lugares, e Contato vira o botão principal do topo. Sem os dois, ou sem a pasta, o site vai ao ar sem o botão.
+- **Sem um deles**, o botão some só naquele idioma, nos três lugares. O Contato fica no cabeçalho e no menu, e não depende do currículo. Sem os dois, ou sem a pasta, o site vai ao ar sem o botão.
 - **Quem baixa** recebe um arquivo com o seu nome, tirado do `topo.nome`: `ivy-gabriel-curriculo-pt.pdf` e `ivy-gabriel-resume-en.pdf`.
 - **O build falha**, dizendo o arquivo e o que fazer, se houver na pasta um arquivo com outro nome (também `PT.pdf`, com maiúsculas), uma subpasta, um atalho no lugar do arquivo ou algo que não seja um PDF.
 
@@ -145,21 +145,22 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora. Depois de cad
 
 **`site.ts`**
 
-| Campo                                          | Obrigatório | O que é                                                                                    |
-| ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `topo.nome`                                    | sim         | seu nome                                                                                   |
-| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas                                               |
-| `topo.frase`                                   | sim         | a frase curta do topo, com até 90 caracteres em cada idioma                                |
-| `topo.foco`                                    | sim         | o foco em sistemas financeiros                                                             |
-| `topo.tecnologias`                             | não         | as tecnologias do topo, na ordem em que aparecem, sem repetir                              |
-| `sobreMim.texto`                               | não         | o texto do "sobre mim": de 1 a 3 parágrafos, com até 400 caracteres somados em cada idioma |
-| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                                                        |
-| `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                                                            |
-| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar                                        |
-| `contato.linkedin`, `contato.github`           | não         | links sem `?` nem `#` (veja "Os links")                                                    |
-| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                                                       |
-| `ecossistema`                                  | não         | os projetos por onde um pagamento passa (veja a tabela abaixo)                             |
-| `quemConstroi`                                 | sim         | a mensagem sobre IA e os quatro bots (veja a tabela abaixo)                                |
+| Campo                                          | Obrigatório | O que é                                                                                                                                                            |
+| ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `topo.nome`                                    | sim         | seu nome                                                                                                                                                           |
+| `topo.titulo`, `topo.nivel`, `topo.modalidade` | sim         | título, nível e modalidade, nos dois idiomas                                                                                                                       |
+| `topo.frase`                                   | sim         | a frase curta do topo, com até 90 caracteres em cada idioma. Ela continua o título, na mesma linha: comece com minúscula, como "com foco em sistemas financeiros." |
+| `topo.foco`                                    | sim         | o foco em sistemas financeiros                                                                                                                                     |
+| `topo.prompt`                                  | não         | a linha com cara de terminal, como "construo com Spring e React", com até 40 caracteres em cada idioma                                                             |
+| `topo.tecnologias`                             | não         | as tecnologias do topo, na ordem em que aparecem, sem repetir                                                                                                      |
+| `sobreMim.texto`                               | não         | o texto do "sobre mim": de 1 a 3 parágrafos, com até 400 caracteres somados em cada idioma                                                                         |
+| `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                                                                                                                                |
+| `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                                                                                                                                    |
+| `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar                                                                                                                |
+| `contato.linkedin`, `contato.github`           | não         | links sem `?` nem `#` (veja "Os links")                                                                                                                            |
+| `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                                                                                                                               |
+| `ecossistema`                                  | não         | os projetos por onde um pagamento passa (veja a tabela abaixo)                                                                                                     |
+| `quemConstroi`                                 | sim         | a mensagem sobre IA e os quatro bots (veja a tabela abaixo)                                                                                                        |
 
 ```ts
 topo: {
@@ -167,8 +168,9 @@ topo: {
   titulo: { pt: 'Full Stack Developer', en: 'Full Stack Developer' },
   nivel: { pt: 'júnior', en: 'junior' },
   modalidade: { pt: 'remoto ou híbrido', en: 'remote or hybrid' },
-  frase: { pt: 'Uma frase com até 90 caracteres.', en: 'A sentence with up to 90 characters.' },
+  frase: { pt: 'com foco em sistemas financeiros.', en: 'focused on financial systems.' },
   foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+  prompt: { pt: 'construo com Spring e React', en: 'I build with Spring and React' },
   tecnologias: ['Java', 'React'],
 },
 sobreMim: {
@@ -446,7 +448,7 @@ O que não aparece na página continua público no repositório, também no hist
 ## O que faz o build falhar
 
 - Um campo obrigatório que falta, ou um texto vazio.
-- Um texto comprido demais: a frase do topo, o `resumo` do projeto ou um item da experiência com mais de 90 caracteres num dos idiomas, ou o sobre mim com mais de 400, somando os parágrafos.
+- Um texto comprido demais: o `prompt` do topo com mais de 40 caracteres, a frase do topo, o `resumo` do projeto ou um item da experiência com mais de 90 caracteres num dos idiomas, ou o sobre mim com mais de 400, somando os parágrafos.
 - Mais de 3 parágrafos no sobre mim, uma linha em branco dentro de um deles (faça de cada parágrafo um item da lista) ou mais de 4 itens numa experiência.
 - Um `estado`, uma `ilustracao` ou uma `ligacao` fora da lista.
 - Uma experiência com `atual: true` e também `inicio` ou `fim`.

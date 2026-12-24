@@ -283,29 +283,40 @@ describe('motivoDe', () => {
     Object.assign(new SyntaxError("Expected ',', got 'ident'"), { stack });
 
   it('o erro de escrita diz a linha e o que conferir', () => {
-    const erro = erroDeEscrita("/pasta/conteudo/site.ts:3\n  en: 'I'm here',\n         ^\n");
+    const erro = erroDeEscrita("/pasta/conteudo/site.ts:15\n  en: 'I'm here',\n         ^\n");
 
     expect(motivoDe(erro)).toBe(
-      "confira a linha 3 e a anterior: pode faltar uma vírgula ou uma aspa, e o texto com apóstrofo, como I'm, vai entre aspas duplas (Expected ',', got 'ident')",
+      "confira a linha 15 e a anterior: pode faltar uma vírgula ou uma aspa, e o texto com apóstrofo, como I'm, vai entre aspas duplas (Expected ',', got 'ident')",
     );
   });
 
   it('a palavra sem aspas diz a linha e a palavra', () => {
     const erro = Object.assign(new ReferenceError('concluido is not defined'), {
       stack:
-        'ReferenceError: concluido is not defined\n    at file:///pasta/conteudo/projetos/loja.ts:3:11\n    at node:internal:702:24',
+        'ReferenceError: concluido is not defined\n    at file:///pasta/conteudo/projetos/loja.ts:15:11\n    at node:internal:702:24',
     });
 
     expect(motivoDe(erro)).toBe(
-      'confira a linha 3: falta pôr uma palavra entre aspas, ou ela é um true ou false com maiúscula (concluido is not defined)',
+      'confira a linha 15: falta pôr uma palavra entre aspas, ou ela é um true ou false com maiúscula (concluido is not defined)',
     );
   });
 
-  it('sem a linha, diz para conferir o arquivo', () => {
-    const erro = erroDeEscrita(
-      "SyntaxError: Expected ',', got 'ident'\n    at node:internal:62:36",
-    );
+  it.each([
+    [
+      erroDeEscrita("SyntaxError: Expected ','\n    at interno:62\n    at fim"),
+      /^confira o arquivo: pode faltar uma vírgula/,
+    ],
+    [
+      Object.assign(new ReferenceError('x is not defined'), {
+        stack: '    at node:internal:702:24',
+      }),
+      /^confira o arquivo: falta pôr uma palavra entre aspas/,
+    ],
+  ])('sem a linha do arquivo no stack, diz para conferir o arquivo (%s)', (erro, mensagem) => {
+    expect(motivoDe(erro)).toMatch(mensagem);
+  });
 
-    expect(motivoDe(erro)).toMatch(/^confira o arquivo: pode faltar uma vírgula/);
+  it('o que não é um erro vira texto', () => {
+    expect(motivoDe('quebrou')).toBe('quebrou');
   });
 });

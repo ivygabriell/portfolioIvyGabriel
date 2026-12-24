@@ -100,6 +100,24 @@ describe('título, nível e modalidade', () => {
     expect(pagina.querySelector('.topo-nivel')?.textContent).toBe(linha);
   });
 
+  it.each([
+    ['pt', 'construo com Spring e React'],
+    ['en', 'I build with Spring and React'],
+  ] as const)('em %s, o prompt aparece no idioma da página', async (idioma, texto) => {
+    const prompt = { pt: 'construo com Spring e React', en: 'I build with Spring and React' };
+    const pagina = await abrir(
+      <Topo idioma={idioma} topo={{ ...TOPO, prompt }} contato={CONTATO} />,
+    );
+
+    expect(textosDe(pagina, '.topo-prompt')).toEqual([texto]);
+  });
+
+  it('sem o prompt, não sobra parágrafo vazio', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-prompt')).toEqual([]);
+  });
+
   it('com as tecnologias, elas ficam entre o nível e a modalidade', async () => {
     const topo = { ...TOPO, tecnologias: ['Java', 'React'] };
     const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
