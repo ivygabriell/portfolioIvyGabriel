@@ -119,6 +119,10 @@
   content: '';
 }
 
+.quem-constroi-bots > li {
+  padding-right: var(--espaco-1);
+}
+
 .quem-constroi-bot {
   display: block;
   width: var(--bot);
@@ -202,7 +206,7 @@
   }
 
   .quem-constroi-decide {
-    max-width: calc(20 * var(--u));
+    max-width: calc(19 * var(--u));
     margin-bottom: -0.2em;
     font-size: clamp(1rem, 1.5 * var(--u), 1.375rem);
   }
@@ -223,10 +227,14 @@
     grid-template-columns: subgrid;
   }
 
+  /* Na frente da lista, que ocupa a linha inteira e ficaria com o clique. O recuo guarda o lugar do
+     anel de foco. */
   .quem-constroi-acao {
-    min-width: calc(12.3 * var(--u));
+    position: relative;
+    min-width: calc(max(12.3 * var(--u), 9.2rem) + var(--espaco-3));
     grid-row: 1;
     grid-column: 5;
+    padding-left: var(--espaco-3);
     margin-top: calc(16 * var(--u));
   }
 

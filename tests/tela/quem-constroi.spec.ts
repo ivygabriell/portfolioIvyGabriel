@@ -142,14 +142,15 @@ test.describe('parada', () => {
   });
 
   test('a ilha monta sem mudar a altura da seção', async ({ page }) => {
-    await semScripts(page);
-    await page.goto(`${site()}/pt/`);
-    const antes = await secao(page).boundingBox();
-    await page.unrouteAll();
     await abrirNaObra(page);
     await expect(botao(page)).toBeVisible();
+    const montada = await secao(page).boundingBox();
 
-    expect((await secao(page).boundingBox())?.height).toBe(antes?.height);
+    await semScripts(page);
+    await page.reload();
+    await expect(secao(page).getByRole('button')).toHaveCount(0);
+
+    expect((await secao(page).boundingBox())?.height).toBe(montada?.height);
   });
 });
 
@@ -289,11 +290,10 @@ async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
   }, ANEL);
 }
 
+// Menos de meio pixel é a conta quebrada de duas caixas que só se encostam.
 const seCruzam = (uma: Caixa, outra: Caixa) =>
-  uma.x < outra.x + outra.largura &&
-  outra.x < uma.x + uma.largura &&
-  uma.y < outra.y + outra.altura &&
-  outra.y < uma.y + uma.altura;
+  Math.min(uma.x + uma.largura, outra.x + outra.largura) - Math.max(uma.x, outra.x) > 0.5 &&
+  Math.min(uma.y + uma.altura, outra.y + outra.altura) - Math.max(uma.y, outra.y) > 0.5;
 
 // Os pares que se cobrem e o que passa da tela. As letras do título encostam umas nas outras: é o
 // desenho.
