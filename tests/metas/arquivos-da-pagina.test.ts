@@ -43,3 +43,42 @@ describe('acusa', () => {
     ]);
   });
 });
+
+describe('a imagem de prévia do link (R-07)', () => {
+  const comImagem = (nome: string) =>
+    `${ESTILO}${SCRIPT}<meta property="og:image" content="https://previa.test/midia/${nome}">`;
+  const TAMANHOS_COM_IMAGEM = { ...TAMANHOS, '/midia/a.png': 10 };
+
+  it('aceita a que existe', () => {
+    expect(conferir(comImagem('a.png'), TAMANHOS_COM_IMAGEM)).toEqual([]);
+  });
+
+  it('acusa a que não existe', () => {
+    expect(conferir(comImagem('b.png'), TAMANHOS_COM_IMAGEM)).toEqual([
+      '/midia/b.png não existe ou está vazio',
+    ]);
+  });
+
+  it.each([
+    'name="twitter:image"',
+    'property="twitter:image"',
+    'name="og:image"',
+    'property="og:image:url"',
+    'property="og:image:secure_url"',
+    'name="twitter:image:src"',
+    'property=" OG:image "',
+  ])('acusa a que não existe em %s', (atributo) => {
+    const html = comImagem('b.png').replace('property="og:image"', atributo);
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toHaveLength(1);
+  });
+
+  it('acusa uma vez só a imagem que as duas etiquetas pedem', () => {
+    const html = `${comImagem('b.png')}<meta name="twitter:image" content="https://previa.test/midia/b.png">`;
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toEqual(['/midia/b.png não existe ou está vazio']);
+  });
+
+  it('deixa o endereço inválido para a conferência dos endereços', () => {
+    const html = comImagem('a.png').replace('https://previa.test', '');
+    expect(conferir(html, TAMANHOS_COM_IMAGEM)).toEqual([]);
+  });
+});
