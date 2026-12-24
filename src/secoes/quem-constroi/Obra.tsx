@@ -20,8 +20,6 @@ export interface PropriedadesDaObra {
 const semAssinatura = () => () => {};
 // Um tempo para a pessoa ver o título inteiro antes de ele cair.
 const ESPERA_DA_ENTRADA = 450;
-// Um quadro que demorou mais do que isso não faz a cena saltar.
-const QUADRO_MAIS_LONGO = 34;
 
 export function Obra({ bots, derrubar }: PropriedadesDaObra) {
   // O botão só existe no navegador (ver Menu.tsx). Com movimento reduzido, o CSS o esconde.
@@ -48,10 +46,11 @@ export function Obra({ bots, derrubar }: PropriedadesDaObra) {
 
   useEffect(() => {
     if (!anima) return;
+    // Conta a partir de agora: o tempo fora da tela não passa para a cena.
     let antes = performance.now();
     let quadro = requestAnimationFrame(function mover() {
       const agora = performance.now();
-      cena.current?.passar(Math.min(agora - antes, QUADRO_MAIS_LONGO));
+      cena.current?.passar(agora - antes);
       antes = agora;
       peca.current = cena.current?.letraNaObra() ?? null;
       quadro = requestAnimationFrame(mover);

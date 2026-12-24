@@ -379,18 +379,27 @@ test.describe('acessibilidade da seção', () => {
         .analyze()
     ).violations;
 
-  test('o axe não acusa nada com as letras no chão, no lugar e com o ponteiro no botão', async ({
-    page,
-  }) => {
+  test('o axe não acusa nada com as letras no chão e no lugar', async ({ page }) => {
     await abrirNaObra(page);
     await esperarAQueda(page);
     expect(await analisar(page), 'na queda').toEqual([]);
 
     await esperarOConserto(page);
     expect(await analisar(page), 'no lugar').toEqual([]);
+  });
 
+  test('o axe não acusa nada com o ponteiro no botão', async ({ page }) => {
+    await abrirNaObra(page);
+    const cor = () => botao(page).evaluate((quem) => getComputedStyle(quem).backgroundColor);
+    const semPonteiro = await cor();
     await botao(page).hover();
-    expect(await analisar(page), 'com o ponteiro no botão').toEqual([]);
+    await expect.poll(cor).not.toBe(semPonteiro);
+    // No meio da passagem de uma cor para a outra, o contraste seria outro.
+    await botao(page).evaluate((quem) =>
+      Promise.all(quem.getAnimations().map(({ finished }) => finished)),
+    );
+
+    expect(await analisar(page)).toEqual([]);
   });
 
   test('controle: o axe acusa a seção com um botão sem nome', async ({ page }) => {

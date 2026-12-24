@@ -154,7 +154,6 @@
   min-height: 52px;
   padding-inline: 22px;
   color: var(--superficie-pagina);
-  white-space: nowrap;
 }
 
 /* Com o pedido de menos movimento, que pode chegar no meio da queda, tudo volta ao lugar. */
@@ -203,7 +202,7 @@
   }
 
   .quem-constroi-decide {
-    max-width: calc(22 * var(--u));
+    max-width: calc(20 * var(--u));
     margin-bottom: -0.2em;
     font-size: clamp(1rem, 1.5 * var(--u), 1.375rem);
   }
@@ -212,11 +211,12 @@
     --bot: calc(8.6 * var(--u));
     --chao: calc(14.4 * var(--u));
 
+    /* Um quarto do chão para cada bot, e o botão no fim do último. Com a letra do navegador
+       maior, as colunas apertam até o texto delas, e nada passa por baixo do botão. */
     display: grid;
-    grid-template-columns: repeat(3, 25%) 1fr auto;
+    grid-template-columns: repeat(3, minmax(min-content, 25%)) minmax(min-content, 1fr) auto;
   }
 
-  /* O botão divide o último quarto do chão com o quarto bot, e o texto dele nunca passa por baixo. */
   .quem-constroi-bots {
     grid-row: 1;
     grid-column: 1 / -1;

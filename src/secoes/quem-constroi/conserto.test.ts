@@ -77,6 +77,11 @@ describe('o bot', () => {
     expect(y).toBeCloseTo(0);
   });
 
+  it('o último volta ao posto em menos de 5 s: a queda começa sozinha (WCAG 2.2.2)', () => {
+    // A última letra cai 300 ms depois da primeira.
+    expect(300 + fimDoConserto(3)).toBeLessThan(5000);
+  });
+
   it('pula no lugar e volta ao chão', () => {
     expect(puloEm(0, 30).y).toBeCloseTo(0);
     expect(puloEm(250, 30).y).toBeCloseTo(-36);
