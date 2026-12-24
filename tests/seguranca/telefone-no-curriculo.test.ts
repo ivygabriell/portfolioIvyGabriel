@@ -694,6 +694,7 @@ describe('um PDF em public/ fora de curriculo/ (issue #159)', () => {
 
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain('public/***: PDF fora de public/curriculo/');
+    expect(r.saida).toContain('nome de arquivo (public/***): telefone-br');
     semOsNumeros(r.saida);
   });
 

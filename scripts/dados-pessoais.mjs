@@ -69,8 +69,8 @@
 // Limites da exceção do telefone:
 // - no currículo acusam, e o jeito é reescrever: o número em outra forma (só com dígitos, com o
 //   +55 dentro dos parênteses, quebrado em duas linhas) ou com outro dígito perto, separado só
-//   por um espaço, um ponto, um hífen ou uma barra ("2024 (DD) ..."), porque ele pode ser parte
-//   de outro dado; e "Tel:" e "WhatsApp:", que têm a forma de um link;
+//   por um espaço, um ponto, uma vírgula, um hífen ou uma barra ("2024 (DD) ..."), porque ele
+//   pode ser parte de outro dado; e "Tel:" e "WhatsApp:", que têm a forma de um link;
 // - o que as regras não acusam em lugar nenhum também passa ao lado do número: um fixo sem o
 //   DDD escrito "NNNN NNNN" ou "NNNNNNNN", só o fim de um número ("ou NNNN") e um número de
 //   outro país com espaços. A pessoa confere o texto do PDF antes do envio (R-12);
