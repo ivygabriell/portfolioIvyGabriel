@@ -9,11 +9,12 @@ A pessoa aprovou a página inteira em 2026-12-24, do topo ao rodapé, e decidiu 
 - **Original:** `topo-ab/v1.html`, um protótipo em HTML na pasta de agentes do FigCraft (`~/Documents/ArtCraft/Agents/FigCraft`). Ele tem a foto e o conteúdo real, por isso não entra neste repositório.
 - **Regras, componentes, contraste e movimento:** `design-system.md`.
 - **Tokens:** `tokens-identidade-nova.json`. O `tokens.json` ainda é o da "Bancada", que o código de hoje usa; a base da identidade nova troca os dois.
-- **Falta, no PR 2 da issue #188:** 768, menu aberto, 404, imagem de prévia, estados e o desenho no FigCraft.
+- **Telas que faltavam:** 768, menu aberto, 404, imagem de prévia e estados, aprovadas pela pessoa no mesmo dia (issue #188).
+- **Desenho editável:** "Site Ivy Gabriel.figcraft", na mesma pasta de agentes, páginas `D3 · Identidade`, `D3 · Telas` e `D3 · Estados`. As variáveis da identidade nova são a coleção `Tokens`; as da "Bancada" ficaram em `Tokens da Bancada (histórico)`.
 
 ### Capturas
 
-Cada nome termina na largura, `-1280.png` ou `-360.png`. **`parado`** é a seção com movimento reduzido, que é também a página sem JavaScript. A exceção é Projetos: sem JavaScript, os quatro detalhes ficam abertos, e a captura mostra só o primeiro.
+Cada nome termina na largura: `-1280.png`, `-768.png` ou `-360.png`. **`parado`** é a seção com movimento reduzido, que é também a página sem JavaScript. A exceção é Projetos: sem JavaScript, os quatro detalhes ficam abertos, e a captura mostra só o primeiro.
 
 | Seção | Requisitos | Parado | Com movimento |
 |---|---|---|---|
@@ -28,6 +29,24 @@ Cada nome termina na largura, `-1280.png` ou `-360.png`. **`parado`** é a seç�
 | Contato | R-06 | `09-contato-parado` | `09-contato-curriculo` · `-linkedin` · `-github` |
 | Rodapé | R-06 | `10-rodape-parado` | `10-rodape-bot` · `10-rodape-decolagem` |
 
+| Fora das seções | Requisitos | Capturas |
+|---|---|---|
+| Menu aberto | R-01 | `11-menu-aberto` (768 e 360) |
+| 404 | R-30 | `12-404-pt` · `12-404-en` |
+| Imagem de prévia | R-07 | `13-previa-pt-1200x630` · `13-previa-en-1200x630` |
+
+Os estados estão em 1280 e 360:
+
+| Estado | Requisitos | Captura |
+|---|---|---|
+| Projeto em início, com "Código em breve" | R-03 | `14-estado-projetos-campos` |
+| Projeto com demonstração e tecnologia planejada | R-03 | `14-estado-projetos-codigo-e-demonstracao` |
+| Uma experiência, sem período · três experiências | R-05 | `14-estado-experiencia-uma` · `-tres` |
+| Sem prêmio · sem qualidades · sem certificações | R-19 | `14-estado-sobre-sem-premio` · `14-estado-sobre-sem-qualidades` · `14-estado-sem-certificacoes` |
+| Sem currículo no idioma, no topo e no contato | R-12 | `14-estado-sem-curriculo-topo` · `-contato` |
+| Sem projetos, habilidades ou experiência: o menu | R-01 | `14-estado-sem-projetos` · `-habilidades` · `-experiencia` |
+| E-mail copiado · erro ao copiar | R-06 | `14-estado-email-copiado` · `14-estado-email-nao-copiado` |
+
 ### O que as capturas têm de diferente da página aprovada
 
 Saíram de uma cópia do protótipo, com o mesmo desenho e:
@@ -36,6 +55,8 @@ Saíram de uma cópia do protótipo, com o mesmo desenho e:
 - **Habilidades abre montada,** e o botão diz "Bagunçar" (decisão da pessoa em 2026-12-24).
 - **Duas correções de contraste:** as barras `/` do topo e o contorno da letra mostarda em "Quem constrói".
 - **Estado parado arrumado:** os bots olham para a frente (R-38); o Ecossistema mostra o mapa e as quatro frases sem vazios; Habilidades usa a grade da caixa montada.
+- **Menu aberto:** alinhado à margem, com alvos na largura do painel e com Contato na lista.
+- **Em 768:** nome do projeto numa linha, legendas do Ecossistema em duas colunas e Habilidades em linhas.
 - **Conteúdo de outro tamanho:** o nome de projeto comprido quebra antes do disco, e o e-mail cabe na largura.
 
 ## Histórico
