@@ -499,6 +499,92 @@ test.describe('as cores', () => {
   });
 });
 
+test.describe('a subida da seção', () => {
+  // Cada começo da subida, com quanto a seção está fora do lugar e se o título já aparecia.
+  async function anotarAsSubidas(pagina: Page): Promise<void> {
+    await pagina.addInitScript(() => {
+      const subidas: { fora: number; tituloAVista: boolean }[] = [];
+      Object.assign(window, { subidas });
+      document.addEventListener('animationstart', ({ animationName, target }) => {
+        if (animationName !== 'contato-sobe' || !(target instanceof HTMLElement)) return;
+        // O offsetTop não conta a subida: é o lugar da seção parada.
+        const lugar = target.offsetTop - scrollY;
+        const titulo = target.querySelector('h2');
+        subidas.push({
+          fora: target.getBoundingClientRect().top - lugar,
+          tituloAVista: lugar + (titulo?.offsetTop ?? 0) < innerHeight,
+        });
+      });
+    });
+  }
+  const subidas = (pagina: Page) =>
+    pagina.evaluate(
+      () => (window as unknown as { subidas: { fora: number; tituloAVista: boolean }[] }).subidas,
+    );
+  const foraDoLugar = (pagina: Page) =>
+    rosto(pagina).evaluate((secaoInteira: HTMLElement) =>
+      Math.abs(secaoInteira.getBoundingClientRect().top + scrollY - secaoInteira.offsetTop),
+    );
+
+  test('começa antes de o título aparecer, e uma vez só', async ({ page }) => {
+    await anotarAsSubidas(page);
+    await page.goto(`${site()}/pt/`);
+    await page.evaluate(() => document.fonts.ready);
+    // Perto o bastante para a ilha chegar, com a seção ainda abaixo da tela.
+    await rosto(page).evaluate((secaoInteira: HTMLElement) =>
+      window.scrollTo({ top: secaoInteira.offsetTop - innerHeight - 60, behavior: 'instant' }),
+    );
+    await expect(page.locator('.copiar-email-botao')).toBeAttached();
+    expect(await subidas(page), 'fora da tela, ela espera').toEqual([]);
+
+    // Devagar, como quem rola a página.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollBy({ top: 20, behavior: 'instant' }));
+      expect(await subidas(page)).toHaveLength(1);
+    }).toPass({ intervals: [50] });
+
+    const [subida] = await subidas(page);
+    expect(subida?.fora, 'vem de baixo').toBeGreaterThan(20);
+    expect(subida?.tituloAVista).toBe(false);
+    await expect.poll(() => foraDoLugar(page), 'chega ao lugar').toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.locator('#contato').scrollIntoViewIfNeeded();
+    expect(await subidas(page), 'na volta, não sobe de novo').toHaveLength(1);
+  });
+
+  // A página rola até o foco: com a seção no meio do caminho, pararia fora do lugar.
+  test('com o foco dentro dela, a seção vai ao lugar na hora, e não sobe de novo', async ({
+    page,
+  }) => {
+    await anotarAsSubidas(page);
+    await page.addInitScript(() => {
+      document.addEventListener('animationstart', ({ animationName }) => {
+        if (animationName === 'contato-sobe')
+          document.getElementById('contato-email')?.focus({ preventScroll: true });
+      });
+    });
+    await page.goto(`${site()}/pt/`);
+    await page.locator('#contato').scrollIntoViewIfNeeded();
+    await expect(page.locator('#contato-email')).toBeFocused();
+    const noFoco = await rosto(page).evaluate(
+      (secaoInteira) =>
+        secaoInteira.getAnimations().filter((uma) => uma.playState !== 'finished').length,
+    );
+
+    expect(noFoco, 'a subida já acabou').toBe(0);
+    expect(await foraDoLugar(page)).toBeLessThanOrEqual(1);
+    // Passado o tempo dela, sair da seção não a traz de volta.
+    await page.waitForTimeout(1000);
+    await page.locator('#contato-email').evaluate((email) => email.blur());
+    await page.evaluate(
+      () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+    );
+    const vezes = await subidas(page);
+    expect(vezes).toHaveLength(1);
+    expect(vezes[0]?.fora, 'controle: ela estava fora do lugar').toBeGreaterThan(20);
+  });
+});
+
 test.describe('o movimento', () => {
   /** Quanto os olhos já viraram: o desenho deles muda a cada quadro. */
   const olhos = (pagina: Page) =>

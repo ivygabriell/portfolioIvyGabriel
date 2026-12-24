@@ -9,6 +9,13 @@ const PRIMEIRA: Opcao = 'copiar';
 // Quanto o passeio fica em cada opção, em ms.
 const PASSO = 2600;
 
+// Com a rede lenta, a pessoa pode chegar a uma opção antes da ilha: a cor dela continua.
+function aoMontar(): Opcao {
+  if (typeof document === 'undefined') return PRIMEIRA;
+  const focada = document.activeElement?.closest<HTMLElement>('[data-opcao]');
+  return (focada?.dataset.opcao as Opcao | undefined) ?? PRIMEIRA;
+}
+
 const secaoDe = (cena: RefObject<Element | null>) => cena.current?.closest('section');
 
 export function useOpcaoLigada(
@@ -16,7 +23,7 @@ export function useOpcaoLigada(
   anima: boolean,
   opcoes: readonly Opcao[],
 ): [Opcao, (opcao: Opcao) => void] {
-  const [ligada, setLigada] = useState(PRIMEIRA);
+  const [ligada, setLigada] = useState(aoMontar);
   const [passeia, setPasseia] = useState(true);
   const proxima = opcoes[opcoes.indexOf(ligada) + 1] ?? PRIMEIRA;
 

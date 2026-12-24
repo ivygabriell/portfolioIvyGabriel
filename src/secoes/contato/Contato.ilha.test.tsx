@@ -18,6 +18,11 @@ let porNaTela: (naTela: boolean) => void = () => {};
 
 beforeEach(() => {
   menosMovimento = false;
+  const vigias: ((entradas: { isIntersecting: boolean }[]) => void)[] = [];
+  porNaTela = (naTela) =>
+    act(() => {
+      for (const avisar of vigias) avisar([{ isIntersecting: naTela }]);
+    });
   vi.stubGlobal('matchMedia', () => ({
     matches: menosMovimento,
     addEventListener: () => {},
@@ -27,7 +32,7 @@ beforeEach(() => {
     'IntersectionObserver',
     class {
       constructor(avisar: (entradas: { isIntersecting: boolean }[]) => void) {
-        porNaTela = (naTela) => act(() => avisar([{ isIntersecting: naTela }]));
+        vigias.push(avisar);
       }
       observe() {}
       disconnect() {}
@@ -217,6 +222,16 @@ describe('a opção ligada (R-06)', () => {
     act(() => screen.getByRole('link', { name: 'GitHub' }).focus());
 
     expect(ligada()).toBe('GitHub');
+  });
+
+  it('quem já estava numa opção quando a ilha chega continua nela', async () => {
+    const lugar = await abrirOContato();
+    screen.getByRole('link', { name: /LinkedIn/ }).focus();
+
+    montar(lugar);
+    await botao('Copiar e-mail');
+
+    expect(ligada()).toBe('LinkedIn');
   });
 
   it('com menos movimento, continua respondendo', async () => {

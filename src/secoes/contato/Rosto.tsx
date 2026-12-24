@@ -1,7 +1,7 @@
 // As opções do contato e os olhos (R-06 e R-12). Sem JavaScript, as opções são links, e no lugar do
 // copiar fica uma vaga. Com a ilha montada, o copiar entra na vaga, os olhos acompanham quem
 // visita, e a opção ligada dá a cor à seção (Contato.css).
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Olhos } from '../../bots/Bot';
 import { useOlhos } from '../../bots/olhos';
 import type { Curriculo } from '../../conteudo/curriculo';
@@ -84,9 +84,15 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
   );
   // Sem ninguém na página, os olhos vão para a opção ligada. O limite os deixa abaixo das opções.
   useOlhos(rosto, anima, daLigada, { limiteVertical: 60 });
-  // A seção sobe uma vez só, na primeira vez que aparece.
+  // A seção sobe uma vez só, assim que a beira dela aparece. Para isso, quem se observa é ela
+  // inteira, e não só as opções: o layout effect a acha antes de o useMovimento olhar para a ref.
+  const secao = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    secao.current = rosto.current?.closest('section') ?? null;
+  }, []);
+  const chegou = useMovimento(secao);
   const [entrou, setEntrou] = useState(false);
-  if (anima && !entrou) setEntrou(true);
+  if (chegou && !entrou) setEntrou(true);
 
   return (
     <div ref={rosto} className="contato-rosto" data-entrou={entrou || undefined}>

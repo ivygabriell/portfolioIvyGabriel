@@ -39,8 +39,17 @@
   --traco: var(--bot-olho-claro);
 }
 
+/* Quanto a seção está abaixo do lugar dela. A subida muda este número, e não o translate direto:
+   assim o WebKit não a passa para a placa de vídeo, onde a página parava 1 px antes do fim. */
+@property --subida {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 /* A seção sobe uma vez, quando chega à tela. */
 .contato:has([data-entrou]) {
+  translate: 0 var(--subida);
   animation: contato-sobe var(--duracao-contato-entrada) var(--curva-saida);
 }
 
@@ -52,11 +61,11 @@
 
 @keyframes contato-sobe {
   from {
-    translate: 0 12%;
+    --subida: 12%;
   }
 
   75% {
-    translate: 0 -1%;
+    --subida: -1%;
   }
 }
 
@@ -228,7 +237,7 @@
   min-height: 52px;
   padding: var(--espaco-1);
   border: var(--traco-medio) solid transparent;
-  content: attr(data-texto) / '';
+  content: attr(data-texto);
   font-size: var(--tamanho-3);
   font-weight: var(--peso-negrito);
   letter-spacing: -0.02em;
