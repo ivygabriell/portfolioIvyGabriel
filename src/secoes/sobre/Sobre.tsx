@@ -57,7 +57,13 @@ export function Sobre({ idioma, conteudo }: PropriedadesDaSecao) {
   return (
     <Secao id="sobre-mim" idioma={idioma}>
       <div className="sobre inicio-simples">
-        {texto && <p className="sobre-texto">{texto[idioma]}</p>}
+        {texto && (
+          <div className="sobre-texto">
+            {texto.map((paragrafo) => (
+              <p key={paragrafo.pt}>{paragrafo[idioma]}</p>
+            ))}
+          </div>
+        )}
         {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
         {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
       </div>

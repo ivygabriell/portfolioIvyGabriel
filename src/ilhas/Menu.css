@@ -28,6 +28,8 @@
 }
 
 .menu-lista {
+  /* O link que a abre não rola a página: o cabeçalho continua à vista. */
+  scroll-margin-top: 100vh;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

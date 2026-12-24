@@ -14,20 +14,16 @@ const MINIMO: Projeto = {
   id: 'minimo',
   titulo: { pt: 'Loja', en: 'Store' },
   estado: 'em-construcao',
-  problema: { pt: 'O estoque não batia.', en: 'The stock was wrong.' },
+  resumo: { pt: 'Confere o estoque.', en: 'Checks the stock.' },
 };
 const COMPLETO: Projeto = {
   ...MINIMO,
   id: 'completo',
-  oQueFiz: { pt: 'Escrevi a API.', en: 'I wrote the API.' },
-  decisao: { pt: 'Usei centavos inteiros.', en: 'I used integer cents.' },
-  aprendizado: { pt: 'Testar antes.', en: 'Test first.' },
   tecnologias: ['Java', 'Spring Boot'],
   repositorio: 'https://exemplo.test/loja',
   demonstracao: 'https://exemplo.test/loja/demo',
-  feitoComIa: { pt: 'Os testes, com IA.', en: 'The tests, with AI.' },
+  cliente: { nome: 'Empresa Fictícia' },
 };
-const FINANCAS = { pt: 'Conferir o pagamento.', en: 'Check the payment.' };
 
 async function com(...projetos: Projeto[]): Promise<Conteudo> {
   const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
@@ -59,53 +55,18 @@ describe('cada projeto (R-03)', () => {
     expect(textos(await abrir('en', MINIMO, outro), 'article h3')).toEqual(['Store', 'Bank']);
   });
 
-  it('com todos os campos, a linha é o problema, e o resto fica nos detalhes, com rótulo', async () => {
-    const pagina = await abrir('pt', COMPLETO);
-
-    expect(textos(pagina, '.projetos-linha')).toEqual(['O estoque não batia.']);
-    expect(detalhes(pagina)).toEqual([
-      ['O que fiz', 'Escrevi a API.'],
-      ['Decisão técnica', 'Usei centavos inteiros.'],
-      ['O que aprendi', 'Testar antes.'],
-    ]);
-    expect(textos(pagina, 'details .projetos-ia')).toEqual(['Os testes, com IA.']);
-  });
-
-  it('em inglês, os rótulos e os textos são os do inglês', async () => {
-    expect(detalhes(await abrir('en', COMPLETO))).toEqual([
-      ['What I did', 'I wrote the API.'],
-      ['Technical decision', 'I used integer cents.'],
-      ['What I learned', 'Test first.'],
-    ]);
-  });
-
-  it('no projeto de finanças, a linha é a de finanças, e o problema vai para os detalhes', async () => {
-    const pagina = await abrir('pt', { ...MINIMO, financas: FINANCAS });
-
-    expect(textos(pagina, '.projetos-linha')).toEqual(['Conferir o pagamento.']);
-    expect(detalhes(pagina)).toEqual([['Problema', 'O estoque não batia.']]);
-  });
-
-  it('sem o problema, a linha é o que fiz', async () => {
-    const pagina = await abrir('pt', {
-      ...MINIMO,
-      problema: undefined,
-      oQueFiz: { pt: 'Escrevi a API.', en: 'I wrote the API.' },
-    });
-
-    expect(textos(pagina, '.projetos-linha')).toEqual(['Escrevi a API.']);
+  it.each([
+    ['pt', 'Confere o estoque.'],
+    ['en', 'Checks the stock.'],
+  ] as const)('em %s, mostra o resumo', async (idioma, resumo) => {
+    expect(textos(await abrir(idioma, MINIMO), '.projetos-linha')).toEqual([resumo]);
   });
 
   it.each([
-    ['oQueFiz', 'O que fiz'],
-    ['decisao', 'Decisão técnica'],
-    ['aprendizado', 'O que aprendi'],
-  ])('sem %s, só esse rótulo some', async (campo, rotulo) => {
-    const rotulos = ['O que fiz', 'Decisão técnica', 'O que aprendi'];
-
-    const pagina = await abrir('pt', { ...COMPLETO, [campo]: undefined });
-
-    expect(textos(pagina, 'details dt')).toEqual(rotulos.filter((nome) => nome !== rotulo));
+    ['pt', 'Cliente'],
+    ['en', 'Freelance client'],
+  ] as const)('em %s, o cliente autorizado aparece nos detalhes', async (idioma, rotulo) => {
+    expect(detalhes(await abrir(idioma, COMPLETO))).toEqual([[rotulo, 'Empresa Fictícia']]);
   });
 
   it('sem nada para os detalhes, o botão some', async () => {
@@ -115,30 +76,12 @@ describe('cada projeto (R-03)', () => {
     expect(pagina.querySelectorAll('details, summary, dl')).toHaveLength(0);
   });
 
-  it('só com a linha da IA, o botão continua, sem lista vazia', async () => {
-    const pagina = await abrir('pt', { ...MINIMO, feitoComIa: COMPLETO.feitoComIa });
-
-    expect(textos(pagina, 'details .projetos-ia')).toEqual(['Os testes, com IA.']);
-    expect(pagina.querySelector('dl')).toBeNull();
-  });
-
-  it('sem o que a IA gerou, a linha dela some', async () => {
-    const pagina = await abrir('pt', { ...COMPLETO, feitoComIa: undefined });
-
-    expect(pagina.querySelectorAll('details dt')).toHaveLength(3);
-    expect(pagina.querySelector('.projetos-ia')).toBeNull();
-  });
-
-  it('o cliente autorizado aparece nos detalhes', async () => {
-    const pagina = await abrir('pt', { ...MINIMO, cliente: { nome: 'Empresa Fictícia' } });
-
-    expect(detalhes(pagina)).toEqual([['Cliente', 'Empresa Fictícia']]);
-  });
-
   it.each([
+    ['pt', 'em-inicio', 'Em início'],
     ['pt', 'em-construcao', 'Em construção'],
     ['pt', 'concluido', 'Concluído'],
     ['pt', 'arquivado', 'Arquivado'],
+    ['en', 'em-inicio', 'Early stage'],
     ['en', 'em-construcao', 'In progress'],
     ['en', 'concluido', 'Completed'],
     ['en', 'arquivado', 'Archived'],
@@ -156,15 +99,16 @@ describe('cada projeto (R-03)', () => {
     const pagina = await abrir('pt', {
       ...COMPLETO,
       titulo: dos2,
-      problema: dos2,
-      oQueFiz: dos2,
-      feitoComIa: dos2,
+      resumo: dos2,
+      cliente: { nome: hostil },
       tecnologias: [hostil],
       tecnologiasPlanejadas: [`${hostil}2`],
     });
 
     expect(pagina.querySelector('img')).toBeNull();
     expect(textos(pagina, 'h3')).toEqual([hostil]);
+    expect(textos(pagina, '.projetos-linha')).toEqual([hostil]);
+    expect(textos(pagina, 'details dd')).toEqual([hostil]);
   });
 });
 
@@ -172,11 +116,10 @@ describe('destaque aberto (decisão 2 da prévia)', () => {
   const abertos = (pagina: Document) =>
     [...pagina.querySelectorAll('details')].map((lista) => lista.hasAttribute('open'));
 
-  it('o primeiro projeto, em destaque, começa aberto e com o rótulo da linha; os outros, fechados', async () => {
+  it('o primeiro projeto, em destaque, começa aberto; os outros, fechados', async () => {
     const pagina = await abrir('pt', { ...COMPLETO, destaque: true }, { ...COMPLETO, id: 'b' });
 
     expect(abertos(pagina)).toEqual([true, false]);
-    expect(textos(pagina, '.projetos-rotulo-da-linha')).toEqual(['Problema']);
   });
 
   it('com mais de um destaque, só o primeiro começa aberto', async () => {
@@ -191,12 +134,6 @@ describe('destaque aberto (decisão 2 da prévia)', () => {
 
   it('sem nenhum destaque, todos começam fechados', async () => {
     expect(abertos(await abrir('pt', COMPLETO))).toEqual([false]);
-  });
-
-  it('no destaque de finanças, o rótulo da linha é "Problema de finanças"', async () => {
-    const pagina = await abrir('pt', { ...MINIMO, destaque: true, financas: FINANCAS });
-
-    expect(textos(pagina, '.projetos-rotulo-da-linha')).toEqual(['Problema de finanças']);
   });
 });
 
@@ -292,7 +229,7 @@ describe('frase da abertura (R-03, nicho financeiro)', () => {
       ...Array.from({ length: quantos }, (_, i) => ({
         ...MINIMO,
         id: `f${i}`,
-        financas: FINANCAS,
+        financas: true,
       })),
     );
 
@@ -310,6 +247,10 @@ describe('frase da abertura (R-03, nicho financeiro)', () => {
     ['en', 11, '11 projects that form a financial system.'],
   ] as const)('em %s, com %i de finanças, diz "%s"', async (idioma, quantos, frase) => {
     expect(fraseDosProjetos(idioma, await comFinancas(quantos))).toBe(frase);
+  });
+
+  it('financas: false não conta', async () => {
+    expect(fraseDosProjetos('pt', await com({ ...MINIMO, financas: false }))).toBeUndefined();
   });
 
   it('sem nenhum projeto de finanças, não há frase', async () => {

@@ -55,6 +55,8 @@ beforeEach(() => {
   vi.resetModules();
   mudarALargura = simularALargura();
   aprontarAsLetras = simularAsLetras();
+  // O jsdom não rola nem tem medidas: o foco no cabeçalho pede a rolagem (ilhas.tsx).
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {

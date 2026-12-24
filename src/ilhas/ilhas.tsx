@@ -48,7 +48,7 @@ addEventListener('load', async () => {
 // cortado, e as folgas são as do base.css. Os títulos ficam de fora: o foco deles vem da âncora,
 // que já rola a página.
 const FOCO_DE_TECLADO =
-  ':is(main, footer) :is(a, button, input, select, textarea, summary):focus-visible';
+  ':is(header, main, footer) :is(a, button, input, select, textarea, summary):focus-visible';
 // O anel de foco: 3 px de traço, afastado 4 px (base.css).
 const ANEL = 7;
 function apareceInteiro(alvo: Element): boolean {

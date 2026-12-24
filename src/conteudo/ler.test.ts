@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { carregarConteudo, lerPasta, pastaDoConteudo } from './ler';
+import { carregarConteudo, lerPasta, motivoDe, pastaDoConteudo } from './ler';
 
 let raiz: string;
 
@@ -156,6 +156,15 @@ describe('lerPasta', () => {
     expect(!resultado.ok && resultado.erros[0]).toMatch(/^conteudo\/site\.ts: não deu para ler: /);
   });
 
+  it('o erro que não é de escrita fica só com o motivo', async () => {
+    escrever('conteudo/site.ts', "throw new Error('quebrou');\n");
+
+    expect(await lerPasta(raiz, 'conteudo')).toEqual({
+      ok: false,
+      erros: ['conteudo/site.ts: não deu para ler: quebrou'],
+    });
+  });
+
   it('acusa um link simbólico dentro da pasta', async () => {
     escrever('conteudo/outro.ts', 'export default {};\n');
     symlinkSync(join(raiz, 'conteudo/outro.ts'), join(raiz, 'conteudo/site.ts'));
@@ -264,5 +273,50 @@ describe('carregarConteudo, com as pastas do repositório', () => {
 
     expect(resultado.ok).toBe(false);
     expect(!resultado.ok && resultado.erros[0]).toMatch(/^CONTEUDO precisa ser uma pasta/);
+  });
+});
+
+// O Vitest transforma o .ts antes do Node, e o erro de escrita dele é outro: aqui o erro tem a forma
+// do Node, e tests/conteudo/build.test.ts confere a mensagem no build de verdade.
+describe('motivoDe', () => {
+  const erroDeEscrita = (stack: string) =>
+    Object.assign(new SyntaxError("Expected ',', got 'ident'"), { stack });
+
+  it('o erro de escrita diz a linha e o que conferir', () => {
+    const erro = erroDeEscrita("/pasta/conteudo/site.ts:15\n  en: 'I'm here',\n         ^\n");
+
+    expect(motivoDe(erro)).toBe(
+      "confira a linha 15 e a anterior: pode faltar uma vírgula ou uma aspa, e o texto com apóstrofo, como I'm, vai entre aspas duplas (Expected ',', got 'ident')",
+    );
+  });
+
+  it('a palavra sem aspas diz a linha e a palavra', () => {
+    const erro = Object.assign(new ReferenceError('concluido is not defined'), {
+      stack:
+        'ReferenceError: concluido is not defined\n    at file:///pasta/conteudo/projetos/loja.ts:15:11\n    at node:internal:702:24',
+    });
+
+    expect(motivoDe(erro)).toBe(
+      'confira a linha 15: falta pôr uma palavra entre aspas, ou ela é um true ou false com maiúscula (concluido is not defined)',
+    );
+  });
+
+  it.each([
+    [
+      erroDeEscrita("SyntaxError: Expected ','\n    at interno:62\n    at fim"),
+      /^confira o arquivo: pode faltar uma vírgula/,
+    ],
+    [
+      Object.assign(new ReferenceError('x is not defined'), {
+        stack: '    at node:internal:702:24',
+      }),
+      /^confira o arquivo: falta pôr uma palavra entre aspas/,
+    ],
+  ])('sem a linha do arquivo no stack, diz para conferir o arquivo (%s)', (erro, mensagem) => {
+    expect(motivoDe(erro)).toMatch(mensagem);
+  });
+
+  it('o que não é um erro vira texto', () => {
+    expect(motivoDe('quebrou')).toBe('quebrou');
   });
 });
