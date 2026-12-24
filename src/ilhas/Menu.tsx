@@ -1,5 +1,7 @@
 // A ilha do menu (R-01). O HTML gerado já traz os links, que funcionam sem JavaScript; com a
-// ilha montada, abaixo de 1000 px, eles ficam atrás de um botão. Padrão Disclosure do APG:
+// ilha montada, abaixo de 1000 px, eles ficam atrás de um botão. Enquanto ela não monta, no lugar do
+// botão há um link para a lista, que o Menu.css mostra quando é o alvo (:target): se o script
+// demorar ou não chegar, o menu abre assim mesmo. Padrão Disclosure do APG:
 // https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -38,16 +40,25 @@ export function Menu(propriedades: PropriedadesDoMenu) {
     () => true,
     () => false,
   );
-  const [aberto, setAberto] = useState(false);
+  // Até a pessoa mexer no botão, vale o endereço: a lista aberta pelo link continua aberta.
+  const [escolha, setAberto] = useState<boolean>();
+  const aberto = escolha ?? (montada && location.hash === `#${LISTA}`);
   const menu = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
+  const focoNoLink = useRef(false);
 
   // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira); o
   // botão e o contato somem quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à
   // vista: o botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
   useEffect(() => {
     const lugar = menu.current;
-    if (!montada || !lugar) return;
+    if (!lugar) return;
+    // O link sai da página quando o botão entra: o foco que estava nele passa para o botão.
+    if (!montada) {
+      focoNoLink.current = document.activeElement?.matches('.menu-botao') ?? false;
+      return;
+    }
+    if (focoNoLink.current) botao.current?.focus();
     const tela = matchMedia(TELA_LARGA);
     const levarAoQueFicou = () =>
       (tela.matches ? lugar.querySelector('a') : botao.current)?.focus();
@@ -71,7 +82,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
         if (document.activeElement === document.body) levarAoQueFicou();
       });
     };
-    guardarOFoco();
+    if (location.hash !== `#${LISTA}`) guardarOFoco();
     tela.addEventListener('change', aoMudarALargura);
     lugar.addEventListener('focusout', aoPerderOFoco);
     return () => {
@@ -118,7 +129,7 @@ export function Menu(propriedades: PropriedadesDoMenu) {
   const estado = aberto ? 'aberto' : 'fechado';
   return (
     <nav ref={menu} className="menu" aria-label={rotulo} data-estado={montada ? estado : undefined}>
-      {montada && (
+      {montada ? (
         <button
           ref={botao}
           type="button"
@@ -129,6 +140,10 @@ export function Menu(propriedades: PropriedadesDoMenu) {
         >
           {aberto ? fechar : abrir}
         </button>
+      ) : (
+        <a className="menu-botao" href={`#${LISTA}`}>
+          {abrir}
+        </a>
       )}
       <ul id={LISTA} className="menu-lista">
         {itens(antes)}

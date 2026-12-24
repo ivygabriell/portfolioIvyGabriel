@@ -246,6 +246,7 @@ for (const comJavaScript of [true, false]) {
       await aumentarALetra(page, '32px');
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
       await page.keyboard.press('Shift');
+      if (comJavaScript) await chegarAoCopiar(page);
       const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
       expect(focaveis.length).toBeGreaterThan(10);
 
@@ -414,6 +415,22 @@ test('no desktop, a marca fica no meio do menu, com o estado e o contato nas pon
   expect(estado?.x, 'as duas pontas à mesma distância').toBeCloseTo(direita, 0);
 });
 
+test('abaixo de 1000 px, a marca fica no meio do cabeçalho', async ({ page }) => {
+  await page.setViewportSize({
+    width: doProjeto({ celular: 360, tablet: 768, desktop: 999 }),
+    height: 640,
+  });
+  await abrirComAIlha(page);
+  const marca = page.getByRole('banner').locator('.marca').filter({ visible: true });
+  await expect(marca).toHaveCount(1);
+
+  const caixa = await marca.boundingBox();
+  expect((caixa?.x ?? 0) + (caixa?.width ?? 0) / 2).toBeCloseTo(
+    (page.viewportSize()?.width ?? 0) / 2,
+    0,
+  );
+});
+
 test('entre 1000 e 1180 px, só a modalidade fica à vista', async ({ page }) => {
   await page.setViewportSize({
     width: doProjeto({ celular: 1000, tablet: 1100, desktop: 1179 }),
@@ -468,7 +485,7 @@ test('sem JavaScript e com a letra em 200%, os links das seções aparecem todos
 
 test.describe('enquanto a ilha não monta', () => {
   // Segura o script das ilhas até o teste mandar soltar, como numa rede lenta.
-  async function abrirDevagar(pagina: Page): Promise<() => Promise<void>> {
+  async function abrirDevagar(pagina: Page): Promise<(estado?: string) => Promise<void>> {
     let soltar = () => {};
     const espera = new Promise<void>((pronto) => {
       soltar = pronto;
@@ -481,9 +498,9 @@ test.describe('enquanto a ilha não monta', () => {
     await expect(pagina.getByRole('contentinfo')).toBeVisible();
     // Só com o CSS aplicado a posição medida antes de montar é a de verdade.
     await expect(pagina.getByRole('banner')).toHaveCSS('position', 'relative');
-    return async () => {
+    return async (estado = 'fechado') => {
       soltar();
-      await expect(pagina.locator('nav[data-estado="fechado"]')).toHaveCount(1);
+      await expect(pagina.locator(`nav[data-estado="${estado}"]`)).toHaveCount(1);
     };
   }
 
@@ -509,6 +526,35 @@ test.describe('enquanto a ilha não monta', () => {
       await expect(botaoDoMenu(page)).toBeVisible();
       expect((await h1.boundingBox())?.y).toBeCloseTo(antes, 0);
     });
+
+  test('o menu já abre, e a lista aberta continua quando a ilha monta', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    const soltar = await abrirDevagar(page);
+    const links = menu(page).getByRole('list').getByRole('link');
+
+    await menu(page).getByRole('link', { name: 'Menu', exact: true }).click();
+    await expect(links).toHaveCount(SECOES.length);
+    const antes = await links.first().boundingBox();
+    await soltar('aberto');
+
+    await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
+    expect(await links.first().boundingBox()).toEqual(antes);
+    await page.keyboard.press('Escape');
+    await expect(links).toHaveCount(0);
+    await expect(botaoDoMenu(page)).toBeFocused();
+  });
+
+  test('se o script nunca chega, o menu leva à seção e fecha', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(ESTREITA), height: 640 });
+    await abrirDevagar(page);
+    const lista = menu(page).getByRole('list');
+
+    await menu(page).getByRole('link', { name: 'Menu', exact: true }).click();
+    await lista.getByRole('link', { name: 'Habilidades' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Habilidades', level: 2 })).toBeFocused();
+    await expect(lista).toBeHidden();
+  });
 });
 
 test.describe('menu aberto, abaixo de 1000 px', () => {
@@ -701,6 +747,8 @@ test.describe('foco', () => {
   test('de baixo para cima, quem recebe o foco aparece com o anel', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
+    // Todos os botões já na página: um que chega no meio do caminho muda a conta.
+    await chegarAoCopiar(page);
     // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
     await page.keyboard.press('Shift');
     const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
@@ -753,11 +801,15 @@ test.describe('o link focado aparece inteiro', () => {
     for (const link of links) {
       await link.focus();
       await afirmarNaTela(pagina, link);
-      const caixa = await link.boundingBox();
-      expect(
-        (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
-        `${await link.textContent()}: o pé à vista`,
-      ).toBeLessThanOrEqual(altura - ANEL + 0.5);
+      const nome = await link.textContent();
+      // O WebKit só rola no quadro seguinte ao foco.
+      await expect(async () => {
+        const caixa = await link.boundingBox();
+        expect(
+          (caixa?.y ?? 0) + (caixa?.height ?? Infinity),
+          `${nome}: o pé à vista`,
+        ).toBeLessThanOrEqual(altura - ANEL + 0.5);
+      }).toPass({ timeout: 5000 });
     }
   }
 
@@ -1190,7 +1242,7 @@ test.describe('botões no alto contraste', () => {
 
   async function abrirNoAltoContraste(pagina: Page): Promise<void> {
     await abrirComAIlha(pagina);
-    await expect(pagina.getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
+    await chegarAoCopiar(pagina);
     await pagina.emulateMedia({ forcedColors: 'active' });
     expect(await pagina.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
   }
@@ -1219,7 +1271,8 @@ test.describe('botões no alto contraste', () => {
       );
     });
 
-    expect(await semContraste(page)).toEqual(['Currículo (PDF)', 'Copiar e-mail']);
+    // A cor do botão muda aos poucos: só no fim ela é a do fundo.
+    await expect.poll(() => semContraste(page)).toEqual(['Currículo (PDF)', 'Copiar e-mail']);
   });
 });
 
@@ -1270,4 +1323,68 @@ test('com o teclado, a rolagem é direta', async ({ page }) => {
   await page.getByRole('link', { name: 'Voltar ao topo' }).focus();
 
   expect(await rolagem()).toBe('auto');
+});
+
+test.describe('a frase da seção', () => {
+  const partes = (pagina: Page, ancora: string) =>
+    pagina.locator(`h2#${ancora}`).evaluate((h2) => {
+      const frase = h2.nextElementSibling as HTMLElement;
+      // Uma caixa vazia na linha marca a linha de base de cada um.
+      const base = (texto: Element) => {
+        const marco = texto.appendChild(document.createElement('span'));
+        marco.style.display = 'inline-block';
+        const { bottom } = marco.getBoundingClientRect();
+        marco.remove();
+        return bottom;
+      };
+      const [titulo, ao] = [h2.getBoundingClientRect(), frase.getBoundingClientRect()];
+      return {
+        visivel: frase.checkVisibility(),
+        entre: ao.left - titulo.right,
+        abaixo: ao.top - titulo.bottom,
+        margem: ao.left - titulo.left,
+        bases: base(frase) - base(h2),
+      };
+    });
+
+  test('de 1000 px para cima, fica ao lado do título, na mesma linha de base', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 1000, tablet: 1440, desktop: 1280 }),
+      height: 720,
+    });
+    await abrirComAIlha(page);
+    for (const ancora of ['projetos', 'habilidades', 'contato']) {
+      const { visivel, entre, bases } = await partes(page, ancora);
+      expect(visivel, ancora).toBe(true);
+      expect(entre, ancora).toBeGreaterThan(25);
+      expect(entre, ancora).toBeLessThan(50);
+      expect(bases, ancora).toBeCloseTo(0, 0);
+    }
+  });
+
+  test('abaixo de 1000 px, fica embaixo do título, e a de habilidades some', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 999 }),
+      height: 720,
+    });
+    await abrirComAIlha(page);
+    for (const ancora of ['projetos', 'contato']) {
+      const { visivel, abaixo, margem } = await partes(page, ancora);
+      expect(visivel, ancora).toBe(true);
+      expect(abaixo, ancora).toBeGreaterThan(0);
+      expect(margem, ancora).toBeCloseTo(0, 0);
+    }
+    expect((await partes(page, 'habilidades')).visivel).toBe(false);
+  });
+
+  test('a que não cabe ao lado desce inteira', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 720 });
+    await abrirComAIlha(page);
+    await aumentarALetra(page, '32px');
+    await letrasProntas(page);
+
+    const { abaixo, margem } = await partes(page, 'projetos');
+    expect(abaixo).toBeGreaterThanOrEqual(0);
+    expect(margem).toBeCloseTo(0, 0);
+  });
 });

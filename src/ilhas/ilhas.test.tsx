@@ -410,3 +410,33 @@ describe('ilha do menu', () => {
     expect(document.activeElement).toBe(depois);
   });
 });
+
+describe('o link que faz as vezes do botão enquanto a ilha não monta', () => {
+  const link = () => screen.getByRole('link', { name: 'Menu' });
+  afterEach(() => history.replaceState(null, '', '/'));
+
+  it('leva à lista, sai quando o botão entra, e passa o foco para ele', async () => {
+    abrirAPagina();
+    expect(document.querySelector(link().getAttribute('href') ?? '')?.tagName).toBe('UL');
+    link().focus();
+
+    await act(() => import('./ilhas'));
+
+    expect(await botao('Menu')).toBe(document.activeElement);
+    expect(screen.queryByRole('link', { name: 'Menu' })).toBeNull();
+  });
+
+  it('a lista que ele abriu continua aberta, com o foco onde estava, e o botão a fecha', async () => {
+    abrirAPagina();
+    history.replaceState(null, '', '#menu-lista');
+    const projetos = screen.getByRole('link', { name: 'Projetos' });
+    projetos.focus();
+
+    await act(() => import('./ilhas'));
+
+    expect(estado()).toBe('aberto');
+    expect(document.activeElement).toBe(projetos);
+    await userEvent.click(await botao('Fechar'));
+    expect(estado()).toBe('fechado');
+  });
+});

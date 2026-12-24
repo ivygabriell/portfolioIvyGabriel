@@ -28,13 +28,13 @@ interface UsoDaIlha {
   efeito: string;
 }
 
-// Quantas vezes o seletor aparece na página como o build a gerou, sem nenhum script nem estilo.
+// Quantas vezes o seletor aparece na página como o build a gerou: os scripts chegam vazios.
 async function contarNoHtml(pagina: Page, seletor: string): Promise<number> {
   const parada = await pagina.context().newPage();
   await parada.route('**/*', (rota) =>
-    rota.request().resourceType() === 'document'
-      ? rota.fallback()
-      : rota.fulfill({ status: 200, body: '' }),
+    rota.request().resourceType() === 'script'
+      ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
+      : rota.fallback(),
   );
   await parada.goto(pagina.url());
   const quantos = await parada.locator(seletor).count();
@@ -57,6 +57,12 @@ async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): 
     expect(noHtml, 'o efeito já está no HTML do build').toBe(0);
   }
   await expect(ilha.locator(efeito).first(), 'a ilha respondeu').toBeVisible();
+  // Uma ilha com botão não passa só por ter montado: o uso precisa dizer o que clicar.
+  if (!acionar)
+    await expect(
+      ilha.locator('a, button, input, select, textarea, summary'),
+      'a ilha tem o que acionar, e o uso não diz',
+    ).toHaveCount(0);
 }
 
 // Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
@@ -81,16 +87,21 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
 };
+// As seções com ilha, pela pasta. Se a busca não acha nenhuma, o teste falha em vez de passar sem
+// medir.
+const DAS_SECOES = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
+if (DAS_SECOES.length === 0) throw new Error('nenhuma ilha em src/secoes/: nada a medir');
 for (const arquivo of globSync('tests/tela/ilhas/*.json')) {
   const uso = JSON.parse(readFileSync(arquivo, 'utf8')) as UsoDaIlha;
-  USAR_ILHA[basename(arquivo, '.json')] = (ilha) => usarAIlhaDaSecao(ilha, uso);
+  const pasta = basename(arquivo, '.json');
+  // Um uso a mais trocaria o do menu, ou ficaria sem ilha para provar.
+  if (!DAS_SECOES.includes(pasta))
+    throw new Error(`${arquivo}: nenhuma ilha em src/secoes/${pasta}/`);
+  USAR_ILHA[pasta] = (ilha) => usarAIlhaDaSecao(ilha, uso);
 }
 
 // As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e uma por arquivo
-// src/secoes/<pasta>/<Nome>.ilha.tsx, e a raiz e as não encontradas não têm nenhuma. Se a busca não
-// acha nenhum arquivo, o teste falha em vez de passar sem medir.
-const DAS_SECOES = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
-if (DAS_SECOES.length === 0) throw new Error('nenhuma ilha em src/secoes/: nada a medir');
+// src/secoes/<pasta>/<Nome>.ilha.tsx, e a raiz e as não encontradas não têm nenhuma.
 const ILHAS_DO_INICIO = ['menu', ...DAS_SECOES].sort();
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
@@ -567,8 +578,10 @@ test.describe('controle positivo', () => {
     await expect(
       usarAIlhaDaSecao(page.locator('[data-ilha="menu"]'), { efeito: 'a' }),
     ).rejects.toThrow('o efeito já está no HTML do build');
-    // A ilha sem o que clicar que responde de verdade: o botão do contato só existe montado.
-    await usarAIlhaDaSecao(contato, { efeito: 'button' });
+    // O botão do contato só existe montado: conta como efeito, mas o uso precisa clicar nele.
+    await expect(usarAIlhaDaSecao(contato, { efeito: 'button' })).rejects.toThrow(
+      'a ilha tem o que acionar, e o uso não diz',
+    );
   });
 
   // O pedido do arquivo da ilha fica sem resposta: nada quebra na página, e ela só não monta.

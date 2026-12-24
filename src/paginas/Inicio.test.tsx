@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import type { Conteudo } from '../conteudo/esquemas';
 import { carregarConteudo } from '../conteudo/ler';
+import { SECOES } from '../idiomas/tipos';
+import { Secao } from '../secoes/Secao';
 import { Inicio } from './Inicio';
 import { NaoEncontrada } from './NaoEncontrada';
 
@@ -44,8 +46,21 @@ it('mostra como texto um conteúdo que parece HTML', async () => {
   expect(pagina.querySelector('img')).toBeNull();
 });
 
+it('a ordem das seções é a dos requisitos, também a das que ainda não têm componente', () => {
+  expect(SECOES).toEqual([
+    'projetos',
+    'ecossistema',
+    'quem-constroi',
+    'habilidades',
+    'experiencia',
+    'sobre-mim',
+    'certificacoes',
+    'contato',
+  ]);
+});
+
 describe('seção vazia (R-01 e R-36)', () => {
-  const MENU = 'header nav[aria-label="Seções"] a';
+  const MENU = 'header nav[aria-label="Seções"] li a';
   // A ordem é a dos requisitos. O menu leva só às quatro do desenho e ao contato.
   const NA_PAGINA = [
     'Projetos',
@@ -198,6 +213,12 @@ describe('conteúdo de cada seção', () => {
 
     expect(secao?.querySelectorAll('article')).toHaveLength(4);
     expect(secao?.querySelector('.secao-frase')).toBeNull();
+  });
+
+  it('a classe da seção vale para o título e a frase, e não tira a que todas têm', async () => {
+    const pagina = await abrir(<Secao id="contato" idioma="pt" className="contato" frase="Oi" />);
+
+    expect(textosDe(pagina, '.secao.contato > :is(h2, .secao-frase)')).toEqual(['Contato', 'Oi']);
   });
 
   it('a seção que ainda não tem componente fica só com o título', async () => {

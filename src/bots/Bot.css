@@ -96,7 +96,7 @@
 }
 
 .bot-tamanho-rodape {
-  --lado: 137px;
+  --lado: min(38vw, 240px);
 }
 
 @media (width >= 1000px) {

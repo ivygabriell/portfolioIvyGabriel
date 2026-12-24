@@ -5,9 +5,11 @@
   flex: 1 1 0;
 }
 
-.menu-botao,
-.menu:not([data-estado])::before {
+.menu-botao {
+  display: inline-block;
+  box-sizing: border-box;
   min-height: 44px;
+  align-content: center;
   padding: 0 16px;
   border: var(--traco-medio) solid transparent;
   border-radius: var(--raio-pilula);
@@ -17,6 +19,7 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: var(--peso-negrito);
+  text-decoration: none;
 }
 
 .menu-botao[aria-expanded='true'] {
@@ -52,7 +55,7 @@
   }
 
   /* Na linha sem JavaScript, o contato é um link como os outros. */
-  .menu:not([data-estado='aberto']) .menu-link::after {
+  .menu:not(:has(:target), [data-estado='aberto']) .menu-link::after {
     display: none;
   }
 
@@ -61,7 +64,7 @@
   }
 
   /* O cartão fica 8 px abaixo do botão: 6 px até o fim do cabeçalho e mais 2. */
-  .menu[data-estado='aberto'] .menu-lista {
+  .menu:is(:not([data-estado]):has(:target), [data-estado='aberto']) .menu-lista {
     position: absolute;
     top: calc(100% + 2px);
     left: var(--margem);
@@ -75,7 +78,7 @@
     box-shadow: 0 12px 34px var(--borda-suave);
   }
 
-  .menu[data-estado='aberto'] .menu-link {
+  .menu:is(:not([data-estado]):has(:target), [data-estado='aberto']) .menu-link {
     display: flex;
     min-height: 48px;
     justify-content: space-between;
@@ -85,25 +88,16 @@
     overflow-wrap: anywhere;
   }
 
-  .menu[data-estado='aberto'] .menu-contato {
+  .menu:is(:not([data-estado]):has(:target), [data-estado='aberto']) .menu-contato {
     margin-top: 6px;
     padding-top: var(--espaco-1);
     border-top: var(--traco-medio) solid var(--superficie-recuo);
   }
 }
 
-/* Antes de a ilha montar, um botão invisível guarda o lugar do que vem: montar não mexe a página. A
-   palavra é a mesma nos dois idiomas. */
+/* Antes de a ilha montar, o link tem a caixa do botão: montar não mexe a página. */
 @media (width < 1000px) and (scripting: enabled) {
-  .menu:not([data-estado])::before {
-    display: inline-block;
-    box-sizing: border-box;
-    align-content: center;
-    content: 'Menu';
-    visibility: hidden;
-  }
-
-  .menu:not([data-estado]) .menu-lista {
+  .menu:not(:has(:target), [data-estado]) .menu-lista {
     display: none;
   }
 }
@@ -113,6 +107,10 @@
   .menu-lugar {
     flex-basis: 100%;
     order: 1;
+  }
+
+  .menu-botao {
+    display: none;
   }
 }
 

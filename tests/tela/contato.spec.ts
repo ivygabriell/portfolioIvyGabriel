@@ -279,8 +279,7 @@ test.describe('nada transborda nem se cobre', () => {
   });
 
   test('controle: acusa os dois botões em que só os anéis do foco se cruzam', async ({ page }) => {
-    await page.goto(`${site()}/pt/`);
-    await expect(secao(page).getByRole('button')).toBeVisible();
+    await abrirNoContato(page);
     expect(await defeitos(page)).toEqual([]);
     await acrescentarRegra(page, '.contato { gap: 8px !important }');
 
