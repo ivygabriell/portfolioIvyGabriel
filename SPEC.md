@@ -8,9 +8,9 @@ Um portfólio pessoal, em português e inglês, que leva recrutadores e líderes
 
 - **Quem usa:** quem chega pelo LinkedIn, pelo currículo ou por uma candidatura e decide em cerca de 30 segundos se continua.
 - **Sucesso:** entrevistas por mês, contadas pela Ivy. O site mede só visitas (R-10).
-- **Requisitos desta versão:** R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-10, R-11, R-12, R-15, R-19, R-30 e R-33.
+- **Requisitos desta versão:** R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-10, R-11, R-12, R-15, R-19, R-30, R-33, R-36, R-37 e R-38.
 - **O próprio site é prova:** quem avalia pode abrir o repositório. O código precisa ser simples de ler e de explicar numa entrevista, sem abrir mão dos princípios de engenharia, que a pessoa ainda vai definir.
-- **Desenho:** ainda não existe. A identidade e as telas novas são aprovadas à parte e registradas em `processo/telas/`. Esta spec não depende delas.
+- **Desenho:** a identidade nova, aprovada pela pessoa em 2026-12-24 e registrada em `processo/telas/`. A "Bancada" sai da `main`; a etiqueta `bancada-2026-12-24` guarda o último estado dela.
 
 ## Decisões da pessoa
 
@@ -46,7 +46,7 @@ Versões estáveis em 2026-12-15. A tarefa de fundação fixa as versões exatas
 | Qualidade | ESLint (com as regras de hooks e de acessibilidade do React), Prettier, gitleaks, osv-scanner e Lighthouse CI |
 
 - **Java não entra no site.** Nenhum requisito precisa de servidor, e um servidor traria custo, manutenção e risco sem ganho para quem visita. Java e Spring aparecem nos projetos (R-03) e nas habilidades (R-11).
-- **Sem biblioteca de animação, de estado ou de componentes.** Movimento com CSS. Se o desenho aprovado pedir mais, a biblioteca passa pela Lead e cabe no limite de JavaScript.
+- **Sem biblioteca de animação, de estado ou de componentes.** O movimento usa CSS primeiro. O que o CSS não faz (a caixa das habilidades, os olhos, o crachá) usa código próprio e curto. Se não couber no limite, muda o efeito.
 - As fontes são servidas pelo próprio site. A identidade nova define quais.
 
 ### Por que React assim
@@ -192,6 +192,9 @@ Não entram classes em hierarquia, Singleton, contêiner de injeção, nem uma b
 - **Redirecionamentos (R-02):** uma lista curta e fixa em `_redirects` leva outros idiomas, como `/es`, a `/pt/`. O destino nunca é montado a partir do endereço pedido.
 - **Página não encontrada (R-30):** `404.html` em português na raiz e `en/404.html` em inglês. A Cloudflare serve o `404.html` mais próximo do endereço, com o código 404.
 - **Conteúdo (R-04, R-11):** o build lê os arquivos, valida com Zod e confere as ligações. Um item de habilidade repetido na mesma categoria faz o build falhar, com o arquivo e o campo. O build de produção também falha se sobrar algum item marcado como exemplo.
+- **Movimento (R-36 a R-38):** cada seção nasce no HTML do build, no estado parado do desenho e com todo o conteúdo. O movimento é uma ilha dessa seção, em arquivo próprio, que só carrega quando quem visita chega perto. O que a abertura carrega (menu, topo e o carregador) fica dentro dos 100 KB. Com movimento reduzido, a seção continua respondendo às escolhas, sem animar.
+- **Bots:** um componente só, com tamanho e cor por propriedade, e um módulo só para os olhos. As seções usam os dois e não criam outro bot.
+- **Estilo posto pelo JavaScript:** o protótipo usa `style=` no HTML, que o site proíbe. No site, as posições do movimento entram por propriedades CSS, no navegador, e a CSP não muda.
 - **Sem JavaScript:** todo o conteúdo, o menu, o currículo e os links de contato funcionam. "Copiar e-mail" só aparece quando a ilha carrega.
 - **Dados estruturados (R-07):** um bloco `application/ld+json`, montado pelo `gerar.tsx` com `JSON.stringify` e `<` escapado. Pelo padrão HTML, esse bloco é dado e não é executado. Ele precisa de uma exceção estreita na meta "Nada em linha", só para esse tipo. A fundação prova no navegador que a CSP não muda.
 - **Currículo (R-12):** PDFs em `public/curriculo/`, um por idioma. Uma verificação do CI extrai o texto e falha se achar telefone.
@@ -242,7 +245,7 @@ As verificações de segredos, de piso, de testes pulados e de cobertura, o CI e
 ## Open Questions
 
 1. **Conteúdo real**, que só a pessoa tem: frase do topo, projetos, experiências, certificações, habilidades, "sobre mim", PDFs do currículo, foto (opcional), e-mail profissional e links do GitHub e do LinkedIn. A construção começa com conteúdo de exemplo, que nunca vai à produção.
-2. **Identidade e telas:** esperam o arquivo novo do Penpot e as referências.
+2. ~~Identidade e telas~~: aprovadas pela pessoa em 2026-12-24. Falta desenhar o que está na issue #188.
 3. ~~Princípios de código~~: definidos pela pessoa em 2026-12-20, na seção "Princípios de código", em Code Style.
 
 ## Fontes
