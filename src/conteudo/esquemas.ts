@@ -23,9 +23,21 @@ const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 const ate90 = texto.max(90, { error: 'precisa ter até 90 caracteres' });
 const textoCurto = z.strictObject({ pt: ate90, en: ate90 });
 
-/** O texto do sobre mim: até 400 caracteres (R-19). */
-const ate400 = texto.max(400, { error: 'precisa ter até 400 caracteres' });
-const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
+/** O texto do sobre mim (R-19): de 1 a 3 parágrafos, até 400 caracteres somados em cada idioma. */
+const textoDoSobreMim = z
+  .array(textoNosDoisIdiomas)
+  .min(1)
+  .max(3, { error: 'precisa ter até 3 parágrafos' })
+  .superRefine((paragrafos, ctx) => {
+    for (const idioma of ['pt', 'en'] as const) {
+      const total = paragrafos.reduce((soma, paragrafo) => soma + paragrafo[idioma].length, 0);
+      if (total > 400)
+        ctx.addIssue({
+          code: 'custom',
+          message: `precisa ter até 400 caracteres em ${idioma}, somando os parágrafos; tem ${total}`,
+        });
+    }
+  });
 
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
@@ -215,6 +227,82 @@ function tecnologiasSemRepetir(
     });
 }
 
+/** As tecnologias do topo (R-01), cada uma uma vez. */
+const tecnologiasDoTopo = z
+  .array(texto)
+  .min(1)
+  .superRefine((nomes, ctx) => {
+    const vistas = new Set<string>();
+    nomes.forEach((nome, i) => {
+      if (vistas.has(chaveDoNome(nome)))
+        ctx.addIssue({ code: 'custom', path: [i], message: `"${nome}" já está nesta lista` });
+      vistas.add(chaveDoNome(nome));
+    });
+  });
+
+/**
+ * O Ecossistema (R-37): os projetos por onde um pagamento passa, na ordem da lista. O nome e a
+ * ilustração vêm do projeto; validar.ts confere que ele existe, e ecossistema.ts monta as paradas.
+ */
+const ecossistema = z.strictObject({
+  /** Enquanto os projetos não conversam de verdade, a página diz que a ligação é planejada. */
+  ligacao: z.enum(['planejada', 'pronta'], {
+    error: (problema) =>
+      problema.input === undefined
+        ? 'diga "planejada" enquanto os projetos não conversam de verdade; "pronta", só depois'
+        : undefined,
+  }),
+  paradas: z
+    .array(
+      z.strictObject({
+        /** O id do projeto: o nome do arquivo dele, sem o .ts. */
+        projeto: texto,
+        /** O que o projeto faz com o pagamento. */
+        frase: textoNosDoisIdiomas,
+        /** O projeto do método com IA, que fica fora do caminho do pagamento. */
+        metodo: z
+          .literal(true, { error: seVeio('use metodo: true, ou apague a linha') })
+          .optional(),
+      }),
+    )
+    .min(1),
+});
+
+/** Um dos quatro bots: o nome e o que ele faz. */
+const bot = z.strictObject({ nome: textoNosDoisIdiomas, funcao: textoNosDoisIdiomas });
+
+/** O destaque é um trecho da mensagem e aparece nela uma vez só, para se saber qual marcar. */
+function destaqueNaMensagem(
+  secao: { mensagem: Record<'pt' | 'en', string>; destaque?: Record<'pt' | 'en', string> },
+  ctx: z.core.$RefinementCtx,
+) {
+  const { mensagem, destaque } = secao;
+  if (!destaque) return;
+  for (const idioma of ['pt', 'en'] as const) {
+    const onde = mensagem[idioma].indexOf(destaque[idioma]);
+    if (onde >= 0 && !mensagem[idioma].includes(destaque[idioma], onde + 1)) continue;
+    ctx.addIssue({
+      code: 'custom',
+      path: ['destaque', idioma],
+      message:
+        onde < 0
+          ? `precisa ser um trecho da mensagem em ${idioma}, escrito igual`
+          : `aparece mais de uma vez na mensagem em ${idioma}; escreva um trecho maior, que apareça uma vez só`,
+    });
+  }
+}
+
+/** Quem constrói (R-38): a mensagem, quem decide e os quatro bots, sempre os mesmos. */
+const quemConstroi = z
+  .strictObject({
+    mensagem: textoNosDoisIdiomas,
+    /** O trecho da mensagem que ganha o destaque. */
+    destaque: textoNosDoisIdiomas.optional(),
+    quemDecide: textoNosDoisIdiomas,
+    bots: z.strictObject({ lead: bot, designer: bot, builder: bot, revisao: bot }),
+  })
+  .superRefine(destaqueNaMensagem);
+
 export const esquemaDoSite = z.strictObject({
   exemplo,
   topo: z.strictObject({
@@ -222,8 +310,9 @@ export const esquemaDoSite = z.strictObject({
     titulo: textoNosDoisIdiomas,
     nivel: textoNosDoisIdiomas,
     modalidade: textoNosDoisIdiomas,
-    frase: textoNosDoisIdiomas,
+    frase: textoCurto,
     foco: textoNosDoisIdiomas,
+    tecnologias: tecnologiasDoTopo.optional(),
   }),
   // O que falta aqui some da página (R-19).
   sobreMim: z.strictObject({
@@ -240,6 +329,9 @@ export const esquemaDoSite = z.strictObject({
   habilidades: z.strictObject({
     categorias: z.array(categoria),
   }),
+  /** Sem ele, a seção some (R-37). */
+  ecossistema: ecossistema.optional(),
+  quemConstroi,
 });
 
 export const esquemaDoProjeto = z

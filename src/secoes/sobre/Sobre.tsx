@@ -89,7 +89,13 @@ export function Sobre({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo
   const emissores = porEmissor(conteudo.certificacoes, idioma);
   return (
     <div className="sobre">
-      {texto && <p className="sobre-texto">{texto[idioma]}</p>}
+      {texto && (
+        <div className="sobre-texto">
+          {texto.map((paragrafo) => (
+            <p key={paragrafo.pt}>{paragrafo[idioma]}</p>
+          ))}
+        </div>
+      )}
       {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
       {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
       {emissores.length > 0 && (

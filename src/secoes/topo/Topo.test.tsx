@@ -99,6 +99,15 @@ describe('título, nível e modalidade', () => {
 
     expect(pagina.querySelector('.topo-nivel')?.textContent).toBe(linha);
   });
+
+  it('com as tecnologias, elas ficam entre o nível e a modalidade', async () => {
+    const topo = { ...TOPO, tecnologias: ['Java', 'React'] };
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(pagina.querySelector('.topo-nivel')?.textContent).toBe(
+      'júnior · Java · React · remoto ou híbrido',
+    );
+  });
 });
 
 describe('frase e foco', () => {

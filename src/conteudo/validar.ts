@@ -144,6 +144,35 @@ function redesDemais(site: Site, arquivo: string): string[] {
   );
 }
 
+/**
+ * As paradas do Ecossistema (R-37): cada uma é um projeto que existe, sem repetir, e só uma é a do
+ * método. O projeto que existe com erro já tem o erro dele, e por isso vale o id do arquivo.
+ */
+function paradasErradas(
+  site: Site,
+  arquivo: string,
+  pasta: string,
+  projetos: readonly ItemLido[],
+): string[] {
+  const existentes = new Set(projetos.map(({ id }) => id));
+  const vistos = new Set<string>();
+  let doMetodo: string | undefined;
+  return (site.ecossistema?.paradas ?? []).flatMap(({ projeto, metodo }, i) => {
+    const parada = `${arquivo}: ecossistema.paradas[${i}]`;
+    const erros: string[] = [];
+    if (!existentes.has(projeto))
+      erros.push(
+        `${parada}.projeto: "${projeto}" não existe em ${pasta}/projetos/; use o nome do arquivo do projeto, sem o .ts`,
+      );
+    else if (vistos.has(projeto)) erros.push(`${parada}.projeto: "${projeto}" já é outra parada`);
+    vistos.add(projeto);
+    if (metodo && doMetodo)
+      erros.push(`${parada}.metodo: só uma parada pode ter metodo: true, e "${doMetodo}" já tem`);
+    if (metodo) doMetodo ??= projeto;
+    return erros;
+  });
+}
+
 /** O caminho do arquivo de uma habilidade, como aparece nos erros. */
 function arquivoDaHabilidade(pasta: string, id: string): string {
   return `${pasta}/habilidades/${id}.ts`;
@@ -291,6 +320,7 @@ export function validarConteudo(
   if (!site?.ok) return { ok: false, erros: erros.sort() };
   erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
   erros.push(...redesDemais(site.valor, arquivoDoSite));
+  erros.push(...paradasErradas(site.valor, arquivoDoSite, pasta, porPasta.projetos));
   const habilidades = ordenarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };

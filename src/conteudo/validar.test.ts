@@ -15,7 +15,7 @@ const SITE = {
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
   },
   sobreMim: {
-    texto: { pt: 'Um texto curto.', en: 'A short text.' },
+    texto: [{ pt: 'Um texto curto.', en: 'A short text.' }],
     softSkills: [{ pt: 'Comunicação', en: 'Communication' }],
   },
   contato: {
@@ -25,6 +25,19 @@ const SITE = {
   },
   habilidades: {
     categorias: [{ id: 'back-end', nome: { pt: 'Back-end', en: 'Back-end' } }],
+  },
+  quemConstroi: {
+    mensagem: { pt: 'Uma mensagem com IA.', en: 'A message with AI.' },
+    quemDecide: { pt: 'Quem decide sou eu.', en: 'I make the decisions.' },
+    bots: {
+      lead: { nome: { pt: 'Lead', en: 'Lead' }, funcao: { pt: 'planeja', en: 'plans' } },
+      designer: {
+        nome: { pt: 'Designer', en: 'Designer' },
+        funcao: { pt: 'desenha', en: 'designs' },
+      },
+      builder: { nome: { pt: 'Builder', en: 'Builder' }, funcao: { pt: 'constrói', en: 'builds' } },
+      revisao: { nome: { pt: 'Revisão', en: 'Review' }, funcao: { pt: 'confere', en: 'checks' } },
+    },
   },
 };
 
@@ -1494,6 +1507,246 @@ describe('exemplo na produção', () => {
   });
 });
 
+describe('topo (R-01)', () => {
+  const comTopo = (topo: object) =>
+    arquivos({ 'site.ts': { ...SITE, topo: { ...SITE.topo, ...topo } } });
+
+  it('aceita a frase com 90 caracteres em cada idioma', () => {
+    expect(erros(comTopo({ frase: { pt: 'a'.repeat(90), en: 'a'.repeat(90) } }))).toEqual([]);
+  });
+
+  it.each([['pt'], ['en']])('recusa a frase com 91 caracteres em %s', (idioma) => {
+    expect(erros(comTopo({ frase: { ...SITE.topo.frase, [idioma]: 'a'.repeat(91) } }))).toEqual([
+      `conteudo/site.ts: topo.frase.${idioma}: precisa ter até 90 caracteres`,
+    ]);
+  });
+
+  it('aceita o topo sem as tecnologias', () => {
+    expect(erros(comTopo({ tecnologias: undefined }))).toEqual([]);
+  });
+
+  it('as tecnologias chegam às páginas na ordem escrita', () => {
+    const resultado = validarConteudo(PASTA, comTopo({ tecnologias: ['Java', 'React'] }));
+
+    expect(resultado.ok && resultado.valor.site.topo.tecnologias).toEqual(['Java', 'React']);
+  });
+
+  it('recusa a lista de tecnologias vazia', () => {
+    expect(erros(comTopo({ tecnologias: [] }))).toEqual([
+      'conteudo/site.ts: topo.tecnologias: precisa de pelo menos um item',
+    ]);
+  });
+
+  it('recusa a mesma tecnologia duas vezes, também com outras maiúsculas', () => {
+    expect(erros(comTopo({ tecnologias: ['Java', 'JAVA'] }))).toEqual([
+      'conteudo/site.ts: topo.tecnologias[1]: "JAVA" já está nesta lista',
+    ]);
+  });
+});
+
+describe('ecossistema (R-37)', () => {
+  const FRASE = { pt: 'recebe o pagamento.', en: 'receives the payment.' };
+  const LOJA = { projeto: 'loja', frase: FRASE };
+  const BANCO = { projeto: 'banco', frase: FRASE };
+  const com = (ecossistema: unknown, trocas: Record<string, unknown> = {}) =>
+    arquivos({
+      'projetos/banco.ts': PROJETO,
+      ...trocas,
+      'site.ts': { ...SITE, ecossistema },
+    });
+
+  it('aceita o site sem o ecossistema', () => {
+    expect(erros(com(undefined))).toEqual([]);
+  });
+
+  it('as paradas chegam às páginas na ordem escrita, e não na dos projetos', () => {
+    const resultado = validarConteudo(PASTA, com({ ligacao: 'planejada', paradas: [LOJA, BANCO] }));
+
+    expect(
+      resultado.ok && resultado.valor.site.ecossistema?.paradas.map(({ projeto }) => projeto),
+    ).toEqual(['loja', 'banco']);
+  });
+
+  it.each([['planejada'], ['pronta']])('aceita a ligação %s', (ligacao) => {
+    expect(erros(com({ ligacao, paradas: [LOJA, BANCO] }))).toEqual([]);
+  });
+
+  it('recusa o ecossistema que não diz como está a ligação', () => {
+    expect(erros(com({ paradas: [LOJA, BANCO] }))).toEqual([
+      'conteudo/site.ts: ecossistema.ligacao: diga "planejada" enquanto os projetos não conversam de verdade; "pronta", só depois',
+    ]);
+  });
+
+  it('recusa a ligação fora da lista', () => {
+    expect(erros(com({ ligacao: 'quase', paradas: [LOJA, BANCO] }))).toEqual([
+      'conteudo/site.ts: ecossistema.ligacao: precisa ser um destes: "planejada", "pronta"',
+    ]);
+  });
+
+  it('recusa a parada de um projeto que não existe, e diz o que escrever', () => {
+    expect(
+      erros(com({ ligacao: 'planejada', paradas: [LOJA, { projeto: 'risco', frase: FRASE }] })),
+    ).toEqual([
+      'conteudo/site.ts: ecossistema.paradas[1].projeto: "risco" não existe em conteudo/projetos/; use o nome do arquivo do projeto, sem o .ts',
+    ]);
+  });
+
+  it('o projeto que existe com erro não conta como inexistente: só o erro dele aparece', () => {
+    expect(
+      erros(
+        com(
+          { ligacao: 'planejada', paradas: [LOJA, BANCO] },
+          { 'projetos/banco.ts': { ...PROJETO, estado: undefined } },
+        ),
+      ),
+    ).toEqual(['conteudo/projetos/banco.ts: estado: obrigatório, e está faltando']);
+  });
+
+  it('recusa o mesmo projeto em duas paradas', () => {
+    expect(erros(com({ ligacao: 'planejada', paradas: [LOJA, BANCO, LOJA] }))).toEqual([
+      'conteudo/site.ts: ecossistema.paradas[2].projeto: "loja" já é outra parada',
+    ]);
+  });
+
+  it('recusa a frase num idioma só', () => {
+    expect(
+      erros(com({ ligacao: 'planejada', paradas: [LOJA, { ...BANCO, frase: { pt: 'x' } }] })),
+    ).toEqual(['conteudo/site.ts: ecossistema.paradas[1].frase.en: obrigatório, e está faltando']);
+  });
+
+  it('recusa a parada sem a frase', () => {
+    expect(erros(com({ ligacao: 'planejada', paradas: [{ projeto: 'loja' }] }))).toEqual([
+      'conteudo/site.ts: ecossistema.paradas[0].frase: obrigatório, e está faltando',
+    ]);
+  });
+
+  it('aceita uma parada marcada como o método, e passa a marca às páginas', () => {
+    const resultado = validarConteudo(
+      PASTA,
+      com({ ligacao: 'planejada', paradas: [LOJA, { ...BANCO, metodo: true }] }),
+    );
+
+    expect(
+      resultado.ok && resultado.valor.site.ecossistema?.paradas.map(({ metodo }) => metodo),
+    ).toEqual([undefined, true]);
+  });
+
+  it('recusa a segunda parada com metodo: true', () => {
+    expect(
+      erros(
+        com({
+          ligacao: 'planejada',
+          paradas: [
+            { ...LOJA, metodo: true },
+            { ...BANCO, metodo: true },
+          ],
+        }),
+      ),
+    ).toEqual([
+      'conteudo/site.ts: ecossistema.paradas[1].metodo: só uma parada pode ter metodo: true, e "loja" já tem',
+    ]);
+  });
+
+  it('recusa metodo: false, que não marca nada', () => {
+    expect(
+      erros(com({ ligacao: 'planejada', paradas: [LOJA, { ...BANCO, metodo: false }] })),
+    ).toEqual([
+      'conteudo/site.ts: ecossistema.paradas[1].metodo: use metodo: true, ou apague a linha',
+    ]);
+  });
+});
+
+describe('quem constrói (R-38)', () => {
+  const com = (quemConstroi: unknown) => arquivos({ 'site.ts': { ...SITE, quemConstroi } });
+  const MENSAGEM = {
+    pt: 'Trabalho com IA, e não só com IA generativa.',
+    en: 'I work with AI every day.',
+  };
+
+  it('a mensagem e os bots chegam às páginas como foram escritos', () => {
+    const resultado = validarConteudo(PASTA, com(SITE.quemConstroi));
+
+    expect(resultado.ok && resultado.valor.site.quemConstroi).toEqual(SITE.quemConstroi);
+  });
+
+  it('recusa o site sem quem constrói', () => {
+    expect(erros(com(undefined))).toEqual([
+      'conteudo/site.ts: quemConstroi: obrigatório, e está faltando',
+    ]);
+  });
+
+  it.each([['mensagem'], ['quemDecide']])('recusa a falta de %s', (campo) => {
+    expect(erros(com({ ...SITE.quemConstroi, [campo]: undefined }))).toEqual([
+      `conteudo/site.ts: quemConstroi.${campo}: obrigatório, e está faltando`,
+    ]);
+  });
+
+  it.each([['mensagem'], ['quemDecide']])('recusa %s num idioma só', (campo) => {
+    expect(erros(com({ ...SITE.quemConstroi, [campo]: { pt: 'Um texto.' } }))).toEqual([
+      `conteudo/site.ts: quemConstroi.${campo}.en: obrigatório, e está faltando`,
+    ]);
+  });
+
+  it.each([['lead'], ['designer'], ['builder'], ['revisao']])('recusa a falta do bot %s', (bot) => {
+    const bots = { ...SITE.quemConstroi.bots, [bot]: undefined };
+
+    expect(erros(com({ ...SITE.quemConstroi, bots }))).toEqual([
+      `conteudo/site.ts: quemConstroi.bots.${bot}: obrigatório, e está faltando`,
+    ]);
+  });
+
+  it('recusa um quinto bot', () => {
+    const bots = { ...SITE.quemConstroi.bots, tester: SITE.quemConstroi.bots.lead };
+
+    expect(erros(com({ ...SITE.quemConstroi, bots }))).toEqual([
+      'conteudo/site.ts: quemConstroi.bots: campo que não existe: "tester"',
+    ]);
+  });
+
+  it.each([['nome'], ['funcao']])('recusa o bot sem %s num dos idiomas', (campo) => {
+    const lead = { ...SITE.quemConstroi.bots.lead, [campo]: { pt: 'Lead' } };
+    const bots = { ...SITE.quemConstroi.bots, lead };
+
+    expect(erros(com({ ...SITE.quemConstroi, bots }))).toEqual([
+      `conteudo/site.ts: quemConstroi.bots.lead.${campo}.en: obrigatório, e está faltando`,
+    ]);
+  });
+
+  it('aceita o destaque que aparece uma vez na mensagem de cada idioma', () => {
+    const destaque = { pt: 'generativa', en: 'with AI' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem: MENSAGEM, destaque }))).toEqual([]);
+  });
+
+  it('recusa o destaque que não está na mensagem, e diz o idioma', () => {
+    const destaque = { pt: 'generativa', en: 'With AI' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem: MENSAGEM, destaque }))).toEqual([
+      'conteudo/site.ts: quemConstroi.destaque.en: precisa ser um trecho da mensagem em en, escrito igual',
+    ]);
+  });
+
+  it('recusa o destaque que aparece duas vezes na mensagem', () => {
+    const destaque = { pt: 'com IA', en: 'with AI' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem: MENSAGEM, destaque }))).toEqual([
+      'conteudo/site.ts: quemConstroi.destaque.pt: aparece mais de uma vez na mensagem em pt; escreva um trecho maior, que apareça uma vez só',
+    ]);
+  });
+
+  it('com a mensagem faltando num idioma, acusa só a falta dela', () => {
+    const quemConstroi = {
+      ...SITE.quemConstroi,
+      mensagem: { pt: MENSAGEM.pt },
+      destaque: { pt: 'generativa', en: 'with AI' },
+    };
+
+    expect(erros(com(quemConstroi))).toEqual([
+      'conteudo/site.ts: quemConstroi.mensagem.en: obrigatório, e está faltando',
+    ]);
+  });
+});
+
 describe('grupos de temas da certificação (R-19)', () => {
   const TEMA = { pt: 'Testes', en: 'Testing' };
   const GRUPO = { nome: { pt: 'Qualidade', en: 'Quality' }, temas: [TEMA] };
@@ -1561,16 +1814,41 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
   const comSobreMim = (sobreMim: object) => arquivos({ 'site.ts': { ...SITE, sobreMim } });
   const comPremio = (premio: object) => comSobreMim({ ...SITE.sobreMim, premio });
 
-  it('o texto do sobre mim tem até 400 caracteres em cada idioma', () => {
-    const comTexto = (pt: number, en: number) =>
-      erros(comSobreMim({ ...SITE.sobreMim, texto: { pt: 'a'.repeat(pt), en: 'a'.repeat(en) } }));
+  const paragrafo = (pt: number, en: number) => ({ pt: 'a'.repeat(pt), en: 'a'.repeat(en) });
+  const comTexto = (...texto: unknown[]) => erros(comSobreMim({ ...SITE.sobreMim, texto }));
 
-    expect(comTexto(400, 400)).toEqual([]);
-    expect(comTexto(401, 400)).toEqual([
-      'conteudo/site.ts: sobreMim.texto.pt: precisa ter até 400 caracteres',
+  it('o texto do sobre mim tem até 400 caracteres em cada idioma', () => {
+    expect(comTexto(paragrafo(400, 400))).toEqual([]);
+    expect(comTexto(paragrafo(401, 400))).toEqual([
+      'conteudo/site.ts: sobreMim.texto: precisa ter até 400 caracteres em pt, somando os parágrafos; tem 401',
     ]);
-    expect(comTexto(400, 401)).toEqual([
-      'conteudo/site.ts: sobreMim.texto.en: precisa ter até 400 caracteres',
+    expect(comTexto(paragrafo(400, 401))).toEqual([
+      'conteudo/site.ts: sobreMim.texto: precisa ter até 400 caracteres em en, somando os parágrafos; tem 401',
+    ]);
+  });
+
+  it('os 400 caracteres somam os três parágrafos', () => {
+    expect(comTexto(paragrafo(200, 9), paragrafo(150, 9), paragrafo(50, 9))).toEqual([]);
+    expect(comTexto(paragrafo(200, 9), paragrafo(150, 9), paragrafo(51, 9))).toEqual([
+      'conteudo/site.ts: sobreMim.texto: precisa ter até 400 caracteres em pt, somando os parágrafos; tem 401',
+    ]);
+  });
+
+  it('recusa o quarto parágrafo', () => {
+    const p = paragrafo(9, 9);
+
+    expect(comTexto(p, p, p, p)).toEqual([
+      'conteudo/site.ts: sobreMim.texto: precisa ter até 3 parágrafos',
+    ]);
+  });
+
+  it('recusa a lista de parágrafos vazia', () => {
+    expect(comTexto()).toEqual(['conteudo/site.ts: sobreMim.texto: precisa de pelo menos um item']);
+  });
+
+  it('recusa o parágrafo num idioma só, e diz qual', () => {
+    expect(comTexto(paragrafo(9, 9), { pt: 'Um texto.' })).toEqual([
+      'conteudo/site.ts: sobreMim.texto[1].en: obrigatório, e está faltando',
     ]);
   });
 

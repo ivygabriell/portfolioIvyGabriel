@@ -16,10 +16,12 @@ export default {
     foco: { pt: 'sistemas financeiros', en: 'financial systems' },
   },
   sobreMim: {
-    texto: {
-      pt: 'Texto de exemplo sobre quem eu sou e como trabalho.',
-      en: 'Sample text about who I am and how I work.',
-    },
+    texto: [
+      {
+        pt: 'Texto de exemplo sobre quem eu sou e como trabalho.',
+        en: 'Sample text about who I am and how I work.',
+      },
+    ],
     softSkills: [
       { pt: 'Comunicação', en: 'Communication' },
       { pt: 'Diagnóstico de problemas', en: 'Troubleshooting' },
@@ -46,5 +48,46 @@ export default {
       // A categoria com rede: true vira o módulo escuro, com os itens ligados em rede.
       { id: 'ia', nome: { pt: 'IA aplicada', en: 'Applied AI' }, icone: 'grafo', rede: true },
     ],
+  },
+  // O caminho de um pagamento pelos projetos, na ordem da lista.
+  ecossistema: {
+    ligacao: 'planejada',
+    paradas: [
+      {
+        projeto: 'projeto-de-exemplo',
+        frase: { pt: 'recebe o pagamento de exemplo.', en: 'receives the sample payment.' },
+      },
+      {
+        projeto: 'outro-projeto-de-exemplo',
+        frase: { pt: 'confere o pagamento de exemplo.', en: 'checks the sample payment.' },
+      },
+    ],
+  },
+  // Quem constrói: a mensagem, com um trecho em destaque, e os quatro bots.
+  quemConstroi: {
+    mensagem: {
+      pt: 'Mensagem de exemplo sobre como trabalho com IA.',
+      en: 'Sample message about how I work with AI.',
+    },
+    destaque: { pt: 'trabalho com IA', en: 'work with AI' },
+    quemDecide: { pt: 'Quem decide sou eu.', en: 'I make the decisions.' },
+    bots: {
+      lead: {
+        nome: { pt: 'Lead', en: 'Lead' },
+        funcao: { pt: 'função de exemplo um', en: 'sample role one' },
+      },
+      designer: {
+        nome: { pt: 'Designer', en: 'Designer' },
+        funcao: { pt: 'função de exemplo dois', en: 'sample role two' },
+      },
+      builder: {
+        nome: { pt: 'Builder', en: 'Builder' },
+        funcao: { pt: 'função de exemplo três', en: 'sample role three' },
+      },
+      revisao: {
+        nome: { pt: 'Revisão', en: 'Review' },
+        funcao: { pt: 'função de exemplo quatro', en: 'sample role four' },
+      },
+    },
   },
 } satisfies ArquivoDoSite;
