@@ -210,7 +210,7 @@ const titulos = new Intl.Collator('pt-BR');
 
 /** O projeto de finanças antes do que não é. */
 const financasAntes = (a: Projeto, b: Projeto) =>
-  Number(b.financas !== undefined) - Number(a.financas !== undefined);
+  Number(b.financas ?? false) - Number(a.financas ?? false);
 
 /**
  * A ordem dos projetos na página (R-03): destaques primeiro e, entre eles, os de finanças;

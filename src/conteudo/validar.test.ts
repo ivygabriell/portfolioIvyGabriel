@@ -30,10 +30,7 @@ const SITE = {
 
 const PROJETO = {
   titulo: { pt: 'Loja fictícia', en: 'Fictional store' },
-  problema: { pt: 'Um problema.', en: 'A problem.' },
-  oQueFiz: { pt: 'O que fiz.', en: 'What I did.' },
-  decisao: { pt: 'Uma decisão.', en: 'A decision.' },
-  aprendizado: { pt: 'Um aprendizado.', en: 'A lesson.' },
+  resumo: { pt: 'Um resumo.', en: 'A summary.' },
   tecnologias: ['Java'],
   estado: 'concluido',
   inicio: '2025-03',
@@ -218,7 +215,7 @@ describe('valor do tipo errado', () => {
     const projeto = { ...PROJETO, estado: 'pronto' };
 
     expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
-      'conteudo/projetos/loja.ts: estado: precisa ser um destes: "em-construcao", "concluido", "arquivado"',
+      'conteudo/projetos/loja.ts: estado: precisa ser um destes: "em-inicio", "em-construcao", "concluido", "arquivado"',
     ]);
   });
 
@@ -835,10 +832,19 @@ describe('ordem dos projetos (R-03)', () => {
           destaque: true,
           inicio: '2023-01',
           fim: '2023-06',
-          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+          financas: true,
         },
       }),
     ).toEqual(['b-financas', 'a-novo']);
+  });
+
+  it('entre os destaques, financas: false conta como a falta da marca', () => {
+    expect(
+      idsNaPagina({
+        'a-antigo': { destaque: true, financas: false, inicio: '2024-01', fim: '2024-02' },
+        'b-novo': { destaque: true, inicio: '2025-01', fim: '2025-02' },
+      }),
+    ).toEqual(['b-novo', 'a-antigo']);
   });
 
   it('entre dois destaques de finanças, a data desempata', () => {
@@ -848,12 +854,12 @@ describe('ordem dos projetos (R-03)', () => {
           destaque: true,
           inicio: '2023-01',
           fim: '2023-06',
-          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+          financas: true,
         },
         'b-novo': {
           destaque: true,
           inicio: '2025-06',
-          financas: { pt: 'Calcula risco.', en: 'Scores risk.' },
+          financas: true,
         },
       }),
     ).toEqual(['b-novo', 'a-antigo']);
@@ -865,7 +871,7 @@ describe('ordem dos projetos (R-03)', () => {
         'a-financas': {
           inicio: '2023-01',
           fim: '2023-06',
-          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+          financas: true,
         },
         'b-novo': { inicio: '2025-06' },
       }),
@@ -877,7 +883,7 @@ describe('ordem dos projetos (R-03)', () => {
       idsNaPagina({
         'a-financas': {
           inicio: '2025-06',
-          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+          financas: true,
         },
         'b-destaque': { destaque: true, inicio: '2023-01', fim: '2023-06' },
       }),
@@ -945,7 +951,7 @@ describe('ordem dos projetos (R-03)', () => {
         'b-financas': {
           destaque: true,
           inicio: undefined,
-          financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
+          financas: true,
         },
       }),
     ).toEqual(['b-financas', 'a-comum']);
@@ -1128,42 +1134,74 @@ describe('itens da experiência (R-05)', () => {
   });
 });
 
-describe('campos opcionais do projeto (R-03)', () => {
-  const SEM_OS_DOIS = {
+describe('campos do projeto (R-03)', () => {
+  const MINIMO = {
     titulo: { pt: 'Loja fictícia', en: 'Fictional store' },
+    resumo: { pt: 'Um resumo.', en: 'A summary.' },
     estado: 'em-construcao',
   };
-  const MINIMO = { ...SEM_OS_DOIS, problema: { pt: 'Um problema.', en: 'A problem.' } };
   const comErros = (projeto: Record<string, unknown>) =>
-    erros(arquivos({ 'projetos/loja.ts': projeto }));
+    erros(arquivos({ 'projetos/loja.ts': { ...MINIMO, ...projeto } }));
 
-  it('aceita o projeto só com o título, o estado e o problema', () => {
-    expect(comErros(MINIMO)).toEqual([]);
+  it('aceita o projeto só com o título, o resumo e o estado', () => {
+    expect(comErros({})).toEqual([]);
   });
 
-  it('aceita o projeto só com o título, o estado e o que fiz', () => {
-    expect(comErros({ ...SEM_OS_DOIS, oQueFiz: { pt: 'O que fiz.', en: 'What I did.' } })).toEqual(
-      [],
-    );
-  });
-
-  it('recusa o projeto sem o problema e sem o que fiz, e diz o que escrever', () => {
-    expect(comErros(SEM_OS_DOIS)).toEqual([
-      'conteudo/projetos/loja.ts: problema: escreva este campo ou o oQueFiz, pelo menos um dos dois',
+  it.each([['titulo'], ['resumo'], ['estado']])('recusa o projeto sem %s', (campo) => {
+    expect(comErros({ [campo]: undefined })).toEqual([
+      `conteudo/projetos/loja.ts: ${campo}: obrigatório, e está faltando`,
     ]);
   });
 
-  it('recusa o projeto sem o estado', () => {
-    expect(comErros({ ...MINIMO, estado: undefined })).toEqual([
-      'conteudo/projetos/loja.ts: estado: obrigatório, e está faltando',
+  it('aceita o resumo com 90 caracteres em cada idioma', () => {
+    expect(comErros({ resumo: { pt: 'a'.repeat(90), en: 'a'.repeat(90) } })).toEqual([]);
+  });
+
+  it.each([['pt'], ['en']])('recusa o resumo com 91 caracteres em %s', (idioma) => {
+    expect(comErros({ resumo: { ...MINIMO.resumo, [idioma]: 'a'.repeat(91) } })).toEqual([
+      `conteudo/projetos/loja.ts: resumo.${idioma}: precisa ter até 90 caracteres`,
     ]);
   });
 
-  it.each(['decisao', 'aprendizado'])('com %s, o texto em inglês continua obrigatório', (campo) => {
-    expect(comErros({ ...MINIMO, [campo]: { pt: 'Um texto.' } })).toEqual([
-      `conteudo/projetos/loja.ts: ${campo}.en: obrigatório, e está faltando`,
+  it('recusa o resumo num idioma só', () => {
+    expect(comErros({ resumo: { pt: 'Um resumo.' } })).toEqual([
+      'conteudo/projetos/loja.ts: resumo.en: obrigatório, e está faltando',
     ]);
   });
+
+  it.each([['em-inicio'], ['em-construcao'], ['concluido'], ['arquivado']])(
+    'aceita o estado %s',
+    (estado) => {
+      expect(comErros({ estado })).toEqual([]);
+    },
+  );
+
+  it.each([['cartao'], ['cubos'], ['moedas'], ['esferas']])(
+    'aceita a ilustração %s, e a passa às páginas',
+    (ilustracao) => {
+      const resultado = validarConteudo(
+        PASTA,
+        arquivos({ 'projetos/loja.ts': { ...MINIMO, ilustracao } }),
+      );
+
+      expect(resultado.ok && resultado.valor.projetos[0]?.ilustracao).toBe(ilustracao);
+    },
+  );
+
+  it('recusa a ilustração fora da lista, e diz quais existem', () => {
+    expect(comErros({ ilustracao: 'foguete' })).toEqual([
+      'conteudo/projetos/loja.ts: ilustracao: precisa ser um destes: "cartao", "cubos", "moedas", "esferas"',
+    ]);
+  });
+
+  it.each([['problema'], ['oQueFiz'], ['decisao'], ['aprendizado'], ['feitoComIa']])(
+    '%s não existe mais: o build recusa',
+    (campo) => {
+      expect(comErros({ [campo]: { pt: 'Um texto.', en: 'A text.' } })).toEqual([
+        `conteudo/projetos/loja.ts: campo que não existe: "${campo}"`,
+      ]);
+    },
+  );
 });
 
 describe('tecnologias planejadas (R-03)', () => {
@@ -1194,28 +1232,15 @@ describe('tecnologias planejadas (R-03)', () => {
 });
 
 describe('projeto de finanças (R-03)', () => {
-  it('aceita a linha de finanças nos dois idiomas', () => {
-    const projeto = {
-      ...PROJETO,
-      financas: { pt: 'Concilia pagamentos.', en: 'Reconciles payments.' },
-    };
-
-    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  it.each([[true], [false]])('aceita financas: %s', (financas) => {
+    expect(erros(arquivos({ 'projetos/loja.ts': { ...PROJETO, financas } }))).toEqual([]);
   });
 
-  it('acusa a linha de finanças sem o inglês', () => {
-    const projeto = { ...PROJETO, financas: { pt: 'Concilia pagamentos.' } };
+  it('recusa a frase de antes, que virou uma marca', () => {
+    const projeto = { ...PROJETO, financas: { pt: 'Uma frase.', en: 'A sentence.' } };
 
     expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
-      'conteudo/projetos/loja.ts: financas.en: obrigatório, e está faltando',
-    ]);
-  });
-
-  it('acusa a marca de finanças sem a linha', () => {
-    const projeto = { ...PROJETO, financas: true };
-
-    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
-      'conteudo/projetos/loja.ts: financas: precisa ser um objeto, entre { }',
+      'conteudo/projetos/loja.ts: financas: precisa ser true ou false',
     ]);
   });
 });

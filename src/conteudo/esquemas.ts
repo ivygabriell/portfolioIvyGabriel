@@ -149,6 +149,10 @@ const categoria = z.strictObject({
   rede: z.literal(true, { error: seVeio('use rede: true, ou apague a linha') }).optional(),
 });
 
+/** Os desenhos dos projetos, que Projetos e o Ecossistema mostram (design-system.md). */
+export const ILUSTRACOES = ['cartao', 'cubos', 'moedas', 'esferas'] as const;
+export type Ilustracao = (typeof ILUSTRACOES)[number];
+
 const inteiroMaiorQueZero = z
   .int({ error: seVeio('precisa ser um número inteiro maior que zero') })
   .positive({ error: 'precisa ser um número inteiro maior que zero' });
@@ -190,19 +194,6 @@ const premio = z.strictObject({
   frase: textoNosDoisIdiomas,
   link: linkSemRastro.optional(),
 });
-
-/** O projeto diz pelo menos o problema ou o que a pessoa fez (R-03); os dois podem vir juntos. */
-function problemaOuOQueFiz(
-  projeto: { problema?: unknown; oQueFiz?: unknown },
-  ctx: z.core.$RefinementCtx,
-) {
-  if (projeto.problema === undefined && projeto.oQueFiz === undefined)
-    ctx.addIssue({
-      code: 'custom',
-      path: ['problema'],
-      message: 'escreva este campo ou o oQueFiz, pelo menos um dos dois',
-    });
-}
 
 /**
  * Cada tecnologia aparece uma vez no projeto: a mesma não pode ser usada e planejada (R-03).
@@ -255,32 +246,29 @@ export const esquemaDoProjeto = z
   .strictObject({
     exemplo,
     titulo: textoNosDoisIdiomas,
-    /** Pelo menos um dos dois (problemaOuOQueFiz). O que falta some da página. */
-    problema: textoNosDoisIdiomas.optional(),
-    oQueFiz: textoNosDoisIdiomas.optional(),
-    decisao: textoNosDoisIdiomas.optional(),
-    aprendizado: textoNosDoisIdiomas.optional(),
+    /** Uma frase curta: é o que a página diz do projeto. */
+    resumo: textoCurto,
     /** Só as que o projeto usa de fato. */
     tecnologias: z.array(texto).min(1).optional(),
     /** As que ainda não estão no projeto: aparecem marcadas como "planejada". */
     tecnologiasPlanejadas: z.array(texto).min(1).optional(),
-    estado: z.enum(['em-construcao', 'concluido', 'arquivado']),
+    estado: z.enum(['em-inicio', 'em-construcao', 'concluido', 'arquivado']),
     destaque: z.boolean().optional(),
     /**
-     * Nicho financeiro (R-03): a linha que diz que problema de finanças o projeto resolve. A
-     * presença dela marca o projeto como de finanças, que vem primeiro entre os destaques.
+     * Nicho financeiro (R-03): o projeto marcado vem primeiro entre os destaques e entra na conta
+     * da frase da abertura.
      */
-    financas: textoNosDoisIdiomas.optional(),
+    financas: z.boolean().optional(),
+    /** Sem ela, a página mostra só o disco de cor. */
+    ilustracao: z.enum(ILUSTRACOES).optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
     repositorio: linkSemRastro.optional(),
     demonstracao: linkDaDemonstracao.optional(),
-    feitoComIa: textoNosDoisIdiomas.optional(),
     /** O cliente do trabalho de freelance, só com a autorização. */
     cliente: nomeAutorizado.optional(),
   })
   .superRefine(fimDepoisDoInicio)
-  .superRefine(problemaOuOQueFiz)
   .superRefine(tecnologiasSemRepetir);
 
 /** A marca de atual é só para quem não tem data: com o início e sem o fim, "atual" já aparece. */

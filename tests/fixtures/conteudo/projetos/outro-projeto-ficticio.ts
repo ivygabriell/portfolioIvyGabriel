@@ -3,16 +3,17 @@ import type { ArquivoDeProjeto } from '../../../../src/conteudo/esquemas';
 
 export default {
   titulo: { pt: 'Outro projeto fictício', en: 'Another sample project' },
-  problema: { pt: 'O problema que o projeto resolve.', en: 'The problem the project solves.' },
-  oQueFiz: { pt: 'O que eu fiz no projeto.', en: 'What I did in the project.' },
-  decisao: { pt: 'Uma decisão técnica que tomei.', en: 'A technical decision I made.' },
-  aprendizado: { pt: 'O que aprendi.', en: 'What I learned.' },
+  resumo: {
+    pt: 'O que o projeto faz, numa frase que ocupa os noventa caracteres que um resumo pode ocupar.',
+    en: 'What this project does, in a sentence that takes all ninety characters a summary can have.',
+  },
   tecnologias: ['React', 'TypeScript'],
   estado: 'em-construcao',
   inicio: '2025-09',
   repositorio: 'https://exemplo.test/outro-projeto-ficticio',
-  feitoComIa: {
-    pt: 'Parte do código foi gerada com IA e revisada por mim.',
-    en: 'Part of the code was generated with AI and reviewed by me.',
+  ilustracao: 'cartao',
+  cliente: {
+    nome: 'Padaria Fictícia',
+    autorizacao: { data: '2026-01-15', forma: 'por e-mail' },
   },
 } satisfies ArquivoDeProjeto;
