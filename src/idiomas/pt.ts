@@ -61,7 +61,7 @@ export const pt: Textos = {
     verPost: 'Ver o post',
     sobreOPremio: 'sobre o prêmio',
     horas: (quantas) =>
-      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
+      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos.`,
   },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',

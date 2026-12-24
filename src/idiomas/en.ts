@@ -75,7 +75,7 @@ export const en: Textos = {
     verPost: 'See the post',
     sobreOPremio: 'about the award',
     horas: (quantas) =>
-      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
+      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses.`,
   },
   contato: {
     abertura: 'Shall we talk about a role?',
