@@ -45,15 +45,15 @@ export function varrer(
 }
 
 const TEMPO_DE_UM_GRUPO = 60_000;
-// A segunda linha de cada arquivo de um grupo que passa: um e-mail que sempre acusa. O script
-// não diz quantos arquivos leu; o achado desta linha prova que o arquivo do caso foi lido.
+// Um e-mail que sempre acusa, na segunda linha de cada arquivo. O script não diz quantos
+// arquivos leu; o achado desta linha prova que o arquivo de um caso que passa foi lido.
 const TESTEMUNHA = `export const lido = '${EMAIL_FORA_DA_LISTA}';\n`;
 export const SO_A_TESTEMUNHA = ['email-fora-da-lista:2'];
 
 /**
  * Varre uma vez, antes dos casos, uma pasta com um arquivo para cada texto. Devolve o código, a
- * saída e os achados do arquivo de um caso, como "regra:linha". Num grupo que viola, sem a
- * testemunha, o código 1 só pode vir dos textos.
+ * saída e os achados do arquivo de um caso, como "regra:linha". Sem a testemunha, o código só
+ * pode vir dos textos.
  */
 export function varrerPorCaso(
   textos: readonly string[],
@@ -72,6 +72,9 @@ export function varrerPorCaso(
   return {
     codigo: () => r.codigo,
     saida: () => r.saida,
+    // 1 se a saída traz algum achado e 0 se não traz. Num grupo que passa, um texto acusado por
+    // engano derruba só o seu caso, e um código que não combina com os achados derruba todos.
+    codigoPelosAchados: () => (/^ {2}\S+ em \S+:\d+$/m.test(r.saida) ? 1 : 0),
     achados: (i: number) =>
       r.saida
         .split('\n')

@@ -14,14 +14,15 @@ const TEXTOS = [...OUTRAS_DATAS];
 // A lista "aceita %s, que não é telefone" está repartida em segredos-periodos e
 // segredos-datas.
 describe('segredos: o que passa', () => {
-  const grupo = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`, {
-    comTestemunha: true,
-  });
+  const grupo = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`);
+  const lidos = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`, { comTestemunha: true });
 
   it.each(TEXTOS.map((texto, i) => [texto, i] as const))(
     'aceita %s, que não é telefone',
     (_texto, i) => {
-      expect(grupo.achados(i), grupo.saida()).toEqual(SO_A_TESTEMUNHA);
+      expect(grupo.achados(i), grupo.saida()).toEqual([]);
+      expect(grupo.codigo(), grupo.saida()).toBe(grupo.codigoPelosAchados());
+      expect(lidos.achados(i), lidos.saida()).toEqual(SO_A_TESTEMUNHA);
     },
   );
 });
