@@ -99,8 +99,9 @@ const montarAsFitas = () =>
   act(() => montar(document.querySelector('[data-ilha="certificacoes"]') as HTMLElement));
 
 describe('ilha das certificações (R-19)', () => {
-  // Se o HTML da ilha não fosse o do build, o React jogaria fora os elementos e faria outros.
-  it('monta sobre o HTML do build, e as fitas continuam sendo os mesmos elementos', () => {
+  // Se o HTML da ilha não fosse o do build, o React avisaria, e jogaria fora os elementos.
+  it('monta sobre o HTML do build: sem avisos, e com os mesmos elementos', () => {
+    const avisos = vi.spyOn(console, 'error');
     const doBuild = fitas();
 
     montarAsFitas();
@@ -108,6 +109,7 @@ describe('ilha das certificações (R-19)', () => {
 
     expect(cena().dataset.anima).toBe('true');
     expect(fitas().map((fita, i) => fita === doBuild[i])).toEqual([true, true, true, true]);
+    expect(avisos).not.toHaveBeenCalled();
   });
 
   it('montadas fora da tela, as fitas se enrolam e abrem em fila quando a seção entra', () => {
