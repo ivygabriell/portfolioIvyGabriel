@@ -278,6 +278,8 @@ for (const comJavaScript of [true, false]) {
 test('controle: uma linha à vista basta sem script, e o alvo todo escondido ou só com uma beirada falha', async ({
   page,
 }) => {
+  // A subida do contato mudaria o e-mail de lugar no meio da medida.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await abrirComAIlha(page);
   await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
   await aumentarALetra(page, '32px');

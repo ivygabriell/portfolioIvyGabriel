@@ -344,7 +344,7 @@ test.describe('nada transborda nem se cobre', () => {
 
     await acrescentarRegra(
       page,
-      '.contato-botao { padding: 0 3rem !important; overflow: hidden; white-space: nowrap }',
+      '.contato-botao { letter-spacing: 1em !important; overflow: hidden; white-space: nowrap }',
     );
 
     expect(await defeitos(page)).toContain('Currículo (PDF) cortado');
