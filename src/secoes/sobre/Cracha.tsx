@@ -31,6 +31,10 @@ const VEZ = 2300;
 /** Quantos graus o crachá anda para cada px da mão, e até onde. */
 const GRAUS_POR_PX = 0.09;
 const PUXADA_MAXIMA = 20;
+/** Com a inclinação e a velocidade somadas abaixo disto, o crachá está quieto. */
+const QUIETO = 0.12;
+/** O toque leve, em graus por segundo: chega a pouco mais de 1 grau. */
+const TOQUE = 5;
 /** Depois de uma aba lenta, o balanço continua de onde estava, em vez de dar um salto. */
 const QUADRO_MAXIMO = 1 / 30;
 
@@ -93,8 +97,14 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
     return () => clearTimeout(vez);
   }, [anima, acesa, qualidades.length]);
 
+  // A cada qualidade, o bot pula, e o crachá que já estava quieto leva um toque leve.
   useEffect(() => {
-    if (anima) bot.current?.animate(PULINHO, { duration: 420, easing: 'ease-out' });
+    if (!anima) return;
+    bot.current?.animate(PULINHO, { duration: 420, easing: 'ease-out' });
+    const { valor, velocidade } = balanco.current.inclinacao;
+    if (mao.current || Math.abs(valor) + Math.abs(velocidade) > QUIETO) return;
+    const toque = acesa % 2 === 0 ? TOQUE : -TOQUE;
+    balanco.current = { ...balanco.current, inclinacao: { valor, velocidade: toque } };
   }, [anima, acesa]);
 
   function segurar(evento: PointerEvent<HTMLDivElement>) {

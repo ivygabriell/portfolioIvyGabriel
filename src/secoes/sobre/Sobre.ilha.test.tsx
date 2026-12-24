@@ -146,6 +146,21 @@ describe('o balanço', () => {
     expect(Math.abs(angulo())).toBeGreaterThan(5);
   });
 
+  it('quieto, leva um toque leve quando a qualidade muda', async () => {
+    await abrir();
+    await verNaTela(true);
+    await passar(16_000);
+    const angulos: number[] = [];
+
+    for (let i = 0; i < 100; i += 1) {
+      await passar(100);
+      angulos.push(Math.abs(angulo()));
+    }
+
+    expect(Math.max(...angulos)).toBeGreaterThan(0.8);
+    expect(Math.max(...angulos)).toBeLessThan(2);
+  });
+
   it('na tela estreita, é mais curto, para o crachá não sair dela', async () => {
     simularONavegador({ larga: false });
     await abrir();
