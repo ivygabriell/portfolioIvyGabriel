@@ -1,0 +1,16 @@
+/* O respiro e a frase de toda seção (design-system.md, "Medida da página"). */
+.secao {
+  position: relative;
+  padding: 64px var(--margem) 120px;
+}
+
+.secao-frase {
+  margin-top: var(--espaco-3);
+  color: var(--texto-secundario);
+}
+
+@media (width >= 1000px) {
+  .secao {
+    padding-block: calc(5 * var(--u)) calc(8 * var(--u));
+  }
+}

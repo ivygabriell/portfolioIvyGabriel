@@ -45,37 +45,64 @@ it('mostra como texto um conteúdo que parece HTML', async () => {
 });
 
 describe('seção vazia (R-01 e R-36)', () => {
+  const MENU = 'header nav[aria-label="Seções"] a';
+  // A ordem é a dos requisitos. O menu leva só às quatro do desenho e ao contato.
+  const NA_PAGINA = [
+    'Projetos',
+    'Habilidades',
+    'Experiência',
+    'Sobre mim',
+    'Certificações',
+    'Contato',
+  ];
+  const NO_MENU = NA_PAGINA.filter((secao) => secao !== 'Certificações');
+
   it.each([
     ['projetos', 'Projetos'],
     ['habilidades', 'Habilidades'],
     ['experiencias', 'Experiência'],
+    ['certificacoes', 'Certificações'],
   ])('sem %s, a seção e o item do menu somem, e só eles', async (campo, nome) => {
     const conteudo = { ...(await conteudoFicticio()), [campo]: [] };
-    const restantes = ['Projetos', 'Habilidades', 'Experiência', 'Sobre mim', 'Contato'].filter(
-      (secao) => secao !== nome,
-    );
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
 
-    expect(textosDe(pagina, 'h2')).toEqual(restantes);
-    expect(textosDe(pagina, 'header nav[aria-label="Seções"] a')).toEqual(restantes);
+    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => secao !== nome));
+    expect(textosDe(pagina, MENU)).toEqual(NO_MENU.filter((secao) => secao !== nome));
   });
 
-  it('sem texto, soft skills, prêmio e certificações, o sobre mim some, com o item do menu', async () => {
+  it('sem texto, soft skills e prêmio, o sobre mim some, com o item do menu', async () => {
     const { site, ...resto } = await conteudoFicticio();
-    const vazio = { ...resto, site: { ...site, sobreMim: { softSkills: [] } }, certificacoes: [] };
+    const vazio = { ...resto, site: { ...site, sobreMim: { softSkills: [] } } };
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={vazio} />);
 
-    const restantes = ['Projetos', 'Habilidades', 'Experiência', 'Contato'];
-    expect(textosDe(pagina, 'h2')).toEqual(restantes);
-    expect(textosDe(pagina, 'header nav[aria-label="Seções"] a')).toEqual(restantes);
+    expect(textosDe(pagina, 'h2')).toEqual(NA_PAGINA.filter((secao) => secao !== 'Sobre mim'));
+    expect(textosDe(pagina, MENU)).toEqual(NO_MENU.filter((secao) => secao !== 'Sobre mim'));
   });
 
-  it.each([['texto'], ['softSkills'], ['premio'], ['certificacoes']])(
+  // Como na tela: os dois primeiros antes da marca, e os outros depois, também quando falta um.
+  it('a marca fica entre Habilidades e Experiência, também sem uma das seções', async () => {
+    const conteudo = await conteudoFicticio();
+    const itens = 'header nav[aria-label="Seções"] li';
+
+    const inteira = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
+    const semProjetos = await abrir(
+      <Inicio idioma="pt" conteudo={{ ...conteudo, projetos: [] }} />,
+    );
+
+    expect(textosDe(inteira, itens).slice(1, 4)).toEqual(['Habilidades', 'Pessoa', 'Experiência']);
+    expect(textosDe(semProjetos, itens).slice(0, 3)).toEqual([
+      'Habilidades',
+      'Pessoa',
+      'Experiência',
+    ]);
+  });
+
+  it.each([['texto'], ['softSkills'], ['premio']])(
     'só com %s, o sobre mim continua',
     async (parte) => {
-      const { site, certificacoes, ...resto } = await conteudoFicticio();
+      const { site, ...resto } = await conteudoFicticio();
       const { texto, softSkills, premio } = site.sobreMim;
       const conteudo = {
         ...resto,
@@ -87,7 +114,6 @@ describe('seção vazia (R-01 e R-36)', () => {
             premio: parte === 'premio' ? premio : undefined,
           },
         },
-        certificacoes: parte === 'certificacoes' ? certificacoes : [],
       };
 
       const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
@@ -107,7 +133,7 @@ describe('seção vazia (R-01 e R-36)', () => {
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} />);
 
-    expect(textosDe(pagina, 'h2')).toHaveLength(5);
+    expect(textosDe(pagina, 'h2')).toHaveLength(6);
   });
 
   it.each([
@@ -123,16 +149,20 @@ describe('seção vazia (R-01 e R-36)', () => {
 });
 
 describe('conteúdo de cada seção', () => {
-  it.each([['projetos'], ['habilidades'], ['experiencia'], ['sobre-mim'], ['contato']])(
-    'em %s, o h2 vem primeiro',
-    async (ancora) => {
-      const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-      const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
+  it.each([
+    ['projetos'],
+    ['habilidades'],
+    ['experiencia'],
+    ['sobre-mim'],
+    ['certificacoes'],
+    ['contato'],
+  ])('em %s, o h2 vem primeiro', async (ancora) => {
+    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
+    const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
 
-      expect(secao?.firstElementChild?.id).toBe(ancora);
-      expect(secao?.firstElementChild?.tagName).toBe('H2');
-    },
-  );
+    expect(secao?.firstElementChild?.id).toBe(ancora);
+    expect(secao?.firstElementChild?.tagName).toBe('H2');
+  });
 
   it.each([
     ['pt', 'projetos', 'Dois projetos que formam um sistema financeiro.'],
@@ -144,13 +174,14 @@ describe('conteúdo de cada seção', () => {
   ] as const)('em %s, a frase de %s vem logo depois do h2: "%s"', async (idioma, ancora, frase) => {
     const pagina = await abrir(<Inicio idioma={idioma} conteudo={await conteudoFicticio()} />);
 
-    expect(pagina.querySelector(`h2#${ancora} + .inicio-frase`)?.textContent).toBe(frase);
+    expect(pagina.querySelector(`h2#${ancora} + .secao-frase`)?.textContent).toBe(frase);
   });
 
   it.each([
     ['projetos', 'article', 4],
     ['habilidades', 'h3', 8],
-    ['sobre-mim', 'h3', 2],
+    ['sobre-mim', 'h3', 1],
+    ['certificacoes', 'ul', 1],
   ])('em %s, o conteúdo inteiro está na seção: %s × %i', async (ancora, seletor, quantos) => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
     const secao = pagina.querySelector(`section[aria-labelledby="${ancora}"]`);
@@ -166,7 +197,7 @@ describe('conteúdo de cada seção', () => {
     const secao = pagina.querySelector('section[aria-labelledby="projetos"]');
 
     expect(secao?.querySelectorAll('article')).toHaveLength(4);
-    expect(secao?.querySelector('.inicio-frase')).toBeNull();
+    expect(secao?.querySelector('.secao-frase')).toBeNull();
   });
 
   it('a seção que ainda não tem componente fica só com o título', async () => {
@@ -181,7 +212,7 @@ describe('currículo (R-12)', () => {
   const CURRICULO = { endereco: '/curriculo/pt.pdf', arquivo: 'pessoa-ficticia-curriculo-pt' };
   const LINKS = 'a[href^="/curriculo/"]';
 
-  it('com o PDF, o botão está no menu, no topo e no contato, e os três baixam o mesmo arquivo', async () => {
+  it('com o PDF, o botão está no topo e no contato, e os dois baixam o mesmo arquivo', async () => {
     const conteudo = await conteudoFicticio();
 
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} curriculo={CURRICULO} />);
@@ -189,7 +220,7 @@ describe('currículo (R-12)', () => {
     const links = [...pagina.querySelectorAll(LINKS)];
     expect(
       links.map((link) => link.closest('.menu, .topo, .contato')?.className.split(' ')[0]),
-    ).toEqual(['menu', 'topo', 'contato']);
+    ).toEqual(['topo', 'contato']);
     for (const link of links) {
       expect(link.textContent).toBe('Currículo (PDF)');
       expect(link.getAttribute('href')).toBe(CURRICULO.endereco);
@@ -197,11 +228,10 @@ describe('currículo (R-12)', () => {
     }
   });
 
-  it('sem o PDF, o botão some nos três lugares, e Contato vira o principal no topo', async () => {
+  it('sem o PDF, o botão some nos dois lugares, e Contato vira o principal no topo', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
 
     expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
-    expect(pagina.querySelector('.menu-curriculo')).toBeNull();
     expect(textosDe(pagina, 'main .botao-principal')).toEqual(['Contato']);
   });
 });

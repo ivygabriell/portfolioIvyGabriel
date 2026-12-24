@@ -1,28 +1,35 @@
 // A ilha do menu (R-01). O HTML gerado já traz os links, que funcionam sem JavaScript; com a
-// ilha montada, até 1023 px, eles ficam atrás de um botão. Padrão Disclosure do APG:
+// ilha montada, abaixo de 1000 px, eles ficam atrás de um botão. Padrão Disclosure do APG:
 // https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Curriculo } from '../conteudo/curriculo';
-import { LinkDoCurriculo } from '../paginas/LinkDoCurriculo';
 
 export interface PropriedadesDoMenu {
   /** O nome da navegação, para o leitor de tela. */
   readonly rotulo: string;
   readonly abrir: string;
   readonly fechar: string;
-  readonly itens: readonly { readonly ancora: string; readonly texto: string }[];
-  /** O PDF do idioma, só com o menu aberto: fechado, ele está no topo e no contato (R-12). */
-  readonly curriculo?: Curriculo & { readonly texto: string };
+  /** O primeiro nome, no meio da lista a partir de 1000 px: é enfeite. */
+  readonly marca: string;
+  readonly antes: readonly ItemDoMenu[];
+  readonly depois: readonly ItemDoMenu[];
+  /** O texto do link do contato, só abaixo de 1000 px: no desktop, ele é um botão do cabeçalho. */
+  readonly contato: string;
+}
+
+interface ItemDoMenu {
+  readonly ancora: string;
+  readonly texto: string;
 }
 
 const LISTA = 'menu-lista';
 // A mesma largura do Menu.css: daqui para cima, os links ficam à vista e não há botão.
-const TELA_LARGA = '(width >= 1024px)';
+const TELA_LARGA = '(width >= 1000px)';
 
 // Não há nada para acompanhar: o valor muda uma vez só, do HTML gerado para o navegador.
 const semAssinatura = () => () => {};
 
-export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDoMenu) {
+export function Menu(propriedades: PropriedadesDoMenu) {
+  const { rotulo, abrir, fechar, marca, antes, depois, contato } = propriedades;
   // No build e na hidratação vale o terceiro argumento (false); logo depois, o segundo.
   // Um useEffect que chamasse setMontada(true) faria o mesmo, mas o lint do React o recusa.
   // https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering
@@ -36,8 +43,8 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
   const botao = useRef<HTMLButtonElement>(null);
 
   // A lista some de repente quando a ilha monta e quando a tela encolhe (um tablet que gira); o
-  // botão e o currículo somem quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à vista: o
-  // botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
+  // botão e o contato somem quando ela alarga. Se o foco estava no que sumiu, vai para o que ficou à
+  // vista: o botão na tela estreita, o primeiro link na larga. O foco em outro lugar não sai de lá.
   useEffect(() => {
     const lugar = menu.current;
     if (!montada || !lugar) return;
@@ -46,7 +53,7 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
       (tela.matches ? lugar.querySelector('a') : botao.current)?.focus();
     const guardarOFoco = () => {
       const ativo = document.activeElement;
-      const soNaEstreita = ativo === botao.current || ativo?.closest('.menu-curriculo');
+      const soNaEstreita = ativo === botao.current || ativo?.closest('.menu-contato');
       const sumiu = soNaEstreita ? tela.matches : !tela.matches && lugar.contains(ativo);
       if (sumiu) levarAoQueFicou();
     };
@@ -73,8 +80,9 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
     };
   }, [montada]);
 
-  // Só com o menu aberto. Esc fecha e devolve o foco ao botão. A lista cobre a página: quando
-  // o foco vai para fora do menu, ela fecha, para não esconder quem o recebeu (WCAG 2.4.11).
+  // Só com o menu aberto. Esc fecha e devolve o foco ao botão. A lista fica por cima da página: ela
+  // fecha quando o foco vai para fora do menu, para não esconder quem o recebeu (WCAG 2.4.11), e
+  // com um toque fora dela.
   useEffect(() => {
     if (!aberto) return;
     const aoTeclar = (evento: KeyboardEvent) => {
@@ -82,19 +90,31 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
       setAberto(false);
       botao.current?.focus();
     };
-    const aoReceberOFoco = (evento: FocusEvent) => {
-      if (!menu.current?.contains(evento.target as Node)) setAberto(false);
+    const fecharSeForFora = ({ target }: Event) => {
+      if (!menu.current?.contains(target as Node)) setAberto(false);
     };
     document.addEventListener('keydown', aoTeclar);
-    document.addEventListener('focusin', aoReceberOFoco);
+    document.addEventListener('focusin', fecharSeForFora);
+    document.addEventListener('pointerdown', fecharSeForFora);
     return () => {
       document.removeEventListener('keydown', aoTeclar);
-      document.removeEventListener('focusin', aoReceberOFoco);
+      document.removeEventListener('focusin', fecharSeForFora);
+      document.removeEventListener('pointerdown', fecharSeForFora);
     };
   }, [aberto]);
 
-  // O data-estado só existe com a ilha montada: o Menu.css e o Cabecalho.css contam com isso
-  // para saber se os links ainda estão no cabeçalho.
+  const fecharOMenu = () => setAberto(false);
+  // O navegador leva a rolagem e o foco ao h2 da seção, que tem tabindex="-1".
+  const itens = (metade: readonly ItemDoMenu[]) =>
+    metade.map(({ ancora, texto }) => (
+      <li key={ancora}>
+        <a className="menu-link" href={ancora} onClick={fecharOMenu}>
+          {texto}
+        </a>
+      </li>
+    ));
+
+  // O data-estado só existe com a ilha montada: é por ele que o Menu.css sabe que há um botão.
   const estado = aberto ? 'aberto' : 'fechado';
   return (
     <nav ref={menu} className="menu" aria-label={rotulo} data-estado={montada ? estado : undefined}>
@@ -107,35 +127,20 @@ export function Menu({ rotulo, abrir, fechar, itens, curriculo }: PropriedadesDo
           aria-controls={LISTA}
           onClick={() => setAberto(!aberto)}
         >
-          <svg className="menu-icone" viewBox="0 0 20 20" aria-hidden="true">
-            <path d={aberto ? 'M2 2 18 18M18 2 2 18' : 'M1 4H19M1 10H19M1 16H19'} />
-          </svg>
           {aberto ? fechar : abrir}
         </button>
       )}
       <ul id={LISTA} className="menu-lista">
-        {itens.map(({ ancora, texto }) => (
-          <li key={ancora}>
-            {/* O navegador leva a rolagem e o foco ao h2 da seção, que tem tabindex="-1". */}
-            <a className="menu-link" href={ancora} onClick={() => setAberto(false)}>
-              {texto}
-            </a>
-          </li>
-        ))}
-        {curriculo && (
-          <li className="menu-curriculo">
-            {/* Baixar não leva a outro lugar da página: o menu fecha, e o foco volta ao botão. */}
-            <LinkDoCurriculo
-              curriculo={curriculo}
-              texto={curriculo.texto}
-              className="botao botao-principal"
-              aoEscolher={() => {
-                setAberto(false);
-                botao.current?.focus();
-              }}
-            />
-          </li>
-        )}
+        {itens(antes)}
+        <li className="menu-marca marca" aria-hidden="true">
+          {marca}
+        </li>
+        {itens(depois)}
+        <li className="menu-contato">
+          <a className="menu-link disco-de-seta" href="#contato" onClick={fecharOMenu}>
+            {contato}
+          </a>
+        </li>
       </ul>
     </nav>
   );

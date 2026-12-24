@@ -1,34 +1,26 @@
-/* O início em HTML simples, até o desenho da identidade nova: só o respiro para ler. */
 .inicio {
-  padding: var(--espaco-5) var(--margem) var(--espaco-9);
   overflow-wrap: anywhere;
 }
 
-.inicio-secao {
-  padding-top: var(--espaco-8);
-}
-
-.inicio-secao :is(article, section, div) + :is(article, section, div) {
+/* O conteúdo em HTML simples, só com o respiro para ler, até a tarefa que desenha cada seção: ela
+   tira esta classe e escreve o próprio CSS. */
+.inicio-simples :is(article, section, div) + :is(article, section, div) {
   margin-top: var(--espaco-6);
 }
 
-.inicio :is(h3, p, ul, dl, details) {
+.inicio-simples :is(h3, p, ul, dl, details) {
   margin-block: var(--espaco-3) 0;
 }
 
-.inicio dd {
+.inicio-simples dd {
   margin-left: 0;
 }
 
 /* O alvo de toque de 44 px, com a seta do navegador, que diz se está aberto. */
-.inicio summary {
+.inicio-simples summary {
   padding-block: var(--espaco-3);
   cursor: pointer;
   font-weight: var(--peso-negrito);
-  /* Um rem a mais que a margem comum (base.css). No foco, o Firefox não rola quando sobra mais de
-     uma linha do alvo abaixo da folga: com 2rem, o botão podia parar com o anel embaixo do
-     cabeçalho. */
-  scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 3rem);
 }
 
 /* Botões ou links lado a lado, que descem quando não cabem. */
@@ -45,10 +37,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  margin-top: var(--espaco-4);
   gap: var(--espaco-4);
 }
 
-/* Aqui, quem separa é o vão. Os links ficam de fora: no foco, a margem deles muda (comuns.css). */
-.inicio :is(.inicio-fila, .inicio-coluna) > :is(p, ul, div) {
+/* Aqui, quem separa é o vão. */
+.inicio-simples:is(.inicio-fila, .inicio-coluna) > :is(p, ul, div),
+.inicio-simples :is(.inicio-fila, .inicio-coluna) > :is(p, ul, div) {
   margin-block: 0;
 }

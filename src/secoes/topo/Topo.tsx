@@ -47,7 +47,7 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
   ].filter((link): link is [string, string] => Boolean(link[1]));
 
   return (
-    <div className="topo">
+    <div className="topo secao inicio-simples">
       <h1 id="topo" tabIndex={-1}>
         {topo.nome}
       </h1>

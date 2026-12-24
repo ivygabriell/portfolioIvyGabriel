@@ -1,75 +1,49 @@
-// O início de um idioma: o cabeçalho com o menu, o topo, o lugar de cada seção, com a mesma
-// âncora nos dois idiomas (R-02), e o rodapé.
-import type { Curriculo } from '../conteudo/curriculo';
-import type { Conteudo } from '../conteudo/esquemas';
-import { TEXTOS } from '../idiomas/textos';
-import type { Idioma, Secao } from '../idiomas/tipos';
+// O início de um idioma: o cabeçalho com o menu, o topo, as seções que têm conteúdo e o rodapé.
+import type { Secao } from '../idiomas/tipos';
+import { Certificacoes } from '../secoes/certificacoes/Certificacoes';
 import { Contato } from '../secoes/contato/Contato';
+import { Ecossistema } from '../secoes/ecossistema/Ecossistema';
 import { secoesExistentes } from '../secoes/existentes';
+import { Experiencia } from '../secoes/experiencia/Experiencia';
 import { Habilidades } from '../secoes/habilidades/Habilidades';
-import { fraseDosProjetos, Projetos } from '../secoes/projetos/Projetos';
+import { Projetos } from '../secoes/projetos/Projetos';
+import { QuemConstroi } from '../secoes/quem-constroi/QuemConstroi';
+import type { PropriedadesDaSecao } from '../secoes/Secao';
 import { Sobre } from '../secoes/sobre/Sobre';
 import { Topo } from '../secoes/topo/Topo';
-import { Cabecalho } from './Cabecalho';
-import { IDIOMAS } from './Idiomas';
+import { Cabecalho, Disponibilidade } from './Cabecalho';
 import { LugarDoMenu } from './LugarDoMenu';
+import { Marca, partesDoNome } from './Marca';
 import { Rodape } from './Rodape';
 
-interface PropriedadesDoInicio {
-  idioma: Idioma;
-  conteudo: Conteudo;
-  /** O PDF do currículo no idioma. Sem ele, o botão some no topo, no menu e no contato (R-12). */
-  curriculo?: Curriculo;
-}
-
-/** As partes de uma seção, além do h2; cada uma é opcional. */
-interface PartesDaSecao {
-  /** A frase curta embaixo do título; sem o que dizer do conteúdo, ela some. */
-  readonly frase?: (idioma: Idioma, conteudo: Conteudo) => string | undefined;
-  /** O conteúdo, depois do título e da frase. */
-  readonly Corpo?: (props: PropriedadesDoInicio) => React.JSX.Element;
-}
-
-/**
- * As partes de cada seção (Estratégia como mapa): uma seção nova entra com uma linha. A seção sem
- * partes fica só com o título.
- */
-const PARTES_DA_SECAO: Readonly<Partial<Record<Secao, PartesDaSecao>>> = {
-  projetos: { frase: fraseDosProjetos, Corpo: Projetos },
-  habilidades: {
-    frase: (idioma) => TEXTOS[idioma].habilidades.abertura,
-    Corpo: Habilidades,
-  },
-  'sobre-mim': { Corpo: Sobre },
-  contato: {
-    frase: (idioma) => TEXTOS[idioma].contato.abertura,
-    Corpo: Contato,
-  },
+/** O componente de cada seção (Estratégia como mapa). A ordem é a das SECOES (tipos.ts). */
+const COMPONENTES: Readonly<Record<Secao, (props: PropriedadesDaSecao) => React.JSX.Element>> = {
+  projetos: Projetos,
+  ecossistema: Ecossistema,
+  'quem-constroi': QuemConstroi,
+  habilidades: Habilidades,
+  experiencia: Experiencia,
+  'sobre-mim': Sobre,
+  certificacoes: Certificacoes,
+  contato: Contato,
 };
 
-export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDoInicio) {
-  const textos = TEXTOS[idioma];
+export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDaSecao) {
   const { topo, contato } = conteudo.site;
   const secoes = secoesExistentes(conteudo);
   return (
     <>
-      <Cabecalho idioma={idioma} idiomas={IDIOMAS}>
-        <LugarDoMenu idioma={idioma} secoes={secoes} curriculo={curriculo} />
+      <Cabecalho idioma={idioma} comContato>
+        <Disponibilidade idioma={idioma} modalidade={topo.modalidade[idioma]} />
+        <LugarDoMenu idioma={idioma} secoes={secoes} marca={partesDoNome(topo.nome)[0]} />
+        <Marca nome={topo.nome} />
       </Cabecalho>
       <main className="inicio">
         <Topo idioma={idioma} topo={topo} contato={contato} curriculo={curriculo} />
         {secoes.map((secao) => {
-          const { frase, Corpo } = PARTES_DA_SECAO[secao] ?? {};
-          const textoDaFrase = frase?.(idioma, conteudo);
+          const Componente = COMPONENTES[secao];
           return (
-            <section key={secao} className="inicio-secao" aria-labelledby={secao}>
-              {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
-              <h2 id={secao} tabIndex={-1}>
-                {textos.secoes[secao]}
-              </h2>
-              {textoDaFrase && <p className="inicio-frase">{textoDaFrase}</p>}
-              {Corpo && <Corpo idioma={idioma} conteudo={conteudo} curriculo={curriculo} />}
-            </section>
+            <Componente key={secao} idioma={idioma} conteudo={conteudo} curriculo={curriculo} />
           );
         })}
       </main>

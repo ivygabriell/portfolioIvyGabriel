@@ -11,13 +11,13 @@ export function LinkDoIdioma({ para, atual }: { para: Idioma; atual: Idioma }) {
   const { lang } = TEXTOS[para];
   const ehOAtual = para === atual;
   return (
-    <li className={ehOAtual ? 'idiomas-atual' : undefined}>
+    <li>
       <a
         className="idiomas-link"
         href={INICIO[para]}
         hrefLang={lang}
         lang={lang}
-        aria-current={ehOAtual ? 'page' : undefined}
+        aria-current={ehOAtual ? 'true' : undefined}
         data-trocar-idioma={ehOAtual ? undefined : ''}
       >
         {SIGLA[para]}

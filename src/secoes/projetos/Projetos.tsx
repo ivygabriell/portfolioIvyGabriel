@@ -4,6 +4,7 @@
 import type { Conteudo, Projeto } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
+import { Secao, type PropriedadesDaSecao } from '../Secao';
 import { partesDoProjeto } from './partes';
 
 /** A frase da abertura conta os projetos de finanças do conteúdo; sem nenhum, ela some. */
@@ -126,19 +127,21 @@ function UmProjeto({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto
   );
 }
 
-export function Projetos({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
+export function Projetos({ idioma, conteudo }: PropriedadesDaSecao) {
   return (
-    <div className="projetos">
-      {/* Os projetos já vêm na ordem da página, com os destaques antes (validar.ts): o destaque
+    <Secao id="projetos" idioma={idioma} frase={fraseDosProjetos(idioma, conteudo)}>
+      <div className="projetos inicio-simples">
+        {/* Os projetos já vêm na ordem da página, com os destaques antes (validar.ts): o destaque
           que fica aberto é o primeiro. */}
-      {conteudo.projetos.map((projeto, i) => (
-        <UmProjeto
-          key={projeto.id}
-          idioma={idioma}
-          projeto={projeto}
-          aberto={i === 0 && projeto.destaque === true}
-        />
-      ))}
-    </div>
+        {conteudo.projetos.map((projeto, i) => (
+          <UmProjeto
+            key={projeto.id}
+            idioma={idioma}
+            projeto={projeto}
+            aberto={i === 0 && projeto.destaque === true}
+          />
+        ))}
+      </div>
+    </Secao>
   );
 }

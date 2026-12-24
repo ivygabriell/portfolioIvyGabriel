@@ -4,14 +4,27 @@ import type { Projeto } from '../conteudo/esquemas';
 
 export type Idioma = 'pt' | 'en';
 
-/** As seções do início, na ordem da página. A âncora é a mesma nos dois idiomas (R-02). */
-export const SECOES = ['projetos', 'habilidades', 'experiencia', 'sobre-mim', 'contato'] as const;
+/** As seções do início, na ordem da página (requisitos.md). A âncora é a mesma nos dois idiomas (R-02). */
+export const SECOES = [
+  'projetos',
+  'ecossistema',
+  'quem-constroi',
+  'habilidades',
+  'experiencia',
+  'sobre-mim',
+  'certificacoes',
+  'contato',
+] as const;
 export type Secao = (typeof SECOES)[number];
 
 export interface Textos {
   /** O valor do <html lang>. */
   readonly lang: 'pt-BR' | 'en';
   readonly secoes: Readonly<Record<Secao, string>>;
+  readonly cabecalho: {
+    /** Antes da modalidade do conteúdo: "Aberto a vagas, remoto ou híbrido" (R-01). */
+    readonly aberto: string;
+  };
   readonly idioma: {
     /** O nome da escolha do idioma, no cabeçalho e no rodapé. */
     readonly rotulo: string;
@@ -67,7 +80,6 @@ export interface Textos {
     readonly verPost: string;
     /** O fim do nome do link do prêmio, só para quem ouve. */
     readonly sobreOPremio: string;
-    readonly certificacoes: string;
     /** O total de um emissor: "60 horas de cursos". */
     readonly horas: (quantas: number) => string;
   };

@@ -19,8 +19,6 @@ const SECAO = 'section[aria-labelledby="sobre-mim"]';
 interface Falta {
   /** O que some da seção. */
   readonly tirar?: readonly string[];
-  /** O que aparece duas vezes, com ids próprios. */
-  readonly duplicar?: string;
 }
 
 const FALTAS = {
@@ -30,28 +28,18 @@ const FALTAS = {
   'sem texto e sem soft skills': { tirar: ['.sobre-texto', '.sobre-acessos'] },
   'prêmio sem link': { tirar: ['.sobre-premio a'] },
   'sem prêmio': { tirar: ['.sobre-premio'] },
-  'sem certificações': { tirar: ['.sobre-certificacoes'] },
-  'só as certificações': { tirar: ['.sobre-texto', '.sobre-acessos', '.sobre-premio'] },
-  'dois emissores': { duplicar: '.sobre-emissor' },
 } as const satisfies Record<string, Falta>;
 
 type NomeDaFalta = keyof typeof FALTAS;
 
 /** Roda na página (locator.evaluate): não usa nada de fora dela. */
-function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
+function montarFalta(secao: Element, { tirar = [] }: Falta): void {
   const achar = (seletor: string) => {
     const elemento = secao.querySelector(seletor);
     if (!elemento) throw new Error(`a página das fixtures não tem ${seletor}`);
     return elemento;
   };
   for (const seletor of tirar) achar(seletor).remove();
-  if (duplicar) {
-    const copia = achar(duplicar).cloneNode(true) as Element;
-    for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
-    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
-      elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
-    achar(duplicar).after(copia);
-  }
 }
 const NOMES = Object.keys(FALTAS) as NomeDaFalta[];
 

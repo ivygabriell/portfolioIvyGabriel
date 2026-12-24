@@ -1,12 +1,11 @@
 // A seção sobre mim no HTML do build (R-19), sem rodar script: o que vale aqui vale também sem
-// JavaScript. A seção no navegador é conferida em tests/tela/sobre.spec.ts, e o agrupamento por
-// emissor, em emissores.test.ts.
+// JavaScript. A seção no navegador é conferida em tests/tela/sobre.spec.ts.
 import { readFile } from 'node:fs/promises';
 import { text } from 'node:stream/consumers';
 import { prerenderToNodeStream } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
-import type { Certificacao, Conteudo, Premio, Site } from '../../conteudo/esquemas';
+import type { Conteudo, Premio, Site } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
 import type { Idioma } from '../../idiomas/tipos';
 import { Sobre } from './Sobre';
@@ -17,16 +16,12 @@ async function conteudoFicticio(): Promise<Conteudo> {
   return conteudo.valor;
 }
 
-/** O conteúdo das fixtures com estas trocas no sobre mim e nas certificações. */
-async function com(
-  sobreMim: Partial<Site['sobreMim']>,
-  certificacoes?: Certificacao[],
-): Promise<Conteudo> {
+/** O conteúdo das fixtures com estas trocas no sobre mim. */
+async function com(sobreMim: Partial<Site['sobreMim']>): Promise<Conteudo> {
   const conteudo = await conteudoFicticio();
   return {
     ...conteudo,
     site: { ...conteudo.site, sobreMim: { ...conteudo.site.sobreMim, ...sobreMim } },
-    certificacoes: certificacoes ?? conteudo.certificacoes,
   };
 }
 
@@ -50,16 +45,8 @@ const nomeDaLista = (pagina: Document, lista: Element | null) =>
 const TEXTO = '.sobre-texto';
 const ACESSOS = '.sobre-acessos';
 const PREMIO = '.sobre-premio';
-const EMISSOR = '.sobre-emissor';
 
 const nosDois = (nome: string) => ({ pt: nome, en: nome });
-const curso = (id: string, emissor: string, horas: number, temas: string[]): Certificacao => ({
-  id,
-  nome: nosDois('Curso'),
-  emissor,
-  horas,
-  temas: temas.map(nosDois),
-});
 
 describe('texto e soft skills', () => {
   it.each([
@@ -104,7 +91,6 @@ describe('texto e soft skills', () => {
 
     expect(pagina.querySelector(`${TEXTO}, ${ACESSOS}`)).toBeNull();
     expect(pagina.querySelectorAll(PREMIO)).toHaveLength(1);
-    expect(pagina.querySelectorAll(EMISSOR)).toHaveLength(1);
   });
 });
 
@@ -169,100 +155,37 @@ describe('prêmio', () => {
 
     expect(pagina.querySelector(PREMIO)).toBeNull();
     expect(pagina.querySelectorAll(ACESSOS)).toHaveLength(1);
-    expect(pagina.querySelectorAll(EMISSOR)).toHaveLength(1);
-  });
-});
-
-describe('certificações', () => {
-  it.each([
-    ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos', 'Testes automatizados'],
-    ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses', 'Automated testing'],
-  ] as const)(
-    'em %s, mostra o emissor, as horas somadas e os temas numa lista com o nome do emissor',
-    async (idioma, titulo, emissor, tema) => {
-      const pagina = await abrir(idioma, await conteudoFicticio());
-      const lista = pagina.querySelector(`${EMISSOR} ul`);
-
-      expect(lidos(pagina, '.sobre-certificacoes h3')).toEqual([titulo]);
-      expect(nomeDaLista(pagina, lista)).toBe(emissor);
-      expect(lista?.querySelectorAll('li')).toHaveLength(15);
-      expect(lista?.querySelector('li')?.textContent).toBe(tema);
-    },
-  );
-
-  it.each([
-    ['pt', 1, 'Escola A · 1 hora de cursos'],
-    ['pt', 1200, 'Escola A · 1.200 horas de cursos'],
-    ['en', 1, 'Escola A · 1 hour of courses'],
-    ['en', 1200, 'Escola A · 1,200 hours of courses'],
-  ] as const)('em %s com %s horas, a linha diz "%s"', async (idioma, horas, linha) => {
-    const pagina = await abrir(idioma, await com({}, [curso('a', 'Escola A', horas, ['CSS'])]));
-
-    expect(nomeDaLista(pagina, pagina.querySelector(`${EMISSOR} ul`))).toBe(linha);
-  });
-
-  it('sem horas, a linha diz só o emissor', async () => {
-    const semHoras = { ...curso('a', 'Escola A', 1, ['CSS']), horas: undefined };
-    const pagina = await abrir('pt', await com({}, [semHoras]));
-
-    expect(nomeDaLista(pagina, pagina.querySelector(`${EMISSOR} ul`))).toBe('Escola A');
-  });
-
-  it('com dois emissores, há uma lista para cada um, só com os temas dele, sob um título só', async () => {
-    const pagina = await abrir(
-      'pt',
-      await com({}, [curso('a', 'Escola A', 40, ['CSS']), curso('b', 'Escola B', 8, ['Redes'])]),
-    );
-    const listas = [...pagina.querySelectorAll(`${EMISSOR} ul`)];
-
-    expect(listas.map((lista) => [nomeDaLista(pagina, lista), lista.textContent])).toEqual([
-      ['Escola A · 40 horas de cursos', 'CSS'],
-      ['Escola B · 8 horas de cursos', 'Redes'],
-    ]);
-    expect(pagina.querySelectorAll('.sobre-certificacoes :is(h3, h4)')).toHaveLength(1);
-  });
-
-  it('sem certificações, a lista e o título somem, e o resto fica', async () => {
-    const pagina = await abrir('pt', await com({}, []));
-
-    expect(pagina.querySelector('.sobre-certificacoes')).toBeNull();
-    expect(pagina.querySelectorAll(ACESSOS)).toHaveLength(1);
-    expect(pagina.querySelectorAll(PREMIO)).toHaveLength(1);
   });
 });
 
 describe('só texto', () => {
-  it('nada recebe o foco nem é controle, fora o link do prêmio', async () => {
+  it('nada recebe o foco nem é controle, fora o link do prêmio e o título, que é a âncora', async () => {
     const pagina = await abrir('pt', await conteudoFicticio());
 
     expect(
       [...pagina.querySelectorAll('a, button, input, [tabindex], [role]')].map((e) => e.tagName),
-    ).toEqual(['A']);
+    ).toEqual(['H2', 'A']);
   });
 
   it('mostra como texto o conteúdo que parece HTML', async () => {
     const hostil = '<img src=x onerror=alert(1)>';
-    const conteudo = await com(
-      {
-        texto: nosDois(hostil),
-        softSkills: [nosDois(hostil)],
-        premio: {
-          colocacao: 1,
-          evento: nosDois(hostil),
-          duracao: nosDois(hostil),
-          valor: nosDois(hostil),
-          frase: nosDois(hostil),
-        },
+    const conteudo = await com({
+      texto: nosDois(hostil),
+      softSkills: [nosDois(hostil)],
+      premio: {
+        colocacao: 1,
+        evento: nosDois(hostil),
+        duracao: nosDois(hostil),
+        valor: nosDois(hostil),
+        frase: nosDois(hostil),
       },
-      [curso('a', hostil, 1, [hostil])],
-    );
+    });
 
     const pagina = await abrir('pt', conteudo);
 
     expect(pagina.querySelector('img')).toBeNull();
     expect(pagina.querySelector(TEXTO)?.textContent).toBe(hostil);
     expect(lidos(pagina, `${PREMIO} h3`)).toEqual([`1º lugar ${hostil}`]);
-    expect(lidos(pagina, `${EMISSOR} li`)).toEqual([hostil]);
   });
 });
 
@@ -288,7 +211,7 @@ describe('nomes lidos com os espaços', () => {
       const pagina = await abrir(idioma, await conteudoFicticio());
       const nomes = [...pagina.querySelectorAll('h3, a')];
 
-      expect(nomes).toHaveLength(3);
+      expect(nomes).toHaveLength(2);
       expect(comNoSoDeEspaco(nomes)).toEqual([]);
     },
   );
@@ -300,8 +223,6 @@ describe('nomes lidos com os espaços', () => {
 interface Falta {
   /** O que some da seção. */
   readonly tirar?: readonly string[];
-  /** O que aparece duas vezes, com ids próprios. */
-  readonly duplicar?: string;
 }
 
 const FALTAS = {
@@ -311,50 +232,31 @@ const FALTAS = {
   'sem texto e sem soft skills': { tirar: ['.sobre-texto', '.sobre-acessos'] },
   'prêmio sem link': { tirar: ['.sobre-premio a'] },
   'sem prêmio': { tirar: ['.sobre-premio'] },
-  'sem certificações': { tirar: ['.sobre-certificacoes'] },
-  'só as certificações': { tirar: ['.sobre-texto', '.sobre-acessos', '.sobre-premio'] },
-  'dois emissores': { duplicar: '.sobre-emissor' },
 } as const satisfies Record<string, Falta>;
 
 type NomeDaFalta = keyof typeof FALTAS;
 
 /** Roda na página (locator.evaluate): não usa nada de fora dela. */
-function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
+function montarFalta(secao: Element, { tirar = [] }: Falta): void {
   const achar = (seletor: string) => {
     const elemento = secao.querySelector(seletor);
     if (!elemento) throw new Error(`a página das fixtures não tem ${seletor}`);
     return elemento;
   };
   for (const seletor of tirar) achar(seletor).remove();
-  if (duplicar) {
-    const copia = achar(duplicar).cloneNode(true) as Element;
-    for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
-    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
-      elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
-    achar(duplicar).after(copia);
-  }
 }
 describe('faltas montadas nos testes de tela', () => {
-  const OUTRO = 'Outra escola';
-  /** O corpo sem os ids, que mudam com o que há na página, e com o nome de um emissor só. */
+  /** O corpo sem os ids, que mudam com o que há na página. */
   const comparavel = (pagina: Document) => {
     for (const elemento of pagina.querySelectorAll('[id], [aria-labelledby]')) {
       elemento.removeAttribute('id');
       elemento.removeAttribute('aria-labelledby');
     }
-    const linhas = pagina.querySelectorAll('.sobre-linha-do-emissor');
-    for (const linha of linhas)
-      linha.textContent = linha.textContent.replace(OUTRO, 'Escola Fictícia');
     return pagina.body;
   };
   const premioSemLink = async () => {
     const { premio } = (await conteudoFicticio()).site.sobreMim;
     return premio && { ...premio, link: undefined };
-  };
-  const doisEmissores = async () => {
-    const { certificacoes } = await conteudoFicticio();
-    const outras = certificacoes.map((item) => ({ ...item, emissor: OUTRO }));
-    return [...certificacoes, ...outras];
   };
   const conteudos: Record<NomeDaFalta, () => Promise<Conteudo>> = {
     completo: () => com({}),
@@ -363,9 +265,6 @@ describe('faltas montadas nos testes de tela', () => {
     'sem texto e sem soft skills': () => com({ texto: undefined, softSkills: [] }),
     'prêmio sem link': async () => com({ premio: await premioSemLink() }),
     'sem prêmio': () => com({ premio: undefined }),
-    'sem certificações': () => com({}, []),
-    'só as certificações': () => com({ texto: undefined, softSkills: [], premio: undefined }),
-    'dois emissores': async () => com({}, await doisEmissores()),
   };
 
   it('a tabela e o montarFalta são iguais aos do teste de tela', async () => {

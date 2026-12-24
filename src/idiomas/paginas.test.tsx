@@ -5,6 +5,7 @@ import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
 import { gerarPaginas } from '../gerar';
 import { MENU, NOME_DO_IDIOMA, SIGLA, TEXTOS } from './textos';
+import { partesDoNome } from '../paginas/Marca';
 import type { Idioma } from './tipos';
 
 const ARQUIVOS = {
@@ -166,6 +167,8 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     'LinkedIn',
     'GitHub',
     '404',
+    // A marca, e o que falta dela para o nome inteiro, no link da 404.
+    ...partesDoNome(conteudo.valor.site.topo.nome),
     ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
     ...conteudo.valor.projetos.flatMap(({ titulo }, i) => [
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
@@ -294,6 +297,7 @@ describe('início de cada idioma (R-02)', () => {
       'habilidades',
       'experiencia',
       'sobre-mim',
+      'certificacoes',
       'contato',
     ]);
     expect(await ancoras('en/index.html')).toEqual(await ancoras('pt/index.html'));
@@ -310,7 +314,7 @@ describe('início de cada idioma (R-02)', () => {
     const titulos = [...(await abrir('pt/index.html')).querySelectorAll('main > section h2')];
 
     expect(titulos.map((titulo) => titulo.getAttribute('tabindex'))).toEqual(
-      Array.from({ length: 5 }, () => '-1'),
+      Array.from({ length: 6 }, () => '-1'),
     );
   });
 
@@ -326,6 +330,7 @@ describe('início de cada idioma (R-02)', () => {
       ['habilidades', 'H2', 'Skills'],
       ['experiencia', 'H2', 'Experience'],
       ['sobre-mim', 'H2', 'About me'],
+      ['certificacoes', 'H2', 'Certifications'],
       ['contato', 'H2', 'Contact'],
     ]);
   });
@@ -359,7 +364,7 @@ describe('início de cada idioma (R-02)', () => {
       const pt = { href: '/pt/', lang: 'pt-BR', hreflang: 'pt-BR', texto: 'PT Português' };
       const en = { href: '/en/', lang: 'en', hreflang: 'en', texto: 'EN English' };
       const estados = {
-        [atual]: { atual: 'page', trocar: false },
+        [atual]: { atual: 'true', trocar: false },
         [outro]: { atual: null, trocar: true },
       };
       const esperado = [
@@ -399,17 +404,45 @@ describe('início de cada idioma (R-02)', () => {
     ['pt/index.html', ['Projetos', 'Habilidades', 'Experiência', 'Sobre mim', 'Contato']],
     ['en/index.html', ['Projects', 'Skills', 'Experience', 'About me', 'Contact']],
   ])(
-    'em %s, o cabeçalho leva a cada seção, sem precisar de JavaScript (R-01)',
+    'em %s, o cabeçalho leva às seções do desenho, sem precisar de JavaScript (R-01)',
     async (arquivo, nomes) => {
       const pagina = await abrir(arquivo);
-      const links = [...pagina.querySelectorAll('header a:not([hreflang])')];
+      const menu = [...pagina.querySelectorAll('header nav[aria-label] a:not([hreflang])')];
 
-      expect(links.map((link) => link.textContent)).toEqual(nomes);
+      expect(menu.map((link) => link.textContent)).toEqual(nomes);
       expect(
-        links.map((link) => pagina.querySelector(link.getAttribute('href') ?? '')?.textContent),
+        menu.map((link) => pagina.querySelector(link.getAttribute('href') ?? '')?.textContent),
       ).toEqual(nomes);
     },
   );
+
+  // No celular, o contato fica na lista do menu; no desktop, no botão ao lado do idioma. O
+  // Cabecalho.css mostra um de cada vez (tests/tela/estrutura.spec.ts).
+  it.each([
+    ['pt/index.html', 'Contato'],
+    ['en/index.html', 'Contact'],
+  ])('em %s, o cabeçalho também tem o botão de contato', async (arquivo, nome) => {
+    const botao = (await abrir(arquivo)).querySelector('header .cabecalho-contato');
+
+    expect([botao?.textContent, botao?.getAttribute('href')]).toEqual([nome, '#contato']);
+  });
+
+  it.each([
+    ['pt/index.html', 'Aberto a vagas', 'remoto ou híbrido'],
+    ['en/index.html', 'Open to work', 'remote or hybrid'],
+  ])('em %s, o cabeçalho diz que procura vaga e a modalidade', async (arquivo, aberto, onde) => {
+    const estado = (await abrir(arquivo)).querySelector('header > p');
+
+    expect([...(estado?.children ?? [])].map((parte) => parte.textContent)).toEqual([aberto, onde]);
+  });
+
+  // A marca é o primeiro nome, que o h1 já diz inteiro.
+  it('a marca do cabeçalho é enfeite, menos na 404, em que leva ao início', async () => {
+    const marcas = [...(await abrir('pt/index.html')).querySelectorAll('header .marca')];
+
+    expect(marcas.map((marca) => marca.textContent)).toEqual(['Pessoa', 'Pessoa']);
+    for (const marca of marcas) expect(marca.getAttribute('aria-hidden')).toBe('true');
+  });
 
   it.each([
     ['pt/index.html', 'Seções', 'Idioma'],
@@ -548,15 +581,16 @@ describe('página não encontrada (R-30)', () => {
   });
 
   it.each([
-    ['404.html', '/en/', 'EN English'],
-    ['en/404.html', '/pt/', 'PT Português'],
-  ])('%s tem só o link para a outra língua', async (arquivo, destino, nome) => {
-    const links = [...(await abrir(arquivo)).querySelectorAll('a[hreflang]')].map((link) => [
-      link.getAttribute('href'),
-      link.textContent,
-    ]);
+    ['404.html', ['true', null]],
+    ['en/404.html', [null, 'true']],
+  ])('%s tem os links das duas línguas, com a atual marcada', async (arquivo, atuais) => {
+    const links = [...(await abrir(arquivo)).querySelectorAll('a[hreflang]')];
 
-    expect(links).toEqual([[destino, nome]]);
+    expect(links.map((link) => [link.getAttribute('href'), link.textContent])).toEqual([
+      ['/pt/', 'PT Português'],
+      ['/en/', 'EN English'],
+    ]);
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(atuais);
   });
 
   it.each(['404.html', 'en/404.html'])('%s não entra nos buscadores', async (arquivo) => {

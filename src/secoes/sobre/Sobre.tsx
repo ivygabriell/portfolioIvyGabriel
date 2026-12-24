@@ -1,10 +1,9 @@
-// A seção sobre mim (R-19): o texto, as soft skills, o prêmio e as certificações por emissor. O
-// que falta no conteúdo some.
+// A seção sobre mim (R-19): o texto, as soft skills e o prêmio. O que falta no conteúdo some.
 import { useId } from 'react';
-import type { Conteudo, Premio, Site } from '../../conteudo/esquemas';
+import type { Premio, Site } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
-import { porEmissor, type Emissor } from './emissores';
+import { Secao, type PropriedadesDaSecao } from '../Secao';
 
 function SoftSkills({
   idioma,
@@ -53,44 +52,15 @@ function BlocoDoPremio({ idioma, premio }: { idioma: Idioma; premio: Premio }) {
   );
 }
 
-/**
- * As certificações de um emissor. A linha com o nome e as horas é o rótulo da lista, e não um
- * título: ela nomeia os temas (aria-labelledby), e a seção não ganha um nível só para um dado.
- */
-function CertificacoesDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor }) {
-  const textos = TEXTOS[idioma].sobre;
-  const linha = useId();
-  return (
-    <div className="sobre-emissor">
-      <p id={linha} className="sobre-linha-do-emissor">
-        {emissor.emissor}
-        {emissor.horas !== undefined && ` · ${textos.horas(emissor.horas)}`}
-      </p>
-      <ul aria-labelledby={linha}>
-        {emissor.temas.map((tema) => (
-          <li key={tema}>{tema}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function Sobre({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
+export function Sobre({ idioma, conteudo }: PropriedadesDaSecao) {
   const { texto, softSkills, premio } = conteudo.site.sobreMim;
-  const emissores = porEmissor(conteudo.certificacoes, idioma);
   return (
-    <div className="sobre">
-      {texto && <p className="sobre-texto">{texto[idioma]}</p>}
-      {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
-      {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
-      {emissores.length > 0 && (
-        <div className="sobre-certificacoes">
-          <h3>{TEXTOS[idioma].sobre.certificacoes}</h3>
-          {emissores.map((emissor) => (
-            <CertificacoesDoEmissor key={emissor.emissor} idioma={idioma} emissor={emissor} />
-          ))}
-        </div>
-      )}
-    </div>
+    <Secao id="sobre-mim" idioma={idioma}>
+      <div className="sobre inicio-simples">
+        {texto && <p className="sobre-texto">{texto[idioma]}</p>}
+        {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
+        {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
+      </div>
+    </Secao>
   );
 }

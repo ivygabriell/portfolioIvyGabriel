@@ -18,11 +18,15 @@ export const pt: Textos = {
   lang: 'pt-BR',
   secoes: {
     projetos: 'Projetos',
+    ecossistema: 'Ecossistema',
+    'quem-constroi': 'Quem constrói',
     habilidades: 'Habilidades',
     experiencia: 'Experiência',
     'sobre-mim': 'Sobre mim',
+    certificacoes: 'Certificações',
     contato: 'Contato',
   },
+  cabecalho: { aberto: 'Aberto a vagas' },
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
   topo: { curriculo: 'Currículo (PDF)' },
@@ -58,7 +62,6 @@ export const pt: Textos = {
     lugar: 'lugar',
     verPost: 'Ver o post',
     sobreOPremio: 'sobre o prêmio',
-    certificacoes: 'Certificações',
     horas: (quantas) =>
       `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
   },

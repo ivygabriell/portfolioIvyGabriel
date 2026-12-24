@@ -6,13 +6,14 @@ import { SECOES, type Secao } from '../idiomas/tipos';
 // (R-19). O contato tem um campo obrigatório no conteúdo, então existe sempre.
 const TEM_CONTEUDO: Readonly<Record<Secao, (conteudo: Conteudo) => boolean>> = {
   projetos: ({ projetos }) => projetos.length > 0,
+  // Sem campo no conteúdo ainda (issue #191): ficam fora da página.
+  ecossistema: () => false,
+  'quem-constroi': () => false,
   habilidades: ({ habilidades }) => habilidades.length > 0,
   experiencia: ({ experiencias }) => experiencias.length > 0,
-  'sobre-mim': ({ site: { sobreMim }, certificacoes }) =>
-    sobreMim.texto !== undefined ||
-    sobreMim.softSkills.length > 0 ||
-    sobreMim.premio !== undefined ||
-    certificacoes.length > 0,
+  'sobre-mim': ({ site: { sobreMim } }) =>
+    sobreMim.texto !== undefined || sobreMim.softSkills.length > 0 || sobreMim.premio !== undefined,
+  certificacoes: ({ certificacoes }) => certificacoes.length > 0,
   contato: () => true,
 };
 
