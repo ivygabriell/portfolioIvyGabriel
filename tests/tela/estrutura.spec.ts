@@ -2,6 +2,8 @@
 // critérios [auto] do menu no R-01, o foco e os alvos de "Componentes" no design-system.md.
 // O HTML de cada página é conferido em src/idiomas/paginas.test.tsx, e a ilha do menu, fora do
 // navegador, em src/ilhas/ilhas.test.tsx.
+import { globSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
@@ -109,6 +111,36 @@ async function chegarAoCopiar(pagina: Page): Promise<Locator> {
   await pagina.locator('#contato').scrollIntoViewIfNeeded();
   await expect(copiar).toBeVisible();
   return copiar;
+}
+
+// Cada seção com ilha, pela pasta (src/secoes/<pasta>/<Nome>.ilha.tsx), com o código dela já rodado.
+async function montarAsSecoes(pagina: Page): Promise<void> {
+  const secoes = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
+  expect(secoes, 'há seção com ilha').toContain('contato');
+  for (const secao of secoes) {
+    const lugar = pagina.locator(`[data-ilha="${secao}"]`);
+    // Pelo script: o Playwright não rola até um lugar vazio, como o do contato antes de montar.
+    await lugar.evaluate((alvo) => alvo.scrollIntoView({ behavior: 'instant' }));
+    await expect(lugar, `a ilha de ${secao} montou`).toHaveAttribute('data-montada', '');
+  }
+  // O React desenha logo depois.
+  await pagina.evaluate(
+    () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+  );
+}
+
+// Todos os elementos à vista que recebem foco, na ordem da página. Cada um leva uma marca: pela
+// posição (nth), um botão que entrasse no meio do caminho trocaria o elemento medido.
+async function focaveisDaPagina(pagina: Page): Promise<Locator[]> {
+  const quantos = await pagina
+    .locator(FOCAVEIS)
+    .filter({ visible: true })
+    .evaluateAll((elementos) => {
+      elementos.forEach((elemento, i) => elemento.setAttribute('data-focavel', String(i)));
+      return elementos.length;
+    });
+  expect(quantos).toBeGreaterThan(10);
+  return Array.from({ length: quantos }, (_, i) => pagina.locator(`[data-focavel="${i}"]`));
 }
 
 // O elemento, com o anel de foco, está na tela, sem nada cortado no alto (WCAG 2.4.11).
@@ -260,9 +292,8 @@ for (const comJavaScript of [true, false]) {
       await aumentarALetra(page, '32px');
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
       await page.keyboard.press('Shift');
-      if (comJavaScript) await chegarAoCopiar(page);
-      const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
-      expect(focaveis.length).toBeGreaterThan(10);
+      if (comJavaScript) await montarAsSecoes(page);
+      const focaveis = await focaveisDaPagina(page);
 
       // O Firefox não rola no foco quem ainda mostra uma linha, e sem script o site não rola por ele
       // (ilhas.tsx): ali, um link de duas linhas pode ficar com a de cima fora da tela.
@@ -458,58 +489,69 @@ test('no desktop, a marca fica no meio do menu, com o estado e o contato nas pon
   expect(estado?.x, 'as duas pontas à mesma distância').toBeCloseTo(direita, 0);
 });
 
-// Até a Figtree chegar, vale a letra do sistema, que pode ser bem mais larga (a Verdana, por
-// exemplo). Se o cabeçalho quebrasse em duas linhas com ela, a página saltaria na troca. O
-// espaço entre as letras faz qualquer letra ficar larga assim, igual em todas as máquinas.
-test('com uma letra de reserva larga, o cabeçalho não muda de altura quando a do site chega', async ({
-  page,
-}) => {
-  const larguras = doProjeto({
-    celular: [1000, 1020, 1040, 1060],
-    tablet: [1080, 1100, 1140, 1179],
-    desktop: [1180, 1200, 1240, 1280],
-  });
-  let entregar = () => {};
-  const espera = new Promise<void>((resolve) => {
-    entregar = resolve;
-  });
-  await page.route('**/*.woff2', async (rota) => {
-    await espera;
-    await rota.fallback();
-  });
-  const altura = () =>
-    page.evaluate(() => document.querySelector('.cabecalho')?.getBoundingClientRect().height);
-
-  for (const idioma of ['pt', 'en']) {
-    await page.setViewportSize({ width: larguras[0] ?? 0, height: 800 });
-    await page.goto(`${site()}/${idioma}/`, { waitUntil: 'domcontentloaded' });
-    const comum = await page
-      .locator('.menu-lista')
-      .evaluate((lista) => lista.getBoundingClientRect().width);
-    await page.locator('.cabecalho :is(a, .rotulo)').evaluateAll((textos) => {
-      for (const texto of textos as HTMLElement[]) {
-        const atual = Number.parseFloat(getComputedStyle(texto).letterSpacing) || 0;
-        const letra = Number.parseFloat(getComputedStyle(texto).fontSize);
-        texto.style.letterSpacing = `${atual + 0.09 * letra}px`;
+// Até a Figtree chegar, vale a letra do sistema, que pode ser bem mais larga. Se o cabeçalho
+// quebrasse em duas linhas com ela, a página saltaria na troca.
+for (const idioma of ['pt', 'en'])
+  test.describe(`a altura do cabeçalho em /${idioma}/, com a letra de reserva`, () => {
+    const larguras = () =>
+      doProjeto({
+        celular: [1000, 1020, 1040, 1060],
+        tablet: [1080, 1100, 1140, 1179],
+        desktop: [1180, 1200, 1240, 1280],
+      });
+    async function afirmarAAltura(pagina: Page, quando: string): Promise<void> {
+      for (const largura of larguras()) {
+        await pagina.setViewportSize({ width: largura, height: 800 });
+        const caixa = await pagina.getByRole('banner').boundingBox();
+        expect(caixa?.height, `${quando}, ${largura} px`).toBe(80);
       }
-    });
-    const larga = await page
-      .locator('.menu-lista')
-      .evaluate((lista) => lista.getBoundingClientRect().width);
-    expect(larga, 'a letra ficou larga').toBeGreaterThan(comum + 40);
-    for (const largura of larguras) {
-      await page.setViewportSize({ width: largura, height: 800 });
-      expect(await altura(), `/${idioma}/, ${largura} px`).toBe(80);
     }
-  }
 
-  entregar();
-  await comAsLetrasDoSite(page);
-  for (const largura of larguras) {
-    await page.setViewportSize({ width: largura, height: 800 });
-    expect(await altura(), `com a letra do site, ${largura} px`).toBe(80);
-  }
-});
+    test('é a mesma antes e depois de a do site chegar', async ({ page }) => {
+      let entregar = () => {};
+      const espera = new Promise<void>((resolve) => {
+        entregar = resolve;
+      });
+      await page.route('**/*.woff2', async (rota) => {
+        await espera;
+        await rota.fallback();
+      });
+      await page.setViewportSize({ width: larguras()[0] ?? 0, height: 800 });
+      // O load espera a letra. A folha de estilo já vale quando o cabeçalho tem a caixa dele.
+      await page.goto(`${site()}/${idioma}/`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('banner')).toHaveCSS('display', 'flex');
+      await afirmarAAltura(page, 'com a letra do sistema');
+
+      entregar();
+      await comAsLetrasDoSite(page);
+      await afirmarAAltura(page, 'com a letra do site');
+    });
+
+    // A Verdana escreve o menu 20% mais largo que a Figtree. Cada máquina tem uma letra de reserva:
+    // esta largura sai da letra do site, e é a mesma em todas.
+    test('não muda com uma letra 20% mais larga', async ({ page }) => {
+      await page.setViewportSize({ width: larguras()[0] ?? 0, height: 800 });
+      await page.goto(`${site()}/${idioma}/`);
+      await comAsLetrasDoSite(page);
+      const larguraDoMenu = () =>
+        page.locator('.menu-lista').evaluate((lista) => lista.getBoundingClientRect().width);
+      const comum = await larguraDoMenu();
+
+      await page.locator('.cabecalho :is(a, .rotulo > *)').evaluateAll((textos) => {
+        for (const texto of textos as HTMLElement[]) {
+          const trecho = document.createRange();
+          trecho.selectNodeContents(texto);
+          const letras = texto.textContent.trim().length;
+          const mais = (0.2 * trecho.getBoundingClientRect().width) / letras;
+          const atual = Number.parseFloat(getComputedStyle(texto).letterSpacing) || 0;
+          texto.style.letterSpacing = `${atual + mais}px`;
+        }
+      });
+
+      expect(await larguraDoMenu(), 'a letra ficou larga').toBeGreaterThan(comum + 30);
+      await afirmarAAltura(page, 'com a letra larga');
+    });
+  });
 
 test('abaixo de 1000 px, a marca fica no meio do cabeçalho', async ({ page }) => {
   await page.setViewportSize({
@@ -844,18 +886,46 @@ test.describe('foco', () => {
   test('de baixo para cima, quem recebe o foco aparece com o anel', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
-    // Todos os botões já na página: um que chega no meio do caminho muda a conta.
-    await chegarAoCopiar(page);
+    // Todos os botões já na página: um que chega depois ficaria sem medir.
+    await montarAsSecoes(page);
     // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
     await page.keyboard.press('Shift');
-    const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
-    expect(focaveis.length).toBeGreaterThan(10);
+    const focaveis = await focaveisDaPagina(page);
 
     for (const elemento of focaveis.reverse()) {
       await receberOFoco(page, elemento);
       await afirmarNaTela(page, elemento);
     }
   });
+});
+
+// Uma ilha que demora e outra que põe um botão no meio da página, como as das próximas seções.
+test('controle: a lista de quem recebe foco espera as ilhas, e um botão a mais não troca ninguém', async ({
+  page,
+}) => {
+  await page.route(/\/assets\/Contato\.ilha-/, async (rota) => {
+    await new Promise((pronto) => setTimeout(pronto, 600));
+    await rota.fallback();
+  });
+  await abrirComAIlha(page);
+  const nomes = (elementos: readonly Locator[]) =>
+    Promise.all(elementos.map((elemento) => elemento.textContent()));
+
+  await montarAsSecoes(page);
+  const marcados = await focaveisDaPagina(page);
+  const porPosicao = await page.locator(FOCAVEIS).filter({ visible: true }).all();
+  const antes = await nomes(marcados);
+  expect(antes).toContain('Copiar e-mail');
+  expect(await nomes(porPosicao)).toEqual(antes);
+
+  await page.getByRole('heading', { level: 2, name: 'Habilidades' }).evaluate((titulo) => {
+    const botao = document.createElement('button');
+    botao.textContent = 'Botão da ilha';
+    titulo.after(botao);
+  });
+
+  expect(await nomes(marcados)).toEqual(antes);
+  expect(await nomes(porPosicao)).not.toEqual(antes);
 });
 
 // O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
@@ -952,7 +1022,10 @@ test.describe('o link focado aparece inteiro', () => {
   test('com o menu aberto numa tela baixa', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
-    await botaoDoMenu(page).click();
+    // Pelo teclado, como quem chega aos links com Tab: depois de um clique, o Firefox não mostra o
+    // anel no foco que vem de um script, e o site só rola por quem tem o anel (ilhas.tsx).
+    await botaoDoMenu(page).focus();
+    await page.keyboard.press('Enter');
     const lista = menu(page).getByRole('list');
     const links = await lista.getByRole('link').all();
     expect(links).toHaveLength(SECOES.length);
