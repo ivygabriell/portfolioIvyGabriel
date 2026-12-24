@@ -48,7 +48,7 @@ function montarFalta(secao: Element, { tirar = [], duplicar }: Falta): void {
   if (duplicar) {
     const copia = achar(duplicar).cloneNode(true) as Element;
     for (const elemento of copia.querySelectorAll('[id]')) elemento.id = `${elemento.id}-copia`;
-    for (const elemento of copia.querySelectorAll('[aria-labelledby]'))
+    for (const elemento of [copia, ...copia.querySelectorAll('[aria-labelledby]')])
       elemento.setAttribute('aria-labelledby', `${elemento.getAttribute('aria-labelledby')}-copia`);
     achar(duplicar).after(copia);
   }
@@ -113,6 +113,7 @@ test.describe('conteúdo (R-19)', () => {
   const pt = {
     idioma: 'pt',
     texto: /^Texto fictício sobre quem eu sou/,
+    segundo: 'Segundo parágrafo fictício, para o texto ter mais de um.',
     softSkills: [
       'Comunicação',
       'Diagnóstico de problemas',
@@ -126,10 +127,12 @@ test.describe('conteúdo (R-19)', () => {
     valor: 'Prêmio fictício',
     link: 'Ver o post sobre o prêmio',
     emissor: 'Escola Fictícia · 60 horas de cursos',
+    grupos: ['Grupo A', 'Grupo B', 'Grupo C', 'Grupo D'],
   };
   const en = {
     idioma: 'en',
     texto: /^Sample text about who I am/,
+    segundo: 'A second sample paragraph, so the text has more than one.',
     softSkills: ['Communication', 'Troubleshooting', 'Quality C', 'Quality D', 'Quality E'],
     estado: 'granted',
     premio: '2nd place at the Sample Event',
@@ -137,6 +140,7 @@ test.describe('conteúdo (R-19)', () => {
     valor: 'Sample prize',
     link: 'See the post about the award',
     emissor: 'Escola Fictícia · 60 hours of courses',
+    grupos: ['Group A', 'Group B', 'Group C', 'Group D'],
   };
 
   test('o texto, as soft skills, o prêmio e as certificações ficam à vista', async ({ page }) => {
@@ -151,6 +155,7 @@ test.describe('conteúdo (R-19)', () => {
     const secao = page.locator(SECAO);
 
     await expect(secao.getByText(caso.texto)).toBeVisible();
+    await expect(secao.getByText(caso.segundo, { exact: true })).toBeVisible();
     for (const nome of caso.softSkills)
       await expect(secao.getByText(`${nome} · ${caso.estado}`, { exact: true })).toBeVisible();
     await expect(secao.getByRole('heading', { level: 3, name: caso.premio })).toBeVisible();
@@ -159,9 +164,13 @@ test.describe('conteúdo (R-19)', () => {
     const link = secao.getByRole('link', { name: caso.link, exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', 'https://exemplo.test/publicacao');
-    const temas = secao.getByRole('list', { name: caso.emissor, exact: true });
-    await expect(temas.getByRole('listitem')).toHaveCount(15);
-    for (const tema of await temas.getByRole('listitem').all()) await expect(tema).toBeVisible();
+    const doEmissor = secao.getByRole('group', { name: caso.emissor, exact: true });
+    await expect(doEmissor).toBeVisible();
+    for (const grupo of caso.grupos)
+      await expect(doEmissor.getByRole('list', { name: grupo, exact: true })).toBeVisible();
+    const temas = doEmissor.getByRole('listitem');
+    await expect(temas).toHaveCount(15);
+    for (const tema of await temas.all()) await expect(tema).toBeVisible();
   });
 
   test('quem ouve recebe cada soft skill com o estado escrito', async ({ page }) => {

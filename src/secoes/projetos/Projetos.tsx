@@ -1,10 +1,9 @@
-// A seção de projetos (R-03): o destaque aberto e, nos outros, o nome, o estado, uma linha, as
-// tecnologias, o botão "Detalhes" e os links. O botão é um <details> nativo: abre e fecha sem
+// A seção de projetos (R-03): o nome, o estado, o resumo, as tecnologias, o botão
+// "Detalhes", com o cliente, e os links. O botão é um <details> nativo: abre e fecha sem
 // JavaScript, e a seção não tem ilha.
 import type { Conteudo, Projeto } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
-import { partesDoProjeto } from './partes';
 
 /** A frase da abertura conta os projetos de finanças do conteúdo; sem nenhum, ela some. */
 export function fraseDosProjetos(idioma: Idioma, { projetos }: Conteudo): string | undefined {
@@ -45,16 +44,11 @@ function Tecnologias({ idioma, projeto }: PropriedadesDoProjeto) {
   );
 }
 
-/** O que não coube na linha à vista. Sem nada para mostrar, o botão some. */
+/** O cliente do trabalho de freelance. Sem ele, o botão some. */
 function Detalhes({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto: boolean }) {
   const textos = TEXTOS[idioma].projetos;
-  const { feitoComIa, cliente, titulo } = projeto;
-  const campos = partesDoProjeto(projeto).detalhes.map(({ campo, texto }) => ({
-    rotulo: textos.rotulos[campo],
-    texto: texto[idioma],
-  }));
-  if (cliente) campos.push({ rotulo: textos.cliente, texto: cliente.nome });
-  if (campos.length === 0 && !feitoComIa) return null;
+  const { cliente, titulo } = projeto;
+  if (!cliente) return null;
   return (
     <details open={aberto}>
       <summary className="projetos-botao">
@@ -63,17 +57,10 @@ function Detalhes({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto:
         {textos.detalhes} <span className="so-leitor">{textos.doProjeto(titulo[idioma])}</span>
       </summary>
       <div className="projetos-conteudo">
-        {campos.length > 0 && (
-          <dl>
-            {campos.map(({ rotulo, texto }) => (
-              <div key={rotulo}>
-                <dt className="projetos-rotulo rotulo">{rotulo}</dt>
-                <dd>{texto}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {feitoComIa && <p className="projetos-ia">{feitoComIa[idioma]}</p>}
+        <dl>
+          <dt className="projetos-rotulo rotulo">{textos.cliente}</dt>
+          <dd>{cliente.nome}</dd>
+        </dl>
       </div>
     </details>
   );
@@ -104,21 +91,11 @@ function Links({ idioma, projeto }: PropriedadesDoProjeto) {
 
 function UmProjeto({ idioma, projeto, aberto }: PropriedadesDoProjeto & { aberto: boolean }) {
   const textos = TEXTOS[idioma].projetos;
-  const { linha } = partesDoProjeto(projeto);
   return (
     <article>
       <h3>{projeto.titulo[idioma]}</h3>
       <p className="projetos-estado">{textos.estados[projeto.estado]}</p>
-      {linha && (
-        <>
-          {aberto && (
-            <p className="projetos-rotulo-da-linha projetos-rotulo rotulo">
-              {textos.rotulos[linha.campo]}
-            </p>
-          )}
-          <p className="projetos-linha">{linha.texto[idioma]}</p>
-        </>
-      )}
+      <p className="projetos-linha">{projeto.resumo[idioma]}</p>
       <Tecnologias idioma={idioma} projeto={projeto} />
       <Detalhes idioma={idioma} projeto={projeto} aberto={aberto} />
       <Links idioma={idioma} projeto={projeto} />

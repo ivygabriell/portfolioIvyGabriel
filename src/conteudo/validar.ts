@@ -1,5 +1,5 @@
 // Confere o conteúdo lido dos arquivos (R-04) e devolve o resultado, em vez de lançar erro:
-// ou o conteúdo pronto para as páginas, já na ordem delas (R-03 e R-11), ou a lista de todos
+// ou o conteúdo pronto para as páginas, já na ordem delas (R-03, R-05 e R-11), ou a lista de todos
 // os problemas, cada um com o arquivo e o campo. Função pura: quem lê os arquivos é o ler.ts.
 import { z } from 'zod';
 import {
@@ -11,6 +11,7 @@ import {
   esquemaDoSite,
   ID,
   type Conteudo,
+  type Experiencia,
   type Habilidade,
   type Projeto,
   type Site,
@@ -143,6 +144,35 @@ function redesDemais(site: Site, arquivo: string): string[] {
   );
 }
 
+/**
+ * As paradas do Ecossistema (R-37): cada uma é um projeto que existe, sem repetir, e só uma é a do
+ * método. O projeto que existe com erro já tem o erro dele, e por isso vale o id do arquivo.
+ */
+function paradasErradas(
+  site: Site,
+  arquivo: string,
+  pasta: string,
+  projetos: readonly ItemLido[],
+): string[] {
+  const existentes = new Set(projetos.map(({ id }) => id));
+  const vistos = new Set<string>();
+  let doMetodo: string | undefined;
+  return (site.ecossistema?.paradas ?? []).flatMap(({ projeto, metodo }, i) => {
+    const parada = `${arquivo}: ecossistema.paradas[${i}]`;
+    const erros: string[] = [];
+    if (!existentes.has(projeto))
+      erros.push(
+        `${parada}.projeto: "${projeto}" não existe em ${pasta}/projetos/; use o nome do arquivo do projeto, sem o .ts, ou apague esta parada`,
+      );
+    else if (vistos.has(projeto)) erros.push(`${parada}.projeto: "${projeto}" já é outra parada`);
+    vistos.add(projeto);
+    if (metodo && doMetodo)
+      erros.push(`${parada}.metodo: só uma parada pode ter metodo: true, e "${doMetodo}" já tem`);
+    if (metodo) doMetodo ??= projeto;
+    return erros;
+  });
+}
+
 /** O caminho do arquivo de uma habilidade, como aparece nos erros. */
 function arquivoDaHabilidade(pasta: string, id: string): string {
   return `${pasta}/habilidades/${id}.ts`;
@@ -209,7 +239,7 @@ const titulos = new Intl.Collator('pt-BR');
 
 /** O projeto de finanças antes do que não é. */
 const financasAntes = (a: Projeto, b: Projeto) =>
-  Number(b.financas !== undefined) - Number(a.financas !== undefined);
+  Number(b.financas ?? false) - Number(a.financas ?? false);
 
 /**
  * A ordem dos projetos na página (R-03): destaques primeiro e, entre eles, os de finanças;
@@ -227,6 +257,24 @@ function antesNaPagina(a: Projeto, b: Projeto): number {
     // Aqui os dois têm início, ou nenhum tem.
     maisNovoAntes(a.inicio ?? '', b.inicio ?? '') ||
     titulos.compare(a.titulo.pt, b.titulo.pt)
+  );
+}
+
+/** O fim que ordena: sem data nenhuma e sem a marca de atual, não se sabe, e vai para o fim. */
+const fimQueOrdena = ({ inicio, fim, atual }: Experiencia) =>
+  fim ?? (inicio || atual ? EM_ANDAMENTO : '');
+
+/**
+ * A ordem das experiências na página (R-05): desenvolvimento antes de suporte; em cada área, a mais
+ * recente pelo fim (a que ainda corre vem antes); com o mesmo fim, o início mais novo; e, por
+ * último, o papel em português, para a ordem ser a mesma nas duas páginas.
+ */
+function experienciaAntesNaPagina(a: Experiencia, b: Experiencia): number {
+  return (
+    Number(b.area === 'desenvolvimento') - Number(a.area === 'desenvolvimento') ||
+    maisNovoAntes(fimQueOrdena(a), fimQueOrdena(b)) ||
+    maisNovoAntes(a.inicio ?? '', b.inicio ?? '') ||
+    titulos.compare(a.papel.pt, b.papel.pt)
   );
 }
 
@@ -272,11 +320,16 @@ export function validarConteudo(
   if (!site?.ok) return { ok: false, erros: erros.sort() };
   erros.push(...categoriasRepetidas(site.valor, arquivoDoSite));
   erros.push(...redesDemais(site.valor, arquivoDoSite));
+  erros.push(...paradasErradas(site.valor, arquivoDoSite, pasta, porPasta.projetos));
   const habilidades = ordenarHabilidades(pasta, site.valor, conteudo.habilidades, erros);
 
   if (erros.length > 0) return { ok: false, erros: erros.sort() };
   const projetos = [...conteudo.projetos].sort(antesNaPagina);
-  return { ok: true, valor: { site: site.valor, ...conteudo, projetos, habilidades } };
+  const experiencias = [...conteudo.experiencias].sort(experienciaAntesNaPagina);
+  return {
+    ok: true,
+    valor: { site: site.valor, ...conteudo, projetos, experiencias, habilidades },
+  };
 }
 
 const EXEMPLO =

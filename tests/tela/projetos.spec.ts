@@ -78,7 +78,7 @@ test.describe('cada projeto (R-03)', () => {
       projetos: [
         ['Projeto fictício', 'Concluído'],
         ['Projeto com planejada', 'Em construção'],
-        ['Outro projeto fictício', 'Em construção'],
+        ['Outro projeto fictício', 'Em início'],
         ['Projeto mínimo', 'Arquivado'],
       ],
     },
@@ -89,7 +89,7 @@ test.describe('cada projeto (R-03)', () => {
       projetos: [
         ['Sample project', 'Completed'],
         ['Project with planned items', 'In progress'],
-        ['Another sample project', 'In progress'],
+        ['Another sample project', 'Early stage'],
         ['Minimal project', 'Archived'],
       ],
     },
@@ -100,7 +100,7 @@ test.describe('cada projeto (R-03)', () => {
       projetos: [
         ['Projeto fictício', 'Concluído'],
         ['Projeto com planejada', 'Em construção'],
-        ['Outro projeto fictício', 'Em construção'],
+        ['Outro projeto fictício', 'Em início'],
         ['Projeto mínimo', 'Arquivado'],
       ],
     },
@@ -157,9 +157,9 @@ test.describe('botão "Detalhes"', () => {
       const destaque = page.locator(PROJETOS).first();
       const linha = projeto(page, FECHADO);
       const botao = linha.locator('summary');
-      const texto = linha.getByText('Uma decisão técnica que tomei.');
+      const texto = linha.getByText('Padaria Fictícia');
 
-      await expect(destaque.getByText('Uma decisão técnica que tomei.')).toBeVisible();
+      await expect(destaque.getByText('Mercado Fictício')).toBeVisible();
       await expect(botao).toHaveAccessibleName(`Detalhes de ${FECHADO}`);
       await expect(texto).toBeHidden();
       // Cada projeto do motor aciona de um jeito.
@@ -283,7 +283,7 @@ type Caixa = { nome: string; x: number; y: number; largura: number; altura: numb
 async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]> {
   return pagina
     .locator(
-      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-rotulo-da-linha, .projetos-planejada, .projetos-ia, .projetos-sem-demonstracao)`,
+      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-planejada, .projetos-sem-demonstracao)`,
     )
     .evaluateAll(
       (elementos, anel) =>
@@ -385,8 +385,8 @@ test.describe('nada transborda nem se cobre', () => {
     });
     await page.goto(`${site()}/pt/`);
     await abrirDetalhes(page, true);
-    const textos = page.locator(`${PROJETOS} :is(h3, .projetos-linha, li, dd, .projetos-ia)`);
-    await expect(page.locator(`${PROJETOS} .projetos-ia`).first()).toBeVisible();
+    const textos = page.locator(`${PROJETOS} :is(h3, .projetos-linha, li, dd)`);
+    await expect(page.locator(`${PROJETOS} dd`).first()).toBeVisible();
     await textos.evaluateAll((lista) => {
       for (const texto of lista)
         texto.textContent = 'Infraestruturacomocodigoeobservabilidade'.repeat(3);
@@ -441,7 +441,7 @@ test.describe('acessibilidade da seção', () => {
   const analisar = (pagina: Page) =>
     new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze();
 
-  // Os três estados, com e sem demonstração, com e sem repositório, a planejada e o mínimo estão
+  // Os quatro estados, com e sem demonstração, com e sem repositório, a planejada e o mínimo estão
   // todos nas fixtures: o teste afirma cada um na tela antes do axe.
   for (const abertos of [false, true])
     test(`com os detalhes ${abertos ? 'todos abertos' : 'todos fechados'}, o axe não acusa nada`, async ({
@@ -450,14 +450,19 @@ test.describe('acessibilidade da seção', () => {
       const [idioma, estados, aviso, planejada] = doProjeto({
         celular: [
           'pt',
-          ['Concluído', 'Em construção', 'Arquivado'],
+          ['Concluído', 'Em construção', 'Em início', 'Arquivado'],
           'Sem demonstração online',
           'planejada',
         ],
-        tablet: ['en', ['Completed', 'In progress', 'Archived'], 'No live demo', 'planned'],
+        tablet: [
+          'en',
+          ['Completed', 'In progress', 'Early stage', 'Archived'],
+          'No live demo',
+          'planned',
+        ],
         desktop: [
           'pt',
-          ['Concluído', 'Em construção', 'Arquivado'],
+          ['Concluído', 'Em construção', 'Em início', 'Arquivado'],
           'Sem demonstração online',
           'planejada',
         ],
