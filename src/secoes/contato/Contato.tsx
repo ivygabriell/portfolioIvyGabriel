@@ -27,7 +27,7 @@ export function Contato({ idioma, conteudo, curriculo }: Propriedades) {
   ].filter((link): link is [string, string] => Boolean(link[1]));
 
   return (
-    <div className="contato">
+    <div className="contato inicio-coluna">
       <p className="rotulo">{textos.rodape.email}</p>
       <a id={EMAIL} className="link" href={`mailto:${email}`}>
         {email}

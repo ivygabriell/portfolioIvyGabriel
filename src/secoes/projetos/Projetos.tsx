@@ -25,21 +25,21 @@ function Tecnologias({ idioma, projeto }: PropriedadesDoProjeto) {
   return (
     <div className="projetos-tecnologias">
       {tecnologias && (
-        <ul aria-label={textos.tecnologias}>
+        <ul className="inicio-fila" aria-label={textos.tecnologias}>
           {tecnologias.map((nome) => (
             <li key={nome}>{nome}</li>
           ))}
         </ul>
       )}
       {tecnologiasPlanejadas && (
-        <>
-          <ul aria-label={textos.tecnologiasPlanejadas}>
+        <div className="inicio-fila">
+          <ul className="inicio-fila" aria-label={textos.tecnologiasPlanejadas}>
             {tecnologiasPlanejadas.map((nome) => (
               <li key={nome}>{nome}</li>
             ))}
           </ul>
           <p className="projetos-planejada">{textos.planejada}</p>
-        </>
+        </div>
       )}
     </div>
   );

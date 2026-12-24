@@ -25,6 +25,10 @@
   padding-block: var(--espaco-3);
   cursor: pointer;
   font-weight: var(--peso-negrito);
+  /* Um rem a mais que a margem comum (base.css). No foco, o Firefox não rola quando sobra mais de
+     uma linha do alvo abaixo da folga: com 2rem, o botão podia parar com o anel embaixo do
+     cabeçalho. */
+  scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 3rem);
 }
 
 /* Botões ou links lado a lado, que descem quando não cabem. */
@@ -34,4 +38,17 @@
   align-items: center;
   margin-top: var(--espaco-4);
   gap: var(--espaco-3) var(--espaco-5);
+}
+
+/* Um embaixo do outro, sem que o anel de foco de um encoste no vizinho. */
+.inicio-coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espaco-4);
+}
+
+/* Aqui, quem separa é o vão. */
+.inicio :is(.inicio-fila, .inicio-coluna) > * {
+  margin-block: 0;
 }
