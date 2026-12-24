@@ -149,14 +149,21 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     });
     await pagina.addInitScript(() => {
       const LETRAS = ['--fonte-nome', '--fonte-texto'];
+      const tirar = () => {
+        for (const letra of LETRAS) document.documentElement.style.setProperty(letra, 'serif');
+      };
+      // No Firefox o <html> já existe aqui; nos outros, ele ainda vai chegar.
       const espera = new MutationObserver(() => {
         espera.disconnect();
-        for (const letra of LETRAS) document.documentElement.style.setProperty(letra, 'serif');
+        tirar();
       });
-      espera.observe(document, { childList: true });
+      if (document.documentElement) tirar();
+      else espera.observe(document, { childList: true });
       addEventListener(
         'load',
         () => {
+          const semPedido = [...document.fonts].every((letra) => letra.status === 'unloaded');
+          document.documentElement.dataset.letrasNaCarga = semPedido ? 'sem pedido' : 'pedidas';
           for (const letra of LETRAS) document.documentElement.style.removeProperty(letra);
         },
         { capture: true },
@@ -164,7 +171,11 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     });
     return async () => {
       const altura = () => pagina.evaluate(() => document.documentElement.scrollHeight);
-      await expect.poll(() => pedidas.length, 'as letras pedidas depois da carga').toBe(4);
+      await expect.poll(() => pedidas.length, 'as quatro letras do site pedidas').toBe(4);
+      await expect(pagina.locator('html'), 'nenhuma letra pedida antes da carga').toHaveAttribute(
+        'data-letras-na-carga',
+        'sem pedido',
+      );
       const antes = await altura();
       soltar();
       await pagina.evaluate(async () => {
@@ -176,8 +187,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 
   test('as letras do site chegam depois da âncora, e a seção fica no lugar', async ({ page }) => {
     const soltarAsLetras = await segurarAsLetrasNaRede(page);
-    // Sem esperar a carga: o Firefox só a dá por terminada com as letras, que estão presas.
-    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
+    await page.goto(`${site()}/pt/#contato`);
     await expect(page.getByRole('heading', { name: 'Contato' })).toBeFocused();
 
     await soltarAsLetras();
@@ -187,9 +197,10 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 
   test('quem já rolou a página fica onde está quando as letras chegam', async ({ page }) => {
     const soltarAsLetras = await segurarAsLetrasNaRede(page);
-    // Sem esperar a carga: o Firefox só a dá por terminada com as letras, que estão presas.
-    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
+    await page.goto(`${site()}/pt/#contato`);
     await expect(page.getByRole('heading', { name: 'Contato' })).toBeFocused();
+    // O botão do menu aparece quando o script das ilhas já rodou, e com ele os ouvintes do gesto.
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
     await page.mouse.move(180, 200);
     await page.mouse.wheel(0, -20_000);
     await expect.poll(() => page.evaluate(() => scrollY), 'a pessoa rolou ao topo').toBe(0);
