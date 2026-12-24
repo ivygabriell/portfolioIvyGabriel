@@ -160,7 +160,15 @@ async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string)
   await expect(pagina.getByRole('heading', { name: titulo })).toBeFocused();
   await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
   await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
+  await expect.poll(() => alturaNaTela(pagina, ancora), 'a seção no lugar da âncora').toBe(96);
 }
+
+// Os 96 px do desenho: 64 do cabeçalho e 32 de folga (base.css).
+const alturaNaTela = (pagina: Page, id: string) =>
+  pagina.evaluate(
+    (id) => Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? NaN),
+    id,
+  );
 
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
   test.beforeEach(async ({ page }) => {
@@ -185,6 +193,74 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 
     await expect(page).toHaveURL(`${site()}/pt/#contato`);
     await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  // A ordem medida no Linux do CI (#168): a carga acaba antes do primeiro desenho, a página pede as
+  // letras do site só depois dela, chega à seção com a letra de reserva, e as do site vêm por último.
+  // Aqui, a página abre sem as letras do site até a carga, e a rede as segura até a chegada.
+  async function segurarAsLetrasNaRede(pagina: Page): Promise<() => Promise<void>> {
+    let soltar = () => {};
+    const soltas = new Promise<void>((pronto) => (soltar = pronto));
+    const pedidas: string[] = [];
+    await pagina.route('**/fontes/**/*.woff2', async (rota) => {
+      pedidas.push(rota.request().url());
+      await soltas;
+      await rota.fallback();
+    });
+    await pagina.addInitScript(() => {
+      const LETRAS = ['--fonte-nome', '--fonte-texto'];
+      const espera = new MutationObserver(() => {
+        espera.disconnect();
+        for (const letra of LETRAS) document.documentElement.style.setProperty(letra, 'serif');
+      });
+      espera.observe(document, { childList: true });
+      addEventListener(
+        'load',
+        () => {
+          for (const letra of LETRAS) document.documentElement.style.removeProperty(letra);
+        },
+        { capture: true },
+      );
+    });
+    return async () => {
+      const altura = () => pagina.evaluate(() => document.documentElement.scrollHeight);
+      await expect.poll(() => pedidas.length, 'as letras pedidas depois da carga').toBe(4);
+      const antes = await altura();
+      soltar();
+      await pagina.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      expect(await altura(), 'as letras mudaram a altura da página').not.toBe(antes);
+    };
+  }
+
+  test('as letras do site chegam depois da âncora, e a seção fica no lugar', async ({ page }) => {
+    const soltarAsLetras = await segurarAsLetrasNaRede(page);
+    // Sem esperar a carga: o Firefox só a dá por terminada com as letras, que estão presas.
+    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { name: 'Contato' })).toBeFocused();
+
+    await soltarAsLetras();
+
+    await afirmarASecaoNaTela(page, 'contato', 'Contato');
+  });
+
+  test('quem já rolou a página fica onde está quando as letras chegam', async ({ page }) => {
+    const soltarAsLetras = await segurarAsLetrasNaRede(page);
+    // Sem esperar a carga: o Firefox só a dá por terminada com as letras, que estão presas.
+    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { name: 'Contato' })).toBeFocused();
+    await page.mouse.move(180, 200);
+    await page.mouse.wheel(0, -20_000);
+    await expect.poll(() => page.evaluate(() => scrollY), 'a pessoa rolou ao topo').toBe(0);
+
+    await soltarAsLetras();
+    // A correção, se viesse, viria até o quadro seguinte.
+    await page.evaluate(
+      () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+    );
+
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   test('controle: acusa a seção que não existe no destino', async ({ page }) => {

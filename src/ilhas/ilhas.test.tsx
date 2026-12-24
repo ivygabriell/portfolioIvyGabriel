@@ -51,12 +51,32 @@ function simularALargura() {
 }
 let mudarALargura: (larga: boolean) => void;
 
+// Nem document.fonts. As letras ficam prontas quando o teste pede.
+function simularAsLetras() {
+  let aprontar = () => {};
+  const ready = new Promise<void>((pronto) => (aprontar = pronto));
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+  return async () => {
+    aprontar();
+    await ready;
+  };
+}
+let aprontarAsLetras: () => Promise<void>;
+
+// Cada teste importa a ilha de novo na mesma janela: os ouvintes do anterior saem com ele.
+const ouvir = vi.spyOn(window, 'addEventListener');
+
 beforeEach(() => {
   vi.resetModules();
   mudarALargura = simularALargura();
+  aprontarAsLetras = simularAsLetras();
 });
 
 afterEach(() => {
+  for (const [tipo, ouvinte, opcoes] of ouvir.mock.calls)
+    window.removeEventListener(tipo, ouvinte, opcoes);
+  ouvir.mockClear();
+  delete document.documentElement.dataset.carregada;
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -66,14 +86,89 @@ it('não faz nada numa página sem ilha', async () => {
   expect(document.body.childNodes).toHaveLength(0);
 });
 
-it('a página só é marcada como carregada depois da carga', async () => {
+it('a página só é marcada como carregada depois da carga e das letras do site', async () => {
   await import('./ilhas');
+  await aprontarAsLetras();
   expect(document.documentElement.dataset.carregada).toBeUndefined();
 
   window.dispatchEvent(new Event('load'));
 
-  expect(document.documentElement.dataset.carregada).toBe('');
-  delete document.documentElement.dataset.carregada;
+  await waitFor(() => expect(document.documentElement.dataset.carregada).toBe(''));
+});
+
+// O jsdom não rola: aqui se vê quando a ilha pede a rolagem. A seção no lugar, no navegador, está
+// em tests/tela/idiomas.spec.ts.
+describe('a seção da âncora quando as letras do site ficam prontas (#168)', () => {
+  const rolar = vi.fn();
+  const abrir = async (type: string) => {
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as never]);
+    await import('./ilhas');
+    window.dispatchEvent(new Event('load'));
+  };
+  const terminar = async () => {
+    await aprontarAsLetras();
+    await waitFor(() => expect(document.documentElement.dataset.carregada).toBe(''));
+  };
+
+  beforeEach(() => {
+    const secao = document.createElement('h2');
+    secao.id = 'contato';
+    secao.scrollIntoView = rolar;
+    document.body.append(secao);
+    // Só depois da seção: o jsdom não marca como alvo quem chega mais tarde.
+    location.hash = '#contato';
+  });
+
+  afterEach(() => {
+    vi.mocked(performance.getEntriesByType).mockRestore();
+    rolar.mockReset();
+    location.hash = '';
+  });
+
+  it('volta à seção uma vez, só com as letras prontas e antes de a rolagem ficar suave', async () => {
+    const suaveAoRolar: unknown[] = [];
+    rolar.mockImplementation(() => suaveAoRolar.push(document.documentElement.dataset.carregada));
+    await abrir('navigate');
+    expect(rolar).not.toHaveBeenCalled();
+
+    await terminar();
+
+    expect(suaveAoRolar).toEqual([undefined]);
+  });
+
+  it.each(['wheel', 'touchmove', 'pointerdown', 'keydown'])(
+    'não se mexe depois de um gesto da pessoa: %s',
+    async (gesto) => {
+      await abrir('navigate');
+      window.dispatchEvent(new Event(gesto));
+
+      await terminar();
+
+      expect(rolar).not.toHaveBeenCalled();
+    },
+  );
+
+  it('não volta ao título do topo: nada acima dele muda de altura', async () => {
+    const topo = document.createElement('h1');
+    topo.id = 'topo';
+    topo.scrollIntoView = rolar;
+    document.body.prepend(topo);
+    location.hash = '#topo';
+    expect(document.querySelector(':target')).toBe(topo);
+    await abrir('navigate');
+
+    await terminar();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
+  it.each(['reload', 'back_forward'])('não mexe na rolagem devolvida: %s', async (tipo) => {
+    await abrir(tipo);
+
+    await terminar();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
 });
 
 describe('ilha do menu', () => {
