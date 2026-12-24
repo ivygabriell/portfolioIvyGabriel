@@ -9,10 +9,11 @@ import { porNaPagina } from '../../ilhas/apoio-dos-testes';
 import { Certificacoes } from './Certificacoes';
 import { montar } from './Certificacoes.ilha';
 
-/** Uma animação pedida: em qual fita, com quanto de espera, e se rola (o bot gira) ou só pula. */
+/** Uma animação pedida: em qual fita, a espera, a duração, e se rola (o bot gira) ou só pula. */
 interface Pedida {
   fita: number;
   espera: number;
+  dura: number;
   rola: boolean;
 }
 
@@ -25,7 +26,8 @@ let topoDasFitas: number;
 const cena = () => document.querySelector<HTMLElement>('.certificacoes') as HTMLElement;
 const fitas = () => [...document.querySelectorAll<HTMLElement>('.certificacoes-fita')];
 const enroladas = () => cena().dataset.enroladas !== undefined;
-const roladas = () => pedidas.filter(({ rola }) => rola).map(({ fita, espera }) => [fita, espera]);
+const roladas = () =>
+  pedidas.filter(({ rola }) => rola).map(({ fita, espera, dura }) => [fita, espera, dura]);
 const pulos = () => pedidas.filter(({ rola }) => !rola).map(({ fita }) => fita);
 
 /** Todas as animações chegam ao fim, inclusive as que uma delas começa ao terminar. */
@@ -65,10 +67,12 @@ beforeEach(async () => {
     } as unknown as Animation;
     correndo.set(animacao, this);
     // A tira se abre junto com o bot: conta só o bot.
+    const { delay = 0, duration } = tempo as KeyframeAnimationOptions;
     if (!this.matches('.certificacoes-tira'))
       pedidas.push({
         fita: fitas().findIndex((fita) => fita.contains(this)),
-        espera: Number((tempo as KeyframeAnimationOptions).delay ?? 0),
+        espera: delay,
+        dura: Number(duration),
         rola: 'rotate' in (quadros ?? {}),
       });
     return animacao;
@@ -98,13 +102,12 @@ describe('ilha das certificações (R-19)', () => {
   // Se o HTML da ilha não fosse o do build, o React jogaria fora os elementos e faria outros.
   it('monta sobre o HTML do build, e as fitas continuam sendo os mesmos elementos', () => {
     const doBuild = fitas();
-    expect(doBuild).toHaveLength(4);
 
     montarAsFitas();
     porNaTela(true);
 
     expect(cena().dataset.anima).toBe('true');
-    expect(fitas().every((fita, i) => fita === doBuild[i])).toBe(true);
+    expect(fitas().map((fita, i) => fita === doBuild[i])).toEqual([true, true, true, true]);
   });
 
   it('montadas fora da tela, as fitas se enrolam e abrem em fila quando a seção entra', () => {
@@ -116,10 +119,10 @@ describe('ilha das certificações (R-19)', () => {
 
     expect(enroladas()).toBe(false);
     expect(roladas()).toEqual([
-      [0, 0],
-      [1, 230],
-      [2, 460],
-      [3, 690],
+      [0, 0, 1500],
+      [1, 230, 1500],
+      [2, 460, 1500],
+      [3, 690, 1500],
     ]);
   });
 
@@ -181,7 +184,7 @@ describe('ilha das certificações (R-19)', () => {
 
     getSelection()?.removeAllRanges();
     fireEvent.click(fita);
-    expect(roladas()).toEqual([[1, 0]]);
+    expect(roladas()).toEqual([[1, 0, 1100]]);
   });
 
   it('fora da tela, tudo para, e as fitas ficam abertas', () => {

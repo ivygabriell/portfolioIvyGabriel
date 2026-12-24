@@ -254,22 +254,26 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
 });
 
 test.describe('acessibilidade da seção', () => {
-  test('no alto contraste, que tira o fundo, a fita continua com contorno', async ({ page }) => {
+  // O alto contraste troca o fundo pelo da página, e aí quem mostra a forma é o contorno. O WebKit
+  // não tem esse modo: nele, o fundo continua.
+  test('no alto contraste, a fita ainda se distingue da página', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto(`${site()}/pt/`);
 
-    const [contorno, pagina] = await fitas(page)
+    const { daPagina, daFita } = await fitas(page)
       .first()
       .evaluate((fita) => {
         const tira = fita.querySelector('.certificacoes-tira');
         if (!tira) throw new Error('fita sem tira');
-        return [
-          getComputedStyle(tira).outlineColor,
-          getComputedStyle(document.body).backgroundColor,
-        ];
+        const { backgroundColor, outlineColor, outlineStyle } = getComputedStyle(tira);
+        return {
+          daPagina: getComputedStyle(document.body).backgroundColor,
+          // Sem o traço, a cor do contorno existe no estilo, e não na tela.
+          daFita: outlineStyle === 'none' ? [backgroundColor] : [backgroundColor, outlineColor],
+        };
       });
-    expect(contorno).toMatch(/^rgb\(/);
-    expect(contorno).not.toBe(pagina);
+    const TRANSPARENTE = 'rgba(0, 0, 0, 0)';
+    expect(daFita.filter((cor) => cor !== daPagina && cor !== TRANSPARENTE)).not.toEqual([]);
   });
 
   test('a seção não tem violação do axe', async ({ page }) => {
