@@ -109,12 +109,21 @@ test.describe('destinos (R-06)', () => {
       const link = secao(page).getByRole('link', { name: nome });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', destino);
+      // O desenho dos olhos é maior que a tela, e passa por cima: o clique tem de chegar ao link.
+      await link.click({ trial: true });
     }
     await expect(secao(page).getByRole('button')).toHaveCount(0);
     await expect(mensagem(page)).toHaveCount(0);
     // No topo e no contato.
     await expect(curriculos(page).filter({ visible: true })).toHaveCount(2);
   });
+});
+
+test('com a ilha, cada opção e o e-mail recebem o clique', async ({ page }) => {
+  await abrirNoContato(page);
+  for (const alvo of await secao(page).locator('a, button').all())
+    await alvo.click({ trial: true });
+  expect(await secao(page).locator('a, button').count()).toBe(5);
 });
 
 test.describe('currículo (R-12)', () => {
@@ -246,7 +255,29 @@ const seCruzam = (uma: Caixa, outra: Caixa) =>
   uma.y + FOLGA < outra.y + outra.altura &&
   outra.y + FOLGA < uma.y + uma.altura;
 
-// Os pares que se cobrem e o que passa da tela.
+// Os botões em que as letras passam da borda: a caixa do botão sozinha não o mostra.
+const comOTextoCortado = (pagina: Page, folga: number) =>
+  secao(pagina)
+    .locator('.contato-botao')
+    .evaluateAll(
+      (botoes, sobra) =>
+        botoes
+          .filter((botao) => {
+            const letras = document.createRange();
+            letras.selectNodeContents(botao);
+            const [dentro, fora] = [letras.getBoundingClientRect(), botao.getBoundingClientRect()];
+            return (
+              dentro.left < fora.left - sobra ||
+              dentro.right > fora.right + sobra ||
+              dentro.top < fora.top - sobra ||
+              dentro.bottom > fora.bottom + sobra
+            );
+          })
+          .map((botao) => `${botao.textContent ?? ''} cortado`),
+      folga,
+    );
+
+// Os pares que se cobrem, o que passa da tela e o texto cortado.
 async function defeitos(pagina: Page): Promise<string[]> {
   const caixas = await caixasDaSecao(pagina);
   const largura = await pagina.evaluate(() => document.documentElement.clientWidth);
@@ -260,6 +291,7 @@ async function defeitos(pagina: Page): Promise<string[]> {
     ...caixas
       .filter((um) => um.x < 0 || um.x + um.largura > largura)
       .map((um) => `${um.nome} fora`),
+    ...(await comOTextoCortado(pagina, FOLGA)),
   ];
 }
 
@@ -297,11 +329,25 @@ test.describe('nada transborda nem se cobre', () => {
       page,
       `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
     );
+    await acrescentarRegra(page, `${SECAO} p { margin-bottom: 2em !important }`);
     for (const width of doProjeto<readonly number[]>(LARGURAS)) {
       await page.setViewportSize({ width, height: 720 });
 
       expect(await defeitos(page), `${width} px`).toEqual([]);
     }
+  });
+
+  test('controle: acusa o texto que não cabe no botão', async ({ page }) => {
+    await abrirNoContato(page);
+    await page.setViewportSize({ width: 320, height: 720 });
+    expect(await defeitos(page)).toEqual([]);
+
+    await acrescentarRegra(
+      page,
+      '.contato-botao { padding: 0 3rem !important; overflow: hidden; white-space: nowrap }',
+    );
+
+    expect(await defeitos(page)).toContain('Currículo (PDF) cortado');
   });
 
   // As linhas em que as letras do e-mail se dividem.
@@ -468,6 +514,16 @@ test.describe('as cores', () => {
       expect(aneis.map(({ nome: qual }) => qual)).toEqual([nome]);
       for (const { anel = '', fundoDaSecao } of aneis)
         expect(razao(anel, fundoDaSecao), 'anel de foco').toBeGreaterThanOrEqual(3);
+      // Os olhos e a borda das opções também aparecem sobre o fundo.
+      const desenhos = await secao(page).evaluate((raiz) => [
+        ...[...raiz.querySelectorAll('[data-olho]')].map((olho) => getComputedStyle(olho).fill),
+        ...[...raiz.querySelectorAll('.contato-botao')].map(
+          (botao) => getComputedStyle(botao).borderTopColor,
+        ),
+      ]);
+      expect(desenhos).toHaveLength(6);
+      for (const desenho of desenhos)
+        expect(razao(desenho, FUNDOS[nome]), `olho ou borda: ${desenho}`).toBeGreaterThanOrEqual(3);
       // A cor não é a única pista: só a ligada tem o fundo cheio.
       expect(
         lidos.filter(({ atras, fundoDaSecao }) => atras !== fundoDaSecao).map((um) => um.nome),
@@ -485,8 +541,11 @@ test.describe('as cores', () => {
     await expect(rosto(page)).toHaveCSS('background-color', FUNDOS.LinkedIn);
     await page.getByRole('heading', { name: 'Contato' }).hover();
 
-    await expect(opcao(page, 'LinkedIn')).toBeVisible();
-    await expect(rosto(page)).toHaveCSS('background-color', FUNDOS.LinkedIn);
+    // Mais que os 260 ms da troca: se ela voltasse, já teria voltado.
+    await page.waitForTimeout(400);
+    expect(await rosto(page).evaluate((um) => getComputedStyle(um).backgroundColor)).toBe(
+      FUNDOS.LinkedIn,
+    );
   });
 
   test('sem JavaScript, a cor segue o ponteiro e o foco, e volta ao laranja', async ({ page }) => {
@@ -501,6 +560,68 @@ test.describe('as cores', () => {
     await opcao(page, 'GitHub').hover();
     await expect(rosto(page)).toHaveCSS('background-color', FUNDOS.GitHub);
   });
+});
+
+test.describe('a grade das opções, abaixo de 1000 px', () => {
+  // Aqui a folha também chega como a quem desligou o JavaScript, como em estrutura.spec.ts.
+  async function comoSemScripting(pagina: Page): Promise<void> {
+    await semJavaScript(pagina);
+    await pagina.route(`${site()}/**`, async (rota) => {
+      if (rota.request().resourceType() !== 'stylesheet') return rota.fallback();
+      const resposta = await rota.fetch();
+      const folha = await resposta.text();
+      const body = folha
+        .replaceAll(/\(scripting: ?enabled\)/g, '(width < 0px)')
+        .replaceAll(/\(scripting: ?none\)/g, '(width >= 0px)');
+      if (body === folha) throw new Error('a folha do site não pergunta por scripting');
+      return rota.fulfill({ response: resposta, body });
+    });
+  }
+  /** As opções de cada linha, na ordem. */
+  const linhas = (pagina: Page) =>
+    secao(pagina)
+      .locator('.contato-opcao')
+      .filter({ visible: true })
+      .evaluateAll((opcoes) => {
+        const porAltura = new Map<number, string[]>();
+        for (const uma of opcoes) {
+          const altura = Math.round(uma.getBoundingClientRect().y);
+          porAltura.set(altura, [...(porAltura.get(altura) ?? []), uma.textContent ?? '']);
+        }
+        return [...porAltura.values()];
+      });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 999 }),
+      height: 720,
+    });
+  });
+
+  for (const [caminho, comAIlha, semScript] of [
+    [
+      '/pt/',
+      [
+        ['Copiar e-mail', 'Currículo (PDF)'],
+        ['LinkedIn', 'GitHub'],
+      ],
+      [['Currículo (PDF)'], ['LinkedIn', 'GitHub']],
+    ],
+    ['/en/', [['Copy email'], ['LinkedIn', 'GitHub']], [['LinkedIn', 'GitHub']]],
+  ] as const) {
+    test(`em ${caminho}, com a ilha, a que sobra ocupa a linha toda`, async ({ page }) => {
+      await abrirNoContato(page, caminho);
+
+      expect(await linhas(page)).toEqual(comAIlha);
+    });
+
+    test(`em ${caminho}, sem JavaScript, o lugar do copiar some`, async ({ page }) => {
+      await comoSemScripting(page);
+      await page.goto(`${site()}${caminho}`);
+
+      expect(await linhas(page)).toEqual(semScript);
+    });
+  }
 });
 
 test.describe('a subida da seção', () => {
@@ -596,12 +717,24 @@ test.describe('o movimento', () => {
       .locator('[data-olho]')
       .evaluateAll((desenhos) => desenhos.map((desenho) => desenho.getAttribute('d')));
 
-  test('a cor passeia sozinha enquanto ninguém mexe', async ({ page }) => {
-    await abrirNoContato(page);
-
-    await expect(rosto(page)).toHaveCSS('background-color', FUNDOS['Currículo (PDF)'], {
-      timeout: 10_000,
+  // Quanto o meio dos dois olhos está à direita do meio da seção: piscar não muda isso.
+  const paraADireita = (pagina: Page) =>
+    secao(pagina).evaluate((raiz) => {
+      const meio = (item: Element) => {
+        const { x, width } = item.getBoundingClientRect();
+        return x + width / 2;
+      };
+      const dosOlhos = [...raiz.querySelectorAll('[data-olho]')].map(meio);
+      return dosOlhos.reduce((soma, um) => soma + um, 0) / dosOlhos.length - meio(raiz);
     });
+
+  test('a cor passeia sozinha enquanto ninguém mexe, e os olhos vão com ela', async ({ page }) => {
+    await abrirNoContato(page);
+    // O copiar fica à esquerda, e o GitHub, à direita.
+    await expect.poll(() => paraADireita(page), 'olham o copiar').toBeLessThan(-5);
+
+    await expect(rosto(page)).toHaveCSS('background-color', FUNDOS.GitHub, { timeout: 15_000 });
+    await expect.poll(() => paraADireita(page), 'olham o GitHub').toBeGreaterThan(5);
   });
 
   test('com o ponteiro em qualquer opção, os olhos não cobrem nenhuma delas', async ({ page }) => {

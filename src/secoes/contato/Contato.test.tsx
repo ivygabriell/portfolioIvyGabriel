@@ -1,6 +1,7 @@
 // A seção de contato no HTML do build (R-06 e R-12), sem rodar script: o que vale aqui vale
 // também sem JavaScript. A ilha é conferida em Contato.ilha.test.tsx, e a seção no navegador, em
 // tests/tela/contato.spec.ts.
+import { readFile } from 'node:fs/promises';
 import { renderToString } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { lerHtml } from '../../../scripts/ler-html.mjs';
@@ -98,6 +99,16 @@ describe('o número de letras do e-mail', () => {
 
     expect(link?.dataset.dezenas).toBe('9');
     expect(link?.dataset.unidades).toBe('9');
+  });
+
+  it('o CSS sabe ler cada um dos dez algarismos, nos dois lugares', async () => {
+    const css = await readFile('src/secoes/contato/Contato.css', 'utf8');
+
+    for (const lugar of ['dezenas', 'unidades'])
+      for (let algarismo = 0; algarismo <= 9; algarismo += 1)
+        expect(css).toMatch(
+          new RegExp(`\\[data-${lugar}='${algarismo}'\\] \\{\\s*--${lugar}: ${algarismo};`),
+        );
   });
 });
 

@@ -50,10 +50,21 @@ afterEach(() => {
 
 const CURRICULO = { endereco: '/curriculo/pt.pdf', arquivo: 'nome-legivel' };
 
-async function abrirOContato(): Promise<HTMLElement> {
+// Com 'tudo', as quatro opções; sem o currículo, três; 'só o e-mail', sem os perfis também.
+type Quanto = 'tudo' | 'sem o currículo' | 'só o e-mail';
+
+async function abrirOContato(quanto: Quanto = 'tudo'): Promise<HTMLElement> {
   const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
-  porNaPagina(<Contato idioma="pt" conteudo={conteudo.valor} curriculo={CURRICULO} />);
+  const { site } = conteudo.valor;
+  const contato = quanto === 'só o e-mail' ? { email: site.contato.email } : site.contato;
+  porNaPagina(
+    <Contato
+      idioma="pt"
+      conteudo={{ ...conteudo.valor, site: { ...site, contato } }}
+      curriculo={quanto === 'tudo' ? CURRICULO : undefined}
+    />,
+  );
   const lugar = document.querySelector<HTMLElement>('[data-ilha="contato"]');
   if (!lugar) throw new Error('a seção não tem o lugar da ilha');
   return lugar;
@@ -175,14 +186,42 @@ describe('ilha do copiar e-mail (R-06)', () => {
     expect(getSelection()?.toString()).toBe('');
   });
 
-  it('o aviso sai da tela sozinho', async () => {
-    const lugar = await abrirOContato();
-    const usuario = userEvent.setup();
-    montar(lugar);
-    await usuario.click(await botao('Copiar e-mail'));
-    await screen.findByText(COPIADO);
+  describe('o tempo do aviso', () => {
+    const aviso = () => screen.getByRole('status').textContent;
+    const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''), { timeout: 4000 });
+    async function montarEClicar(copia: () => Promise<void>): Promise<() => Promise<void>> {
+      const lugar = await abrirOContato();
+      vi.useFakeTimers();
+      vi.stubGlobal('navigator', { clipboard: { writeText: copia } });
+      act(() => montar(lugar));
+      const clicar = async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Copiar e-mail' }));
+        await passar(1);
+      };
+      await clicar();
+      return clicar;
+    }
+
+    it('o do sucesso sai sozinho em 2,6 s, e um clique novo recomeça a conta', async () => {
+      const clicar = await montarEClicar(() => Promise.resolve());
+      await passar(2000);
+      await clicar();
+
+      await passar(2500);
+      expect(aviso()).toBe(COPIADO);
+      await passar(200);
+      expect(aviso()).toBe('');
+    });
+
+    it('o do erro diz o que fazer, e fica 8 s', async () => {
+      await montarEClicar(() => Promise.reject(new DOMException('negado', 'NotAllowedError')));
+
+      await passar(7900);
+      expect(aviso()).toBe(NAO_COPIADO);
+      await passar(200);
+      expect(aviso()).toBe('');
+    });
   });
 });
 
@@ -248,8 +287,8 @@ describe('o passeio pelas opções', () => {
   const PASSO = 2600;
   const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-  async function montarNaTela(): Promise<void> {
-    const lugar = await abrirOContato();
+  async function montarNaTela(quanto?: Quanto): Promise<void> {
+    const lugar = await abrirOContato(quanto);
     vi.useFakeTimers();
     act(() => montar(lugar));
     porNaTela(true);
@@ -258,7 +297,9 @@ describe('o passeio pelas opções', () => {
   it('passa pelas quatro, uma vez, e para no copiar', async () => {
     await montarNaTela();
     const vistas = [ligada()];
-    passar(PASSO);
+    passar(PASSO - 1);
+    expect(ligada(), 'antes da hora, nada muda').toBe('Copiar e-mail');
+    passar(1);
     vistas.push(ligada());
     passar(PASSO);
     vistas.push(ligada());
@@ -276,6 +317,27 @@ describe('o passeio pelas opções', () => {
     ]);
     passar(10 * PASSO);
     expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it('sem o currículo, passa pelas três que há', async () => {
+    await montarNaTela('sem o currículo');
+    const vistas = [ligada()];
+    for (let passo = 1; passo <= 3; passo += 1) {
+      passar(PASSO);
+      vistas.push(ligada());
+    }
+
+    expect(vistas).toEqual(['Copiar e-mail', 'LinkedIn', 'GitHub', 'Copiar e-mail']);
+  });
+
+  it('só com o e-mail, o copiar é a única opção, e continua ligado', async () => {
+    await montarNaTela('só o e-mail');
+    expect(document.querySelectorAll('.contato-opcao')).toHaveLength(1);
+
+    for (let passo = 1; passo <= 3; passo += 1) {
+      passar(PASSO);
+      expect(ligada()).toBe('Copiar e-mail');
+    }
   });
 
   it('não começa fora da tela', async () => {
@@ -299,7 +361,14 @@ describe('o passeio pelas opções', () => {
   it.each([
     ['ponteiro', () => fireEvent.pointerMove(screen.getByRole('heading', { name: 'Contato' }))],
     ['toque', () => fireEvent.pointerDown(screen.getByRole('heading', { name: 'Contato' }))],
-    ['foco', () => screen.getByRole('heading', { name: 'Contato' }).focus()],
+    [
+      'foco, mesmo que ele saia logo',
+      () => {
+        const email = screen.getByRole('link', { name: 'contato@exemplo.test' });
+        email.focus();
+        email.blur();
+      },
+    ],
   ])('para de vez no primeiro %s na seção', async (_gesto, fazer) => {
     await montarNaTela();
     passar(PASSO);
@@ -308,6 +377,16 @@ describe('o passeio pelas opções', () => {
     passar(10 * PASSO);
 
     expect(ligada()).toBe('Currículo (PDF)');
+  });
+
+  // Rolar a página com o ponteiro parado põe a opção embaixo dele sem um pointermove.
+  it('para de vez quando uma opção chega embaixo do ponteiro', async () => {
+    await montarNaTela();
+
+    fireEvent.pointerEnter(screen.getByText('LinkedIn'));
+    passar(10 * PASSO);
+
+    expect(ligada()).toBe('LinkedIn');
   });
 
   it('não começa se o foco já estava na seção', async () => {
@@ -327,6 +406,10 @@ describe('o passeio pelas opções', () => {
 
     passar(2 * PASSO);
 
-    expect(screen.getByRole('status').textContent).toBe('');
+    // A única região que fala é a do copiar, e ela continua vazia.
+    const queFalam = document.querySelectorAll(
+      '[aria-live], [role="status"], [role="alert"], [role="log"]',
+    );
+    expect([...queFalam].map((regiao) => regiao.textContent)).toEqual(['']);
   });
 });
