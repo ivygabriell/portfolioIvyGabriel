@@ -154,3 +154,38 @@ describe('cores', () => {
     expect(coresDiretas(css)).toEqual([]);
   });
 });
+
+// Um token que não existe vira o valor inicial, sem erro nenhum: um nome antigo ou digitado errado
+// passaria calado. A imagem de prévia ainda é a da identidade antiga, até a issue #202.
+const propriedadesUsadas = (css: string) =>
+  [...semComentarios(css).matchAll(/var\(\s*(--[\w-]+)/g)].map(([, nome = '']) => nome);
+const propriedadesDefinidas = (css: string) =>
+  [...semComentarios(css).matchAll(/(?<=[{;]\s*)(--[\w-]+)\s*:/g)].map(([, nome = '']) => nome);
+
+describe('propriedades', () => {
+  const folhas = globSync('src/**/*.css').filter(
+    (arquivo) => !/^src\/pecas\/|imagem-de-previa\.css$/.test(arquivo),
+  );
+  // As posições que só o navegador sabe são escritas pelo script, com setProperty.
+  const scripts = globSync('src/**/*.{ts,tsx}').filter((arquivo) => !arquivo.includes('.test.'));
+  const definidas = new Set([
+    ...folhas.flatMap((arquivo) => propriedadesDefinidas(readFileSync(arquivo, 'utf8'))),
+    ...scripts.flatMap((arquivo) =>
+      [...readFileSync(arquivo, 'utf8').matchAll(/setProperty\(\s*'(--[\w-]+)'/g)].map(
+        ([, nome = '']) => nome,
+      ),
+    ),
+  ]);
+  const semDefinicao = (css: string) =>
+    propriedadesUsadas(css).filter((nome) => !definidas.has(nome));
+
+  it.each(folhas)('%s só usa propriedades que existem', (arquivo) => {
+    expect(semDefinicao(readFileSync(arquivo, 'utf8'))).toEqual([]);
+  });
+
+  it('controle: acusa um nome que ninguém define, e aceita um token', () => {
+    expect(semDefinicao('.x { margin: var(--espaco-1) var( --espaco-99, 0px); }')).toEqual([
+      '--espaco-99',
+    ]);
+  });
+});

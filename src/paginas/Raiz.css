@@ -4,8 +4,7 @@
 
 .raiz-titulo {
   margin-top: var(--espaco-3);
-  font-family: var(--fonte-nome);
-  font-size: var(--tamanho-3);
+  font-size: var(--tamanho-5);
   font-weight: var(--peso-negrito);
   line-height: 1.2;
 }

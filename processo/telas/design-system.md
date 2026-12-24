@@ -1,6 +1,6 @@
 # Design system: identidade de 2026-12-24
 
-O catálogo da página que a pessoa aprovou inteira em 2026-12-24 e com que o site estreia. Com as capturas desta pasta e o `tokens-identidade-nova.json`, ele é a fonte do desenho. Quando a captura e este texto discordam, vale o texto. A "Bancada" está em `historico-2026-12-24/`.
+O catálogo da página que a pessoa aprovou inteira em 2026-12-24 e com que o site estreia. Com as capturas desta pasta e o `tokens.json`, ele é a fonte do desenho. Quando a captura e este texto discordam, vale o texto. A "Bancada" está em `historico-2026-12-24/`.
 
 Falta desenhar, no PR 2 da issue #188: 768, menu aberto, 404, imagem de prévia, estados (faltas, copiar e erro ao copiar), a linha curta de IA de um projeto e "código em breve" (R-03).
 
@@ -24,7 +24,7 @@ Falta desenhar, no PR 2 da issue #188: 768, menu aberto, 404, imagem de prévia,
 
 ## Tokens
 
-`tokens-identidade-nova.json`, no mesmo formato do anterior: `primitivos`, `semantico/claro` e `movimento`. O `tokensDoCodigo` converte os 122 sem erro. O `tokens.json` desta pasta ainda é o da "Bancada", porque o teste `tokens-do-desenho` o compara com o código; a base nova troca os dois juntos.
+`tokens.json`, no mesmo formato do anterior: `primitivos`, `semantico/claro` e `movimento`. O teste `tokens-do-desenho` o compara com o código, e os dois mudam juntos.
 
 ### Cor
 

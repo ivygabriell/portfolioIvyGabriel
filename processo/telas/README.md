@@ -8,7 +8,7 @@ A pessoa aprovou a página inteira em 2026-12-24, do topo ao rodapé, e decidiu 
 
 - **Original:** `topo-ab/v1.html`, um protótipo em HTML na pasta de agentes do FigCraft (`~/Documents/ArtCraft/Agents/FigCraft`). Ele tem a foto e o conteúdo real, por isso não entra neste repositório.
 - **Regras, componentes, contraste e movimento:** `design-system.md`.
-- **Tokens:** `tokens-identidade-nova.json`. O `tokens.json` ainda é o da "Bancada", que o código de hoje usa; a base da identidade nova troca os dois.
+- **Tokens:** `tokens.json`, igual ao que o código usa. O da "Bancada" está em `historico-2026-12-24/`.
 - **Falta, no PR 2 da issue #188:** 768, menu aberto, 404, imagem de prévia, estados e o desenho no FigCraft.
 
 ### Capturas

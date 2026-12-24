@@ -1,19 +1,17 @@
-/* O nome, o contato, o idioma e a volta ao topo. */
+/* O rodapé em HTML simples, até o desenho da identidade nova (issue #195): o nome, o contato, o
+   idioma e a volta ao topo, no fundo do catálogo. */
 .rodape {
-  --anel-de-foco: var(--acao-foco-no-escuro);
-  --sublinhado: var(--destaque-sinal-no-escuro);
-
   display: grid;
-  padding: var(--espaco-7) var(--margem);
-  background: var(--superficie-escura);
-  color: var(--texto-inverso);
-  gap: var(--espaco-5);
+  padding: var(--espaco-8) var(--margem);
+  background: var(--superficie-recuo);
+  gap: var(--espaco-6);
+  justify-items: start;
 }
 
 .rodape-pessoa {
-  font-family: var(--fonte-nome);
-  font-size: var(--tamanho-5);
-  font-weight: var(--peso-negrito);
+  font-size: var(--tamanho-6);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.045em;
   line-height: 1.1;
   overflow-wrap: break-word;
 }
@@ -22,25 +20,10 @@
   margin-top: var(--espaco-2);
 }
 
-.rodape-rotulo {
-  margin-bottom: var(--espaco-2);
-  color: var(--destaque-sinal-no-escuro);
-}
-
 .rodape-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espaco-2) var(--espaco-6);
-}
-
-.rodape-topo {
-  border-color: var(--superficie-pagina);
-  background: var(--acao-principal-fundo);
-}
-
-.rodape-topo:active {
-  background: var(--acao-principal-fundo-ativo);
-  color: var(--acao-principal-texto-ativo);
+  gap: 0 var(--espaco-6);
 }
 
 .rodape-topo::after {
@@ -49,44 +32,9 @@
   white-space: pre;
 }
 
-@media (width >= 768px) {
+@media (width >= 1000px) {
   .rodape {
     align-items: start;
-    column-gap: var(--espaco-6);
-    grid-template-areas:
-      'nome topo'
-      'contato idioma';
-    grid-template-columns: 1fr 202px;
-    row-gap: var(--espaco-6);
-  }
-
-  .rodape-nome {
-    grid-area: nome;
-  }
-
-  .rodape-contato {
-    grid-area: contato;
-  }
-
-  .rodape-idioma {
-    grid-area: idioma;
-  }
-
-  .rodape-topo {
-    grid-area: topo;
-  }
-
-  .rodape-pessoa {
-    font-size: var(--tamanho-6);
-  }
-}
-
-/* As quatro partes só cabem numa linha a partir daqui: em 1024 px, o nome quebraria. */
-@media (width >= 1200px) {
-  .rodape {
-    column-gap: var(--espaco-8);
-    grid-template-areas: 'nome contato idioma topo';
-    grid-template-columns: 1fr auto auto 202px;
-    row-gap: var(--espaco-7);
+    grid-template-columns: 1fr auto auto auto;
   }
 }
