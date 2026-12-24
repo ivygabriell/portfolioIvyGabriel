@@ -302,13 +302,16 @@ test.describe('o crachá se mexe (R-19 e R-36)', () => {
     await expect(page.locator('[data-puxavel]')).toBeVisible();
     const caixa = await page.locator('.sobre-cracha').boundingBox();
     if (!caixa) throw new Error('o crachá não está na tela');
-    const [x, y] = [caixa.x + caixa.width / 2, caixa.y + 80];
+    // Da esquerda do crachá até a borda da janela. Além dela, o Firefox do Playwright troca o ponto
+    // pelo (0, 0).
+    const [x, y] = [caixa.x + caixa.width / 5, caixa.y + caixa.height / 2];
+    const borda = doProjeto(DO_DESENHO) - 2;
 
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 400, y, { steps: 5 });
+    await page.mouse.move(borda, y, { steps: 5 });
 
-    await expect.poll(() => inclinacao(page), { intervals: [50] }).toBeLessThan(-18);
+    await expect.poll(() => inclinacao(page), { intervals: [50] }).toBeLessThan(-15);
     expect(await rolagemParaOLado(page), 'rolagem para o lado').toBe(0);
     expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
 
