@@ -23,14 +23,18 @@ export function useAbertura(cena: Cena): void {
         if (animacao !== abertura) animacao.currentTime = Number(animacao.currentTime) + falta;
       abertura.finish();
     }
-    // Quem foi a uma seção e voltou ao endereço sem ela não vê a abertura de novo.
+    // Quem foi a uma seção e voltou ao endereço sem ela, ou voltou a aceitar o movimento, não vê a
+    // abertura de novo.
     const marcarComoVista = () => topo.setAttribute('data-visto', '');
 
     if (location.hash) marcarComoVista();
+    const preferencia = matchMedia('(prefers-reduced-motion: reduce)');
+    preferencia.addEventListener('change', marcarComoVista);
     addEventListener('hashchange', marcarComoVista);
     document.addEventListener('pointerdown', fechar);
     document.addEventListener('keydown', fechar);
     return () => {
+      preferencia.removeEventListener('change', marcarComoVista);
       removeEventListener('hashchange', marcarComoVista);
       document.removeEventListener('pointerdown', fechar);
       document.removeEventListener('keydown', fechar);
@@ -42,11 +46,15 @@ export function useAbertura(cena: Cena): void {
 const LETRA = 58;
 
 /** Quantas letras do prompt já foram escritas. Sem número, a frase está inteira. */
-export function useDigitacao(cena: Cena, prompt = ''): number | undefined {
+export function useDigitacao(
+  frase: RefObject<Element | null>,
+  prompt: string,
+  anima: boolean,
+): number | undefined {
   const [letras, setLetras] = useState<number>();
   useEffect(() => {
     // O CSS esconde a frase até a hora dela. Se a hora já passou, ela fica como está.
-    const espera = topoDe(cena)?.querySelector('.topo-prompt-visto')?.getAnimations()[0];
+    const espera = frase.current?.getAnimations()[0];
     if (espera?.playState !== 'running') return;
     let relogio: ReturnType<typeof setInterval> | undefined;
     void espera.ready.then(() => setLetras(0));
@@ -59,12 +67,12 @@ export function useDigitacao(cena: Cena, prompt = ''): number | undefined {
           if (escritas >= prompt.length) clearInterval(relogio);
         }, LETRA);
       },
-      // O CSS desistiu da espera: a pessoa foi a uma seção ou pediu menos movimento.
+      // O CSS desistiu da espera: a pessoa pediu menos movimento.
       () => setLetras(undefined),
     );
     return () => clearInterval(relogio);
-  }, [cena, prompt]);
-  return letras;
+  }, [frase, prompt]);
+  return anima ? letras : undefined;
 }
 
 /** A lente segue o ponteiro, e o bot que passa por dentro dela vira contorno, como as letras. */
@@ -110,13 +118,14 @@ export function useLente(cena: Cena, anima: boolean): void {
       topo.removeEventListener('pointermove', seguir);
       topo.removeEventListener('pointerleave', voltar);
       voltar();
+      for (const bot of topo.querySelectorAll('[data-fio]')) bot.removeAttribute('data-fio');
     };
   }, [cena, anima]);
 }
 
 /** O bot sobe, desce, se achata ao pousar e volta à forma. */
-function pular(bot: Element, altura: number, duration: number): void {
-  bot.animate(
+function pular(bot: Element, altura: number, duration: number): Animation {
+  return bot.animate(
     {
       transform: [
         'none',
@@ -137,9 +146,14 @@ export function usePulinhos(cena: Cena, anima: boolean): void {
   useEffect(() => {
     const lugar = cena.current;
     if (!anima || !lugar) return;
-    function brincar({ target }: PointerEvent) {
-      const bot = target instanceof Element ? target.closest('.topo-bot') : null;
-      if (bot?.firstElementChild) pular(bot.firstElementChild, 48, 560);
+    const pulos = new Map<Element, Animation>();
+    function brincar({ target, relatedTarget }: PointerEvent) {
+      const corpo = target instanceof Element && target.closest('.topo-bot')?.firstElementChild;
+      if (!corpo) return;
+      // O ponteiro que vai do corpo a um olho não entrou de novo no bot.
+      const jaEstava = relatedTarget instanceof Node && corpo.contains(relatedTarget);
+      if (jaEstava || pulos.get(corpo)?.playState === 'running') return;
+      pulos.set(corpo, pular(corpo, 48, 560));
     }
     lugar.addEventListener('pointerdown', brincar);
     lugar.addEventListener('pointerover', brincar);

@@ -33,7 +33,11 @@ class Animacao {
   finish = vi.fn(() => (this.playState = 'finished'));
 }
 
-let menosMovimento = false;
+let preferencia: EventTarget & { matches: boolean };
+const pedirMenosMovimento = (menos: boolean) => {
+  preferencia.matches = menos;
+  act(() => preferencia.dispatchEvent(new Event('change')));
+};
 let abertura: Animacao | undefined;
 let doPrompt: Animacao | undefined;
 let animados: { quem: Element; quadros: PropertyIndexedKeyframes; fim: () => void }[];
@@ -56,15 +60,11 @@ async function abrir(): Promise<void> {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  menosMovimento = false;
   abertura = new Animacao();
   doPrompt = new Animacao();
   animados = [];
-  vi.stubGlobal('matchMedia', () => ({
-    matches: menosMovimento,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  preferencia = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal('matchMedia', () => preferencia);
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -87,11 +87,14 @@ beforeEach(() => {
     return suas.filter(Boolean) as unknown as Animation[];
   };
   Element.prototype.animate = function (this: Element, quadros) {
-    const animacao = { onfinish: () => {}, cancel: () => {} };
+    const animacao = { playState: 'running', onfinish: () => {}, cancel: () => {} };
     animados.push({
       quem: this,
       quadros: quadros as PropertyIndexedKeyframes,
-      fim: () => animacao.onfinish(),
+      fim: () => {
+        animacao.playState = 'finished';
+        animacao.onfinish();
+      },
     });
     return animacao as unknown as Animation;
   };
@@ -120,7 +123,7 @@ describe('quando se mexe (R-36)', () => {
   });
 
   it('com o pedido de menos movimento, fica como saiu do build', async () => {
-    menosMovimento = true;
+    preferencia.matches = true;
     abertura = undefined;
     doPrompt = undefined;
     await abrir();
@@ -171,6 +174,16 @@ describe('abertura (R-01)', () => {
     expect(parte('.topo').hasAttribute('data-visto')).toBe(true);
   });
 
+  // O CSS só anima com movimento: quem o liga de novo no meio da visita veria a abertura outra vez.
+  it('não aparece no meio da visita, quando a pessoa muda a preferência', async () => {
+    preferencia.matches = true;
+    await abrir();
+
+    pedirMenosMovimento(false);
+
+    expect(parte('.topo').hasAttribute('data-visto')).toBe(true);
+  });
+
   it('com #seção no endereço, já começa vista', async () => {
     history.replaceState(null, '', '/pt/#projetos');
     await abrir();
@@ -207,6 +220,17 @@ describe('prompt (R-01)', () => {
     expect(digitado()).toBe(PROMPT);
   });
 
+  it('quem pede menos movimento no meio vê a frase inteira na hora', async () => {
+    await abrir();
+    doPrompt?.terminar();
+    await passar(0);
+    await passar(58 * 3);
+
+    pedirMenosMovimento(true);
+
+    expect(digitado()).toBe(PROMPT);
+  });
+
   it('se a animação é cancelada, a frase aparece inteira', async () => {
     await abrir();
 
@@ -232,8 +256,15 @@ describe('lente (R-01)', () => {
     parte('.topo').dispatchEvent(new MouseEvent('pointermove', { clientX: 70, clientY: 160 }));
     expect(lugarDaLente()).toEqual(['50px', '60px']);
 
+    // Quem mexe o ponteiro dispensa o passeio da lente, que é do CSS.
+    expect(parte('.topo-nome').hasAttribute('data-guiada')).toBe(true);
+
     parte('.topo').dispatchEvent(new MouseEvent('pointerleave'));
     expect(lugarDaLente()).toEqual(['', '']);
+
+    parte('.topo').dispatchEvent(new MouseEvent('pointermove', { clientX: 70, clientY: 160 }));
+    pedirMenosMovimento(true);
+    expect(lugarDaLente(), 'parada, no lugar dela').toEqual(['', '']);
   });
 
   it('o bot dentro dela vira contorno, e o de fora, não', async () => {
@@ -252,33 +283,75 @@ describe('lente (R-01)', () => {
 
     expect(parte('.topo-bot-designer').hasAttribute('data-fio')).toBe(true);
     expect(parte('.topo-bot-builder').hasAttribute('data-fio')).toBe(false);
+
+    // Parado, nenhum bot fica pela metade.
+    pedirMenosMovimento(true);
+    expect(document.querySelector('[data-fio]')).toBeNull();
   });
 });
 
 describe('bots (R-38)', () => {
   const saltos = () => animados.filter(({ quem }) => quem.closest('.topo-bot-lead'));
 
-  it('o bot do nome descansa, atravessa de letra em letra e descansa na outra ponta', async () => {
+  // O jsdom não mede nada: cada letra de "Ivo" ganha 100 px, uma ao lado da outra, e a letra do bot, 200.
+  function medirAsLetras() {
+    for (const [i, letra] of document.querySelectorAll('.topo-cheio .topo-linha-1 > *').entries()) {
+      Object.defineProperty(letra, 'offsetLeft', { value: i * 100 });
+      Object.defineProperty(letra, 'offsetWidth', { value: 100 });
+    }
+    parte('.topo-bot-lead').style.fontSize = '200px';
+  }
+  const passos = () =>
+    saltos().flatMap(({ quadros }) => (quadros.translate ? [quadros.translate] : []));
+  const pousar = () =>
+    act(() =>
+      saltos()
+        .findLast(({ quadros }) => quadros.translate)
+        ?.fim(),
+    );
+
+  it('o bot do nome descansa, atravessa de letra em letra, descansa e volta', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await abrir();
+    medirAsLetras();
     await passar(3900);
-    expect(saltos()).toHaveLength(0);
+    expect(passos()).toEqual([]);
 
     await passar(100);
-    // I, as duas pontas do V e o O: três saltos, com 170 ms entre eles.
+    // Do meio do I às duas pontas do V, e delas ao meio do O, com 170 ms entre os saltos.
+    const ida = [
+      ['0em', '0.335em'],
+      ['0.335em', '0.665em'],
+      ['0.665em', '1em'],
+    ];
     for (let feitos = 1; feitos <= 3; feitos += 1) {
-      expect(saltos().filter(({ quadros }) => quadros.translate)).toHaveLength(feitos);
-      act(() =>
-        saltos()
-          .findLast(({ quadros }) => quadros.translate)
-          ?.fim(),
+      expect(passos()).toEqual(ida.slice(0, feitos));
+      expect(parte('.topo-bot-lead').style.getPropertyValue('--topo-anda')).toBe(
+        ida[feitos - 1]?.[1],
       );
+      pousar();
       await passar(170);
     }
 
-    expect(saltos().filter(({ quadros }) => quadros.translate)).toHaveLength(3);
+    expect(passos()).toHaveLength(3);
     await passar(4000);
-    expect(saltos().filter(({ quadros }) => quadros.translate)).toHaveLength(4);
+    expect(passos().at(-1)).toEqual(['1em', '0.665em']);
+  });
+
+  it('com o pedido de menos movimento, o bot do nome volta ao lugar e não salta mais', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await abrir();
+    medirAsLetras();
+    await passar(4000);
+    pousar();
+
+    pedirMenosMovimento(true);
+    const feitos = animados.length;
+    parte('.topo-bot-builder svg').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await passar(20_000);
+
+    expect(animados).toHaveLength(feitos);
+    expect(parte('.topo-bot-lead').style.getPropertyValue('--topo-anda')).toBe('');
   });
 
   it('clicar num bot o faz pular, e o clique ao lado, não', async () => {
@@ -289,5 +362,26 @@ describe('bots (R-38)', () => {
     parte('.topo-bot-builder svg').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
 
     expect(animados.map(({ quem }) => quem)).toEqual([parte('.topo-bot-builder svg')]);
+  });
+
+  it('o mouse que passeia pelo bot faz um pulo só, e o próximo espera esse acabar', async () => {
+    await abrir();
+    const corpo = parte('.topo-bot-builder .bot-corpo');
+    const olho = parte('.topo-bot-builder .bot-olho');
+    const entrar = (alvo: Element, relatedTarget: Element) =>
+      alvo.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget }));
+
+    entrar(corpo, parte('.topo-retrato'));
+    entrar(olho, corpo);
+    entrar(corpo, olho);
+    // O bot sobe, sai de baixo do ponteiro e volta.
+    entrar(corpo, parte('.topo-retrato'));
+    expect(animados).toHaveLength(1);
+
+    animados[0]?.fim();
+    entrar(olho, corpo);
+    expect(animados).toHaveLength(1);
+    entrar(corpo, parte('.topo-retrato'));
+    expect(animados).toHaveLength(2);
   });
 });

@@ -54,6 +54,46 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
+// O conteúdo do tamanho do real, como a Cena.tsx e o Topo.tsx o escrevem: um primeiro nome de três
+// letras, o foco dentro da frase e o currículo nos dois idiomas. Só com a página parada.
+async function porOTamanhoReal(pagina: Page, idioma: Idioma): Promise<void> {
+  await topoDe(pagina).evaluate(
+    (topo, { frase, curriculo }) => {
+      const linhas = [
+        ['.topo-linha-1', 'IVO', '3'],
+        ['.topo-linha-2', 'GABRIEL', '7'],
+      ] as const;
+      for (const [seletor, nome, faixa] of linhas)
+        for (const linha of topo.querySelectorAll(seletor)) {
+          linha.setAttribute('data-cabem', faixa);
+          linha.replaceChildren(
+            ...[...nome].map((texto) => {
+              const letra = document.createElement('span');
+              letra.className = 'topo-letra';
+              letra.textContent = texto;
+              return letra;
+            }),
+          );
+        }
+      topo.querySelector('.topo-foco')?.remove();
+      topo.querySelector('.topo-frase')?.lastChild?.replaceWith(` ${frase}`);
+      if (topo.querySelector('.topo-curriculo')) return;
+      const botao = document.createElement('a');
+      botao.className = 'botao botao-principal topo-curriculo';
+      botao.href = '/curriculo/en.pdf';
+      botao.textContent = curriculo;
+      topo.querySelector('.topo-links')?.before(botao);
+    },
+    {
+      frase: { pt: 'com foco em sistemas financeiros.', en: 'focused on financial systems.' }[
+        idioma
+      ],
+      curriculo: CURRICULO[idioma],
+    },
+  );
+  await expect(topoDe(pagina).getByRole('link', { name: CURRICULO[idioma] })).toBeVisible();
+}
+
 async function caixaDe(alvo: Locator) {
   const caixa = await alvo.boundingBox();
   if (!caixa) throw new Error('o elemento não está na página');
@@ -70,7 +110,11 @@ test.describe('dobra (R-01)', () => {
     }
     return fora;
   }
-  const naPrimeiraTela = (pagina: Page, idioma: Idioma): Record<string, Locator> => {
+  const naPrimeiraTela = (
+    pagina: Page,
+    idioma: Idioma,
+    comoReal = false,
+  ): Record<string, Locator> => {
     const nome = pagina.getByRole('heading', { level: 1 });
     const cabecalho = pagina.getByRole('banner');
     const link = (texto: string) => topoDe(pagina).getByRole('link', { name: texto });
@@ -82,25 +126,28 @@ test.describe('dobra (R-01)', () => {
         nivel: pagina.locator('.topo-nivel'),
         'título e frase': pagina.locator('.topo-frase'),
         foco: topoDe(pagina).getByText(idioma === 'pt' ? 'sistemas financeiros' : 'financial'),
+        prompt: pagina.locator('.topo-prompt-visto'),
         LinkedIn: link('LinkedIn'),
         GitHub: link('GitHub'),
         modalidade: cabecalho.getByText(MODALIDADE[idioma]),
         contato: cabecalho.getByRole('link', { name: CONTATO[idioma] }).filter({ visible: true }),
         // Nas fixtures, só o português tem o PDF.
-        ...(idioma === 'pt' ? { currículo: link(CURRICULO.pt) } : {}),
+        ...(idioma === 'pt' || comoReal ? { currículo: link(CURRICULO[idioma]) } : {}),
       },
     });
   };
 
   for (const idioma of ['pt', 'en'] as const)
-    test(`em /${idioma}/, o que o desenho põe na primeira tela aparece sem rolar`, async ({
-      page,
-    }) => {
-      await abrirParado(page, idioma);
-      const altura = page.viewportSize()?.height ?? 0;
+    for (const comoReal of [false, true])
+      test(`em /${idioma}/, ${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, a primeira tela tem o que o desenho põe nela`, async ({
+        page,
+      }) => {
+        await abrirParado(page, idioma);
+        if (comoReal) await porOTamanhoReal(page, idioma);
+        const altura = page.viewportSize()?.height ?? 0;
 
-      expect(await foraDaDobra(naPrimeiraTela(page, idioma), altura)).toEqual([]);
-    });
+        expect(await foraDaDobra(naPrimeiraTela(page, idioma, comoReal), altura)).toEqual([]);
+      });
 
   test('controle: acusa o que passa da dobra', async ({ page }) => {
     await abrirParado(page);
@@ -110,6 +157,19 @@ test.describe('dobra (R-01)', () => {
     expect(await foraDaDobra(naPrimeiraTela(page, 'pt'), altura)).toContain('nome');
   });
 });
+
+// No desktop, a dobra acima já o exige sem rolar.
+for (const [idioma, foco] of [
+  ['pt', 'sistemas financeiros'],
+  ['en', 'financial systems'],
+] as const)
+  test(`em /${idioma}/, o foco em sistemas financeiros aparece no topo (R-01)`, async ({
+    page,
+  }) => {
+    await abrirParado(page, idioma);
+
+    await expect(page.locator('.topo-apresentacao').getByText(foco)).toBeVisible();
+  });
 
 test('as partes ficam na ordem e no tamanho do desenho', async ({ page }) => {
   await abrirParado(page);
@@ -149,14 +209,23 @@ test('os bots parados não cobrem texto nem botão, em nenhuma largura', async (
         a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       return {
         bots: bots.length,
+        textos: textos.filter(({ width }) => width > 0).length > 5,
         cobertos: textos.filter((texto) => bots.some((bot) => encostam(texto, bot))).length,
       };
     });
 
   for (const width of doProjeto<readonly number[]>(LARGURAS)) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await cobertos(), `${width} px`).toEqual({ bots: 4, cobertos: 0 });
+    expect(await cobertos(), `${width} px`).toEqual({ bots: 4, textos: true, cobertos: 0 });
   }
+
+  // Controle: o mesmo bot por cima do nível.
+  await acrescentarRegra(
+    page,
+    '.topo-bot-lead { position: fixed !important; inset: 0 !important; transform: none !important }',
+  );
+  await acrescentarRegra(page, '.topo-bot-lead > svg { width: 100vw !important; height: 100vh }');
+  expect((await cobertos()).cobertos).toBeGreaterThan(0);
 });
 
 test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
@@ -185,15 +254,19 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
         .map((letra) => letra.textContent);
     });
 
-  test('o nome não passa da tela nem cobre o texto', async ({ page }) => {
-    await abrirParado(page);
-    await acrescentarRegra(page, ESPACAMENTO);
+  for (const comoReal of [false, true])
+    test(`${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, o nome não passa da tela nem cobre o texto`, async ({
+      page,
+    }) => {
+      await abrirParado(page);
+      if (comoReal) await porOTamanhoReal(page, 'pt');
+      await acrescentarRegra(page, ESPACAMENTO);
 
-    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
-      await page.setViewportSize({ width, height: 800 });
-      expect(await letrasForaDoLugar(page), `${width} px`).toEqual([]);
-    }
-  });
+      for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await letrasForaDoLugar(page), `${width} px`).toEqual([]);
+      }
+    });
 
   test('controle: acusa o nome que não encolhe', async ({ page }) => {
     await abrirParado(page);
@@ -318,15 +391,8 @@ test.describe('a chegada da letra do site (#184)', () => {
     }
   });
 
-  test('a página salta menos que a meta de 0,1', async ({ page }) => {
-    await page.setViewportSize({
-      width: doProjeto({ celular: 360, tablet: 768, desktop: 1350 }),
-      height: 800,
-    });
-    const soltar = await abrirSemALetra(page);
-    await soltar();
-    // Só o Chromium mede o salto; nos outros, a soma é zero, e quem prova é o teste de cima.
-    const soma = await page.evaluate(
+  const somaDosSaltos = (pagina: Page) =>
+    pagina.evaluate(
       () =>
         new Promise<number>((pronto) =>
           setTimeout(() => {
@@ -336,7 +402,19 @@ test.describe('a chegada da letra do site (#184)', () => {
         ),
     );
 
-    expect(soma).toBeLessThan(0.1);
+  test('a página salta menos que a meta de 0,1', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 768, desktop: 1350 }),
+      height: 800,
+    });
+    const soltar = await abrirSemALetra(page);
+    await soltar();
+    expect(await somaDosSaltos(page)).toBeLessThan(0.1);
+
+    // Controle, só no Chromium: os outros não medem o salto, e quem prova ali é o teste de cima.
+    if (!test.info().project.name.startsWith('chromium')) return;
+    await acrescentarRegra(page, '.topo { margin-top: 300px }');
+    expect(await somaDosSaltos(page)).toBeGreaterThan(0.1);
   });
 });
 
@@ -366,6 +444,12 @@ test.describe('sem JavaScript', () => {
     await expect(topo.getByRole('heading', { level: 1, name: 'Pessoa Fictícia' })).toBeVisible();
     await expect(topo.locator('.topo-frase')).toContainText('Full Stack Developer');
     await expect(topo.locator('.topo-retrato')).toBeVisible();
+    await expect(topo.locator('.topo-prompt-visto')).toBeVisible();
+    await expect(topo.locator('.topo-abertura')).toBeHidden();
+    expect(
+      await topo.evaluate((secao) => secao.getAnimations({ subtree: true }).length),
+      'as letras já estão no lugar',
+    ).toBe(await topo.locator('.topo-volta, .topo-volta .topo-bot, .topo-volta svg').count());
     for (const nome of [CURRICULO.pt, 'LinkedIn', 'GitHub'])
       await expect(topo.getByRole('link', { name: nome })).toBeVisible();
   });
@@ -405,49 +489,76 @@ test.describe('movimento (R-36)', () => {
           }).length ?? NaN,
     );
   const abertura = (pagina: Page) => pagina.locator('.topo-abertura');
+  const letrasSubindo = (pagina: Page) =>
+    pagina.evaluate(
+      () =>
+        document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'topo-sobe')
+          .length,
+    );
   const lugares = (pagina: Page) =>
     pagina
       .locator('.topo-bot, .topo-lente, .topo-letra, .topo-retrato, .topo-apresentacao')
       .evaluateAll((pecas) => pecas.map((peca) => JSON.stringify(peca.getBoundingClientRect())));
 
-  test('a abertura cobre a tela, sai sozinha e deixa o nome e o prompt inteiros', async ({
-    page,
-  }) => {
-    await page.goto(`${site()}/pt/`, { waitUntil: 'commit' });
+  // Volta a abertura ao começo, dez vezes mais lenta: num CI ocupado, ela acabaria antes da medida.
+  async function reabrir(pagina: Page): Promise<void> {
+    await pagina.goto(`${site()}/pt/`);
+    await expect(pagina.locator('.topo-cena[data-anima]')).toHaveCount(1);
+    await abertura(pagina).evaluate((tela) => {
+      const animacao = tela.getAnimations()[0];
+      if (!animacao) throw new Error('a abertura não tem animação');
+      animacao.playbackRate = 0.1;
+      animacao.currentTime = 0;
+    });
+  }
+
+  test('a abertura cobre a tela inteira, com o nome e o título', async ({ page }) => {
+    await reabrir(page);
+
     await expect(abertura(page)).toBeVisible();
     await expect(abertura(page)).toContainText('Full Stack Developer');
+    await expect(abertura(page)).toContainText('Fictícia');
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    expect(await abertura(page).boundingBox()).toEqual({ x: 0, y: 0, width, height });
+    expect(
+      await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest('.topo-abertura') !== null,
+        [width / 2, 20] as const,
+      ),
+      'por cima do cabeçalho',
+    ).toBe(true);
+  });
+
+  test('ela sai sozinha, e ficam o nome e o prompt inteiros', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
 
     await expect(abertura(page)).toBeHidden();
 
-    await expect(page.locator('.topo-cheio .topo-letra').first()).toBeInViewport();
+    await expect(page.locator('.topo-digitado')).toHaveText('construo com Spring e React');
+    await expect(page.locator('.topo-prompt-visto')).toBeVisible();
+    await expect.poll(() => letrasSubindo(page), 'as letras chegaram').toBe(0);
+    // Ninguém na frente: dá para clicar.
     await topoDe(page).getByRole('link', { name: 'LinkedIn' }).click({ trial: true });
   });
 
   test('uma tecla fecha a abertura antes da hora', async ({ page }) => {
-    // O relógio do CSS dez vezes mais lento: sem a tecla, a abertura levaria 13 s.
-    await page.goto(`${site()}/pt/`);
-    await page.evaluate(() => {
-      for (const animacao of document.querySelector('.topo-abertura')?.getAnimations() ?? []) {
-        animacao.currentTime = 0;
-        animacao.playbackRate = 0.1;
-      }
-    });
-    await expect(page.locator('.topo-cena[data-anima]')).toHaveCount(1);
+    await reabrir(page);
     await expect(abertura(page)).toBeVisible();
 
     await page.keyboard.press('Tab');
 
-    await expect(abertura(page)).toBeHidden({ timeout: 1000 });
+    // Sem a tecla, ela levaria 13 s.
+    await expect(abertura(page)).toBeHidden({ timeout: 2000 });
   });
 
-  test('com #seção no endereço, não há abertura', async ({ page }) => {
-    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
-    await expect(page.locator('#contato')).toBeAttached();
+  test('com #seção no endereço, a abertura já nasce terminada', async ({ page }) => {
+    await page.goto(`${site()}/pt/#contato`);
 
-    expect(
-      await abertura(page).evaluate((tela) => getComputedStyle(tela).visibility),
-      'desde o começo',
-    ).toBe('hidden');
+    await expect(abertura(page)).toBeHidden();
+    const fim = await abertura(page).evaluate((tela) =>
+      Number(tela.getAnimations()[0]?.effect?.getComputedTiming().endTime),
+    );
+    expect(fim, 'acaba antes de começar').toBeLessThanOrEqual(0);
   });
 
   test('voltar do menu ao endereço sem âncora não mostra a abertura de novo', async ({ page }) => {
@@ -465,7 +576,7 @@ test.describe('movimento (R-36)', () => {
     await expect(abertura(page)).toBeHidden();
   });
 
-  test('os bots dão a volta e seguem o ponteiro com os olhos', async ({ page }) => {
+  test('os bots dão a volta, e os olhos seguem o ponteiro', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await expect(abertura(page)).toBeHidden();
     const lugar = async () => (await caixaDe(page.locator('.topo-bot-designer'))).x;
@@ -473,6 +584,40 @@ test.describe('movimento (R-36)', () => {
 
     await expect.poll(lugar).not.toBeCloseTo(antes, 0);
     await expect.poll(() => olhos(page)).not.toEqual(olhosAntes);
+    expect(
+      await correm(page),
+      'controle: o que o movimento reduzido precisa zerar',
+    ).toBeGreaterThan(0);
+
+    // Com o ponteiro num canto e no outro, os olhos do mesmo bot vão para lados opostos.
+    const meioDoOlho = () =>
+      page.locator('.topo-bot-lead [data-olho="1"]').evaluate((olho) => {
+        const { x, width } = (olho as SVGPathElement).getBBox();
+        return x + width / 2;
+      });
+    const { width } = page.viewportSize() ?? { width: 0 };
+    await page.mouse.move(width - 2, 200);
+    await expect.poll(meioDoOlho).toBeGreaterThan(128);
+    await page.mouse.move(1, 200);
+    await expect.poll(meioDoOlho).toBeLessThan(127);
+  });
+
+  test('o bot do nome salta da primeira letra para a segunda', async ({ page }) => {
+    // Sem sorteio, o descanso é o menor: 4 s.
+    await page.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    await page.goto(`${site()}/pt/`);
+    const lead = page.locator('.topo-bot-lead');
+    const [parado, segunda] = [
+      await caixaDe(lead),
+      await caixaDe(page.locator('.topo-cheio .topo-linha-1 .topo-letra').nth(1)),
+    ];
+
+    await expect
+      .poll(async () => (await caixaDe(lead)).x, { timeout: 8000 })
+      .toBeGreaterThan(parado.x + segunda.width / 2);
+    expect((await caixaDe(lead)).y).toBeCloseTo(parado.y, 0);
   });
 
   test('a lente segue o ponteiro e volta quando ele sai', async ({ page }) => {
@@ -500,6 +645,14 @@ test.describe('movimento (R-36)', () => {
   test('com menos movimento, nada se mexe', async ({ page }) => {
     await abrirParado(page);
     await expect(abertura(page)).toBeHidden();
+    // A ilha montou: o React deixa a marca dele no lugar em que monta.
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-ilha="topo"]')
+          .evaluate((lugar) => Object.keys(lugar).some((chave) => chave.startsWith('__react'))),
+      )
+      .toBe(true);
     const [antes, olhosAntes] = [await lugares(page), await olhos(page)];
 
     await page.waitForTimeout(1500);

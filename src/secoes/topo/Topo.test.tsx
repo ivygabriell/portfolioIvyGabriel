@@ -71,6 +71,30 @@ describe('nome', () => {
     expect(pagina.querySelector('h1')?.textContent).toBe('Ana de Exemplo');
   });
 
+  // O CSS escolhe a letra que cabe pela quantidade delas: a menor das faixas que serve.
+  it.each([
+    ['Ivo', '3'],
+    ['Davi', '5'],
+    ['Maria', '5'],
+    ['Helena', '7'],
+    ['Guilhermina', '12'],
+    ['Maximilianaaa', '15'],
+    ['Wolfeschlegelsteinha', '20'],
+    ['Wolfeschlegelsteinhau', '30'],
+  ])('a linha %s cabe na faixa de %s letras', async (nome, faixa) => {
+    const pagina = await abrir(<Topo idioma="pt" topo={{ ...TOPO, nome }} contato={CONTATO} />);
+
+    expect(pagina.querySelector('.topo-cheio .topo-linha')?.getAttribute('data-cabem')).toBe(faixa);
+  });
+
+  it('a letra com o acento separado continua uma letra só', async () => {
+    const topo = { ...TOPO, nome: 'Jose\u0301 Teste' };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-cheio .topo-linha-1 .topo-letra')).toEqual(['J', 'o', 's', 'é']);
+  });
+
   it('um nome de uma palavra só não deixa uma linha vazia', async () => {
     const topo = { ...TOPO, nome: 'Fictícia' };
 

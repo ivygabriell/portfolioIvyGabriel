@@ -132,6 +132,14 @@
   --letras: 15;
 }
 
+.topo-linha[data-cabem='20'] {
+  --letras: 20;
+}
+
+.topo-linha[data-cabem='30'] {
+  --letras: 30;
+}
+
 /* Se a linha não cabe, quem encolhe é a caixa de cada letra, e não a letra: com o espaçamento da
    WCAG 1.4.12, o espaço a mais some, e o nome continua na tela. */
 .topo-letra {
@@ -165,12 +173,13 @@
 /* O ponto no meio da lente. */
 .topo-lente {
   position: absolute;
-  top: calc(var(--lente-y) - 6px);
-  left: calc(var(--lente-x) - 6px);
+  top: -6px;
+  left: -6px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--texto-destaque-grande);
+  translate: var(--lente-x) var(--lente-y);
 }
 
 /* Sobre o texto, a lente se recolhe. */
@@ -515,11 +524,19 @@
 }
 
 /* Um nome mais comprido que o do desenho também cabe na tela. */
-.topo-abertura > [data-cabem='9'],
-.topo-abertura > [data-cabem='12'],
-.topo-abertura > [data-cabem='15'],
-.topo-abertura-1:not([data-cabem='3']) {
+.topo-abertura-1:not([data-cabem='3']),
+.topo-abertura-2:not([data-cabem='3'], [data-cabem='5'], [data-cabem='7']) {
   font-size: min(9vw, 26vh);
+}
+
+.topo-abertura > [data-cabem='12'],
+.topo-abertura > [data-cabem='15'] {
+  font-size: min(5.6vw, 26vh);
+}
+
+.topo-abertura > [data-cabem='20'],
+.topo-abertura > [data-cabem='30'] {
+  font-size: min(3vw, 26vh);
 }
 
 /* A vez de cada letra na subida: a segunda linha começa quando a primeira já está no meio. */
@@ -579,7 +596,7 @@
   --ordem: 13;
 }
 
-.topo-letra:nth-child(15) {
+.topo-letra:nth-child(n + 15) {
   --ordem: 14;
 }
 
