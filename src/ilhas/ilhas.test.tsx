@@ -148,6 +148,17 @@ describe('a seção da âncora quando as letras do site ficam prontas (#168)', (
     },
   );
 
+  it('não se mexe depois de um gesto feito antes da carga', async () => {
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'navigate' } as never]);
+    await import('./ilhas');
+    window.dispatchEvent(new Event('wheel'));
+    window.dispatchEvent(new Event('load'));
+
+    await terminar();
+
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
   it('não volta ao título do topo: nada acima dele muda de altura', async () => {
     const topo = document.createElement('h1');
     topo.id = 'topo';

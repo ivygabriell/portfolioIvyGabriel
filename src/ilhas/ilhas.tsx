@@ -29,15 +29,17 @@ for (const lugar of document.querySelectorAll<HTMLElement>('[data-ilha="copiar-e
 
 // A letra do site pode chegar depois da rolagem até a âncora: o texto de cima muda de altura, e a
 // seção sai do lugar (#168). Com as letras prontas, a página volta à seção uma vez, a não ser que a
-// pessoa já tenha começado a rolar. Recarregar e voltar no histórico devolvem a rolagem de antes.
-// O h1 do topo fica de fora: nada acima dele muda de altura, e a volta só puxaria quem já rolou.
-let comecouARolar = false;
+// pessoa já tenha tocado na página ou no teclado. Recarregar e voltar no histórico devolvem a rolagem
+// de antes. O h1 do topo fica de fora: nada acima dele muda de altura, e a volta só puxaria quem já
+// rolou. Dois limites aceitos: não vê o gesto feito antes de este script rodar, nem a rolagem que não
+// passa por estes eventos, como pode ser a de um leitor de tela no celular (teste manual na #68).
+let houveGesto = false;
 for (const gesto of ['wheel', 'touchmove', 'pointerdown', 'keydown'])
-  addEventListener(gesto, () => (comecouARolar = true), { capture: true, passive: true });
+  addEventListener(gesto, () => (houveGesto = true), { passive: true });
 addEventListener('load', async () => {
   await document.fonts.ready;
   const [abertura] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-  if (abertura?.type === 'navigate' && !comecouARolar)
+  if (abertura?.type === 'navigate' && !houveGesto)
     document.querySelector(':target:not(h1)')?.scrollIntoView();
   // Só daqui em diante a rolagem fica suave (base.css): quem chega por um link com âncora já
   // encontra a página na seção, em vez de ver tudo passar.

@@ -92,6 +92,16 @@ No projeto, o campo é `cliente`; na experiência, `empresa`. O build só confer
 
 A `forma` diz só o canal, como `'por e-mail'` ou `'por contrato'`. Não escreva quem autorizou nem o contato dessa pessoa: o repositório é público e o histórico não se apaga. A prova da autorização, como o e-mail, fica guardada fora do repositório. A autorização não aparece no site: as páginas recebem só o `nome`.
 
+## Os links
+
+Todo link começa com `https://`. Quando você copia um endereço, as redes põem nele parâmetros de rastreamento, e um deles pode dizer quem o copiou. Por isso o build confere:
+
+- **LinkedIn, GitHub, repositório, certificado e prêmio** não levam `?` nem `#`: apague do sinal em diante. Também não levam `utm_` em nenhuma parte. Se o certificado só abre com o `?`, deixe o `link` de fora.
+- **A demonstração** pode levar `?` e `#`, porque às vezes o endereço precisa deles, mas não estes parâmetros de rastreamento: `fbclid`, `gclid`, `igshid`, `si`, `trk`, `rcm` e todos os que começam com `utm_`. Apague só o parâmetro e o valor dele.
+- **Nenhum link** leva um `@` antes do nome do site, como `https://site@outro`: quem lê vê um site, e o navegador abre outro. O `@` depois do nome do site, como em `https://site/@pessoa`, pode.
+
+Depois de apagar, abra o endereço para ver se ele ainda funciona. Use o endereço final, e não um link encurtado, que pode pôr o rastreamento de volta. O build conhece só os parâmetros desta lista: se vir outro parecido na demonstração, apague também.
+
 ## Os campos
 
 Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
@@ -108,7 +118,7 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                 |
 | `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                     |
 | `contato.email`                                | sim         | o e-mail profissional; sem ele o site não vai ao ar |
-| `contato.linkedin`, `contato.github`           | não         | links que começam com `https://`                    |
+| `contato.linkedin`, `contato.github`           | não         | links sem `?` nem `#` (veja "Os links")             |
 | `habilidades.categorias`                       | sim         | as categorias (veja a tabela abaixo)                |
 
 **Prêmio** (`sobreMim.premio`)
@@ -123,7 +133,6 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora.
 | `link`      | não         | a sua publicação sobre o prêmio, começando com `https://` e sem nada do `?` ou do `#` em diante                            |
 
 - O nome do time não tem campo, porque a página não o mostra (R-19). Não o escreva nos outros textos nem nos comentários do arquivo, que também são públicos.
-- As redes põem parâmetros de rastreamento depois do `?` quando você copia o endereço. O build recusa o link com eles: apague do `?` em diante. Use o endereço final, e não um link encurtado, que pode pôr o rastreamento de volta.
 - Abra a publicação antes e confira se ela não expõe colegas que não autorizaram.
 
 Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, o crachá fica com o texto; sem `texto`, com a lista; sem os dois, o crachá some. Sem `premio`, a medalha some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
@@ -153,7 +162,7 @@ O mínimo é o título, o estado e pelo menos um entre `problema` e `oQueFiz`. O
 | `fim`                         | não         | o mês em que terminou                                                                                           |
 | `destaque`                    | não         | `true` para aparecer entre os destaques                                                                         |
 | `financas`                    | não         | uma frase, nos dois idiomas, com o problema de finanças que o projeto resolve; marca o projeto como de finanças |
-| `repositorio`, `demonstracao` | não         | links que começam com `https://`                                                                                |
+| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                         |
 | `feitoComIa`                  | não         | a linha que diz o que a IA gerou                                                                                |
 | `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                           |
 
@@ -186,14 +195,14 @@ Como o projeto aparece:
 
 Só entra curso concluído.
 
-| Campo         | Obrigatório | O que é                                                                     |
-| ------------- | ----------- | --------------------------------------------------------------------------- |
-| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página |
-| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                      |
-| `emissor`     | sim         | quem emitiu                                                                 |
-| `horas`       | não         | as horas, um número inteiro                                                 |
-| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                 |
-| `link`        | não         | o link do certificado, começando com `https://`; não aparece na página      |
+| Campo         | Obrigatório | O que é                                                                         |
+| ------------- | ----------- | ------------------------------------------------------------------------------- |
+| `nome`        | sim         | o nome, nos dois idiomas; serve para você se achar, e não aparece na página     |
+| `temas`       | sim         | a lista dos temas, nos dois idiomas, com pelo menos um                          |
+| `emissor`     | sim         | quem emitiu                                                                     |
+| `horas`       | não         | as horas, um número inteiro                                                     |
+| `concluidaEm` | não         | o mês da conclusão, como `'2024-11'`; não aparece na página                     |
+| `link`        | não         | o link do certificado, sem `?` nem `#` (veja "Os links"); não aparece na página |
 
 Como as certificações aparecem:
 
@@ -210,7 +219,7 @@ O que não aparece na página continua público no repositório, também no hist
 - A mesma tecnologia duas vezes no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
-- Um link que não começa com `https://`, ou o link do prêmio com `?`, `#` ou `utm_`.
+- Um link que não começa com `https://`, com um `@` antes do nome do site ou com rastreamento (veja "Os links").
 - O texto do sobre mim com mais de 400 caracteres num dos idiomas.
 - Um campo que o prêmio não tem, como o nome do time, ou uma certificação sem nenhum tema.
 - Uma data fora do formato `AAAA-MM`, ou um `fim` antes do `inicio`.
