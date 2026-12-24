@@ -64,6 +64,7 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
   const [acesa, setAcesa] = useState(0);
   const anima = useMovimento(gancho);
   useOlhos(gancho, anima, lista);
+  const destacada = anima ? acesa : 0;
 
   // O balanço, um quadro por vez. O ângulo vai para o CSS sem passar pelo React.
   useEffect(() => {
@@ -90,7 +91,7 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
     };
   }, [anima]);
 
-  // A qualidade seguinte acende. A escolhida com o mouse recomeça a contagem.
+  // A qualidade seguinte acende. A que acende com o mouse recomeça a contagem.
   useEffect(() => {
     if (!anima || qualidades.length < 2) return;
     const vez = setTimeout(() => setAcesa((acesa + 1) % qualidades.length), VEZ);
@@ -121,6 +122,10 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
     mao.current.angulo = limitar(desde - (clientX - x) * GRAUS_POR_PX, PUXADA_MAXIMA);
   }
 
+  function soltar({ pointerId }: PointerEvent) {
+    if (mao.current?.ponteiro === pointerId) mao.current = undefined;
+  }
+
   return (
     <div ref={gancho} className="sobre-gancho">
       <div
@@ -129,13 +134,13 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
         data-puxavel={anima ? '' : undefined}
         onPointerDown={segurar}
         onPointerMove={levar}
-        onLostPointerCapture={() => (mao.current = undefined)}
+        onLostPointerCapture={soltar}
       >
         <div className="sobre-sombra-do-cracha" />
         <div className="sobre-cracha">
           <div className="sobre-rosto">
             <div ref={bot} className="sobre-bot">
-              <Bot cor={corDa(acesa)} tamanho="cracha" />
+              <Bot cor={corDa(destacada)} tamanho="cracha" />
             </div>
           </div>
           <p className="sobre-nome">{nome}</p>
@@ -148,7 +153,7 @@ export function Cracha({ nome, titulo, langDoTitulo, qualidades }: PropriedadesD
                 <li
                   key={qualidade}
                   className={`sobre-qualidade bot-cor-${corDa(indice)}`}
-                  data-acesa={indice === acesa ? '' : undefined}
+                  data-acesa={indice === destacada ? '' : undefined}
                   onPointerEnter={() => anima && setAcesa(indice)}
                 >
                   {qualidade}

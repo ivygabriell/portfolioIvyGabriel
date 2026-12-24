@@ -226,6 +226,7 @@
   transform-origin: 50% 100%;
 }
 
+/* Cresce com o crachá também abaixo de 1000 px, onde o Bot.css tem uma medida fixa. */
 .sobre-bot svg {
   --lado: calc(8 * var(--parte));
 }

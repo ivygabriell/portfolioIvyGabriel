@@ -1,7 +1,7 @@
 // A seção sobre mim no navegador (R-19), com as fixtures e com cada falta montada na página: o
 // conteúdo nos dois idiomas, sem JavaScript; nada que transborda ou cobre texto, com a letra em 16,
-// 20 e 32 px; o crachá que balança e se deixa puxar; o foco do link; e o axe em cada estado. O HTML (listas, títulos) é conferido em
-// src/secoes/sobre/Sobre.test.tsx.
+// 20 e 32 px; o crachá que balança e se deixa puxar; o foco do link; e o axe em cada estado. O HTML
+// (listas, títulos) é conferido em src/secoes/sobre/Sobre.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';

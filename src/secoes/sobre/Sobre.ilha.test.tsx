@@ -11,15 +11,20 @@ import { montar } from './Sobre.ilha';
 
 type AoVer = (entradas: { isIntersecting: boolean }[]) => void;
 let vigias: AoVer[];
+/** A pessoa liga a preferência de menos movimento com a página aberta. */
+let pedirMenosMovimento: () => void;
 
 // O jsdom não tem telas, animação nem captura do ponteiro: a preferência é a que o teste pede, e o
 // ponteiro capturado manda os eventos para quem o capturou, que é onde o teste os dispara.
 function simularONavegador({ larga = true, menosMovimento = false } = {}) {
   vigias = [];
+  const preferencia = Object.assign(new EventTarget(), { matches: menosMovimento });
+  pedirMenosMovimento = () => {
+    preferencia.matches = true;
+    preferencia.dispatchEvent(new Event('change'));
+  };
   vi.stubGlobal('matchMedia', (consulta: string) =>
-    Object.assign(new EventTarget(), {
-      matches: consulta === '(width >= 1000px)' ? larga : menosMovimento,
-    }),
+    consulta === '(width >= 1000px)' ? { matches: larga } : preferencia,
   );
   vi.stubGlobal(
     'IntersectionObserver',
@@ -207,6 +212,19 @@ describe('puxar', () => {
     expect(angulo()).toBeGreaterThan(0);
   });
 
+  it('outro dedo que encosta e sai não solta o crachá', async () => {
+    await abrir();
+    await verNaTela(true);
+    segurar(500);
+    levar(600);
+    await passar(1000);
+
+    fireEvent.lostPointerCapture(qualidade(2), { pointerId: 2 });
+    await passar(900);
+
+    expect(angulo()).toBeCloseTo(-9, 0);
+  });
+
   it('por mais longe que a mão vá, não passa de 20 graus', async () => {
     await abrir();
     await verNaTela(true);
@@ -245,6 +263,19 @@ describe('movimento reduzido', () => {
     expect(pendurado().hasAttribute('data-puxavel')).toBe(false);
     expect(pendurado().getAttribute('style')).toBeNull();
     expect(acesas()).toEqual(['Comunicação']);
+  });
+
+  it('pedido no meio da visita, o crachá volta a ficar como no desenho parado', async () => {
+    await abrir();
+    await verNaTela(true);
+    await passar(2300);
+    expect(acesas()).toEqual(['Diagnóstico de problemas']);
+
+    await act(async () => pedirMenosMovimento());
+
+    expect(acesas()).toEqual(['Comunicação']);
+    expect(corDoBot()).toContain('bot-cor-topo');
+    expect(angulo()).toBe(0);
   });
 });
 
