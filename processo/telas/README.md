@@ -13,7 +13,7 @@ A pessoa aprovou a página inteira em 2026-12-24, do topo ao rodapé, e decidiu 
 
 ### Capturas
 
-Cada nome termina na largura, `-1280.png` ou `-360.png`. **`parado`** é a seção com movimento reduzido, que é também a página sem JavaScript.
+Cada nome termina na largura, `-1280.png` ou `-360.png`. **`parado`** é a seção com movimento reduzido, que é também a página sem JavaScript. A exceção é Projetos: sem JavaScript, os quatro detalhes ficam abertos, e a captura mostra só o primeiro.
 
 | Seção | Requisitos | Parado | Com movimento |
 |---|---|---|---|
