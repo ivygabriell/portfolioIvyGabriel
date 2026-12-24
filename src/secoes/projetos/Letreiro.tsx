@@ -1,9 +1,13 @@
 // O letreiro dos projetos (R-03): os nomes gigantes, com o detalhe embaixo e o disco ao lado. O
 // build e a ilha usam este mesmo componente. Ele sai do build com todos os detalhes abertos e sem
-// botões: é o que se lê sem JavaScript.
-import { Bot, type CorDoBot } from '../../bots/Bot';
+// botões: é o que se lê sem JavaScript. No navegador, fica um aberto por vez (escolha.ts).
+import { useRef, useSyncExternalStore } from 'react';
+import type { CorDoBot } from '../../bots/Bot';
+import { useOlhos } from '../../bots/olhos';
 import type { Ilustracao as NomeDaIlustracao } from '../../conteudo/esquemas';
-import { Ilustracao } from './ilustracoes/Ilustracao';
+import { useMovimento } from '../../ilhas/movimento';
+import { Disco } from './Disco';
+import { andarComAsSetas, useEscolha, useMedidas } from './escolha';
 
 /** Um projeto já no idioma da página, só com o que ela mostra. */
 export interface ProjetoDoLetreiro {
@@ -75,47 +79,73 @@ function Links({ projeto, textos }: PropriedadesDoDetalhe) {
   );
 }
 
-/** O disco com a ilustração e o bot, que veste a cor do nome. É tudo enfeite. */
-function Disco({ projeto }: { projeto: ProjetoDoLetreiro }) {
-  const { ilustracao, cores } = projeto;
-  return (
-    // A classe do bot dá ao disco a cor, em --corpo.
-    <div className={`projetos-disco bot-cor-${cores.disco}`} aria-hidden="true">
-      {ilustracao && (
-        <span className="projetos-desenho">
-          <Ilustracao nome={ilustracao} />
-        </span>
-      )}
-      <span className="projetos-bot">
-        <Bot cor={cores.nome} tamanho="projetos" />
-      </span>
-    </div>
-  );
-}
+const semAssinatura = () => () => {};
 
 export function Letreiro({ projetos, textos }: PropriedadesDoLetreiro) {
+  // No build e na hidratação vale o terceiro argumento, como no Menu.tsx: os botões só existem
+  // quando funcionam.
+  const montado = useSyncExternalStore(
+    semAssinatura,
+    () => true,
+    () => false,
+  );
+  const lista = useRef<HTMLDivElement>(null);
+  const { aberto, escolheu, escolher } = useEscolha(lista);
+  useMedidas(lista, aberto);
+  const anima = useMovimento(lista);
+  useOlhos(lista, anima);
+  const visto = aberto === undefined ? undefined : projetos[aberto];
+
   return (
-    <div className="projetos-lista">
-      {projetos.map((projeto, i) => (
-        <article
-          key={projeto.id}
-          className={`projetos-item bot-cor-${projeto.cores.nome}`}
-          data-aberto=""
-        >
-          <h3 className="projetos-nome">{projeto.titulo}</h3>
-          <div className="projetos-detalhe">
-            <div className="projetos-dentro">
-              {i === 0 && <Disco projeto={projeto} />}
-              <div className="projetos-info">
-                <p className="projetos-estado rotulo">{projeto.estado}</p>
-                <p className="projetos-resumo">{projeto.resumo}</p>
-                <Tecnologias projeto={projeto} textos={textos} />
-                <Links projeto={projeto} textos={textos} />
+    <div
+      ref={lista}
+      className="projetos-lista"
+      data-um-aberto={visto && ''}
+      data-escolheu={escolheu ? '' : undefined}
+      data-anima={anima ? '' : undefined}
+    >
+      {projetos.map((projeto, i) => {
+        const estaAberto = !visto || projeto === visto;
+        const detalhe = `projetos-detalhe-${projeto.id}`;
+        return (
+          <article
+            key={projeto.id}
+            className={`projetos-item bot-cor-${projeto.cores.nome}`}
+            data-aberto={estaAberto ? '' : undefined}
+          >
+            <h3 className="projetos-nome">
+              {montado ? (
+                // O aberto não fecha, só dá lugar a outro: o aria-disabled diz isso (APG, Accordion).
+                <button
+                  type="button"
+                  className="projetos-botao"
+                  aria-expanded={estaAberto}
+                  aria-disabled={projeto === visto || undefined}
+                  aria-controls={detalhe}
+                  onClick={() => escolher(i)}
+                  onKeyDown={(evento) => andarComAsSetas(lista, evento, i)}
+                >
+                  {projeto.titulo}
+                </button>
+              ) : (
+                projeto.titulo
+              )}
+            </h3>
+            <div id={detalhe} className="projetos-detalhe">
+              <div className="projetos-dentro">
+                {!visto && i === 0 && <Disco projeto={projeto} />}
+                <div className="projetos-info">
+                  <p className="projetos-estado rotulo">{projeto.estado}</p>
+                  <p className="projetos-resumo">{projeto.resumo}</p>
+                  <Tecnologias projeto={projeto} textos={textos} />
+                  <Links projeto={projeto} textos={textos} />
+                </div>
               </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
+      {visto && <Disco projeto={visto} monta />}
     </div>
   );
 }
