@@ -80,10 +80,10 @@
 
 /* O e-mail fica numa linha só: cada letra ocupa perto de meio em, e a conta divide a largura útil
    pelo número delas. O build escreve o número em dois algarismos (Contato.tsx). O piso, de 12 px,
-   só vale com mais de 53 letras no celular, ou com a letra do navegador aumentada. */
+   só vale com mais de 51 letras no celular, ou com a letra do navegador aumentada. */
 .contato-email {
   --letras: calc(10 * var(--dezenas) + var(--unidades));
-  --cabe: calc(100 * var(--f) / (0.5 * var(--letras)));
+  --cabe: calc(100 * var(--f) / (0.52 * var(--letras)));
 
   display: inline-block;
   background: linear-gradient(currentcolor, currentcolor) 0 100% / 100% 0.055em no-repeat;
@@ -311,7 +311,7 @@
   }
 
   .contato-email {
-    --cabe: calc(93.75 * var(--u) / (0.5 * var(--letras)));
+    --cabe: calc(93.75 * var(--u) / (0.52 * var(--letras)));
 
     font-size: max(var(--tamanho-1), min(9 * var(--u), var(--cabe)));
   }

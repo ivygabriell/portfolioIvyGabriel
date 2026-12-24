@@ -15,6 +15,8 @@ const site = () => enderecoDe('previa');
 // O anel de foco: 3 px de traço, afastado 4 px.
 const ANEL = 7;
 const EMAIL = 'contato@exemplo.test';
+// Cheio de letras largas: cada uma ocupa em média 0,500 em, e as dos outros, menos.
+const EMAIL_LARGO = 'mariana.gomes@exemplo.test';
 const EMAIL_COMPRIDO = 'uma.pessoa.de.nome.comprido@exemplo.test';
 const EMAIL_ENORME = 'uma.pessoa.com.um.nome.muito.comprido@um-dominio-tambem-comprido.test';
 const COPIADO = 'E-mail copiado.';
@@ -310,9 +312,11 @@ test.describe('nada transborda nem se cobre', () => {
       return new Set([...letras.getClientRects()].map(({ y }) => Math.round(y))).size;
     });
 
-  test('o e-mail cabe numa linha, o das fixtures e um comprido', async ({ page }) => {
+  test('o e-mail cabe numa linha, o das fixtures, um de letras largas e um comprido', async ({
+    page,
+  }) => {
     await abrirNoContato(page);
-    for (const email of [EMAIL, EMAIL_COMPRIDO]) {
+    for (const email of [EMAIL, EMAIL_LARGO, EMAIL_COMPRIDO]) {
       await trocarOEmail(page, email);
       for (const width of doProjeto<readonly number[]>(LARGURAS)) {
         await page.setViewportSize({ width, height: 720 });
