@@ -1,9 +1,10 @@
-// O rodapé (R-06): o nome e o título, o contato rápido, o idioma (R-02) e a volta ao topo, com o bot
-// dentro do link. O link é uma âncora comum e funciona sem JavaScript.
-import { Bot } from '../bots/Bot';
+// O rodapé (R-06): o nome e o título, o contato rápido, o idioma (R-02) e a volta ao topo. Tudo
+// funciona sem JavaScript; só o movimento do bot de "Voltar ao topo" é uma ilha.
 import type { Site } from '../conteudo/esquemas';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
+import { LugarDaIlha } from '../ilhas/LugarDaIlha';
+import { VoltarAoTopo } from '../secoes/rodape/VoltarAoTopo';
 import { IDIOMAS, LinkDoIdioma } from './Idiomas';
 
 interface Propriedades {
@@ -38,14 +39,9 @@ export function Rodape({ idioma, topo, contato }: Propriedades) {
           </ul>
         </div>
       </div>
-      <a className="rodape-topo" href="#topo">
-        <span className="rodape-pista">
-          <span className="rodape-bot">
-            <Bot cor="topo" tamanho="rodape" />
-          </span>
-        </span>
-        <span className="rodape-voltar">{textos.rodape.voltarAoTopo}</span>
-      </a>
+      <LugarDaIlha secao="rodape" propriedades={{ texto: textos.rodape.voltarAoTopo }}>
+        <VoltarAoTopo texto={textos.rodape.voltarAoTopo} />
+      </LugarDaIlha>
     </footer>
   );
 }

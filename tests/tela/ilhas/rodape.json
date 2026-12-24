@@ -1,0 +1,4 @@
+{
+  "acionar": "[data-pulando='true']",
+  "efeito": "[data-fase]"
+}

@@ -76,6 +76,82 @@
   justify-items: center;
 }
 
+/* Para onde o bot olha quando não há ninguém para olhar: acima dele. */
+.rodape-ceu {
+  position: absolute;
+  bottom: 160%;
+  left: 50%;
+}
+
+/* O bot muda de forma sem sair do chão. */
+.rodape-bot svg {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rodape-bot svg {
+    transition: transform var(--duracao-toque) var(--curva-saida);
+  }
+
+  /* O primeiro espera quem chega ver o bot parado. */
+  .rodape-topo[data-pulando='true'] svg {
+    animation: rodape-pulinho var(--duracao-rodape-intervalo) 900ms infinite;
+  }
+
+  /* Com o ponteiro ou o foco no link, os pulinhos param, e o bot se prepara. */
+  .rodape-topo:focus-visible svg {
+    animation: none;
+    transform: scale(1.1, 0.84);
+  }
+
+  .rodape-topo[data-fase='abaixa'] svg {
+    transform: scale(1.22, 0.66);
+  }
+
+  .rodape-topo[data-fase='voa'] svg {
+    transform: scale(0.92, 1.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .rodape-topo:not([data-fase='abaixa'], [data-fase='voa']):hover svg {
+    animation: none;
+    transform: scale(1.1, 0.84);
+  }
+}
+
+/* Na subida, o bot sai do rodapé e acompanha a tela, por cima de tudo. As duas medidas vêm do
+   decolagem.ts, a cada quadro. */
+.rodape-topo[data-fase='voa'] .rodape-bot {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: var(--rodape-x);
+  pointer-events: none;
+  translate: 0 var(--rodape-y);
+}
+
+/* O pulinho dura 640 ms dos 2,3 s da volta: abaixa, salta, amassa e para. */
+@keyframes rodape-pulinho {
+  0%,
+  28%,
+  100% {
+    transform: none;
+  }
+
+  5.6% {
+    transform: scale(1.1, 0.84);
+  }
+
+  14.5% {
+    transform: translateY(-17%) scale(0.96, 1.05);
+  }
+
+  23% {
+    transform: scale(1.08, 0.88);
+  }
+}
+
 .rodape-voltar {
   margin-top: var(--espaco-3);
   font-size: min(11vw, 68px);

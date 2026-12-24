@@ -75,5 +75,6 @@ describe('voltar ao topo', () => {
 
     expect(bots.map((bot) => bot.getAttribute('aria-hidden'))).toEqual(['true']);
     expect(bots[0]?.classList.contains('bot-cor-topo')).toBe(true);
+    expect(link?.getAttribute('data-pulando')).toBe('false');
   });
 });
