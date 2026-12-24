@@ -310,6 +310,21 @@ test.describe('nada se cobre nem passa da tela', () => {
     }
   });
 
+  // O celular deitado tem perto de 390 px de altura; 300 é a janela baixa dos outros testes.
+  test('numa janela baixa, o link cabe inteiro, com o anel do foco', async ({ page }) => {
+    await irAoRodape(page);
+    for (const height of [300, 390])
+      for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+        await page.setViewportSize({ width, height });
+
+        const link = await voltar(page).boundingBox();
+        expect((link?.height ?? NaN) + 2 * ANEL, `${width} × ${height}`).toBeLessThanOrEqual(
+          height,
+        );
+        expect(await defeitos(page), `${width} × ${height}`).toEqual([]);
+      }
+  });
+
   // O ponto mais alto do salto, parado: 14,5% da volta de 2,3 s.
   test('no alto do pulinho, o bot também não cobre nada', async ({ page }) => {
     await irAoRodape(page);

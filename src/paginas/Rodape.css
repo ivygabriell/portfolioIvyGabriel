@@ -64,13 +64,14 @@
   text-decoration: none;
 }
 
-/* O chão onde o bot fica. A altura tem lugar para o pulinho: nada em volta sai do lugar. */
+/* O chão onde o bot fica. A altura tem lugar para o pulinho: nada em volta sai do lugar. Numa janela
+   baixa, como a do celular deitado, os dois encolhem, e o link cabe inteiro com o anel do foco. */
 .rodape-pista {
   position: relative;
   display: grid;
   box-sizing: border-box;
   width: 100%;
-  height: min(48vw, 300px);
+  height: min(48vw, 300px, 56svh);
   align-items: end;
   border-bottom: 6px solid var(--borda-forte);
   justify-items: center;
@@ -196,7 +197,7 @@
   }
 
   .rodape-pista {
-    height: calc(21 * var(--u));
+    height: min(21 * var(--u), 56svh);
     border-bottom-width: calc(0.7 * var(--u));
   }
 
