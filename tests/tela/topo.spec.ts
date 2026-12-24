@@ -284,7 +284,7 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
   test('controle: acusa o nome que não encolhe', async ({ page }) => {
     await abrirParado(page);
     await acrescentarRegra(page, ESPACAMENTO);
-    await acrescentarRegra(page, '.topo-linha { max-width: none !important }');
+    await acrescentarRegra(page, '.topo-letra { flex-shrink: 0 !important }');
 
     expect(await letrasForaDoLugar(page)).not.toEqual([]);
   });
