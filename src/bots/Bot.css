@@ -95,8 +95,9 @@
   --lado: 50px;
 }
 
+/* Em janela baixa, o 45svh deixa lugar para o link "Voltar ao topo" inteiro, com o anel. */
 .bot-tamanho-rodape {
-  --lado: min(38vw, 240px);
+  --lado: min(38vw, 240px, 45svh);
 }
 
 @media (width >= 1000px) {
@@ -137,6 +138,6 @@
   }
 
   .bot-tamanho-rodape {
-    --lado: calc(17 * var(--u));
+    --lado: min(17 * var(--u), 45svh);
   }
 }

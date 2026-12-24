@@ -33,6 +33,8 @@
     padding-top: 18px;
   }
 
+  /* Sem espaço, este texto usa duas linhas, que cabem na altura do cabeçalho: a letra de reserva,
+     mais larga, não faz a página saltar quando a do site chega. */
   .cabecalho-estado {
     display: flex;
     flex: 1 1 0;
@@ -40,7 +42,6 @@
     color: var(--texto-secundario);
     gap: 10px;
     letter-spacing: 0.1em;
-    white-space: nowrap;
   }
 
   .cabecalho-estado::before {
