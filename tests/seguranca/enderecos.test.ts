@@ -3,7 +3,12 @@
 // links e os endereços do próprio site estão certos.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
 import { describe, expect, it } from 'vitest';
-import { conferirEnderecos, enderecosDoSite } from '../../scripts/conferir-enderecos.mjs';
+import {
+  conferirEnderecos,
+  conferirMapa,
+  conferirRobots,
+  enderecosDoSite,
+} from '../../scripts/conferir-enderecos.mjs';
 
 const PREVIA = { siteUrl: 'https://previa.test', token: null };
 const PRODUCAO = { siteUrl: 'https://portfolio.test', token: 'token-falso' };
@@ -178,6 +183,60 @@ describe('endereços do próprio site', () => {
     expect(conferirEnderecos(html, PREVIA)).toContainEqual(expect.stringContaining('SITE_URL'));
   });
 
+  it.each([
+    'og:url',
+    'og:image',
+    'og:image:url',
+    'og:image:secure_url',
+    'twitter:url',
+    'twitter:image',
+    'twitter:image:src',
+    ' OG:Image ',
+  ])('acusa a meta %s diferente do SITE_URL, em property ou em name', (nome) => {
+    const metas = ['property', 'name'].map(
+      (atributo) => `<meta ${atributo}="${nome}" content="https://outro.test/a.png">`,
+    );
+    expect(conferirEnderecos(metas.join(''), PREVIA)).toHaveLength(2);
+  });
+
+  it.each([
+    ['sem o domínio', '/a.png'],
+    ['com http', 'http://previa.test/a.png'],
+    ['com o domínio do site antes do @', 'https://previa.test@outro.test/a.png'],
+    ['com o domínio do site no começo de outro', 'https://previa.test.outro.test/a.png'],
+    [
+      'com barra invertida, que cada leitor entende de um jeito',
+      'https://previa.test\\@outro.test/a.png',
+    ],
+    ['com usuário e senha', 'https://u:p@previa.test/a.png'],
+    ['sem as barras', 'https:previa.test/a.png'],
+    ['dentro de um blob', 'blob:https://previa.test/a'],
+    ['com barra invertida no caminho', String.raw`https://previa.test/midia\a.png`],
+    ['com um caminho que volta', 'https://previa.test/midia/../a.png'],
+    ['com espaço em volta', ' https://previa.test/a.png '],
+    ['vazia', ''],
+  ])('acusa a og:image %s', (_caso, endereco) => {
+    const html = `<meta property="og:image" content="${endereco}">`;
+    expect(conferirEnderecos(html, PREVIA)).toHaveLength(1);
+  });
+
+  it('controle: aceita a og:url e a og:image do site, e não lê endereço em outra meta', () => {
+    const html =
+      '<meta property="og:url" content="https://previa.test/pt/"><meta property="og:image" content="https://previa.test/a.png"><meta property="og:image:alt" content="https://outro.test"><meta property="og:title" content="a">';
+    expect(conferirEnderecos(html, PREVIA)).toEqual([]);
+  });
+
+  it('acusa cada página de outro domínio no mapa, com e sem prefixo', () => {
+    const xml =
+      '<urlset xmlns:s="a"><url><loc>https://previa.test/pt/</loc></url><url><loc>https://outro.test/</loc></url><s:url><s:loc>/en/</s:loc></s:url></urlset>';
+    expect(conferirEnderecos(xml, PREVIA, 'xml')).toHaveLength(2);
+  });
+
+  it('aceita o endereço do mapa numa linha só dele', () => {
+    const xml = '<urlset><url><loc>\n  https://previa.test/pt/\n</loc></url></urlset>';
+    expect(conferirEnderecos(xml, PREVIA, 'xml')).toEqual([]);
+  });
+
   it('acusa o alternate de um mapa do site com prefixo, lido como XML', () => {
     const xml =
       '<urlset xmlns:x="http://www.w3.org/1999/xhtml"><x:link rel="alternate" href="https://outro.test/en/" /></urlset>';
@@ -196,4 +255,41 @@ describe('endereços do próprio site', () => {
       expect(enderecosDoSite(`<script type="application/ld+json">${dados}</script>`)).toEqual([]);
     },
   );
+});
+
+describe('o mapa do site', () => {
+  it('aceita o que tem uma página', () => {
+    expect(conferirMapa('<urlset><url><loc>https://previa.test/pt/</loc></url></urlset>')).toEqual(
+      [],
+    );
+  });
+
+  // Sem nenhum <loc>, a conferência dos endereços passaria sem medir nada.
+  it.each(['<urlset></urlset>', '<urlset><url></url></urlset>'])('acusa %s, sem página', (xml) => {
+    expect(conferirMapa(xml)).toEqual(['mapa sem nenhuma página']);
+  });
+});
+
+describe('o robots.txt', () => {
+  const SITE = 'https://previa.test';
+  const CERTO = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
+
+  it('aceita o que o build grava', () => {
+    expect(conferirRobots(CERTO, SITE)).toEqual([]);
+  });
+
+  it.each([
+    ['vazio', ''],
+    ['com o mapa de outro domínio', CERTO.replace('previa.test', 'outro.test')],
+    ['sem o domínio no mapa', CERTO.replace(SITE, '')],
+    ['com outro mapa ao lado do certo', `${CERTO}Sitemap: https://outro.test/a.xml\n`],
+    [
+      'com outro mapa depois de um caractere invisível',
+      `${CERTO}\uFEFFSitemap: https://outro.test/a`,
+    ],
+    // Um Disallow esconderia dos buscadores o noindex da prévia, e o site inteiro na produção.
+    ['que fecha o site', CERTO.replace('Allow: /', 'Disallow: /')],
+  ])('acusa um arquivo %s', (_caso, robots) => {
+    expect(conferirRobots(robots, SITE)).toEqual([expect.stringContaining(`SITE_URL ${SITE}`)]);
+  });
 });

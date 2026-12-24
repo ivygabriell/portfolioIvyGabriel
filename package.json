@@ -10,6 +10,7 @@
     "servir": "WRANGLER_SEND_METRICS=false CLOUDFLARE_CF_FETCH_ENABLED=false wrangler dev",
     "build": "node scripts/build.mjs",
     "tokens": "node scripts/tokens.mjs",
+    "imagem-de-previa": "node scripts/imagem-de-previa.mjs",
     "test": "vitest run",
     "check": "npm run check:tipos && npm run check:lint && npm run check:formato",
     "check:build": "node scripts/conferir-build.mjs",

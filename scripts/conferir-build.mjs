@@ -14,7 +14,12 @@ import { listarArquivos } from './arquivos-do-dist.mjs';
 import { conferirArquivosDaPagina } from './conferir-arquivos-da-pagina.mjs';
 import { conferirCabecalhos } from './conferir-cabecalhos.mjs';
 import { acharEmbutidos, acharEmLinha } from './conferir-em-linha.mjs';
-import { conferirEnderecos, enderecosDoSite } from './conferir-enderecos.mjs';
+import {
+  conferirEnderecos,
+  conferirMapa,
+  conferirRobots,
+  enderecosDoSite,
+} from './conferir-enderecos.mjs';
 import { conferirMedicao } from './conferir-medicao.mjs';
 import { conferirRedirecionamentos } from './conferir-redirecionamentos.mjs';
 import { lerHtml } from './ler-html.mjs';
@@ -105,6 +110,11 @@ function conferir() {
   const porArquivo = [
     { arquivo: '_headers', achados: conferirCabecalhos(ler('_headers'), metas, site.ambiente) },
     { arquivo: '_redirects', achados: conferirRedirecionamentos(ler('_redirects')) },
+    { arquivo: 'robots.txt', achados: conferirRobots(ler('robots.txt'), site.siteUrl) },
+    {
+      arquivo: 'sitemap.xml',
+      achados: comNomeNoErro('sitemap.xml', () => conferirMapa(ler('sitemap.xml'))),
+    },
     ...arquivos.map(({ arquivo, tipo }) => ({
       arquivo,
       achados: comNomeNoErro(arquivo, () => conferirArquivo(arquivo, tipo, site)),

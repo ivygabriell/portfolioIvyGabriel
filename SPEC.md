@@ -98,9 +98,9 @@ src/
   ilhas/                  partes interativas e o ponto de entrada do navegador
   idiomas/                textos de interface, pt e en
   estilos/                tokens.css gerado e base
-  gerar.tsx               gera o HTML, o sitemap.xml e os dados estruturados
+  gerar.tsx               gera o HTML, o sitemap.xml, o robots.txt e os dados estruturados
 public/
-  _headers, _redirects, robots.txt
+  _redirects             o build gera o _headers e o robots.txt, que dependem das variáveis
   fontes/, midia/, curriculo/
 scripts/                  verificações do CONSTRAINTS.md e geração do tokens.css
 tests/

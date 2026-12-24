@@ -101,9 +101,28 @@ function urlDosDados(bloco) {
   }
 }
 
+// As etiquetas da prévia do link que guardam um endereço do site (R-07).
+const COM_ENDERECO_DO_SITE = /^(?:og|twitter):(?:url|image|image:url|image:secure_url|image:src)$/;
+
 /**
- * Os endereços que a página diz serem do próprio site: o canonical, os alternate e a url
- * dos dados estruturados.
+ * O endereço de uma <meta> da prévia do link. O Open Graph usa property, e o cartão do X usa
+ * name; quem lê aceita os dois.
+ * @param {Element} elemento
+ * @param {RegExp} etiquetas
+ */
+export function enderecoDaPrevia(elemento, etiquetas = COM_ENDERECO_DO_SITE) {
+  if (elemento.localName !== 'meta') return null;
+  const nomes = ['property', 'name'].map((atributo) =>
+    elemento.getAttribute(atributo)?.trim().toLowerCase(),
+  );
+  return nomes.some((nome) => nome && etiquetas.test(nome))
+    ? (elemento.getAttribute('content') ?? '')
+    : null;
+}
+
+/**
+ * Os endereços que a página diz serem do próprio site: o canonical, os alternate, os da prévia
+ * do link, a url dos dados estruturados e, no mapa do site, cada página.
  * @param {string} texto
  * @param {'html' | 'xml'} formato
  */
@@ -112,8 +131,20 @@ export function enderecosDoSite(texto, formato = 'html') {
   return todos.flatMap((elemento) => {
     if (ehEnderecoDoSite(elemento)) return [elemento.getAttribute('href') ?? ''];
     if (ehBlocoDeDados(elemento)) return urlDosDados(elemento);
-    return [];
+    if (formato === 'xml' && elemento.localName === 'loc') return [elemento.textContent.trim()];
+    return enderecoDaPrevia(elemento) ?? [];
   });
+}
+
+/**
+ * O endereço é do site quando o texto publicado começa por ele e já está na forma que o
+ * navegador leria: "https://site\\@outro/" e outras grafias, cada leitor entende de um jeito.
+ * @param {string} endereco
+ * @param {string} siteUrl
+ */
+function ehDoSite(endereco, siteUrl) {
+  if (endereco === siteUrl) return true;
+  return endereco.startsWith(`${siteUrl}/`) && new URL(endereco).href === endereco;
 }
 
 /**
@@ -124,10 +155,31 @@ export function enderecosDoSite(texto, formato = 'html') {
 export function conferirEnderecos(texto, { siteUrl, token }, formato = 'html') {
   const todos = elementos(formato === 'xml' ? lerXml(texto) : lerHtml(texto));
   const trocados = enderecosDoSite(texto, formato).filter(
-    (endereco) => !URL.canParse(endereco) || new URL(endereco).origin !== siteUrl,
+    (endereco) => !ehDoSite(endereco, siteUrl),
   );
   return [
     ...todos.flatMap((elemento) => conferirElemento(elemento, token)),
     ...trocados.map((endereco) => `endereço do site diferente do SITE_URL ${siteUrl}: ${endereco}`),
   ];
+}
+
+/**
+ * O robots.txt inteiro, e não só a linha do mapa: uma regra a mais esconderia o site, ou o
+ * noindex da prévia, dos buscadores.
+ * @param {string} robots
+ * @param {string} siteUrl
+ */
+export function conferirRobots(robots, siteUrl) {
+  const esperado = `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+  return robots === esperado ? [] : [`diferente do esperado com o SITE_URL ${siteUrl}`];
+}
+
+/**
+ * O mapa do site com pelo menos uma página: sem nenhuma, a conferência dos endereços passaria
+ * sem medir nada.
+ * @param {string} xml
+ */
+export function conferirMapa(xml) {
+  const temPagina = elementos(lerXml(xml)).some(({ localName }) => localName === 'loc');
+  return temPagina ? [] : ['mapa sem nenhuma página'];
 }
