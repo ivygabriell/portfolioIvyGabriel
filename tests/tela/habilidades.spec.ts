@@ -341,8 +341,11 @@ test.describe('bagunçar e montar', () => {
     const caidas = await pecasParadas(page);
 
     const { clientWidth, clientHeight } = await tamanhoDaSecao(page);
+    // A caixa medida é a do retângulo: numa peça inclinada, os cantos dele, que são redondos e não se
+    // veem, passam até 8 px da peça.
     const deFora = caidas.filter(
-      ({ x, direita, embaixo }) => x < -1 || direita > clientWidth + 1 || embaixo > clientHeight,
+      ({ x, direita, embaixo }) =>
+        x < -8 || direita > clientWidth + 8 || embaixo > clientHeight + 8,
     );
     expect(deFora, 'peças fora da caixa').toEqual([]);
     // Todas desceram, menos as que já estavam no chão.
@@ -360,12 +363,11 @@ test.describe('bagunçar e montar', () => {
     await botao(page, 'Bagunçar').click();
     await pecasParadas(page);
     const java = page.locator('.habilidades li').first();
-    await java.scrollIntoViewIfNeeded();
+    await java.hover();
     const antes = await java.boundingBox();
     if (!antes) throw new Error('a peça não está na página');
-
     const [x, y] = [antes.x + antes.width / 2, antes.y + antes.height / 2];
-    await page.mouse.move(x, y);
+
     await page.mouse.down();
     await page.mouse.move(x + 40, y - 120, { steps: 5 });
 
@@ -435,10 +437,14 @@ test.describe('escolher uma categoria', () => {
         - button "Engenharia de Software"
         - button "Banco de Dados"
         - button "Frameworks" [pressed]
-      - region:
-        - heading "Linguagens" [level=3]
-        - list:
-          - listitem: Java
+      - heading "Linguagens" [level=3]
+      - list:
+        - listitem: Java
+        - listitem: TypeScript
+        - listitem: SQL
+        - listitem: HTML
+        - listitem: CSS
+      - heading "Engenharia de Software" [level=3]
     `);
   });
 

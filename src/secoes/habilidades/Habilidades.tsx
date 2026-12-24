@@ -42,7 +42,7 @@ export function Habilidades({ idioma, conteudo }: PropriedadesDaSecao) {
     textos: { categorias, baguncar, montar },
   };
   return (
-    <Secao id="habilidades" idioma={idioma} frase={abertura}>
+    <Secao id="habilidades" idioma={idioma} frase={abertura} fraseSoNoDesktop>
       <LugarDaIlha secao="habilidades" propriedades={caixa}>
         <Caixa categorias={caixa.categorias} textos={caixa.textos} />
       </LugarDaIlha>

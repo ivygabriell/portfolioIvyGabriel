@@ -289,32 +289,39 @@
 }
 
 /* Com as peças fora do lugar, os nomes das categorias saem da vista, e continuam para quem ouve. */
-.habilidades-nome {
-  transition: opacity var(--duracao-toque);
-}
-
-.habilidades[data-baguncada] .habilidades-nome {
-  opacity: 0;
-}
-
-.habilidades[data-baguncada] .habilidades-item {
-  cursor: grab;
-}
-
-.habilidades[data-baguncada],
-.habilidades[data-baguncada] .habilidades-categoria {
-  border-color: transparent;
-}
-
-/* As escolhidas passam por cima da pilha. */
-.habilidades-categoria[data-em-destaque] .habilidades-item {
-  z-index: 1;
-  cursor: auto;
-}
-
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .habilidades-destaque {
     display: block;
+  }
+
+  .habilidades-nome {
+    transition: opacity var(--duracao-toque);
+  }
+
+  .habilidades[data-baguncada] .habilidades-nome {
+    opacity: 0;
+  }
+
+  .habilidades[data-baguncada],
+  .habilidades[data-baguncada] .habilidades-categoria {
+    border-color: transparent;
+  }
+
+  .habilidades[data-baguncada] .habilidades-item {
+    cursor: grab;
+  }
+
+  /* As escolhidas passam por cima da pilha. */
+  .habilidades-categoria[data-em-destaque] .habilidades-item {
+    z-index: 1;
+    cursor: auto;
+  }
+}
+
+/* Quem pede menos movimento no meio da bagunça vê tudo no lugar, na hora. */
+@media (prefers-reduced-motion: reduce) {
+  .habilidades-item {
+    transform: none !important;
   }
 }
 
