@@ -275,6 +275,30 @@ for (const comJavaScript of [true, false]) {
   });
 }
 
+test('controle: uma linha à vista basta sem script, e o alvo todo escondido ou só com uma beirada falha', async ({
+  page,
+}) => {
+  await abrirComAIlha(page);
+  await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
+  await aumentarALetra(page, '32px');
+  await letrasProntas(page);
+  const email = page.locator('main').getByRole('link', { name: 'contato@exemplo.test' });
+  const deixarAVista = (px: number) =>
+    email.evaluate((alvo, sobra) => {
+      const { bottom } = alvo.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + bottom - sobra, behavior: 'instant' });
+    }, px);
+
+  await deixarAVista(45);
+  await afirmarUmaLinhaNaTela(page, email);
+  for (const px of [20, -10]) {
+    await deixarAVista(px);
+    await expect(afirmarUmaLinhaNaTela(page, email), `${px} px à vista`).rejects.toThrow(
+      'uma linha à vista',
+    );
+  }
+});
+
 // O Firefox não rola no foco quando ainda sobra uma linha do alvo à vista, e um botão de duas
 // linhas ficava com a de cima fora da tela. O preventScroll faz o mesmo nos três motores.
 test('quem recebe o foco cortado no alto da tela aparece inteiro', async ({ page }) => {
