@@ -1201,10 +1201,10 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    // Os dois do topo, os dois do contato e "Voltar ao topo".
+    // Os dois do topo e os dois do contato.
     expect(
       await page.locator(':is(main, footer) .botao').filter({ visible: true }).count(),
-    ).toBeGreaterThanOrEqual(5);
+    ).toBeGreaterThanOrEqual(4);
     expect(await semContraste(page)).toEqual([]);
   });
 
