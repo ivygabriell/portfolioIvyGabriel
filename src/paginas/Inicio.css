@@ -16,8 +16,8 @@
   margin-left: 0;
 }
 
-/* A linha do texto não passa do que se lê bem. */
-.inicio :is(p, dl) {
+/* A linha do texto não passa do que se lê bem. O :where() não pesa: a classe da seção, que vem depois, troca a medida. */
+.inicio :where(p, dl) {
   max-width: 44rem;
 }
 

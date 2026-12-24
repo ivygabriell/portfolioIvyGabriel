@@ -17,21 +17,37 @@ export interface PropriedadesDaSecao {
 interface Propriedades {
   id: NomeDaSecao;
   idioma: Idioma;
-  /** Embaixo do título; sem ela, não sobra um parágrafo vazio. */
+  /** Ao lado do título ou, abaixo de 1000 px, embaixo. Sem ela, não sobra um parágrafo vazio. */
   frase?: string;
+  /** A frase só aparece a partir de 1000 px. */
+  fraseSoNoDesktop?: boolean;
+  /** A classe da seção inteira, com o título e a frase: o prefixo do CSS dela. */
+  className?: string;
   /** No lugar do nome da seção, quando o desenho monta o título de outro jeito. */
   titulo?: ReactNode;
   children?: ReactNode;
 }
 
-export function Secao({ id, idioma, frase, titulo, children }: Propriedades) {
+export function Secao({
+  id,
+  idioma,
+  frase,
+  fraseSoNoDesktop = false,
+  className,
+  titulo,
+  children,
+}: Propriedades) {
   return (
-    <section className="secao" aria-labelledby={id}>
+    <section className={className ? `secao ${className}` : 'secao'} aria-labelledby={id}>
       {/* A âncora é o h2: o navegador leva até ele a rolagem e o foco. */}
       <h2 id={id} tabIndex={-1}>
         {titulo ?? TEXTOS[idioma].secoes[id]}
       </h2>
-      {frase && <p className="secao-frase">{frase}</p>}
+      {frase && (
+        <p className={fraseSoNoDesktop ? 'secao-frase secao-frase-no-desktop' : 'secao-frase'}>
+          {frase}
+        </p>
+      )}
       {children}
     </section>
   );
