@@ -56,7 +56,8 @@ test('se o arquivo não chega, a seção continua completa', async ({ page }) =>
   await page.route(ARQUIVO, () => {
     pedidos += 1;
   });
-  await page.goto(`${site()}/pt/#contato`);
+  // Sem esperar o load: no Firefox, um import() sem resposta que começa antes dele o segura.
+  await page.goto(`${site()}/pt/#contato`, { waitUntil: 'domcontentloaded' });
 
   await expect.poll(() => pedidos).toBe(1);
   await expect(contato(page).getByRole('link', { name: 'contato@exemplo.test' })).toBeVisible();
