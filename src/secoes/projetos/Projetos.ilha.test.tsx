@@ -9,18 +9,26 @@ import { porNaPagina } from '../../ilhas/apoio-dos-testes';
 import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { Letreiro, type ProjetoDoLetreiro, type PropriedadesDoLetreiro } from './Letreiro';
 
-const projeto = (titulo: string): ProjetoDoLetreiro => ({
+const projeto = (
+  titulo: string,
+  ilustracao: ProjetoDoLetreiro['ilustracao'],
+  cores: ProjetoDoLetreiro['cores'],
+): ProjetoDoLetreiro => ({
   id: titulo.toLowerCase(),
   titulo,
   estado: 'Concluído',
   resumo: `O resumo de ${titulo}.`,
   repositorio: `https://exemplo.test/${titulo.toLowerCase()}`,
   doProjeto: `de ${titulo}`,
-  ilustracao: 'moedas',
-  cores: { nome: 'builder', disco: 'builder' },
+  ilustracao,
+  cores,
 });
 const LETREIRO: PropriedadesDoLetreiro = {
-  projetos: ['Loja', 'Banco', 'Risco'].map(projeto),
+  projetos: [
+    projeto('Loja', 'moedas', { nome: 'builder', disco: 'builder' }),
+    projeto('Banco', 'cartao', { nome: 'lead', disco: 'designer' }),
+    projeto('Risco', 'cubos', { nome: 'topo', disco: 'lead' }),
+  ],
   textos: {
     tecnologias: 'Tecnologias',
     planejada: 'planejada',
@@ -34,6 +42,7 @@ const LETREIRO: PropriedadesDoLetreiro = {
 type Entrada = { target: Element; isIntersecting: boolean };
 let vigias: { avisar: (entradas: Entrada[]) => void; alvos: Set<Element> }[];
 let sobOMouse: Element | null;
+let compensaARolagem: boolean;
 
 function porNaTela(...aVista: Element[]): void {
   act(() => {
@@ -51,6 +60,7 @@ function porNaTela(...aVista: Element[]): void {
 beforeEach(() => {
   vigias = [];
   sobOMouse = null;
+  compensaARolagem = true;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -74,7 +84,7 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
-  vi.stubGlobal('CSS', { supports: () => true });
+  vi.stubGlobal('CSS', { supports: () => compensaARolagem });
   document.elementFromPoint = () => sobOMouse;
 });
 
@@ -202,6 +212,18 @@ it('as setas levam o foco entre os nomes, dão a volta e não abrem nada', async
   expect(abertos()).toEqual(['Loja']);
 });
 
+it.each([
+  ['ArrowDown', {}, true],
+  ['ArrowDown', { metaKey: true }, false],
+  ['ArrowUp', { altKey: true }, false],
+  ['a', {}, false],
+] as const)('a tecla %s com %o é do letreiro: %s', async (key, comOutra, dele) => {
+  await abrir();
+
+  // A tecla que é dele não rola a página; as outras seguem para o navegador.
+  expect(fireEvent.keyDown(nome('Loja'), { key, ...comOutra })).toBe(!dele);
+});
+
 it('o mouse que chega a um nome o abre', async () => {
   await abrir();
   porNaTela();
@@ -242,25 +264,112 @@ it('com todos abertos, o mouse não fecha o que se lê', async () => {
   expect(abertos()).toEqual(TODOS);
 });
 
-it('com o foco do teclado num link, o mouse não troca o projeto', async () => {
+it.each([
+  ['do teclado', true, ['Loja']],
+  ['do mouse', false, ['Banco']],
+] as const)('com o foco %s num link, o mouse deixa abertos: %s', async (_, visivel, ficam) => {
   await abrir();
   porNaTela();
   const link = screen.getByRole('link', { name: 'Código de Loja' });
   act(() => link.focus());
-  vi.spyOn(link, 'matches').mockReturnValue(true);
+  vi.spyOn(link, 'matches').mockReturnValue(visivel);
 
   andarAte(document.body, null);
   andarAte(nome('Banco'), document.body);
 
-  expect(abertos()).toEqual(['Loja']);
+  expect(abertos()).toEqual(ficam);
 });
 
-it('há sempre um disco só, com a ilustração do projeto aberto', async () => {
+// O nome que o mouse abre sobe, e um link do detalhe fica onde o nome estava: o clique que já vinha
+// para o nome não pode sair do site.
+it.each([
+  [200, true],
+  [900, false],
+])('o clique num link, %i ms depois de o mouse abrir o projeto, é barrado: %s', async (...caso) => {
+  const [depois, barrado] = caso;
   await abrir();
+  porNaTela();
+  andarAte(document.body, null);
+  andarAte(nome('Banco'), document.body);
+  let foiBarrado: boolean | undefined;
+  window.addEventListener(
+    'click',
+    (evento) => {
+      foiBarrado = evento.defaultPrevented;
+      evento.preventDefault();
+    },
+    { once: true },
+  );
+  const clique = new MouseEvent('click', { bubbles: true, cancelable: true });
+  Object.defineProperty(clique, 'timeStamp', { value: clique.timeStamp + depois });
+
+  fireEvent(screen.getByRole('link', { name: 'Código de Banco' }), clique);
+
+  expect(foiBarrado).toBe(barrado);
+});
+
+it('sem o mouse, o link responde logo depois de o projeto abrir', async () => {
+  await abrir();
+  await userEvent.click(nome('Banco'));
+
+  const link = screen.getByRole('link', { name: 'Código de Banco' });
+  link.addEventListener('click', (evento) => {
+    expect(evento.defaultPrevented).toBe(false);
+    evento.preventDefault();
+  });
+  expect.assertions(1);
+  link.click();
+});
+
+it('não fecha o detalhe em que está o foco', async () => {
+  await abrir();
+  porNaTela(screen.getByText('O resumo de Risco.'));
+  act(() => screen.getByRole('link', { name: 'Código de Risco' }).focus());
+
+  porNaTela();
+
+  expect(abertos()).toEqual(TODOS);
+});
+
+it.each([
+  ['acima', -10, TODOS],
+  ['abaixo', 900, ['Loja']],
+] as const)(
+  'no navegador que não compensa a rolagem, com a lista %s da tela',
+  async (_, pe, ficam) => {
+    compensaARolagem = false;
+    await abrir();
+    const lista = document.querySelector('.projetos-lista') as HTMLElement;
+    lista.getBoundingClientRect = () => ({ bottom: pe }) as DOMRect;
+
+    porNaTela();
+
+    expect(abertos()).toEqual(ficam);
+  },
+);
+
+it('há sempre um disco só, com a ilustração e as cores do projeto aberto', async () => {
+  const cores = () =>
+    ['.projetos-disco', '.projetos-disco [data-bot]', 'article[data-aberto]'].map(
+      (seletor) =>
+        [...document.querySelectorAll(seletor)].map(
+          ({ classList }) => [...classList].filter((uma) => uma.startsWith('bot-cor-'))[0],
+        )[0],
+    );
+  const desenho = () =>
+    [...document.querySelectorAll('.projetos-disco .projetos-cheia path')].map((traco) =>
+      traco.getAttribute('d'),
+    );
+  await abrir();
+  porNaTela();
   expect(document.querySelectorAll('.projetos-disco')).toHaveLength(1);
+  expect(cores()).toEqual(['bot-cor-builder', 'bot-cor-builder', 'bot-cor-builder']);
+  const doPrimeiro = desenho();
 
   await userEvent.click(nome('Risco'));
 
   expect(document.querySelectorAll('.projetos-disco')).toHaveLength(1);
   expect(document.querySelector('article .projetos-disco')).toBeNull();
+  expect(cores()).toEqual(['bot-cor-lead', 'bot-cor-topo', 'bot-cor-topo']);
+  expect(desenho()).not.toEqual(doPrimeiro);
 });

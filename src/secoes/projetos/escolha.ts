@@ -8,13 +8,15 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { flushSync } from 'react-dom';
 
 type Lista = RefObject<HTMLElement | null>;
 
 function achar(lista: Lista, seletor: string): HTMLElement[] {
   return [...(lista.current?.querySelectorAll<HTMLElement>(seletor) ?? [])];
 }
+
+const alturaDe = (elemento: Element | null | undefined) =>
+  elemento instanceof HTMLElement ? elemento.offsetHeight : 0;
 
 // O espaço entre o nome escolhido e o alto da tela.
 const RESPIRO = 16;
@@ -23,16 +25,30 @@ const RESPIRO = 16;
 function manterNaTela(lista: Lista, escolhido: number): void {
   const nome = achar(lista, '.projetos-nome')[escolhido];
   if (!nome) return;
-  const fecha = achar(lista, '.projetos-item')
+  // O que já está fechado mede zero.
+  const fecha = achar(lista, '.projetos-detalhe')
     .slice(0, escolhido)
-    .filter((item) => item.hasAttribute('data-aberto'))
-    .reduce((soma, item) => soma + alturaDe(item.querySelector('.projetos-detalhe')), 0);
+    .reduce((soma, detalhe) => soma + alturaDe(detalhe), 0);
   const topo = nome.getBoundingClientRect().top - fecha;
   if (topo < RESPIRO) window.scrollBy({ top: topo - RESPIRO });
 }
 
-const alturaDe = (elemento: Element | null | undefined) =>
-  elemento instanceof HTMLElement ? elemento.offsetHeight : 0;
+/**
+ * Fechar o que está acima da tela encurta a página por cima. O navegador compensa a rolagem, menos
+ * o Safari antigo: nele, a lista espera ficar abaixo da tela.
+ * https://developer.mozilla.org/docs/Web/CSS/overflow-anchor
+ */
+function podeFechar(lista: HTMLElement): boolean {
+  const acima = lista.getBoundingClientRect().bottom <= 0;
+  // O link com o foco sumiria debaixo de quem anda pelo teclado.
+  const foco = document.activeElement?.closest(
+    '.projetos-item:not(:first-child) .projetos-detalhe',
+  );
+  return !foco && (!acima || CSS.supports('overflow-anchor', 'auto'));
+}
+
+// O tempo em que um clique ainda é o que vinha para o nome, em ms.
+const ESPERA = 700;
 
 export function useEscolha(lista: Lista) {
   // Sem número, todos estão abertos.
@@ -40,6 +56,7 @@ export function useEscolha(lista: Lista) {
   // A troca só se move depois que a pessoa escolhe.
   const [escolheu, setEscolheu] = useState(false);
   const mouse = useRef<{ x: number; y: number }>(undefined);
+  const abriuComOMouse = useRef(-ESPERA);
 
   function escolher(projeto: number): void {
     if (projeto === aberto) return;
@@ -56,14 +73,7 @@ export function useEscolha(lista: Lista) {
       for (const { target, isIntersecting } of entradas)
         if (isIntersecting) naTela.add(target);
         else naTela.delete(target);
-      if (naTela.size > 0 || !lista.current) return;
-      const fim = () => lista.current?.getBoundingClientRect().bottom ?? 0;
-      const antes = fim();
-      flushSync(() => setAberto(0));
-      // Com a lista acima da tela, a página encurta por cima. O navegador compensa sozinho, menos
-      // o Safari antigo. https://developer.mozilla.org/docs/Web/CSS/overflow-anchor
-      if (antes <= 0 && !CSS.supports('overflow-anchor', 'auto'))
-        window.scrollBy({ top: fim() - antes, behavior: 'instant' });
+      if (naTela.size === 0 && lista.current && podeFechar(lista.current)) setAberto(0);
     });
     const [, segundo, ...resto] = achar(lista, '.projetos-item');
     const detalhe = segundo?.querySelector('.projetos-detalhe');
@@ -73,9 +83,12 @@ export function useEscolha(lista: Lista) {
 
   // O mouse abre o nome a que chega. Quando é a página que se move, o nome passa a estar também no
   // lugar de onde o mouse veio, e nada troca. O dedo não conta: ele abre com o toque.
+  // Ao abrir, o nome sobe, e um link do detalhe fica onde ele estava: o clique que já vinha para o
+  // nome não sai do site.
   useEffect(() => {
     const nomeEm = (elemento: Element | null) => elemento?.closest<HTMLElement>('.projetos-nome');
-    function aoMover({ target, clientX: x, clientY: y, pointerType }: PointerEvent): void {
+    function aoMover(evento: PointerEvent): void {
+      const { target, clientX: x, clientY: y, pointerType } = evento;
       if (pointerType !== 'mouse') return;
       const deOnde = mouse.current;
       mouse.current = { x, y };
@@ -86,10 +99,20 @@ export function useEscolha(lista: Lista) {
       const focado = document.activeElement;
       if (focado?.closest('.projetos-detalhe') && focado.matches(':focus-visible')) return;
       const projeto = achar(lista, '.projetos-nome').indexOf(nome);
-      if (projeto >= 0) escolher(projeto);
+      if (projeto < 0 || projeto === aberto) return;
+      abriuComOMouse.current = evento.timeStamp;
+      escolher(projeto);
+    }
+    function aoClicar(evento: MouseEvent): void {
+      const link = evento.target instanceof Element && evento.target.closest('.projetos-link');
+      if (link && evento.timeStamp - abriuComOMouse.current < ESPERA) evento.preventDefault();
     }
     document.addEventListener('pointermove', aoMover);
-    return () => document.removeEventListener('pointermove', aoMover);
+    document.addEventListener('click', aoClicar);
+    return () => {
+      document.removeEventListener('pointermove', aoMover);
+      document.removeEventListener('click', aoClicar);
+    };
   });
 
   return { aberto, escolheu, escolher };
@@ -98,7 +121,8 @@ export function useEscolha(lista: Lista) {
 /** As setas levam o foco ao nome de cima ou ao de baixo, e dão a volta. */
 export function andarComAsSetas(lista: Lista, evento: KeyboardEvent, deQual: number): void {
   const passo = { ArrowUp: -1, ArrowDown: 1 }[evento.key];
-  if (!passo) return;
+  // Com outra tecla junto, é um atalho do sistema, como ir ao começo da página.
+  if (!passo || evento.metaKey || evento.ctrlKey || evento.altKey) return;
   evento.preventDefault();
   const botoes = achar(lista, '.projetos-nome button');
   botoes[(deQual + passo + botoes.length) % botoes.length]?.focus();

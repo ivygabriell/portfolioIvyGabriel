@@ -125,7 +125,9 @@ describe('sem JavaScript', () => {
 
     expect(pagina.querySelectorAll('.projetos-disco')).toHaveLength(1);
     expect(pagina.querySelectorAll('article:first-child .projetos-ilustracao')).toHaveLength(1);
+    expect(pagina.querySelectorAll('.projetos-disco.bot-cor-designer')).toHaveLength(1);
     expect(pagina.querySelectorAll('.projetos-disco [data-bot].bot-cor-lead')).toHaveLength(1);
+    expect(pagina.querySelectorAll('article.bot-cor-lead, article.bot-cor-topo')).toHaveLength(2);
   });
 
   it('sem ilustração, fica só o disco com o bot', async () => {

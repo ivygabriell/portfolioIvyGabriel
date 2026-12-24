@@ -91,11 +91,14 @@ async function abrirOLetreiro(pagina: Page, idioma = 'pt'): Promise<void> {
   await expect(pagina.locator('[data-um-aberto]')).toHaveCount(1);
 }
 
-/** Abre um projeto pelo nome. O que já está aberto não tem o que fazer (aria-disabled). */
+/** Abre um projeto pelo teclado: o mouse já o abriria no caminho até ele. */
 async function escolher(pagina: Page, qual: number): Promise<void> {
-  if ((await abertos(pagina)).join() !== String(qual)) await nome(pagina, qual).click();
+  await nome(pagina, qual).press('Enter');
   await expect.poll(() => abertos(pagina)).toEqual([qual]);
 }
+
+const analisar = (pagina: Page) =>
+  new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze();
 
 /** O nome no meio da tela, sem rolagem suave. */
 async function levarAoMeio(alvo: Locator): Promise<void> {
@@ -191,111 +194,201 @@ test.describe('um aberto por vez', () => {
     expect(focaveis).toEqual(['Código de Projeto fictício', 'Demonstração de Projeto fictício']);
   });
 
-  // Fechar o de cima levaria o nome para fora da tela.
-  test('o nome escolhido continua inteiro na tela, com o anel', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Fechar o de cima levaria o nome para fora da tela. No celular, com o toque e a rolagem suave.
+  test('o nome escolhido para a 16 px do alto da tela', async ({ page }) => {
+    const comToque = doProjeto({ celular: true, tablet: false, desktop: false });
+    await page.emulateMedia({ reducedMotion: comToque ? 'no-preference' : 'reduce' });
     await page.setViewportSize({ width: doProjeto(NO_PROJETO), height: 400 });
     await abrirOLetreiro(page);
-    await nome(page, 1).evaluate((botao: HTMLElement, anel) => {
+    await nome(page, 1).evaluate((botao, anel) => {
       window.scrollBy({ top: botao.getBoundingClientRect().top - anel - 1, behavior: 'instant' });
-      botao.focus({ preventScroll: true });
     }, ANEL);
 
-    await page.keyboard.press('Enter');
+    if (comToque) await nome(page, 1).dispatchEvent('click');
+    else await escolher(page, 1);
 
-    await expect.poll(() => abertos(page)).toEqual([1]);
+    await expect(nome(page, 1)).toHaveAttribute('aria-expanded', 'true');
+    await expect
+      .poll(() => nome(page, 1).evaluate((botao) => Math.round(botao.getBoundingClientRect().top)))
+      .toBe(16);
+    // E continua ali, com tudo parado.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((uma) => uma.playState === 'running' && uma instanceof CSSTransition).length,
+        ),
+      )
+      .toBe(0);
     await quadros(page);
-    const topo = await nome(page, 1).evaluate((botao) => botao.getBoundingClientRect().top);
-    expect(topo).toBeGreaterThanOrEqual(ANEL);
-    expect(topo).toBeLessThan(400);
+    expect(await nome(page, 1).evaluate((botao) => botao.getBoundingClientRect().top)).toBeCloseTo(
+      16,
+      0,
+    );
   });
 
-  // Quando o de cima fecha, os nomes sobem e passam embaixo do mouse, que não saiu do lugar.
-  test('o mouse abre o nome a que chega, e os nomes que passam por ele não abrem', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await abrirOLetreiro(page);
-    await page
+  /** A seção no alto da tela, com o mouse ao lado dela. */
+  async function comOMouse(pagina: Page): Promise<void> {
+    await pagina.emulateMedia({ reducedMotion: 'reduce' });
+    await pagina.setViewportSize({
+      width: doProjeto({ celular: 1000, tablet: 1280, desktop: 1920 }),
+      height: 900,
+    });
+    await abrirOLetreiro(pagina);
+    await pagina
       .locator('h2#projetos')
       .evaluate((titulo) => titulo.scrollIntoView({ behavior: 'instant' }));
-    await page.mouse.move(3, 3);
+    await pagina.mouse.move(2, 2);
+  }
+  async function meioDoNome(pagina: Page, qual: number): Promise<{ x: number; y: number }> {
+    const caixa = await nome(pagina, qual).boundingBox();
+    if (!caixa) throw new Error('o nome não está na tela');
+    return { x: caixa.x + 60, y: caixa.y + caixa.height / 2 };
+  }
+
+  test('o mouse abre o nome a que chega', async ({ page }) => {
+    await comOMouse(page);
+
     for (const qual of [1, 2, 0]) {
-      const caixa = await nome(page, qual).boundingBox();
-      if (!caixa) throw new Error('o nome não está na tela');
-      const [x, y] = [caixa.x + 60, caixa.y + caixa.height / 2];
-      await page.mouse.move(3, y);
+      const { x, y } = await meioDoNome(page, qual);
+      await page.mouse.move(2, y);
       await page.mouse.move(x, y);
-      // Enquanto tudo se move, o mouse treme 1 px.
-      for (let vez = 0; vez < 8; vez += 1) {
-        await page.waitForTimeout(90);
-        await page.mouse.move(x + (vez % 2), y);
-        await expect(nome(page, qual)).toHaveAttribute('aria-expanded', 'true');
-      }
+
+      await expect.poll(() => abertos(page)).toEqual([qual]);
     }
+  });
+
+  test('a página que rola debaixo do mouse não abre nada; o mouse que volta ao nome, sim', async ({
+    page,
+  }) => {
+    await comOMouse(page);
+    const { x, y } = await meioDoNome(page, 2);
+    // O mouse fica 150 px acima do meio do nome, fora da lista, e a página sobe até ele.
+    await page.mouse.move(2, y - 150);
+    await page.mouse.move(x, y - 150);
+    const antes = await abertos(page);
+    await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
+    await quadros(page);
+    const sobOMouse = () =>
+      page.evaluate(
+        ([px = 0, py = 0]) => document.elementFromPoint(px, py)?.textContent,
+        [x, y - 150],
+      );
+    const doMouse = await nome(page, 2).textContent();
+    if (antes.join() === '0') expect(await sobOMouse(), 'o nome chegou ao mouse').toBe(doMouse);
+
+    await page.mouse.move(x + 1, y - 150);
+    await quadros(page);
+    expect(await abertos(page)).toEqual(antes);
+
+    await page.mouse.move(2, y - 150);
+    await page.mouse.move(x, y - 150);
+    await expect.poll(() => abertos(page)).toEqual([2]);
+  });
+
+  // O nome que abre sobe, e o link do código para onde ele estava.
+  test('quem passa o mouse por um nome e clica não sai do site', async ({ page }) => {
+    await comOMouse(page);
+    const { y } = await meioDoNome(page, 1);
+    const doLink = await page.locator(`${PROJETOS} .projetos-link`).first().boundingBox();
+    const x = (doLink?.x ?? 0) + 20;
+    const cliques: string[] = [];
+    await page.exposeFunction('anotarOClique', (onde: string) => cliques.push(onde));
+    await page.evaluate(() => {
+      window.addEventListener('click', (evento) => {
+        const link = (evento.target as Element).closest('a');
+        void (window as unknown as { anotarOClique: (onde: string) => void }).anotarOClique(
+          `${link ? 'link' : 'outro'} ${evento.defaultPrevented ? 'barrado' : 'solto'}`,
+        );
+        evento.preventDefault();
+      });
+    });
+    await page.mouse.move(2, y);
+    await page.mouse.move(x, y);
+    await expect.poll(() => abertos(page)).toEqual([1]);
+    const link = page.locator(`${PROJETOS} .projetos-link:visible`).first();
+    const caixa = await link.boundingBox();
+    if (!caixa) throw new Error('falta o link');
+
+    await page.mouse.click(caixa.x + 10, caixa.y + 10);
+    await expect.poll(() => cliques).toEqual(['link barrado']);
+    await page.waitForTimeout(800);
+    await page.mouse.click(caixa.x + 10, caixa.y + 10);
+    await expect.poll(() => cliques).toEqual(['link barrado', 'link solto']);
   });
 });
 
 test.describe('o letreiro se arruma sem mover o que se lê', () => {
-  // Quem abre a página no contato e sobe: os projetos fecham acima da tela. Devolve o maior salto
-  // de um texto à vista, em px, e se o letreiro fechou no caminho.
+  // Quem abre a página no contato e sobe. Devolve o maior salto de um texto à vista, em px, e se o
+  // letreiro fechou acima da tela.
   async function subirDoContato(pagina: Page): Promise<{ salto: number; fechou: boolean }> {
     await pagina.emulateMedia({ reducedMotion: 'reduce' });
     await pagina.setViewportSize({ width: doProjeto(NO_PROJETO), height: 500 });
     await pagina.goto(`${site()}/pt/#contato`, { waitUntil: 'load' });
     await expect(pagina.locator('.projetos-botao'), 'a ilha ainda está longe').toHaveCount(0);
     return pagina.evaluate(async () => {
+      const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
       const lista = document.querySelector('.projetos-lista') as HTMLElement;
+      const pe = () => lista.getBoundingClientRect().bottom;
       const textos = [...document.querySelectorAll('main :is(h2, h3, p, li, a)')];
       const altura = lista.offsetHeight;
       let salto = 0;
-      while (lista.getBoundingClientRect().top < 0) {
+      let fechou = false;
+      while (pe() < window.innerHeight) {
         const texto = textos.find((um) => {
           const { top, bottom } = um.getBoundingClientRect();
           return top >= 0 && bottom <= window.innerHeight - 60 && um.checkVisibility();
         });
         const antes = texto?.getBoundingClientRect().top ?? 0;
         window.scrollBy({ top: -60, behavior: 'instant' });
-        // O tempo de o arquivo chegar, de o vigia avisar e de o navegador compensar.
-        for (let quadro = 0; quadro < 3; quadro += 1)
-          await new Promise((pronto) => requestAnimationFrame(pronto));
-        const agora = texto?.getBoundingClientRect().top ?? 60;
+        // A uma tela de distância, o arquivo é pedido: espera a ilha montar, ainda acima da tela.
+        if (pe() > 60 - window.innerHeight)
+          while (!lista.querySelector('.projetos-botao')) await quadro();
+        // O tempo de o vigia avisar e de o navegador compensar.
+        for (let vez = 0; vez < 3; vez += 1) await quadro();
+        const agora = texto?.getBoundingClientRect().top ?? 0;
         if (texto) salto = Math.max(salto, Math.abs(agora - antes - 60));
+        fechou ||= pe() <= 0 && lista.offsetHeight < altura;
       }
-      return { salto, fechou: lista.offsetHeight < altura };
+      return { salto, fechou };
     });
   }
 
-  test('ao subir do contato, nada à vista salta', async ({ page }) => {
+  test('ao subir do contato, os projetos fecham acima da tela, e nada à vista salta', async ({
+    page,
+  }) => {
     const { salto, fechou } = await subirDoContato(page);
 
     expect(fechou).toBe(true);
     expect(salto).toBeLessThanOrEqual(1);
   });
 
-  // O Safari antigo não compensa a rolagem: aqui o navegador deixa de compensar.
-  const semAncora = (pagina: Page, oSiteSabe: boolean) =>
-    pagina.addInitScript((sabe) => {
+  // O Safari antigo não compensa a rolagem: aqui o navegador deixa de compensar, e o site ouve dele
+  // que sim ou que não.
+  const semAncora = (pagina: Page, oNavegadorDiz: boolean) =>
+    pagina.addInitScript((diz) => {
       const supports = CSS.supports.bind(CSS) as (...partes: string[]) => boolean;
-      if (sabe)
-        CSS.supports = (...partes: string[]) =>
-          partes[0] !== 'overflow-anchor' && supports(...partes);
+      CSS.supports = (...partes: string[]) =>
+        partes[0] === 'overflow-anchor' ? diz : supports(...partes);
       document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.style.setProperty('overflow-anchor', 'none');
       });
-    }, oSiteSabe);
+    }, oNavegadorDiz);
 
-  test('no navegador que não compensa a rolagem, também não', async ({ page }) => {
-    await semAncora(page, true);
+  test('no navegador que não compensa a rolagem, eles esperam, e nada salta', async ({ page }) => {
+    await semAncora(page, false);
 
     const { salto, fechou } = await subirDoContato(page);
 
-    expect(fechou).toBe(true);
+    expect(fechou).toBe(false);
     expect(salto).toBeLessThanOrEqual(1);
+    expect(await abertos(page)).toEqual([0, 1, 2, 3]);
   });
 
   test('controle: sem compensação nenhuma, o texto salta', async ({ page }) => {
-    await semAncora(page, false);
+    await semAncora(page, true);
 
     expect((await subirDoContato(page)).salto).toBeGreaterThan(100);
   });
@@ -316,6 +409,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await quadros(page);
 
     expect(await abertos(page)).toEqual([0, 1, 2, 3]);
+    expect((await analisar(page)).violations, 'com todos abertos').toEqual([]);
 
     await page.evaluate(() => window.scrollTo({ top: 1e6, behavior: 'instant' }));
     await expect.poll(() => abertos(page)).toEqual([0]);
@@ -351,27 +445,35 @@ test.describe('o disco', () => {
     }
   });
 
-  test('a montagem roda uma vez a cada troca, e com movimento reduzido não há nenhuma', async ({
-    page,
-  }) => {
+  test('a montagem espera a seção chegar, e roda uma vez a cada troca', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('animationstart', ({ animationName }) => {
+        if (animationName !== 'projetos-cresce') return;
+        const { dataset } = document.documentElement;
+        dataset.montagens = String(Number(dataset.montagens ?? 0) + 1);
+      });
+    });
     const montagens = () =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((uma) => (uma as CSSAnimation).animationName?.startsWith('projetos-')).length,
-      );
+      page.evaluate(() => Number(document.documentElement.dataset.montagens ?? 0));
     await abrirOLetreiro(page);
-    await levarAoMeio(nome(page, 1));
-    await expect.poll(montagens, 'a do primeiro acaba').toBe(0);
+    const estados = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((uma) => (uma as CSSAnimation).animationName?.startsWith('projetos-'))
+        .map(({ playState }) => playState),
+    );
+    expect(estados.length, 'a peça, a malha, o chão e a cor').toBe(4);
+    expect(new Set(estados)).toEqual(new Set(['paused']));
 
-    await nome(page, 1).click();
-    expect(await montagens()).toBeGreaterThan(0);
-    await expect.poll(montagens).toBe(0);
+    await levarAoMeio(nome(page, 1));
+    await expect.poll(montagens).toBe(1);
+    await escolher(page, 1);
+    await expect.poll(montagens).toBe(2);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await nome(page, 2).click();
-    expect(await montagens()).toBe(0);
+    await escolher(page, 2);
+    await quadros(page);
+    expect(await montagens(), 'com movimento reduzido').toBe(2);
   });
 });
 
@@ -386,6 +488,12 @@ test('no alto contraste do sistema, os nomes fechados se leem, sem contorno', as
 
   expect(cor).not.toBe(fundo);
   expect(traco).toBe('0px');
+  // O aberto não depende da cor.
+  await expect(page.locator(`${PROJETOS} h3`).first()).toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  );
+  await expect(page.locator(`${PROJETOS} h3`).nth(1)).toHaveCSS('text-decoration-line', 'none');
 });
 
 type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
@@ -496,9 +604,47 @@ test.describe('nada transborda nem se cobre', () => {
             expect(cruzamentos(caixas), caso).toEqual([]);
             expect(await transbordam(page), caso).toEqual([]);
           }
+          const baixos = page
+            .locator('.projetos-botao')
+            .evaluateAll((botoes) =>
+              botoes
+                .map((botao) => botao.getBoundingClientRect().height)
+                .filter((alto) => alto < 44),
+            );
+          expect(await baixos, 'o alvo de toque de cada nome').toEqual([]);
         }
       }
     });
+
+  // https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html
+  test('com o espaçamento da WCAG 1.4.12, nada transborda nem se cobre', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({
+      width: doProjeto({ celular: 320, tablet: 768, desktop: 1000 }),
+      height: 900,
+    });
+    await abrirOLetreiro(page);
+    const alto = () =>
+      page
+        .locator('.projetos-resumo')
+        .first()
+        .evaluate((texto) => texto.clientHeight);
+    const antes = await alto();
+    await acrescentarRegra(
+      page,
+      `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
+    );
+    await acrescentarRegra(page, `${SECAO} p { margin-bottom: 2em !important }`);
+    for (const qual of [0, 1, 2, 3]) {
+      await escolher(page, qual);
+      await quadros(page);
+
+      expect(cruzamentos(await caixasDaSecao(page)), `projeto ${qual}`).toEqual([]);
+      expect(await transbordam(page), `projeto ${qual}`).toEqual([]);
+    }
+    await escolher(page, 0);
+    expect(await alto(), 'o espaçamento valeu').toBeGreaterThan(antes);
+  });
 
   test('um nome comprido e uma palavra longa quebram antes do disco', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -546,18 +692,50 @@ test.describe('nada transborda nem se cobre', () => {
 });
 
 test.describe('acessibilidade da seção', () => {
-  const analisar = (pagina: Page) =>
-    new AxeBuilder({ page: pagina }).include(SECAO).withTags(TAGS_DO_AXE).analyze();
+  // O axe não mede quem tem aria-disabled, e o nome aberto tem.
+  // https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+  const letraDoNome = (pagina: Page, qual: number) =>
+    nome(pagina, qual).evaluate((botao) => {
+      const luminancia = (cor: string) => {
+        const [r = 0, g = 0, b = 0] = (cor.match(/[\d.]+/g) ?? [])
+          .slice(0, 3)
+          .map((valor) => Number(valor) / 255)
+          .map((valor) => (valor <= 0.04045 ? valor / 12.92 : ((valor + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const { color, fontSize, fontWeight } = getComputedStyle(botao);
+      const [menor = 0, maior = 0] = [
+        luminancia(color),
+        luminancia(getComputedStyle(document.body).backgroundColor),
+      ].sort((a, b) => a - b);
+      return {
+        contraste: (maior + 0.05) / (menor + 0.05),
+        tamanho: parseFloat(fontSize),
+        peso: Number(fontWeight),
+      };
+    });
 
   // Os quatro estados do projeto, com e sem código, com e sem demonstração e com planejadas estão
   // nas fixtures: um por vez no letreiro, e todos juntos sem JavaScript.
-  test('com cada projeto aberto, o axe não acusa nada', async ({ page }) => {
+  // Na menor largura de cada tamanho, onde os nomes são menores: o do projeto em sinal tem 3,4:1, que
+  // só basta para letra grande (24 px, ou 18,66 px em negrito).
+  test('com cada projeto aberto, o axe não acusa nada, e mede o contraste do nome', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({
+      width: doProjeto<readonly [number, ...number[]]>(LARGURAS)[0],
+      height: 900,
+    });
     await abrirOLetreiro(page, doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' }));
     for (const qual of [0, 1, 2, 3]) {
       await escolher(page, qual);
 
       expect((await analisar(page)).violations, `projeto ${qual}`).toEqual([]);
+      const { contraste, tamanho, peso } = await letraDoNome(page, qual);
+      expect(contraste, `projeto ${qual}`).toBeGreaterThanOrEqual(3);
+      expect(tamanho, `projeto ${qual}`).toBeGreaterThanOrEqual(18.66);
+      expect(peso, `projeto ${qual}`).toBeGreaterThanOrEqual(700);
     }
   });
 
@@ -575,5 +753,13 @@ test.describe('acessibilidade da seção', () => {
     await acrescentarRegra(page, '.projetos-resumo { color: var(--superficie-recuo) }');
 
     expect((await analisar(page)).violations.map(({ id }) => id)).toEqual(['color-contrast']);
+  });
+
+  test('controle: a medida do nome acusa uma cor clara demais', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrirOLetreiro(page);
+    await acrescentarRegra(page, '.projetos-botao { color: var(--bot-designer) !important }');
+
+    expect((await letraDoNome(page, 0)).contraste).toBeLessThan(3);
   });
 });
