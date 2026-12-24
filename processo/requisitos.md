@@ -175,11 +175,11 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
   - A falta dos dados completos não trava a publicação (decisão da pessoa em 2026-12-20). Até ela mandar os trabalhos, a seção vai ao ar com um texto provisório, só com o que ela já confirmou: experiência em suporte e como dev freelancer. Ele não inventa período, vínculo, empresa nem resultado, e por isso não é conteúdo de exemplo. Ela troca o texto depois, num arquivo só (R-04).
   - O período e o vínculo são opcionais: sem data de início ou sem vínculo, só aquele dado some, e o registro não deixa buraco.
   - As experiências são portas lado a lado (no celular, uma sobre a outra). A porta que se olha cresce e mostra os itens; escolher a outra troca (desenho aprovado em 2026-12-24). A rolagem não fica presa.
-- **Casos de erro:** sem JavaScript, todas as portas aparecem abertas; com movimento reduzido, a troca é direta, sem animação. Sem data de fim, aparece "atual" ("present" em inglês).
+- **Casos de erro:** sem JavaScript, todas as portas aparecem abertas; com movimento reduzido, a troca é direta, sem animação. Com início e sem fim, aparece "desde março de 2026" ("since March 2026"); sem início e marcada como atual, "atual" ("current"), como na página aprovada em 2026-12-24.
 - **Critérios de sucesso:**
   - [ ] `[auto]` Papel, vínculo, período e descrição aparecem nos dois idiomas, na ordem definida.
-  - [ ] `[auto]` Sem data de fim, aparece "atual" ou "present".
-  - [ ] `[auto]` Sem data de início, o período some; sem vínculo, só ele some. Papel e descrição continuam.
+  - [ ] `[auto]` Com início e sem fim, aparece "desde" e o início; sem início e atual, "atual". Nos dois idiomas.
+  - [ ] `[auto]` Sem data de início e sem a marca de atual, o período some; sem vínculo, só ele some. Papel e descrição continuam.
   - [ ] `[auto]` Cada porta abre com mouse, toque e teclado, e o leitor de tela lê todas as experiências; sem JavaScript, todas estão abertas.
 - **Dependências:** R-02 e R-04.
 - **Peso:** valor alto; esforço P; risco baixo.
