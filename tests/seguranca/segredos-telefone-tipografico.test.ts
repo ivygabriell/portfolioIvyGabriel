@@ -5,24 +5,21 @@
 // esperada na saída. Apagar ou enfraquecer este teste é mudança de regra
 // (CONSTRAINTS.md, piso). Os casos estão divididos nos tests/seguranca/segredos-*.test.ts
 // para o Vitest rodá-los em paralelo (issue #109).
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   TELEFONES_COM_TRACO_TIPOGRAFICO,
   TELEFONES_COM_HIFEN_DEPOIS_DO_9,
 } from '../fixtures/contato';
-import { limparPastas, pasta, varrer } from './segredos-apoio';
+import { SO_A_TESTEMUNHA, varrerPorCaso } from './segredos-apoio';
 
-afterEach(limparPastas);
+const TEXTOS = [...TELEFONES_COM_TRACO_TIPOGRAFICO, ...TELEFONES_COM_HIFEN_DEPOIS_DO_9];
 
 // A lista "acha o telefone em %s" está repartida em segredos-telefone-tipografico, segredos-telefone-parecidos e segredos-telefone-revisao.
 describe('segredos: o que viola', () => {
-  it.each([...TELEFONES_COM_TRACO_TIPOGRAFICO, ...TELEFONES_COM_HIFEN_DEPOIS_DO_9])(
-    'acha o telefone em %s',
-    (texto) => {
-      const r = varrer(pasta({ 'src/contato.ts': `export const texto = '${texto}';\n` }));
-      expect(r.codigo, r.saida).toBe(1);
-      expect(r.saida).toContain('telefone-br');
-      expect(r.saida).not.toContain(texto);
-    },
-  );
+  const grupo = varrerPorCaso(TEXTOS, (i) => `src/contato-${i}.ts`);
+
+  it.each(TEXTOS.map((texto, i) => [texto, i] as const))('acha o telefone em %s', (texto, i) => {
+    expect(grupo.achados(i), grupo.saida()).toEqual([...SO_A_TESTEMUNHA, 'telefone-br:1']);
+    expect(grupo.saida()).not.toContain(texto);
+  });
 });
