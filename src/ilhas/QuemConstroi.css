@@ -303,8 +303,9 @@
   background: var(--superficie-pagina);
   line-height: 1.4;
   overflow-wrap: anywhere;
-  /* Quando ele abre fora da vista, a página rola até ele. */
-  scroll-margin: var(--espaco-2);
+  /* Quando ele abre fora da vista, a página rola até ele. Em cima, a folga de quem recebe o foco
+     (base.css), que cresce com a letra, como o cabeçalho. */
+  scroll-margin: calc(var(--folga-do-cabecalho, 0px) + 2rem) 0 var(--espaco-2);
 }
 
 .quem-constroi-cabeca {

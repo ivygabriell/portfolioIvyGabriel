@@ -491,45 +491,51 @@ test.describe('o balão', () => {
   });
 
   // O bot no pé da tela, com o balão embaixo dele (celular), ou logo abaixo do cabeçalho, com o balão
-  // em cima (de 768 px para cima).
-  test('abre inteiro na tela, com o bot ainda à vista, onde quer que o bot esteja', async ({
+  // em cima (de 768 px para cima). O cabeçalho cresce com a letra.
+  test('abre inteiro na tela, com o bot ainda à vista, no pé da tela e sob o cabeçalho', async ({
     page,
   }) => {
     await abrirAFaixa(page);
     const noPe = doProjeto({ celular: true, tablet: false, desktop: false });
-    const pe = await page.evaluate(
-      () => document.querySelector('.cabecalho')?.getBoundingClientRect().bottom ?? NaN,
-    );
-    const caixas = () =>
-      faixa(page).evaluate((figura) => {
-        const medir = (seletor: string) => {
-          const caixa = figura.querySelector(seletor)?.getBoundingClientRect();
-          return { alto: caixa?.top ?? NaN, baixo: caixa?.bottom ?? NaN };
-        };
-        return {
-          tela: innerHeight,
-          bot: medir('.quem-constroi-lead'),
-          balao: medir('.quem-constroi-balao'),
-        };
-      });
-    await bot(page, 'Lead').evaluate(
-      (botao, [embaixo, cabecalho]) => {
-        const { top, bottom } = botao.getBoundingClientRect();
-        const sobra = embaixo ? bottom - innerHeight + 8 : top - cabecalho - 8;
-        scrollBy({ top: sobra, behavior: 'instant' });
-      },
-      [noPe, pe] as const,
-    );
+    for (const raiz of LETRAS) {
+      await mudarALetra(page, raiz);
+      for (const width of larguras()) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const nome of ['Builder', 'Lead'] as const) {
+          await bot(page, nome).evaluate((botao, embaixo) => {
+            const pe = document.querySelector('.cabecalho')?.getBoundingClientRect().bottom ?? NaN;
+            const { top, bottom } = botao.getBoundingClientRect();
+            const sobra = embaixo ? bottom - innerHeight + 8 : top - pe - 8;
+            scrollBy({ top: sobra, behavior: 'instant' });
+          }, noPe);
 
-    await bot(page, 'Lead').click();
+          await bot(page, nome).click();
+          await expect(balao(page)).toContainText(nome);
 
-    await expect(async () => {
-      const { tela, bot: lead, balao: fala } = await caixas();
-      expect(fala.alto).toBeGreaterThanOrEqual(pe);
-      expect(fala.baixo).toBeLessThanOrEqual(tela);
-      expect(lead.alto).toBeGreaterThanOrEqual(pe);
-      expect(lead.baixo).toBeLessThanOrEqual(tela);
-    }).toPass({ timeout: 5000 });
+          await expect(async () => {
+            const { tela, pe, doBot, fala } = await faixa(page).evaluate((figura) => {
+              const medir = (elemento: Element | null | undefined) => {
+                const caixa = elemento?.getBoundingClientRect();
+                return { alto: caixa?.top ?? NaN, baixo: caixa?.bottom ?? NaN };
+              };
+              return {
+                tela: innerHeight,
+                pe: medir(document.querySelector('.cabecalho')).baixo,
+                doBot: medir(figura.querySelector('[aria-expanded="true"]')),
+                fala: medir(figura.querySelector('.quem-constroi-balao')),
+              };
+            });
+            const onde = `${nome} em ${width} px, letra ${raiz}`;
+            expect(fala.alto, onde).toBeGreaterThanOrEqual(pe);
+            expect(fala.baixo, onde).toBeLessThanOrEqual(tela);
+            expect(doBot.alto, onde).toBeGreaterThanOrEqual(pe);
+            expect(doBot.baixo, onde).toBeLessThanOrEqual(tela);
+          }).toPass({ timeout: 3000 });
+          await page.keyboard.press('Escape');
+          await expect(balao(page)).toBeEmpty();
+        }
+      }
+    }
   });
 
   // WCAG 1.4.12: entrelinha de 1,5, 2em entre parágrafos, 0,12em entre letras e 0,16em entre palavras.
@@ -540,14 +546,22 @@ test.describe('o balão', () => {
       '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
     );
     await acrescentarRegra(page, 'p { margin-bottom: 2em !important }');
+    // Com poucas falas, nada além da reserva segura a altura da faixa.
+    await acrescentarRegra(page, '.quem-constroi-falas { display: none !important }');
+    const altura = () => faixa(page).evaluate((f) => f.getBoundingClientRect().height);
     for (const width of larguras()) {
       await page.setViewportSize({ width, height: 900 });
+      const antes = await altura();
       for (const nome of BOTS) {
         await bot(page, nome).dispatchEvent('click');
         await expect(balao(page)).toContainText(nome);
 
         expect(await cobertosPeloBalao(page), `${nome} em ${width} px`).toEqual([]);
+        expect((await cabecaDoBalao(page)).cobreAFala, `${nome} em ${width} px`).toBe(false);
+        expect(await altura(), `a faixa com ${nome} em ${width} px`).toBeCloseTo(antes, 1);
       }
+      await page.keyboard.press('Escape');
+      await expect(balao(page)).toBeEmpty();
     }
   });
 
@@ -748,11 +762,15 @@ test.describe('o laço', () => {
             const { x, y, width, height } = lugar.getBoundingClientRect();
             const desenho = lugar.querySelector('.quem-constroi-bot');
             const { rotate, translate, scale } = getComputedStyle(desenho ?? lugar);
-            const noMeio = document.elementFromPoint(x + width / 2, y + height / 2);
+            // No meio do bot e na altura em que a linha passa: 59 dos 148 do desenho.
+            const pontos = [1 / 2, 1 - 59 / 148].map((parte) =>
+              document.elementFromPoint(x + width / 2, y + height * parte),
+            );
             return {
               bot: lugar.querySelector('[data-bot]')?.getAttribute('data-bot') ?? '',
-              pose: `${rotate} ${translate} ${scale}`,
-              aFrente: lugar.contains(noMeio),
+              gira: parseFloat(rotate) !== 0,
+              andou: `${translate} ${scale}`,
+              aFrente: pontos.every((ponto) => lugar.contains(ponto)),
             };
           }),
         ),
@@ -762,10 +780,10 @@ test.describe('o laço', () => {
     const todos = quadros.flat();
     expect(todos).toHaveLength((4 * LACO) / 250);
     expect(todos.filter(({ aFrente }) => !aFrente)).toEqual([]);
-    for (const nome of ['builder', 'designer', 'revisao', 'lead']) {
-      const poses = new Set(todos.filter(({ bot: qual }) => qual === nome).map((q) => q.pose));
-      expect(poses.size, `as poses de ${nome}`).toBeGreaterThan(1);
-    }
+    expect(new Set(todos.map(({ andou }) => andou))).toEqual(new Set(['none none']));
+    const girando = quadros.map((bots) => bots.filter(({ gira }) => gira).map((b) => b.bot));
+    expect(girando.filter((bots) => bots.length > 1)).toEqual([]);
+    expect([...new Set(girando.flat())]).toEqual(['builder', 'designer', 'revisao', 'lead']);
   });
 
   test('nenhum bot sai do lugar, e nada cobre texto nem abre rolagem de lado, no ciclo inteiro', async ({
@@ -805,6 +823,10 @@ test.describe('o laço', () => {
         ...new Set(figura.getAnimations({ subtree: true }).map(({ playState }) => playState)),
       ]);
     expect(await estados()).toEqual(['running']);
+    // Longe do começo: um laço que recomeçasse não chegaria aqui a tempo.
+    await faixa(page).evaluate((figura) => {
+      for (const animacao of figura.getAnimations({ subtree: true })) animacao.currentTime = 4000;
+    });
     const relogio = () =>
       faixa(page).evaluate((figura) =>
         Math.max(...figura.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))),
@@ -814,7 +836,7 @@ test.describe('o laço', () => {
     await expect(faixa(page)).toHaveAttribute('data-laco', 'parado');
     expect(await estados()).toEqual(['paused']);
     const parou = await relogio();
-    expect(parou).toBeGreaterThan(0);
+    expect(parou).toBeGreaterThanOrEqual(4000);
 
     await irAFaixa(page);
     await expect(faixa(page)).toHaveAttribute('data-laco', 'rodando');
@@ -871,25 +893,30 @@ test.describe('os olhos', () => {
   });
 });
 
-// Os nomes das animações que começam na faixa, desde já.
+// As animações que começam na faixa, desde já, e o bot de cada uma.
 async function anotarAnimacoes(pagina: Page): Promise<() => Promise<string[]>> {
   const nomes = await faixa(pagina).evaluateHandle((figura) => {
     const lista: string[] = [];
-    figura.addEventListener('animationstart', (evento) =>
-      lista.push((evento as AnimationEvent).animationName),
-    );
+    figura.addEventListener('animationstart', (evento) => {
+      const lugar = (evento.target as Element).closest('.quem-constroi-lugar');
+      const qual = lugar?.querySelector('[data-bot]')?.getAttribute('data-bot') ?? '';
+      lista.push(`${(evento as AnimationEvent).animationName} ${qual}`);
+    });
     return lista;
   });
   return () => nomes.jsonValue();
 }
 
-test('o bot escolhido pula', async ({ page }) => {
+test('o bot escolhido pula, e só ele', async ({ page }) => {
   await abrirAFaixa(page);
   const animacoes = await anotarAnimacoes(page);
 
   await bot(page, 'Lead').click();
 
-  await expect.poll(animacoes).toContain('quem-constroi-pula');
+  await expect.poll(animacoes).toContain('quem-constroi-pula lead');
+  expect((await animacoes()).filter((nome) => nome.startsWith('quem-constroi-pula'))).toHaveLength(
+    1,
+  );
 });
 
 test.describe('com movimento reduzido', () => {

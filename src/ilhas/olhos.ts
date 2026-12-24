@@ -41,11 +41,14 @@ export function useOlhos(
   // Fica fora do efeito: o bot que começa ou para de falar não apaga onde a pessoa está. Do foco
   // guarda o elemento, que muda de lugar quando a página rola.
   const pessoa = useRef<Ponto | Element>(undefined);
+  const ultimoFoco = useRef<Element>(undefined);
 
-  // Quem chega pelo Tab recebe o foco antes de a faixa aparecer, quando ainda não há ouvinte.
+  // Quem chega pelo Tab recebe o foco antes de a faixa aparecer, quando ainda não há ouvinte. O foco
+  // já visto não conta de novo: depois dele, a pessoa pode ter usado o mouse.
   useEffect(() => {
     const focado = document.activeElement;
-    if (ativos && focado?.matches(':focus-visible')) pessoa.current = focado;
+    if (!ativos || !focado?.matches(':focus-visible') || focado === ultimoFoco.current) return;
+    pessoa.current = ultimoFoco.current = focado;
   }, [ativos]);
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export function useOlhos(
     };
     const aoReceberOFoco = ({ target }: FocusEvent) => {
       if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
-      pessoa.current = target;
+      pessoa.current = ultimoFoco.current = target;
       pedirUmQuadro();
     };
 

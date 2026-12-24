@@ -379,6 +379,21 @@ describe('os olhos (R-38)', () => {
     expect(parseFloat(olhar('lead') ?? '')).toBeLessThan(0);
   });
 
+  it('a faixa que volta à tela não troca o ponteiro por um foco mais antigo', async () => {
+    await montar();
+    const fora = screen.getByRole('button', { name: 'Fora' });
+    fora.getBoundingClientRect = () => new DOMRect(-900, 0, 10, 10);
+    await userEvent.tab({ shift: true });
+    mover(900);
+
+    daTela()?.avisar(false);
+    daTela()?.avisar(true);
+    await umQuadro();
+
+    expect(document.activeElement).toBe(fora);
+    expect(parseFloat(olhar('lead') ?? '')).toBeGreaterThan(0);
+  });
+
   it('continuam no ponteiro e no foco quando a página rola', async () => {
     await montar();
     const lead = faixa().querySelector('[data-bot="lead"]') as SVGElement;
@@ -446,6 +461,7 @@ describe('os olhos (R-38)', () => {
     const quadros = vi.spyOn(globalThis, 'requestAnimationFrame');
 
     mover(900);
+    act(() => document.dispatchEvent(new Event('scroll')));
 
     expect(quadros).not.toHaveBeenCalled();
     quadros.mockRestore();

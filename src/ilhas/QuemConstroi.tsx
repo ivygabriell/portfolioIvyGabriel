@@ -159,8 +159,8 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
               ref={balao}
               className={`quem-constroi-balao quem-constroi-${orador.bot}`}
             >
-              {/* Sem <p>: a folha de quem aumenta o espaço entre parágrafos (WCAG 1.4.12) faria o
-                  balão passar da reserva. */}
+              {/* Sem <p>, aqui e na dica: a folha de quem aumenta o espaço entre parágrafos (WCAG
+                  1.4.12) faria os dois passarem da reserva. */}
               <div className="quem-constroi-cabeca">
                 <strong className="quem-constroi-etiqueta">{orador.nome}</strong>{' '}
                 <span className="quem-constroi-fechar" aria-hidden="true">
@@ -183,7 +183,7 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
         </div>
       )}
       {/* A dica só aparece com a ilha montada, no lugar das falas (QuemConstroi.css). */}
-      <p className="quem-constroi-dica">{dica}</p>
+      <div className="quem-constroi-dica">{dica}</div>
       <figcaption className="quem-constroi-falas">
         {comFala.map(({ bot, nome, fala }) => (
           <p key={bot}>
