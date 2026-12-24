@@ -862,6 +862,8 @@ for (const abrir of ['Enter', 'mouse'] as const)
   test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
     await abrirComAIlha(page);
+    // O primeiro toque só fecha a tela de abertura do topo: aqui, ela já saiu.
+    await expect(page.locator('.topo-abertura')).toBeHidden();
     // Pouco, para o botão continuar inteiro na tela, com o anel.
     await page.evaluate(() => window.scrollTo({ top: 5, behavior: 'instant' }));
     if (abrir === 'Enter') {
