@@ -2,6 +2,8 @@
 // critérios [auto] do menu no R-01, o foco e os alvos de "Componentes" no design-system.md.
 // O HTML de cada página é conferido em src/idiomas/paginas.test.tsx, e a ilha do menu, fora do
 // navegador, em src/ilhas/ilhas.test.tsx.
+import { globSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
@@ -109,6 +111,36 @@ async function chegarAoCopiar(pagina: Page): Promise<Locator> {
   await pagina.locator('#contato').scrollIntoViewIfNeeded();
   await expect(copiar).toBeVisible();
   return copiar;
+}
+
+// Cada seção com ilha, pela pasta (src/secoes/<pasta>/<Nome>.ilha.tsx), com o código dela já rodado.
+async function montarAsSecoes(pagina: Page): Promise<void> {
+  const secoes = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
+  expect(secoes, 'há seção com ilha').toContain('contato');
+  for (const secao of secoes) {
+    const lugar = pagina.locator(`[data-ilha="${secao}"]`);
+    // Pelo script: o Playwright não rola até um lugar vazio, como o do contato antes de montar.
+    await lugar.evaluate((alvo) => alvo.scrollIntoView({ behavior: 'instant' }));
+    await expect(lugar, `a ilha de ${secao} montou`).toHaveAttribute('data-montada', '');
+  }
+  // O React desenha logo depois.
+  await pagina.evaluate(
+    () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+  );
+}
+
+// Todos os elementos à vista que recebem foco, na ordem da página. Cada um leva uma marca: pela
+// posição (nth), um botão que entrasse no meio do caminho trocaria o elemento medido.
+async function focaveisDaPagina(pagina: Page): Promise<Locator[]> {
+  const quantos = await pagina
+    .locator(FOCAVEIS)
+    .filter({ visible: true })
+    .evaluateAll((elementos) => {
+      elementos.forEach((elemento, i) => elemento.setAttribute('data-focavel', String(i)));
+      return elementos.length;
+    });
+  expect(quantos).toBeGreaterThan(10);
+  return Array.from({ length: quantos }, (_, i) => pagina.locator(`[data-focavel="${i}"]`));
 }
 
 // O elemento, com o anel de foco, está na tela, sem nada cortado no alto (WCAG 2.4.11).
@@ -260,9 +292,8 @@ for (const comJavaScript of [true, false]) {
       await aumentarALetra(page, '32px');
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
       await page.keyboard.press('Shift');
-      if (comJavaScript) await chegarAoCopiar(page);
-      const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
-      expect(focaveis.length).toBeGreaterThan(10);
+      if (comJavaScript) await montarAsSecoes(page);
+      const focaveis = await focaveisDaPagina(page);
 
       // O Firefox não rola no foco quem ainda mostra uma linha, e sem script o site não rola por ele
       // (ilhas.tsx): ali, um link de duas linhas pode ficar com a de cima fora da tela.
@@ -484,8 +515,8 @@ for (const idioma of ['pt', 'en'])
         await rota.fallback();
       });
       await page.setViewportSize({ width: larguras()[0] ?? 0, height: 800 });
-      // O load espera a letra: a folha de estilo já chegou quando o cabeçalho tem a caixa dele.
-      await page.goto(`${site()}/${idioma}/`, { waitUntil: 'commit' });
+      // O load espera a letra. A folha de estilo já vale quando o cabeçalho tem a caixa dele.
+      await page.goto(`${site()}/${idioma}/`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('banner')).toHaveCSS('display', 'flex');
       await afirmarAAltura(page, 'com a letra do sistema');
 
@@ -853,18 +884,46 @@ test.describe('foco', () => {
   test('de baixo para cima, quem recebe o foco aparece com o anel', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(DO_PROJETO), height: 300 });
     await abrirComAIlha(page);
-    // Todos os botões já na página: um que chega no meio do caminho muda a conta.
-    await chegarAoCopiar(page);
+    // Todos os botões já na página: um que chega depois ficaria sem medir.
+    await montarAsSecoes(page);
     // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
     await page.keyboard.press('Shift');
-    const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
-    expect(focaveis.length).toBeGreaterThan(10);
+    const focaveis = await focaveisDaPagina(page);
 
     for (const elemento of focaveis.reverse()) {
       await receberOFoco(page, elemento);
       await afirmarNaTela(page, elemento);
     }
   });
+});
+
+// Uma ilha que demora e outra que põe um botão no meio da página, como as das próximas seções.
+test('controle: a lista de quem recebe foco espera as ilhas, e um botão a mais não troca ninguém', async ({
+  page,
+}) => {
+  await page.route(/\/assets\/Contato\.ilha-/, async (rota) => {
+    await new Promise((pronto) => setTimeout(pronto, 600));
+    await rota.fallback();
+  });
+  await abrirComAIlha(page);
+  const nomes = (elementos: readonly Locator[]) =>
+    Promise.all(elementos.map((elemento) => elemento.textContent()));
+
+  await montarAsSecoes(page);
+  const marcados = await focaveisDaPagina(page);
+  const porPosicao = await page.locator(FOCAVEIS).filter({ visible: true }).all();
+  const antes = await nomes(marcados);
+  expect(antes).toContain('Copiar e-mail');
+  expect(await nomes(porPosicao)).toEqual(antes);
+
+  await page.getByRole('heading', { level: 2, name: 'Habilidades' }).evaluate((titulo) => {
+    const botao = document.createElement('button');
+    botao.textContent = 'Botão da ilha';
+    titulo.after(botao);
+  });
+
+  expect(await nomes(marcados)).toEqual(antes);
+  expect(await nomes(porPosicao)).not.toEqual(antes);
 });
 
 // O clique é o do mouse, no lugar do botão: o click() do Playwright rolaria o botão para a
