@@ -1515,6 +1515,12 @@ describe('topo (R-01)', () => {
     expect(erros(comTopo({ frase: { pt: 'a'.repeat(90), en: 'a'.repeat(90) } }))).toEqual([]);
   });
 
+  it('conta uma letra com acento como um caractere, escrita de um jeito ou de outro', () => {
+    const frase = { pt: 'ã'.repeat(90).normalize('NFD'), en: 'a' };
+
+    expect(erros(comTopo({ frase }))).toEqual([]);
+  });
+
   it.each([['pt'], ['en']])('recusa a frase com 91 caracteres em %s', (idioma) => {
     expect(erros(comTopo({ frase: { ...SITE.topo.frase, [idioma]: 'a'.repeat(91) } }))).toEqual([
       `conteudo/site.ts: topo.frase.${idioma}: precisa ter até 90 caracteres`,
@@ -1726,6 +1732,26 @@ describe('quem constrói (R-38)', () => {
     ]);
   });
 
+  it('o destaque vale com o acento e o espaço escritos de outro jeito, e chega igual à mensagem', () => {
+    const mensagem = { pt: 'A minha adaptação\n  com IA.', en: 'My way\u00a0with AI.' };
+    const destaque = { pt: 'adaptação com IA'.normalize('NFD'), en: 'way with AI' };
+    const resultado = validarConteudo(PASTA, com({ ...SITE.quemConstroi, mensagem, destaque }));
+
+    expect(resultado.ok && resultado.valor.site.quemConstroi).toMatchObject({
+      mensagem: { pt: 'A minha adaptação com IA.', en: 'My way with AI.' },
+      destaque: { pt: 'adaptação com IA', en: 'way with AI' },
+    });
+  });
+
+  it('a repetição escondida por uma quebra de linha na mensagem também é recusada', () => {
+    const mensagem = { ...MENSAGEM, pt: 'Crio com IA e reviso com\n  IA.' };
+    const destaque = { pt: 'com IA', en: 'with AI' };
+
+    expect(erros(com({ ...SITE.quemConstroi, mensagem, destaque }))).toEqual([
+      'conteudo/site.ts: quemConstroi.destaque.pt: aparece mais de uma vez na mensagem em pt; escreva um trecho maior, que apareça uma vez só',
+    ]);
+  });
+
   it('recusa o destaque que aparece duas vezes na mensagem', () => {
     const destaque = { pt: 'com IA', en: 'with AI' };
 
@@ -1839,6 +1865,12 @@ describe('sobre mim, prêmio e certificações (R-19)', () => {
 
     expect(comTexto(p, p, p, p)).toEqual([
       'conteudo/site.ts: sobreMim.texto: precisa ter até 3 parágrafos',
+    ]);
+  });
+
+  it('recusa a linha em branco dentro de um parágrafo: a página juntaria os dois', () => {
+    expect(comTexto({ pt: 'Um.\n\nDois.', en: 'One.' })).toEqual([
+      'conteudo/site.ts: sobreMim.texto[0].pt: tem uma linha em branco; faça de cada parágrafo um item da lista',
     ]);
   });
 

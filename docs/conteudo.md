@@ -418,13 +418,15 @@ O que não aparece na página continua público no repositório, também no hist
 
 - Um campo obrigatório que falta, ou um texto vazio.
 - Um texto comprido demais: a frase do topo, o `resumo` do projeto ou um item da experiência com mais de 90 caracteres num dos idiomas, ou o sobre mim com mais de 400, somando os parágrafos.
-- Mais de 3 parágrafos no sobre mim ou mais de 4 itens numa experiência.
+- Mais de 3 parágrafos no sobre mim, uma linha em branco dentro de um deles (faça de cada parágrafo um item da lista) ou mais de 4 itens numa experiência.
 - Um `estado`, uma `ilustracao` ou uma `ligacao` fora da lista.
 - Uma experiência com `atual: true` e também `inicio` ou `fim`.
 - Uma parada do Ecossistema com um projeto que não existe, ou repetido, ou `metodo: true` em mais de uma.
 - Um bot a menos ou a mais em Quem constrói, ou um `destaque` que não está na mensagem ou aparece nela mais de uma vez.
 - A mesma tecnologia duas vezes no topo ou no mesmo projeto, ou ao mesmo tempo usada e planejada.
 - Um texto sem `pt` ou sem `en`.
+- Uma lista vazia em `topo.tecnologias`, `sobreMim.texto`, `ecossistema.paradas`, `itens` ou `grupos`. Se o campo é opcional e você não tem o que pôr, apague a linha.
+- Uma marca com `false` em `exemplo`, `atual`, `metodo` ou `rede`: apague a linha.
 - Um campo que não existe, como `titlo` no lugar de `titulo`.
 - Um link que não começa com `https://`, com um `@` antes do nome do site ou com rastreamento (veja "Os links").
 - Um campo que o prêmio não tem, como o nome do time, uma certificação sem nenhum grupo ou um grupo sem nenhum tema.
@@ -432,7 +434,7 @@ O que não aparece na página continua público no repositório, também no hist
 - Um e-mail malformado, ou nenhum e-mail.
 - Uma habilidade com uma `categoria` que não existe em `site.ts`, ou duas categorias com o mesmo id.
 - Um id de categoria com maiúscula, espaço ou outro sinal que não seja hífen.
-- Um `icone` fora da lista, `rede: false` (apague a linha) ou `rede: true` em mais de uma categoria.
+- Um `icone` fora da lista ou `rede: true` em mais de uma categoria.
 - A mesma habilidade duas vezes na mesma categoria, mesmo com outras maiúsculas (`Java` e `JAVA`), ou a mesma `ordem` duas vezes na mesma categoria.
 - Um `cliente` ou uma `empresa` sem a `autorizacao`, ou com a data fora do formato `AAAA-MM-DD`.
 - Um arquivo fora das pastas acima, ou com um nome que não serve de id.

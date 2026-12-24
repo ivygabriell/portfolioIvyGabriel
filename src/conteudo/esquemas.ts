@@ -19,13 +19,32 @@ const texto = z.string().trim().min(1);
 /** O mesmo texto nos dois idiomas (R-02): faltar um deles falha no build. */
 const textoNosDoisIdiomas = z.strictObject({ pt: texto, en: texto });
 
+/**
+ * O texto que se conta ou se compara: o acento escrito de dois jeitos no Unicode vira um só, e
+ * uma quebra de linha ou vários espaços viram um espaço, como o navegador já mostra.
+ */
+const textoCorrido = z
+  .string()
+  .normalize('NFC')
+  .overwrite((valor) => valor.replace(/\s+/g, ' '))
+  .trim()
+  .min(1);
+const corridoNosDoisIdiomas = z.strictObject({ pt: textoCorrido, en: textoCorrido });
+
 /** O texto curto nos dois idiomas: até 90 caracteres em cada um. */
-const ate90 = texto.max(90, { error: 'precisa ter até 90 caracteres' });
+const ate90 = textoCorrido.max(90, { error: 'precisa ter até 90 caracteres' });
 const textoCurto = z.strictObject({ pt: ate90, en: ate90 });
 
 /** O texto do sobre mim (R-19): de 1 a 3 parágrafos, até 400 caracteres somados em cada idioma. */
+const paragrafo = z
+  .string()
+  .refine((valor) => !/\n\s*\n/.test(valor.trim()), {
+    error: 'tem uma linha em branco; faça de cada parágrafo um item da lista',
+    abort: true,
+  })
+  .pipe(textoCorrido);
 const textoDoSobreMim = z
-  .array(textoNosDoisIdiomas)
+  .array(z.strictObject({ pt: paragrafo, en: paragrafo }))
   .min(1)
   .max(3, { error: 'precisa ter até 3 parágrafos' })
   .superRefine((paragrafos, ctx) => {
@@ -295,9 +314,9 @@ function destaqueNaMensagem(
 /** Quem constrói (R-38): a mensagem, quem decide e os quatro bots, sempre os mesmos. */
 const quemConstroi = z
   .strictObject({
-    mensagem: textoNosDoisIdiomas,
+    mensagem: corridoNosDoisIdiomas,
     /** O trecho da mensagem que ganha o destaque. */
-    destaque: textoNosDoisIdiomas.optional(),
+    destaque: corridoNosDoisIdiomas.optional(),
     quemDecide: textoNosDoisIdiomas,
     bots: z.strictObject({ lead: bot, designer: bot, builder: bot, revisao: bot }),
   })
