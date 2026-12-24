@@ -22,7 +22,7 @@ export interface Lugar {
   readonly angulo: number;
 }
 
-export interface Caixa {
+export interface Medidas {
   readonly largura: number;
   readonly altura: number;
 }
@@ -98,7 +98,7 @@ function esticar({ a, b, comprimento }: Peca): void {
   b.y -= dy * metade;
 }
 
-function ficarNaCaixa({ a, b, raio }: Peca, { largura, altura }: Caixa): void {
+function ficarNaCaixa({ a, b, raio }: Peca, { largura, altura }: Medidas): void {
   for (const p of [a, b]) {
     p.x = Math.max(raio, Math.min(largura - raio, p.x));
     if (p.y < altura - raio) continue;
@@ -145,8 +145,10 @@ function separar(p: Peca, q: Peca): void {
   separarPonta(q.b, folga, p);
 }
 
-function puxar({ peca: { a, b }, x, y }: Puxao): void {
-  const [dx, dy] = [x - (a.x + b.x) / 2, y - (a.y + b.y) / 2];
+/** Leva a peça na direção de quem a arrasta. O alvo não passa da caixa: a parede juntaria as pontas. */
+function puxar({ peca: { a, b }, x, y }: Puxao, { largura, altura }: Medidas): void {
+  const dx = Math.max(0, Math.min(largura, x)) - (a.x + b.x) / 2;
+  const dy = Math.max(0, Math.min(altura, y)) - (a.y + b.y) / 2;
   for (const p of [a, b]) {
     p.x += dx * FORCA_DO_PUXAO;
     p.y += dy * FORCA_DO_PUXAO;
@@ -154,10 +156,10 @@ function puxar({ peca: { a, b }, x, y }: Puxao): void {
 }
 
 /** Um passo da queda. Devolve quanto andou, em px, a ponta que mais andou. */
-export function avancar(pecas: readonly Peca[], caixa: Caixa, puxao?: Puxao): number {
+export function avancar(pecas: readonly Peca[], caixa: Medidas, puxao?: Puxao): number {
   const pontas = pecas.flatMap(({ a, b }) => [a, b]);
   for (const { a, b, raio } of pecas) for (const p of [a, b]) cair(p, raio / 2);
-  if (puxao) puxar(puxao);
+  if (puxao) puxar(puxao, caixa);
   for (let volta = 0; volta < VOLTAS; volta++) {
     for (const [i, p] of pecas.entries())
       for (let j = i + 1; j < pecas.length; j++) separar(p, pecas[j] as Peca);

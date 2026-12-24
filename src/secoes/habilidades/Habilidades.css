@@ -154,6 +154,9 @@
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   /* A seção inteira é a caixa: a lista desce até o chão, que é a borda de baixo. */
   .habilidades {
+    /* Com poucas categorias, ainda cabem o nome da escolhida, a fileira dela e a pilha. */
+    min-height: 10rem;
+    align-content: start;
     margin-bottom: calc(var(--espaco-3) - 120px);
   }
 
@@ -248,11 +251,13 @@
   .habilidades-botao[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;
+    outline-color: Highlight;
     forced-color-adjust: none;
   }
 }
 
-/* Anda de um botão para o outro por translate, escrito no navegador; o pulo é do desenho dele. */
+/* Anda de um botão para o outro por translate, escrito no navegador; o pulo é do desenho dele, e dura
+   os mesmos 360 ms (PULO, no Faixa.tsx). */
 .habilidades-bot {
   --bot-contorno: var(--borda);
 
@@ -327,6 +332,7 @@
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (width >= 1000px) {
   .habilidades {
+    min-height: calc(14 * var(--u));
     margin-bottom: calc(-6.9 * var(--u));
   }
 

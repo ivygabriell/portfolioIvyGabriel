@@ -470,6 +470,68 @@ test.describe('escolher uma categoria', () => {
 
     expect(await fundo('Frameworks')).not.toBe(await fundo('Linguagens'));
   });
+
+  test('no alto contraste escuro, o anel do foco se vê também na escolhida', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    await abrirMontada(page);
+    const anel = (nome: string) =>
+      botao(page, nome).evaluate((elemento) => getComputedStyle(elemento).outlineColor);
+
+    await botao(page, 'Banco de Dados').focus();
+    await page.keyboard.press('Tab');
+    const antes = await anel('Frameworks');
+    await page.keyboard.press('Enter');
+
+    await expect(botao(page, 'Frameworks')).toHaveAttribute('aria-pressed', 'true');
+    // O sistema é quem escolhe a cor do anel nos outros botões, e ela se vê no fundo dele.
+    expect(await anel('Frameworks')).toBe(antes);
+  });
+
+  test('com poucas categorias, o nome e a fileira da escolhida cabem na seção', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.habilidades-categoria:nth-child(n + 2) { display: none; }');
+    await page.locator('.secao:has(#habilidades)').scrollIntoViewIfNeeded();
+
+    await botao(page, 'Linguagens').click();
+    const visiveis = (await pecasParadas(page)).filter(({ x, direita }) => direita > x);
+
+    expect(visiveis).toHaveLength(5);
+    const { clientHeight } = await tamanhoDaSecao(page);
+    // Sobra lugar embaixo para uma fileira de peças soltas.
+    expect(Math.max(...visiveis.map(({ embaixo }) => embaixo))).toBeLessThan(clientHeight - 35);
+  });
+});
+
+test.describe('girar o aparelho com tudo bagunçado', () => {
+  test('as peças caem de novo na largura nova, sem uma em cima da outra', async ({ page }) => {
+    const [antes, depois] = doProjeto({
+      celular: [740, 360],
+      tablet: [1280, 768],
+      desktop: [1920, 1000],
+    } as const);
+    await page.setViewportSize({ width: antes, height: 800 });
+    await abrirMontada(page);
+    await botao(page, 'Bagunçar').click();
+    await pecasParadas(page);
+
+    await page.setViewportSize({ width: depois, height: 800 });
+    const caidas = await pecasParadas(page);
+
+    // Duas peças no mesmo ponto: o defeito que havia quando elas partiam de fora da parede nova.
+    const meios = caidas.map(({ x, y, direita, embaixo }) => [
+      (x + direita) / 2,
+      (y + embaixo) / 2,
+    ]);
+    const juntas = meios.flatMap(([x = 0, y = 0], i) =>
+      meios
+        .slice(i + 1)
+        .filter(([outroX = 0, outroY = 0]) => Math.hypot(x - outroX, y - outroY) < 15),
+    );
+    expect(juntas).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
 });
 
 test.describe('com o toque', () => {

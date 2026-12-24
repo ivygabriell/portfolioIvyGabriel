@@ -7,6 +7,7 @@ import { COR_DO_BOT } from './cores';
 
 // O tempo do passeio em cada categoria (token --duracao-habilidades-passeio).
 const PASSEIO = 1700;
+// O mesmo tempo da transição de .habilidades-bot, no Habilidades.css.
 const PULO = 360;
 
 interface Propriedades {
@@ -32,22 +33,25 @@ export function Faixa({
   const faixa = useRef<HTMLDivElement>(null);
   const bot = useRef<HTMLSpanElement>(null);
   const [passeio, setPasseio] = useState({ onde: 0, sentido: 1 });
-  const [mexendo, setMexendo] = useState(false);
   // Quem rolou a faixa com o dedo ou com a roda manda nela: o passeio não a rola de volta.
   const rolou = useRef(false);
   const { onde } = passeio;
-  const passeando = anima && !mexendo && escolhida === undefined && categorias.length > 1;
+  const passeando = anima && escolhida === undefined && categorias.length > 1;
 
   useEffect(() => {
     if (!passeando) return;
-    const vez = setTimeout(() => {
+    const vez = setInterval(() => {
+      // Com o mouse ou o foco na faixa, ele espera.
+      if (faixa.current?.matches(':hover, :focus-within')) return;
       // Vai até a ponta e volta, sempre para a vizinha.
-      const naPonta = categorias[onde + passeio.sentido] === undefined;
-      const sentido = naPonta ? -passeio.sentido : passeio.sentido;
-      setPasseio({ onde: onde + sentido, sentido });
+      setPasseio((antes) => {
+        const naPonta = categorias[antes.onde + antes.sentido] === undefined;
+        const sentido = naPonta ? -antes.sentido : antes.sentido;
+        return { onde: antes.onde + sentido, sentido };
+      });
     }, PASSEIO);
-    return () => clearTimeout(vez);
-  }, [passeando, categorias, onde, passeio.sentido]);
+    return () => clearInterval(vez);
+  }, [passeando, categorias]);
 
   // O bot fica no meio da categoria em que está. O caminho até lá é a transição do CSS.
   useEffect(() => {
@@ -57,7 +61,7 @@ export function Faixa({
     bot.current.style.translate = `${meio}px`;
     if (escolhida === undefined && rolou.current) return;
     faixa.current?.scrollTo({ left: meio - faixa.current.clientWidth / 2, behavior: 'smooth' });
-  }, [onde, escolhida, largura]);
+  }, [onde, escolhida, largura, anima]);
 
   // O pulo, só quando ele troca de lugar.
   const antes = useRef(onde);
@@ -83,10 +87,6 @@ export function Faixa({
       className="habilidades-faixa"
       role="group"
       aria-label={rotulo}
-      onPointerEnter={() => setMexendo(true)}
-      onPointerLeave={() => setMexendo(false)}
-      onFocus={() => setMexendo(true)}
-      onBlur={() => setMexendo(false)}
       onWheel={aoRolar}
       onTouchMove={aoRolar}
     >

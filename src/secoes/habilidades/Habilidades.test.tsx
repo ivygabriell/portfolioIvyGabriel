@@ -115,7 +115,7 @@ describe('estrutura de cada categoria', () => {
     expect(pagina.querySelectorAll('a, button, input, [tabindex]:not(h2)')).toHaveLength(0);
   });
 
-  it('sem JavaScript não há botão, nem o lugar vazio de um: só o que se lê', async () => {
+  it('no HTML do build não há botão, categoria para escolher nem bot: só o que se lê', async () => {
     const conteudo = await com([BACK], [['Java', 'back-end']]);
 
     const pagina = await abrir('pt', conteudo);

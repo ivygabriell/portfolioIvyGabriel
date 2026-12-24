@@ -26,14 +26,12 @@ const VAO = 8;
 // Quanto do caminho até o lugar dela a peça anda em cada passo.
 const PRESSA = 0.07;
 
-interface ItemQueSeMexe {
+type ItemQueSeMexe = {
   readonly elemento: HTMLElement;
   /** O meio do item na caixa montada, que é onde o CSS o põe. */
   readonly casa: Lugar;
   onde: Lugar;
-  destino?: Lugar;
-  peca?: Peca;
-}
+} & ({ readonly destino: Lugar } | { readonly peca: Peca });
 
 const noMeio = (x: number, y: number): Lugar => ({ x, y, angulo: 0 });
 
@@ -88,6 +86,31 @@ interface Pedido {
   readonly largura: number;
 }
 
+/** De onde cada peça sai, e o que ela faz: vai para um lugar ou cai. */
+function prepararItens(
+  lista: HTMLElement,
+  destaque: HTMLElement | null,
+  lugares: ReadonlyMap<HTMLElement, Lugar>,
+  { baguncada, escolhida }: Pick<Pedido, 'baguncada' | 'escolhida'>,
+): ItemQueSeMexe[] {
+  return [...lista.children].flatMap((categoria, posicao) => {
+    const elementos = [...categoria.querySelectorAll('li')];
+    const fileiras = emFileiras(elementos, {
+      x: lista.offsetLeft,
+      y: (destaque?.offsetTop ?? 0) + (destaque?.offsetHeight ?? 0) + VAO,
+      largura: lista.offsetWidth,
+    });
+    return elementos.map((elemento, i): ItemQueSeMexe => {
+      const casa = casaDe(elemento);
+      const onde = lugares.get(elemento) ?? casa;
+      if (!baguncada) return { elemento, casa, onde, destino: casa };
+      if (posicao === escolhida) return { elemento, casa, onde, destino: fileiras[i] ?? casa };
+      const { offsetWidth: largura, offsetHeight: altura } = elemento;
+      return { elemento, casa, onde, peca: criarPeca({ ...onde, largura, altura }) };
+    });
+  });
+}
+
 export function useQueda(
   lista: RefObject<HTMLElement | null>,
   destaque: RefObject<HTMLElement | null>,
@@ -96,28 +119,22 @@ export function useQueda(
   // Onde cada peça está, de um pedido para o outro: o novo começa de onde o anterior parou.
   const lugares = useRef(new Map<HTMLElement, Lugar>());
 
+  // Com outra largura, os lugares guardados não servem mais: cada peça recomeça de onde o CSS a põe.
+  // Vem antes do movimento, que parte destes lugares, e vale também com a seção fora da tela.
+  useEffect(() => {
+    for (const elemento of lugares.current.keys()) elemento.style.transform = '';
+    lugares.current.clear();
+  }, [largura]);
+
   useEffect(() => {
     // A caixa é a seção inteira: o chão e as paredes são as bordas dela.
     const caixa = lista.current?.offsetParent;
     if (!anima || !lista.current || !caixa) return;
-    const itens = [...lista.current.children].flatMap((categoria, posicao): ItemQueSeMexe[] => {
-      const elementos = [...categoria.querySelectorAll('li')];
-      const fileiras = emFileiras(posicao === escolhida ? elementos : [], {
-        x: lista.current?.offsetLeft ?? 0,
-        y: (destaque.current?.offsetTop ?? 0) + (destaque.current?.offsetHeight ?? 0) + VAO,
-        largura: lista.current?.offsetWidth ?? 0,
-      });
-      return elementos.map((elemento, i) => {
-        const casa = casaDe(elemento);
-        const onde = lugares.current.get(elemento) ?? casa;
-        if (!baguncada) return { elemento, casa, onde, destino: casa };
-        if (posicao === escolhida) return { elemento, casa, onde, destino: fileiras[i] };
-        const { offsetWidth, offsetHeight } = elemento;
-        const peca = criarPeca({ ...onde, largura: offsetWidth, altura: offsetHeight });
-        return { elemento, casa, onde, peca };
-      });
+    const itens = prepararItens(lista.current, destaque.current, lugares.current, {
+      baguncada,
+      escolhida,
     });
-    const pecas = itens.flatMap(({ peca }) => peca ?? []);
+    const pecas = itens.flatMap((item) => ('peca' in item ? item.peca : []));
     const tamanho = { largura: caixa.clientWidth, altura: caixa.clientHeight - CHAO };
     let puxao: Puxao | undefined;
     let quadro = 0;
@@ -130,8 +147,8 @@ export function useQueda(
       const velocidade = avancar(pecas, tamanho, puxao);
       let falta = 0;
       for (const item of itens) {
-        if (item.destino) falta = Math.max(falta, aproximar(item, item.destino));
-        else if (item.peca) item.onde = ondeEsta(item.peca);
+        if ('peca' in item) item.onde = ondeEsta(item.peca);
+        else falta = Math.max(falta, aproximar(item, item.destino));
       }
       quietos = velocidade < QUASE_PARADA ? quietos + 1 : 0;
       passados += 1;
@@ -159,10 +176,11 @@ export function useQueda(
     // Arrastar é brincadeira, só com o mouse: no toque, o dedo rola a página. Tudo o que importa se
     // faz pelos botões.
     function pegar(evento: PointerEvent): void {
-      const peca = itens.find(({ elemento }) => elemento === evento.target)?.peca;
-      if (!peca || evento.pointerType !== 'mouse' || evento.button !== 0) return;
+      const item = itens.find(({ elemento }) => elemento === evento.target);
+      if (!item || !('peca' in item) || evento.pointerType !== 'mouse' || evento.button !== 0)
+        return;
       evento.preventDefault();
-      puxao = { peca, ...ondeEsta(peca) };
+      puxao = { peca: item.peca, ...ondeEsta(item.peca) };
       acordar();
     }
     function levar({ clientX, clientY }: PointerEvent): void {

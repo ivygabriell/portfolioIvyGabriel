@@ -147,6 +147,42 @@ describe('bagunçar e montar', () => {
   });
 });
 
+describe('quando a largura da janela muda', () => {
+  const mudarALargura = () =>
+    act(() => {
+      vi.stubGlobal('innerWidth', innerWidth - 100);
+      dispatchEvent(new Event('resize'));
+    });
+
+  // O deslocamento é contado do lugar da peça na caixa montada, e esse lugar mudou com a largura.
+  it('fora da tela, as peças voltam ao lugar, e caem de novo quando a seção aparece', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.click(botao('Bagunçar'));
+    passar(4000);
+
+    porNaTela(false);
+    mudarALargura();
+    expect(descida('Java')).toBeUndefined();
+
+    porNaTela(true);
+    passar(4000);
+    expect(descida('Java')).toBeGreaterThan(200);
+  });
+
+  it('na tela, as peças caem outra vez a partir do lugar de cada uma', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.click(botao('Bagunçar'));
+    passar(4000);
+
+    mudarALargura();
+    passar(50);
+
+    expect(descida('Java')).toBeLessThan(50);
+  });
+});
+
 describe('escolher uma categoria', () => {
   it('liga o botão dela, põe o nome em destaque e solta só as peças das outras', async () => {
     const usuario = await abrir();
@@ -255,6 +291,23 @@ describe('o bot', () => {
     await usuario.tab();
     passar(4000);
     expect(corDoBot()).toBe('builder');
+  });
+});
+
+describe('o passeio e quem está mexendo', () => {
+  it('com o foco numa categoria, o mouse que sai da faixa não faz o bot andar', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.tab();
+    await usuario.tab();
+
+    await usuario.hover(botao('Frameworks'));
+    await usuario.unhover(botao('Frameworks'));
+    passar(4000);
+
+    expect(document.querySelector('[data-bot]')?.getAttribute('class')).toContain(
+      'bot-cor-builder',
+    );
   });
 });
 

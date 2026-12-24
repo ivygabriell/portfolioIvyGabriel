@@ -80,6 +80,15 @@ describe('uma peça', () => {
     expect(ondeEsta(peca).x).toBeCloseTo(100, -1);
     expect(ondeEsta(peca).y).toBeCloseTo(200, -1);
   });
+
+  it('puxada depressa para fora da caixa, para na parede e continua do mesmo tamanho', () => {
+    const peca = criarPeca({ x: 180, y: 300, angulo: 0, largura: 90, altura: 30 });
+
+    for (let i = 0; i < 60; i++) avancar([peca], CAIXA, { peca, x: 900, y: 300 });
+    passar(1, [peca]);
+
+    expect(Math.hypot(peca.b.x - peca.a.x, peca.b.y - peca.a.y)).toBeCloseTo(60, 0);
+  });
 });
 
 describe('a caixa cheia', () => {
