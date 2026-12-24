@@ -2,11 +2,13 @@
    que está nele, e as duas mudam com a opção ligada. */
 .contato {
   --fundo: var(--bot-topo);
+  --frase: currentcolor;
   --traco: var(--bot-olho-escuro);
   --anel-de-foco: var(--traco);
   --meio-da-troca: calc(var(--duracao-contato-cor) / 2);
 
   overflow: clip;
+  padding-block: var(--espaco-8) 0;
   border-radius: 50% 50% 0 0 / 70px 70px 0 0;
   background: var(--fundo);
   color: var(--traco);
@@ -42,6 +44,12 @@
   animation: contato-sobe var(--duracao-contato-entrada) var(--curva-saida);
 }
 
+/* Quem chega pelo teclado ou por uma âncora já a encontra no lugar: a página rola até o foco, e a
+   conta sairia errada com a seção no meio do caminho. O atraso negativo leva a subida ao fim. */
+.contato:has([data-entrou]):focus-within {
+  animation-delay: calc(-1 * var(--duracao-contato-entrada));
+}
+
 @keyframes contato-sobe {
   from {
     translate: 0 12%;
@@ -52,23 +60,18 @@
   }
 }
 
-.contato > section {
-  padding-block: var(--espaco-8) 0;
+/* Centrados na largura toda, e não na da linha de leitura. */
+.contato > p {
+  max-width: none;
 }
 
-.contato-frase {
-  margin: 10px auto 0;
-  line-height: 1.4;
+.contato-testa {
+  margin-top: calc(2.4 * var(--u));
 }
 
 /* O e-mail fica numa linha só: cada letra ocupa perto de meio em, e a conta divide a largura útil
    pelo número delas. O build escreve o número em dois algarismos (Contato.tsx). O piso, de 12 px,
    só vale com mais de 53 letras no celular, ou com a letra do navegador aumentada. */
-.contato .contato-testa {
-  max-width: none;
-  margin-top: calc(2.4 * var(--u));
-}
-
 .contato-email {
   --letras: calc(10 * var(--dezenas) + var(--unidades));
   --cabe: calc(100 * var(--f) / (0.5 * var(--letras)));
@@ -294,27 +297,8 @@
 
 @media (width >= 1000px) {
   .contato {
-    border-radius: 50% 50% 0 0 / calc(13 * var(--u)) calc(13 * var(--u)) 0 0;
-  }
-
-  /* O título e a frase na mesma linha; o resto, um embaixo do outro. */
-  .contato > section {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
     padding-top: calc(8 * var(--u));
-    column-gap: calc(3 * var(--u));
-  }
-
-  .contato-frase {
-    margin: 0;
-  }
-
-  .contato-testa,
-  .contato > section > div {
-    min-width: 0;
-    flex: 0 0 100%;
+    border-radius: 50% 50% 0 0 / calc(13 * var(--u)) calc(13 * var(--u)) 0 0;
   }
 
   .contato-email {

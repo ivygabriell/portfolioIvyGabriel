@@ -29,31 +29,28 @@ export function Contato({ idioma, conteudo, curriculo }: PropriedadesDaSecao) {
   };
 
   return (
-    <div className="contato">
-      <Secao id="contato" idioma={idioma}>
-        <p className="contato-frase">{contato.abertura}</p>
-        <p className="contato-testa">
-          <a
-            id={EMAIL}
-            className="contato-email"
-            href={`mailto:${email}`}
-            data-dezenas={dezenas}
-            data-unidades={unidades}
-          >
-            {email}
-          </a>
-        </p>
-        <LugarDaIlha secao="contato" propriedades={rosto}>
-          <Rosto
-            copiar={rosto.copiar}
-            copiado={rosto.copiado}
-            naoCopiado={rosto.naoCopiado}
-            textoDoCurriculo={rosto.textoDoCurriculo}
-            curriculo={rosto.curriculo}
-            perfis={rosto.perfis}
-          />
-        </LugarDaIlha>
-      </Secao>
-    </div>
+    <Secao id="contato" idioma={idioma} frase={contato.abertura} className="contato">
+      <p className="contato-testa">
+        <a
+          id={EMAIL}
+          className="contato-email"
+          href={`mailto:${email}`}
+          data-dezenas={dezenas}
+          data-unidades={unidades}
+        >
+          {email}
+        </a>
+      </p>
+      <LugarDaIlha secao="contato" propriedades={rosto}>
+        <Rosto
+          copiar={rosto.copiar}
+          copiado={rosto.copiado}
+          naoCopiado={rosto.naoCopiado}
+          textoDoCurriculo={rosto.textoDoCurriculo}
+          curriculo={rosto.curriculo}
+          perfis={rosto.perfis}
+        />
+      </LugarDaIlha>
+    </Secao>
   );
 }

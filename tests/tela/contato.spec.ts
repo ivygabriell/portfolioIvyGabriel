@@ -217,7 +217,7 @@ type Caixa = { nome: string; x: number; y: number; largura: number; altura: numb
 async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
   return secao(pagina).evaluate(
     (raiz, anel) =>
-      [...raiz.querySelectorAll('h2, .contato-frase, a, button, [data-olho]')].map((item) => {
+      [...raiz.querySelectorAll('h2, .secao-frase, a, button, [data-olho]')].map((item) => {
         const letras = document.createRange();
         letras.selectNodeContents(item);
         const { x, y, width, height } = (
@@ -349,7 +349,7 @@ test.describe('nada transborda nem se cobre', () => {
   test('controle: acusa dois textos juntos e o que passa da tela', async ({ page }) => {
     await abrirNoContato(page);
     await acrescentarRegra(page, '[data-opcao="github"] { position: relative; left: 100vw }');
-    await acrescentarRegra(page, '.contato-frase { position: absolute; top: 0 }');
+    await acrescentarRegra(page, '.secao-frase { position: absolute; top: 0 }');
     await acrescentarRegra(page, '#contato { position: absolute; top: 0 }');
 
     const achados = await defeitos(page);
@@ -434,7 +434,7 @@ test.describe('as cores', () => {
     secao(pagina).evaluate((raiz) => {
       const fundoDaSecao = getComputedStyle(raiz.closest('.contato') as Element).backgroundColor;
       const TRANSPARENTE = 'rgba(0, 0, 0, 0)';
-      return [...raiz.querySelectorAll('h2, .contato-frase, a, button')].map((item) => {
+      return [...raiz.querySelectorAll('h2, .secao-frase, a, button')].map((item) => {
         const { color, backgroundColor, outlineColor, outlineStyle } = getComputedStyle(item);
         return {
           nome: item.textContent ?? '',

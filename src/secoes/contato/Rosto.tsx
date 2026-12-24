@@ -82,8 +82,8 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
     anima,
     opcoes.map(({ opcao }) => opcao),
   );
-  // Sem ninguém na página, os olhos vão para a opção ligada.
-  useOlhos(rosto, anima, daLigada);
+  // Sem ninguém na página, os olhos vão para a opção ligada. O limite os deixa abaixo das opções.
+  useOlhos(rosto, anima, daLigada, { limiteVertical: 60 });
   // A seção sobe uma vez só, na primeira vez que aparece.
   const [entrou, setEntrou] = useState(false);
   if (anima && !entrou) setEntrou(true);
