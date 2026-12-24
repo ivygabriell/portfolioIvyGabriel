@@ -23,34 +23,39 @@ const lidos = (pagina: Document, seletor: string) =>
   [...pagina.querySelectorAll(seletor)].map((elemento) => elemento.textContent);
 
 describe('título', () => {
+  const letras = (pagina: Document, seletor: string) =>
+    [...pagina.querySelectorAll(`${seletor}[data-letra]`)].map((letra) =>
+      letra.getAttribute('data-letra'),
+    );
+
   it.each([
-    ['pt', 'Quem constrói', ['QUEM', 'CONSTRÓI']],
-    ['en', 'Who builds', ['WHO', 'BUILDS']],
+    ['pt', 'Quem constrói', 'QUEMCONSTRÓI'],
+    ['en', 'Who builds', 'WHOBUILDS'],
   ] as const)(
     'em %s, o leitor de tela lê o nome inteiro, e as letras são só desenho',
-    async (idioma, nome, palavras) => {
+    async (idioma, nome, desenho) => {
       const pagina = await abrir(idioma);
-      const desenho = 'h2#quem-constroi [aria-hidden="true"]';
-      expect(lidos(pagina, desenho)).toEqual([...palavras]);
 
-      pagina.querySelectorAll(desenho).forEach((palavra) => palavra.remove());
-
-      expect(pagina.querySelector('h2')?.textContent).toBe(nome);
+      expect(pagina.querySelector('h2#quem-constroi')?.textContent).toBe(nome);
+      expect(letras(pagina, 'h2 [aria-hidden="true"] > ').join('')).toBe(desenho);
     },
   );
 
   it.each([
     ['pt', ['O', 'S', 'R', 'I']],
     ['en', ['B', 'I', 'L', 'S']],
-  ] as const)('em %s, quatro letras têm a cor do bot que as conserta', async (idioma, letras) => {
-    const pagina = await abrir(idioma);
+  ] as const)(
+    'em %s, quatro letras têm a cor do bot que as conserta',
+    async (idioma, esperadas) => {
+      const pagina = await abrir(idioma);
 
-    expect(
-      ['lead', 'designer', 'builder', 'revisao'].flatMap((bot) =>
-        lidos(pagina, `h2 [data-conserta="${bot}"]`),
-      ),
-    ).toEqual([...letras]);
-  });
+      expect(
+        ['lead', 'designer', 'builder', 'revisao'].flatMap((bot) =>
+          letras(pagina, `h2 [data-conserta="${bot}"]`),
+        ),
+      ).toEqual([...esperadas]);
+    },
+  );
 });
 
 describe('mensagem', () => {

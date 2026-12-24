@@ -7,7 +7,8 @@ import { Obra } from './Obra';
 
 /**
  * O leitor de tela lê o nome da seção, inteiro. As letras à vista são desenho, uma a uma, para
- * poderem cair: só as da última palavra caem, e cada uma já tem a cor do bot que a conserta.
+ * poderem cair: quem as escreve é o CSS, com o data-letra, e o texto do h2 continua um só. Só as
+ * da última palavra caem, e cada uma já tem a cor do bot que a conserta.
  */
 function Titulo({ nome }: { nome: string }) {
   const palavras = nome.toUpperCase().split(' ');
@@ -21,10 +22,9 @@ function Titulo({ nome }: { nome: string }) {
             <span
               key={i}
               className="quem-constroi-letra"
+              data-letra={letra}
               data-conserta={linha === palavras.length - 1 ? BOTS[caem.indexOf(i)] : undefined}
-            >
-              {letra}
-            </span>
+            />
           ))}
         </span>
       ))}

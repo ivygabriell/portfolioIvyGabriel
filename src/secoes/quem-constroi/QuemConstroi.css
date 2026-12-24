@@ -9,6 +9,11 @@
   isolation: isolate;
 }
 
+/* Todos na mesma coluna: no desktop, o título e a fala dividem a primeira linha. */
+.quem-constroi > * {
+  grid-column: 1;
+}
+
 /* As letras passam na frente dos bots, que ficam na obra. */
 .quem-constroi > h2 {
   position: relative;
@@ -36,6 +41,10 @@
   pointer-events: none;
 }
 
+.quem-constroi-letra::before {
+  content: attr(data-letra);
+}
+
 /* A mostarda não se lê sozinha sobre o papel: leva contorno, com metade do traço à vista. */
 .quem-constroi-letra[data-conserta='designer'] {
   color: var(--bot-designer);
@@ -60,11 +69,11 @@
 }
 
 .quem-constroi-fala > p {
-  max-width: none;
   text-wrap: balance;
 }
 
 .quem-constroi-mensagem {
+  max-width: none;
   font-size: max(min(8.1vw, 60px), 1.5rem);
   font-weight: var(--peso-titulo);
   letter-spacing: -0.045em;
