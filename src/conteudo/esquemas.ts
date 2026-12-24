@@ -25,22 +25,52 @@ const textoDoSobreMim = z.strictObject({ pt: ate400, en: ate400 });
 
 /**
  * Só https:// (CONSTRAINTS.md, "Texto como texto"): barra javascript:, data:, http: e o
- * endereço sem protocolo.
+ * endereço sem protocolo. Também barra o usuário antes do "@": em https://site@outro, quem lê vê
+ * "site", e o navegador abre "outro".
  */
 const link = z
   .string({ error: seVeio('precisa ser um endereço que começa com https://') })
   .refine((valor) => /^https:\/\/[^\s/]+\S*$/.test(valor) && URL.canParse(valor), {
     error: 'precisa ser um endereço que começa com https://',
+    // Sem um endereço válido, a regra seguinte não tem o que ler.
+    abort: true,
+  })
+  .refine((valor) => new URL(valor).username === '' && new URL(valor).password === '', {
+    error: 'apague o que vem antes do "@": o navegador abre o site que vem depois dele',
   });
 
 /**
- * O link do prêmio, sem nada depois do "?" ou do "#": ali ficam os parâmetros de rastreamento
- * que as redes põem ao copiar o endereço (R-19), e um deles pode dizer quem o copiou. Valem
- * também os dois escritos como código (%3F e %23), o "？" largo e o utm_ solto.
+ * O link que nunca precisa do "?" nem do "#": LinkedIn, GitHub, repositório, certificado e
+ * prêmio. Ali ficam os parâmetros de rastreamento que as redes põem ao copiar o endereço (R-19),
+ * e um deles pode dizer quem o copiou. Valem também os dois escritos como código (%3F e %23), o
+ * "？" largo e o utm_ solto.
  */
 const linkSemRastro = link.refine((valor) => !/[?#？]|%3f|%23|utm_/i.test(valor), {
   error: 'apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento',
 });
+
+/**
+ * Os parâmetros de rastreamento conhecidos, pelo nome inteiro (o utm_ vale com qualquer final):
+ * vêm depois de "?", "#", "&" ou ";", e acabam no "=", no parâmetro seguinte ou no fim.
+ */
+const RASTREAMENTO = /[?？#&;](utm_[^=&#;]*|fbclid|gclid|igshid|si|trk|rcm)([=&#;]|$)/i;
+
+/**
+ * O link da demonstração, que pode precisar do "?" para abrir na tela certa: só os parâmetros de
+ * rastreamento ficam de fora. A comparação desfaz antes os códigos, porque %3F é "?" e %75 é "u".
+ */
+const linkDaDemonstracao = link.refine(
+  (valor) =>
+    !RASTREAMENTO.test(
+      valor.replace(/%([0-9a-f]{2})/gi, (_, codigo: string) =>
+        String.fromCharCode(parseInt(codigo, 16)),
+      ),
+    ),
+  {
+    error:
+      'apague os parâmetros de rastreamento (utm_, fbclid, gclid, igshid, si, trk ou rcm): eles podem dizer quem copiou o endereço',
+  },
+);
 
 /**
  * Um id: letras minúsculas, números e hífen, sem hífen nas pontas nem dobrado. É o formato do
@@ -209,8 +239,8 @@ export const esquemaDoSite = z.strictObject({
   // Sem e-mail, o site não vai ao ar (R-04).
   contato: z.strictObject({
     email: z.email({ error: seVeio('precisa ser um e-mail, como nome@example.com') }),
-    linkedin: link.optional(),
-    github: link.optional(),
+    linkedin: linkSemRastro.optional(),
+    github: linkSemRastro.optional(),
   }),
   habilidades: z.strictObject({
     categorias: z.array(categoria),
@@ -239,8 +269,8 @@ export const esquemaDoProjeto = z
     financas: textoNosDoisIdiomas.optional(),
     inicio: mes.optional(),
     fim: mes.optional(),
-    repositorio: link.optional(),
-    demonstracao: link.optional(),
+    repositorio: linkSemRastro.optional(),
+    demonstracao: linkDaDemonstracao.optional(),
     feitoComIa: textoNosDoisIdiomas.optional(),
     /** O cliente do trabalho de freelance, só com a autorização. */
     cliente: nomeAutorizado.optional(),
@@ -281,7 +311,7 @@ export const esquemaDaCertificacao = z.strictObject({
   temas: z.array(textoNosDoisIdiomas).min(1),
   /** Opcional: a pessoa pode ter só o total por emissor. */
   concluidaEm: mes.optional(),
-  link: link.optional(),
+  link: linkSemRastro.optional(),
 });
 
 // O que se escreve em cada arquivo. Os arquivos de conteudo/ usam com `satisfies`, para o

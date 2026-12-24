@@ -301,6 +301,142 @@ describe('link', () => {
       'conteudo/site.ts: contato.github: precisa ser um endereço que começa com https://',
     ]);
   });
+
+  it.each([
+    ['https://exemplo.test@outro.test/loja'],
+    ['https://exemplo.test:senha@outro.test/loja'],
+    ['https://:senha@outro.test/loja'],
+    ['https://exemplo.test%2F@outro.test/loja'],
+  ])('recusa "%s": quem lê vê um site, e o navegador abre outro', (link) => {
+    const projeto = { ...PROJETO, repositorio: link };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: repositorio: apague o que vem antes do "@": o navegador abre o site que vem depois dele',
+    ]);
+  });
+
+  it('recusa o "@" antes do nome do site também na demonstração', () => {
+    const projeto = { ...PROJETO, demonstracao: 'https://exemplo.test@outro.test/loja' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([
+      'conteudo/projetos/loja.ts: demonstracao: apague o que vem antes do "@": o navegador abre o site que vem depois dele',
+    ]);
+  });
+
+  it('aceita o "@" depois do nome do site, como nos perfis', () => {
+    const projeto = { ...PROJETO, repositorio: 'https://exemplo.test/@pessoa' };
+
+    expect(erros(arquivos({ 'projetos/loja.ts': projeto }))).toEqual([]);
+  });
+});
+
+describe('rastreamento nos links', () => {
+  const DO_PONTO_EM_DIANTE =
+    'apague o endereço do "?" ou do "#" em diante: ali ficam os parâmetros de rastreamento';
+  const PARAMETRO =
+    'apague os parâmetros de rastreamento (utm_, fbclid, gclid, igshid, si, trk ou rcm): eles podem dizer quem copiou o endereço';
+  const comContato = (contato: object) =>
+    erros(arquivos({ 'site.ts': { ...SITE, contato: { ...SITE.contato, ...contato } } }));
+  const comProjeto = (projeto: object) =>
+    erros(arquivos({ 'projetos/loja.ts': { ...PROJETO, ...projeto } }));
+  const comCertificacao = (certificacao: object) =>
+    erros(arquivos({ 'certificacoes/curso.ts': { ...CERTIFICACAO, ...certificacao } }));
+
+  it.each([['https://exemplo.test/in/pessoa?trk=perfil'], ['https://exemplo.test/in/pessoa#topo']])(
+    'recusa %s no LinkedIn',
+    (linkedin) => {
+      expect(comContato({ linkedin })).toEqual([
+        `conteudo/site.ts: contato.linkedin: ${DO_PONTO_EM_DIANTE}`,
+      ]);
+    },
+  );
+
+  it('aceita o LinkedIn sem "?" nem "#"', () => {
+    expect(comContato({ linkedin: 'https://exemplo.test/in/pessoa/' })).toEqual([]);
+  });
+
+  it.each([['https://exemplo.test/pessoa?tab=repositories'], ['https://exemplo.test/pessoa#topo']])(
+    'recusa %s no GitHub',
+    (github) => {
+      expect(comContato({ github })).toEqual([
+        `conteudo/site.ts: contato.github: ${DO_PONTO_EM_DIANTE}`,
+      ]);
+    },
+  );
+
+  it('aceita o GitHub sem "?" nem "#"', () => {
+    expect(comContato({ github: 'https://exemplo.test/pessoa' })).toEqual([]);
+  });
+
+  it.each([
+    ['https://exemplo.test/loja?tab=readme'],
+    ['https://exemplo.test/loja#readme'],
+    ['https://exemplo.test/loja%3Ftab=readme'],
+  ])('recusa %s no repositório', (repositorio) => {
+    expect(comProjeto({ repositorio })).toEqual([
+      `conteudo/projetos/loja.ts: repositorio: ${DO_PONTO_EM_DIANTE}`,
+    ]);
+  });
+
+  it('aceita o repositório sem "?" nem "#"', () => {
+    expect(comProjeto({ repositorio: 'https://exemplo.test/pessoa/loja' })).toEqual([]);
+  });
+
+  it.each([['https://exemplo.test/certificado?id=1'], ['https://exemplo.test/certificado#1']])(
+    'recusa %s no certificado',
+    (link) => {
+      expect(comCertificacao({ link })).toEqual([
+        `conteudo/certificacoes/curso.ts: link: ${DO_PONTO_EM_DIANTE}`,
+      ]);
+    },
+  );
+
+  it('aceita o certificado sem "?" nem "#"', () => {
+    expect(comCertificacao({ link: 'https://exemplo.test/certificado/1' })).toEqual([]);
+  });
+
+  it.each([
+    ['https://exemplo.test/demo?utm_source=share'],
+    ['https://exemplo.test/demo?UTM_Campaign=share'],
+    ['https://exemplo.test/demo?fbclid=abc'],
+    ['https://exemplo.test/demo?gclid=abc'],
+    ['https://exemplo.test/demo?igshid=abc'],
+    ['https://exemplo.test/demo?si=abc'],
+    ['https://exemplo.test/demo?trk=abc'],
+    ['https://exemplo.test/demo?rcm=abc'],
+    ['https://exemplo.test/demo?si'],
+    ['https://exemplo.test/demo?si&tela=1'],
+    ['https://exemplo.test/demo?si;tela=1'],
+    ['https://exemplo.test/demo?si#topo'],
+    ['https://exemplo.test/demo?utm_source_platform=share'],
+    ['https://exemplo.test/demo%3futm_source=share'],
+    ['https://exemplo.test/demo%3F%75tm_source=share'],
+    ['https://exemplo.test/demo?tela=1&si=abc'],
+    ['https://exemplo.test/demo?tela=1;si=abc'],
+    ['https://exemplo.test/demo#utm_source=share'],
+    ['https://exemplo.test/demo#/tela?utm_source=share'],
+    ['https://exemplo.test/demo%3Futm_source=share'],
+    ['https://exemplo.test/demo?%75tm_source=share'],
+    ['https://exemplo.test/demo？utm_source=share'],
+  ])('recusa %s na demonstração', (demonstracao) => {
+    expect(comProjeto({ demonstracao })).toEqual([
+      `conteudo/projetos/loja.ts: demonstracao: ${PARAMETRO}`,
+    ]);
+  });
+
+  it.each([
+    ['https://exemplo.test/demo'],
+    ['https://exemplo.test/demo?tela=pagamentos&idioma=pt'],
+    ['https://exemplo.test/demo#/pagamentos'],
+    // Só o nome inteiro conta: "site" começa com "si", e "rsi" termina com ele.
+    ['https://exemplo.test/demo?site=loja&rsi=1'],
+    ['https://exemplo.test/demo?tela=si'],
+    ['https://exemplo.test/si/trk'],
+    // Um "%" que não é código não derruba o build.
+    ['https://exemplo.test/demo?desconto=10%'],
+  ])('aceita %s na demonstração', (demonstracao) => {
+    expect(comProjeto({ demonstracao })).toEqual([]);
+  });
 });
 
 describe('data', () => {
