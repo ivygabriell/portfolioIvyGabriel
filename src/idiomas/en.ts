@@ -68,8 +68,7 @@ export const en: Textos = {
     rede: 'linked in a network',
   },
   sobre: {
-    acessos: 'Access granted',
-    liberado: 'granted',
+    frase: 'Access granted.',
     ordinal,
     lugar: 'place',
     verPost: 'See the post',
