@@ -75,8 +75,27 @@ async function irAFaixa(pagina: Page): Promise<void> {
 async function abrirAFaixa(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
   await irAFaixa(pagina);
-  await expect(faixa(pagina)).toHaveAttribute('data-laco', 'rodando');
+  await expect(faixa(pagina)).toHaveAttribute('data-laco', 'rodando').catch(comOEstado(pagina));
 }
+
+// O laço parado com a faixa à vista já apareceu uma vez, com a máquina sobrecarregada, sem deixar
+// pista: a falha leva onde a faixa está, se a aba está escondida e quantos quadros a página desenha.
+const comOEstado =
+  (pagina: Page) =>
+  async (falha: unknown): Promise<never> => {
+    const estado = await faixa(pagina).evaluate(async (figura) => {
+      let quadros = 0;
+      const contar = () => {
+        quadros += 1;
+        requestAnimationFrame(contar);
+      };
+      requestAnimationFrame(contar);
+      await new Promise((pronto) => setTimeout(pronto, 1000));
+      const { top, bottom } = figura.getBoundingClientRect();
+      return { top, bottom, tela: innerHeight, escondida: document.hidden, quadros };
+    });
+    throw new Error(`o laço não começou: ${JSON.stringify(estado)}`, { cause: falha });
+  };
 
 async function caixaDoLead(pagina: Page) {
   const caixa = await bot(pagina, 'Lead').boundingBox();
@@ -375,7 +394,12 @@ test.describe('sem JavaScript', () => {
     await page.goto(`${site()}/pt/`);
 
     await expect(faixa(page).locator('[data-bot]')).toHaveCount(4);
-    for (const fala of ['Essa é pesada!', 'Um pouco mais para a esquerda…', 'Liga!'])
+    for (const fala of [
+      'Essa é pesada!',
+      'Um pouco mais para a esquerda…',
+      'Hmm… encaixou certinho. Aprovado!',
+      'Liga!',
+    ])
       await expect(faixa(page).getByText(fala)).toBeVisible();
     await expect(faixa(page).getByText('Escolha um bot')).toBeHidden();
     await expect(faixa(page).getByRole('button')).toHaveCount(0);
@@ -431,10 +455,103 @@ test.describe('o balão', () => {
         await expect(balao(page)).toContainText(longa);
 
         expect(await cobertosPeloBalao(page), `${width} px, letra ${raiz}`).toEqual([]);
-        expect(await faixa(page).evaluate((f) => f.getBoundingClientRect().height)).toBe(antes);
+        expect(await faixa(page).evaluate((f) => f.getBoundingClientRect().height)).toBeCloseTo(
+          antes,
+          1,
+        );
         await page.keyboard.press('Escape');
       }
     }
+  });
+
+  // O bot no pé da tela, com o balão embaixo dele (celular), ou logo abaixo do cabeçalho, com o balão
+  // em cima (de 768 px para cima).
+  test('abre inteiro na tela, com o bot ainda à vista, onde quer que o bot esteja', async ({
+    page,
+  }) => {
+    await abrirAFaixa(page);
+    const noPe = doProjeto({ celular: true, tablet: false, desktop: false });
+    const pe = await page.evaluate(
+      () => document.querySelector('.cabecalho')?.getBoundingClientRect().bottom ?? NaN,
+    );
+    const caixas = () =>
+      faixa(page).evaluate((figura) => {
+        const medir = (seletor: string) => {
+          const caixa = figura.querySelector(seletor)?.getBoundingClientRect();
+          return { alto: caixa?.top ?? NaN, baixo: caixa?.bottom ?? NaN };
+        };
+        return {
+          tela: innerHeight,
+          bot: medir('.quem-constroi-lead'),
+          balao: medir('.quem-constroi-balao'),
+        };
+      });
+    await bot(page, 'Lead').evaluate(
+      (botao, [embaixo, cabecalho]) => {
+        const { top, bottom } = botao.getBoundingClientRect();
+        const sobra = embaixo ? bottom - innerHeight + 8 : top - cabecalho - 8;
+        scrollBy({ top: sobra, behavior: 'instant' });
+      },
+      [noPe, pe] as const,
+    );
+
+    await bot(page, 'Lead').click();
+
+    await expect(async () => {
+      const { tela, bot: lead, balao: fala } = await caixas();
+      expect(fala.alto).toBeGreaterThanOrEqual(pe);
+      expect(fala.baixo).toBeLessThanOrEqual(tela);
+      expect(lead.alto).toBeGreaterThanOrEqual(pe);
+      expect(lead.baixo).toBeLessThanOrEqual(tela);
+    }).toPass({ timeout: 5000 });
+  });
+
+  // WCAG 1.4.12: entrelinha de 1,5, 2em entre parágrafos, 0,12em entre letras e 0,16em entre palavras.
+  test('com o espaçamento de texto da WCAG, continua sem cobrir nada', async ({ page }) => {
+    await abrirAFaixa(page);
+    await acrescentarRegra(
+      page,
+      '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
+    );
+    await acrescentarRegra(page, 'p { margin-bottom: 2em !important }');
+    for (const width of larguras()) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const nome of BOTS) {
+        await bot(page, nome).dispatchEvent('click');
+        await expect(balao(page)).toContainText(nome);
+
+        expect(await cobertosPeloBalao(page), `${nome} em ${width} px`).toEqual([]);
+      }
+    }
+  });
+
+  test('a dica entra no lugar das falas e, no celular, desce para junto do balão', async ({
+    page,
+  }) => {
+    await abrirAFaixa(page);
+    const dica = faixa(page).getByText('Escolha um bot');
+    await expect(dica).toBeVisible();
+    await expect(faixa(page).locator('figcaption')).toBeHidden();
+    const altura = await faixa(page).evaluate((f) => f.getBoundingClientRect().height);
+    const antes = (await dica.boundingBox())?.y ?? NaN;
+
+    await bot(page, 'Revisão').click();
+    await expect(balao(page)).toContainText('Aprovado!');
+
+    const vao = await faixa(page).evaluate((figura) => {
+      const [a, b] = ['.quem-constroi-balao', '.quem-constroi-dica'].map((seletor) =>
+        figura.querySelector(seletor)?.getBoundingClientRect(),
+      );
+      return (b?.top ?? NaN) - (a?.bottom ?? NaN);
+    });
+    const depois = (await dica.boundingBox())?.y ?? NaN;
+    // A fala da Revisão é a mais longa: o balão dela enche a reserva, e sobram os 16 px do desenho.
+    if (doProjeto({ celular: true, tablet: false, desktop: false })) expect(vao).toBeCloseTo(16, 0);
+    else expect(depois).toBeCloseTo(antes, 0);
+    expect(await faixa(page).evaluate((f) => f.getBoundingClientRect().height)).toBeCloseTo(
+      altura,
+      1,
+    );
   });
 
   test('controle: acusa o balão em cima dos bots', async ({ page }) => {
@@ -477,6 +594,10 @@ test.describe('o balão', () => {
   test('o clique fora fecha, e escolher outro bot troca a fala', async ({ page }) => {
     await abrirAFaixa(page);
     await bot(page, 'Builder').click();
+    await expect(balao(page)).toContainText('Essa é pesada!');
+    await bot(page, 'Builder').click();
+    await expect(balao(page)).toBeEmpty();
+    await bot(page, 'Builder').click();
     await bot(page, 'Lead').click();
     await expect(balao(page)).toContainText('Liga!');
     await expect(balao(page)).not.toContainText('Essa é pesada!');
@@ -492,6 +613,10 @@ test.describe('no toque', () => {
 
   test('abre, fecha com o toque fora, e os olhos vão ao último ponto tocado', async ({ page }) => {
     await abrirAFaixa(page);
+    await bot(page, 'Revisão').tap();
+    await expect(balao(page)).toContainText('Hmm… encaixou certinho. Aprovado!');
+    await bot(page, 'Revisão').tap();
+    await expect(balao(page)).toBeEmpty();
     await bot(page, 'Revisão').tap();
     await expect(balao(page)).toContainText('Hmm… encaixou certinho. Aprovado!');
     await faixa(page).getByRole('heading').tap();
@@ -583,6 +708,40 @@ test.describe('o laço', () => {
     expect((await pecas(page)).banco.estado).toBe('ligada');
   });
 
+  // Cada um trabalha na sua vez, e só o corpo dele se mexe. O giro é do desenho do bot, dentro do botão.
+  test('os quatro bots trabalham, cada um na sua vez, e nenhum fica sob a linha', async ({
+    page,
+  }) => {
+    await abrirAFaixa(page);
+    const quadros = [];
+    for (let ms = 0; ms < LACO; ms += 250) {
+      await noInstante(page, ms);
+      quadros.push(
+        await faixa(page).evaluate((figura) =>
+          [...figura.querySelectorAll('.quem-constroi-lugar')].map((lugar) => {
+            const { x, y, width, height } = lugar.getBoundingClientRect();
+            const desenho = lugar.querySelector('.quem-constroi-bot');
+            const { rotate, translate, scale } = getComputedStyle(desenho ?? lugar);
+            const noMeio = document.elementFromPoint(x + width / 2, y + height / 2);
+            return {
+              bot: lugar.querySelector('[data-bot]')?.getAttribute('data-bot') ?? '',
+              pose: `${rotate} ${translate} ${scale}`,
+              aFrente: lugar.contains(noMeio),
+            };
+          }),
+        ),
+      );
+    }
+
+    const todos = quadros.flat();
+    expect(todos).toHaveLength((4 * LACO) / 250);
+    expect(todos.filter(({ aFrente }) => !aFrente)).toEqual([]);
+    for (const nome of ['builder', 'designer', 'revisao', 'lead']) {
+      const poses = new Set(todos.filter(({ bot: qual }) => qual === nome).map((q) => q.pose));
+      expect(poses.size, `as poses de ${nome}`).toBeGreaterThan(1);
+    }
+  });
+
   test('nenhum bot sai do lugar, e nada cobre texto nem abre rolagem de lado, no ciclo inteiro', async ({
     page,
   }) => {
@@ -620,14 +779,21 @@ test.describe('o laço', () => {
         ...new Set(figura.getAnimations({ subtree: true }).map(({ playState }) => playState)),
       ]);
     expect(await estados()).toEqual(['running']);
+    const relogio = () =>
+      faixa(page).evaluate((figura) =>
+        Math.max(...figura.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))),
+      );
 
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await expect(faixa(page)).toHaveAttribute('data-laco', 'parado');
     expect(await estados()).toEqual(['paused']);
+    const parou = await relogio();
+    expect(parou).toBeGreaterThan(0);
 
     await irAFaixa(page);
     await expect(faixa(page)).toHaveAttribute('data-laco', 'rodando');
     expect(await estados()).toEqual(['running']);
+    expect(await relogio()).toBeGreaterThanOrEqual(parou);
   });
 });
 
@@ -679,17 +845,41 @@ test.describe('os olhos', () => {
   });
 });
 
+// Os nomes das animações que começam na faixa, desde já.
+async function anotarAnimacoes(pagina: Page): Promise<() => Promise<string[]>> {
+  const nomes = await faixa(pagina).evaluateHandle((figura) => {
+    const lista: string[] = [];
+    figura.addEventListener('animationstart', (evento) =>
+      lista.push((evento as AnimationEvent).animationName),
+    );
+    return lista;
+  });
+  return () => nomes.jsonValue();
+}
+
+test('o bot escolhido pula', async ({ page }) => {
+  await abrirAFaixa(page);
+  const animacoes = await anotarAnimacoes(page);
+
+  await bot(page, 'Lead').click();
+
+  await expect.poll(animacoes).toContain('quem-constroi-pula');
+});
+
 test.describe('com movimento reduzido', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('nada se move, nem os olhos, e o bot ainda fala, sem pular', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await irAFaixa(page);
+    await expect(bot(page, 'Lead')).toBeVisible();
+    const animacoes = await anotarAnimacoes(page);
     await bot(page, 'Lead').click();
     await expect(balao(page)).toContainText('Liga!');
     await page.mouse.move(2, 2);
     await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(pronto)));
 
+    expect(await animacoes()).toEqual([]);
     expect(await faixa(page).evaluate((f) => f.getAnimations({ subtree: true }).length)).toBe(0);
     for (const nome of ['builder', 'designer', 'revisao', 'lead']) {
       const { x, y } = await olhar(page, nome);

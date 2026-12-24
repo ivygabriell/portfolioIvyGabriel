@@ -68,6 +68,7 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
   );
   const [falando, setFalando] = useState<NomeDoBot>();
   const faixa = useRef<HTMLElement>(null);
+  const balao = useRef<HTMLDivElement>(null);
   const aVista = useAVista(faixa);
   useOlhos(faixa, aVista && !menosMovimento, falando);
 
@@ -76,10 +77,14 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
   // o click, que o Safari do iPhone não avisa fora de um controle; rolar a página com o dedo não conta.
   useEffect(() => {
     if (!falando) return;
+    // O bot pode estar no pé da tela ou logo abaixo do cabeçalho, com o balão fora da vista.
+    balao.current?.scrollIntoView({ block: 'nearest' });
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape') setFalando(undefined);
     };
-    const aoSoltar = ({ target }: PointerEvent) => {
+    const aoSoltar = ({ target, button }: PointerEvent) => {
+      // Só o toque e o botão principal do mouse.
+      if (button !== 0) return;
       const noBot = target instanceof Element && target.closest('button.quem-constroi-lugar');
       if (!noBot) setFalando(undefined);
     };
@@ -149,14 +154,20 @@ export function QuemConstroi({ titulo, dica, fechar, bots }: PropriedadesDeQuemC
       {montada && (
         <div id={BALAO} role="status" className="quem-constroi-lugar-do-balao">
           {orador && (
-            <div key={orador.bot} className={`quem-constroi-balao quem-constroi-${orador.bot}`}>
-              <p className="quem-constroi-cabeca">
+            <div
+              key={orador.bot}
+              ref={balao}
+              className={`quem-constroi-balao quem-constroi-${orador.bot}`}
+            >
+              {/* Sem <p>: a folha de quem aumenta o espaço entre parágrafos (WCAG 1.4.12) faria o
+                  balão passar da reserva. */}
+              <div className="quem-constroi-cabeca">
                 <strong className="quem-constroi-etiqueta">{orador.nome}</strong>{' '}
                 <span className="quem-constroi-fechar" aria-hidden="true">
                   <span>{fechar}</span> <span>Esc</span>
                 </span>
-              </p>
-              <p>{orador.fala}</p>
+              </div>
+              <div>{orador.fala}</div>
               <svg className="quem-constroi-ponta" viewBox="0 0 24 16" aria-hidden="true">
                 <path d="M0 0 12 15 24 0" />
               </svg>

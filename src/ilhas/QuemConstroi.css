@@ -22,7 +22,8 @@
   position: relative;
   display: grid;
   margin: var(--espaco-7) 0 0;
-  grid-template-columns: 100%;
+  /* O título, a fila, o balão, a dica e a sobra: as falas escondidas são mais altas que os dois. */
+  grid-template: auto auto auto auto 1fr / 100%;
   isolation: isolate;
 }
 
@@ -242,10 +243,11 @@
 }
 
 /* O lugar do balão, com as medidas dele e sem nada à vista. No celular, ele guarda também o lugar
-   da dica, que fica embaixo do balão. */
+   da dica, numa linha própria embaixo do balão. A entrelinha é herdada, para seguir a de quem a
+   aumenta (WCAG 1.4.12). */
 .quem-constroi-reserva {
-  padding-top: var(--ate-o-balao);
-  grid-area: 3 / 1;
+  display: contents;
+  line-height: 1.4;
   visibility: hidden;
 }
 
@@ -254,15 +256,17 @@
   box-sizing: border-box;
   padding: calc(var(--espaco-3) + 1.5rem + var(--espaco-2)) var(--espaco-3) var(--espaco-3);
   border: var(--traco-medio) solid;
-  margin-bottom: var(--espaco-4);
+  margin: var(--ate-o-balao) 0 var(--espaco-4);
   content: attr(data-fala);
-  line-height: 1.4;
+  grid-area: 3 / 1;
   overflow-wrap: anywhere;
 }
 
 .quem-constroi-reserva::after {
   display: block;
   content: attr(data-dica);
+  grid-area: 4 / 1;
+  line-height: 1.5;
 }
 
 /* A região de status não ocupa lugar: o balão sai dela, por cima da reserva. */
@@ -285,6 +289,8 @@
   background: var(--superficie-pagina);
   line-height: 1.4;
   overflow-wrap: anywhere;
+  /* Quando ele abre fora da vista, a página rola até ele. */
+  scroll-margin: var(--espaco-2);
 }
 
 .quem-constroi-cabeca {
@@ -342,7 +348,7 @@
   align-content: start;
   margin-top: var(--ate-o-balao);
   gap: var(--espaco-3) var(--espaco-5);
-  grid-area: 3 / 1;
+  grid-area: 3 / 1 / -1;
   overflow-wrap: anywhere;
 }
 
@@ -360,8 +366,11 @@
   visibility: visible;
 }
 
-.quem-constroi[data-falando] .quem-constroi-dica {
-  align-self: end;
+@media (width < 768px) {
+  .quem-constroi[data-falando] .quem-constroi-dica {
+    margin-top: 0;
+    grid-area: 4 / 1;
+  }
 }
 
 @media (width >= 768px) {
@@ -402,6 +411,7 @@
   }
 
   .quem-constroi-reserva {
+    display: block;
     width: var(--largura-do-balao);
     align-self: end;
     padding: 0 0 var(--acima-dos-bots);
@@ -453,10 +463,6 @@
     display: block;
     width: calc(46 * var(--u));
     height: calc(72 * var(--u));
-  }
-
-  .quem-constroi[data-falando] .quem-constroi-dica {
-    align-self: auto;
   }
 
   .quem-constroi-falas {

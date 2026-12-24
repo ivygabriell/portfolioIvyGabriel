@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A ilha "Quem constrói" (R-38) sobre o HTML do build. O desenho, o movimento e o que o balão cobre
 // são conferidos no navegador, em tests/tela/quem-constroi.spec.ts.
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +20,7 @@ const FALAS: NonNullable<Site['falasDosBots']> = {
 interface Observador {
   readonly margem: string | undefined;
   readonly alvos: Set<Element>;
-  avisar(cruza: boolean): void;
+  avisar(...cruza: boolean[]): void;
 }
 let observadores: Observador[];
 let menosMovimento: EventTarget & { matches: boolean };
@@ -48,8 +48,10 @@ function simularONavegador(): void {
       disconnect() {
         this.alvos.clear();
       }
-      avisar(isIntersecting: boolean) {
-        const entradas = [...this.alvos].map((target) => ({ target, isIntersecting }));
+      avisar(...cruza: boolean[]) {
+        const entradas = cruza.flatMap((isIntersecting) =>
+          [...this.alvos].map((target) => ({ target, isIntersecting })),
+        );
         act(() =>
           this.aoCruzar(
             entradas as unknown as IntersectionObserverEntry[],
@@ -160,15 +162,17 @@ describe('a carga (R-38)', () => {
   });
 
   it('se o arquivo não chega, a faixa continua parada, com as falas, e sem erro', async () => {
-    vi.doMock('./QuemConstroi', () => {
+    const tentativa = vi.fn(() => {
       throw new Error('a rede caiu');
     });
+    vi.doMock('./QuemConstroi', tentativa);
     const semDono = vi.fn();
     process.on('unhandledRejection', semDono);
     abrirAPagina();
     await import('./ilhas');
 
     daCarga()?.avisar(true);
+    await waitFor(() => expect(tentativa).toHaveBeenCalled());
     await new Promise((pronto) => setTimeout(pronto, 50));
 
     process.off('unhandledRejection', semDono);
@@ -208,6 +212,43 @@ describe('o balão (R-38)', () => {
 
     expect(balao().textContent).toBe('');
     expect(bot('Lead').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('o segundo clique do mouse no mesmo bot fecha', async () => {
+    await montar();
+
+    await userEvent.click(bot('Lead'));
+    expect(abertos()).toEqual(['Bot Lead']);
+    await userEvent.click(bot('Lead'));
+
+    expect(balao().textContent).toBe('');
+  });
+
+  // O gesto que rola a página termina em pointercancel, e o Safari do iPhone não avisa o clique fora
+  // de um controle: só o pointerup fecha.
+  it('rolar com o dedo não fecha, nem o botão direito; soltar o toque fora fecha', async () => {
+    await montar();
+    await userEvent.click(bot('Lead'));
+    const titulo = screen.getByRole('heading');
+
+    fireEvent.pointerDown(titulo);
+    fireEvent.pointerCancel(titulo);
+    fireEvent.pointerUp(titulo, { button: 2 });
+    expect(abertos()).toEqual(['Bot Lead']);
+
+    fireEvent.pointerUp(titulo);
+    expect(balao().textContent).toBe('');
+  });
+
+  it('o balão que abre rola a página só o bastante para aparecer', async () => {
+    await montar();
+    const rolar = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+    await userEvent.click(bot('Lead'));
+
+    // Antes, o foco do botão pode ter rolado a página até ele (ilhas.tsx).
+    expect(rolar.mock.contexts.at(-1)).toBe(balao().firstElementChild);
+    expect(rolar).toHaveBeenLastCalledWith({ block: 'nearest' });
   });
 
   it('Esc fecha, e o foco fica no bot; outra tecla não fecha', async () => {
@@ -265,6 +306,16 @@ describe('o laço (R-38)', () => {
     expect(faixa().dataset.laco).toBe('rodando');
   });
 
+  it('com vários avisos juntos, vale o último', async () => {
+    await montar();
+
+    daTela()?.avisar(true, false);
+    expect(faixa().dataset.laco).toBe('parado');
+
+    daTela()?.avisar(false, true);
+    expect(faixa().dataset.laco).toBe('rodando');
+  });
+
   it('para com a aba escondida e volta com ela', async () => {
     await montar();
     const escondida = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
@@ -312,6 +363,59 @@ describe('os olhos (R-38)', () => {
     expect(document.activeElement).toBe(fora);
     await umQuadro();
     expect(parseFloat(olhar('lead') ?? '')).toBeLessThan(0);
+  });
+
+  it('quem chega pelo Tab, com a faixa ainda fora da tela, já é visto quando ela entra', async () => {
+    await montar();
+    daTela()?.avisar(false);
+    const fora = screen.getByRole('button', { name: 'Fora' });
+    fora.getBoundingClientRect = () => new DOMRect(-900, 0, 10, 10);
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(fora);
+
+    daTela()?.avisar(true);
+    await umQuadro();
+
+    expect(parseFloat(olhar('lead') ?? '')).toBeLessThan(0);
+  });
+
+  it('continuam no ponteiro e no foco quando a página rola', async () => {
+    await montar();
+    const lead = faixa().querySelector('[data-bot="lead"]') as SVGElement;
+    mover(100);
+    await umQuadro();
+    expect(parseFloat(olhar('lead') ?? '')).toBeGreaterThan(0);
+
+    // A rolagem leva o bot para o outro lado do ponteiro, que está parado.
+    lead.getBoundingClientRect = () => new DOMRect(900, 0, 10, 10);
+    act(() => document.dispatchEvent(new Event('scroll')));
+    await umQuadro();
+    expect(parseFloat(olhar('lead') ?? '')).toBeLessThan(0);
+
+    const fora = screen.getByRole('button', { name: 'Fora' });
+    fora.getBoundingClientRect = () => new DOMRect(-900, 0, 10, 10);
+    await userEvent.tab({ shift: true });
+    fora.getBoundingClientRect = () => new DOMRect(1900, 0, 10, 10);
+    act(() => document.dispatchEvent(new Event('scroll')));
+    await umQuadro();
+    expect(parseFloat(olhar('lead') ?? '')).toBeGreaterThan(0);
+  });
+
+  it('quem fala continua olhando para a pessoa, e os outros voltam a ela quando ele se cala', async () => {
+    await montar();
+    const lead = faixa().querySelector('[data-bot="lead"]') as SVGElement;
+    lead.getBoundingClientRect = () => new DOMRect(900, 0, 10, 10);
+    mover(-900);
+
+    await userEvent.click(bot('Lead'));
+    mover(-900);
+    await umQuadro();
+    expect(parseFloat(olhar('lead') ?? '')).toBeLessThan(0);
+    expect(parseFloat(olhar('builder') ?? '')).toBeGreaterThan(0);
+
+    await userEvent.keyboard('{Escape}');
+    await umQuadro();
+    expect(parseFloat(olhar('builder') ?? '')).toBeLessThan(0);
   });
 
   it('com um bot falando, os outros olham para ele', async () => {

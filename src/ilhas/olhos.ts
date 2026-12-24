@@ -38,8 +38,15 @@ export function useOlhos(
   ativos: boolean,
   falando: NomeDoBot | undefined,
 ): void {
-  // Fica fora do efeito: o bot que começa ou para de falar não apaga onde a pessoa está.
-  const pessoa = useRef<Ponto>(undefined);
+  // Fica fora do efeito: o bot que começa ou para de falar não apaga onde a pessoa está. Do foco
+  // guarda o elemento, que muda de lugar quando a página rola.
+  const pessoa = useRef<Ponto | Element>(undefined);
+
+  // Quem chega pelo Tab recebe o foco antes de a faixa aparecer, quando ainda não há ouvinte.
+  useEffect(() => {
+    const focado = document.activeElement;
+    if (ativos && focado?.matches(':focus-visible')) pessoa.current = focado;
+  }, [ativos]);
 
   useEffect(() => {
     const lugar = faixa.current;
@@ -54,8 +61,9 @@ export function useOlhos(
         fala: bot.dataset.bot === falando,
       }));
       const orador = bots.find(({ fala }) => fala)?.centro;
+      const onde = pessoa.current instanceof Element ? centroDe(pessoa.current) : pessoa.current;
       for (const { bot, centro, fala } of bots) {
-        const { x, y } = desvioDoOlhar(centro, fala ? pessoa.current : (orador ?? pessoa.current));
+        const { x, y } = desvioDoOlhar(centro, fala ? onde : (orador ?? onde));
         bot.style.setProperty('--olhar-x', `${x.toFixed(2)}px`);
         bot.style.setProperty('--olhar-y', `${y.toFixed(2)}px`);
       }
@@ -70,7 +78,7 @@ export function useOlhos(
     };
     const aoReceberOFoco = ({ target }: FocusEvent) => {
       if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
-      pessoa.current = centroDe(target);
+      pessoa.current = target;
       pedirUmQuadro();
     };
 
@@ -78,11 +86,13 @@ export function useOlhos(
     document.addEventListener('pointermove', aoApontar, { passive: true });
     document.addEventListener('pointerdown', aoApontar, { passive: true });
     document.addEventListener('focusin', aoReceberOFoco);
+    document.addEventListener('scroll', pedirUmQuadro, { passive: true });
     return () => {
       if (quadro !== undefined) cancelAnimationFrame(quadro);
       document.removeEventListener('pointermove', aoApontar);
       document.removeEventListener('pointerdown', aoApontar);
       document.removeEventListener('focusin', aoReceberOFoco);
+      document.removeEventListener('scroll', pedirUmQuadro);
     };
   }, [faixa, ativos, falando]);
 }
