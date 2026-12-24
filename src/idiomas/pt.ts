@@ -48,6 +48,10 @@ export const pt: Textos = {
     tecnologiasPlanejadas: 'Tecnologias planejadas',
     planejada: 'planejada',
   },
+  ecossistema: {
+    abertura: (quantos, planejada) =>
+      `${NUMEROS[quantos - 1] ?? quantos} projetos que trabalham juntos.${planejada ? ' A ligação entre eles é planejada.' : ''}`,
+  },
   habilidades: {
     abertura: 'As peças com que eu construo.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
