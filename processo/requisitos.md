@@ -56,13 +56,13 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
   - O topo mostra o nome, o título profissional, o nível e a modalidade que a Ivy busca, uma frase curta (até 90 caracteres) e dois botões, currículo (R-12) e contato (R-06). No desktop (1280 × 720), tudo aparece sem rolar. No celular, a primeira tela traz o nome e o retrato, e o título, o nível, a frase e o currículo vêm logo abaixo; a modalidade não aparece no topo, e o contato fica no menu (escolha da pessoa em 2026-12-24, vendo as duas versões).
   - Links para o GitHub e o LinkedIn ficam no topo e no contato.
   - **Nicho financeiro** (pedido da pessoa em 2026-12-19): o topo deixa claro o foco em sistemas financeiros (pagamentos, análise de risco e banco), na frase ou numa linha curta ao lado do título. A frase diz foco e interesse, nunca experiência que ela não tem.
-  - O menu leva às seções que existem. O link de uma seção vazia não aparece.
+  - O menu leva a Projetos, Habilidades, Experiência, Sobre mim e Contato. As outras seções aparecem ao rolar. O link de uma seção vazia não aparece. O cabeçalho rola com a página.
   - Os textos vêm do conteúdo (R-04), nos dois idiomas.
 - **Casos de erro:** link do GitHub ou do LinkedIn, ou PDF do currículo, ausente: o atalho some, e o resto continua.
 - **Critérios de sucesso:**
   - [ ] `[auto]` No desktop, nome, título, nível, modalidade, frase e botões visíveis sem rolar; no celular, o nome e o retrato sem rolar, e o resto na ordem do desenho. Nos dois idiomas.
   - [ ] `[auto]` Sem um dos links no conteúdo, só aquele atalho some.
-  - [ ] `[auto]` O menu leva a cada seção existente e não mostra seção vazia.
+  - [ ] `[auto]` O menu leva a cada uma dessas cinco seções e não mostra seção vazia.
   - [ ] `[auto]` O foco em sistemas financeiros aparece no topo, nos dois tamanhos e nos dois idiomas; no desktop, sem rolar.
   - [ ] `[manual: pessoa]` Título e frase aprovados por ela, e sustentáveis numa entrevista.
 - **Dependências:** R-02 e R-04.
@@ -124,7 +124,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
   - Os nomes ficam em lista, grandes. O projeto que se vê ganha cor, e o bot da seção veste a mesma cor. O resumo, o estado e os links de todos os projetos continuam alcançáveis por teclado, toque e leitor de tela.
   - **Campos que podem faltar:** nome, estado e resumo são obrigatórios. Tecnologias, ilustração, links e data de início são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
   - Cada projeto tem um estado visível: `em início`, `em construção`, `concluído` ou `arquivado`. Sem repositório público, o projeto diz "código em breve". Sem demonstração, o link dela não aparece.
-  - Quando a IA gerou parte do código, o projeto diz isso em uma linha. Vale também para este site, se ele entrar na lista.
+  - O projeto não traz uma linha sobre código gerado com IA (decisão da pessoa em 2026-12-24). O fluxo com IA aparece em "Quem constrói" (R-38), e o `README.md` diz o que a IA gerou neste site.
   - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques.
   - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título. Projeto sem data de início vem depois dos que têm.
@@ -444,6 +444,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
 3. **Sem sons na estreia** (R-39).
 4. **Bots sem botão de pausa**, parados para quem usa "reduzir movimento" (R-38).
 5. **Topo no celular como na página aprovada**, com o retrato antes do texto e do currículo (R-01).
+6. **Telas que faltavam aprovadas:** menu aberto, 404, imagem de prévia do link, tablet e estados. Os projetos ficam sem a linha sobre IA (R-03).
 
 **2026-12-20 (escolha das variações):** entre duas variações por ponto, ela escolheu:
 1. **Quem constrói:** linha de montagem, só com os bots interagindo e nada sobre o método (R-38). A lista visível de passos do pagamento sai (R-37).
