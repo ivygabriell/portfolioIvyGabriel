@@ -26,9 +26,11 @@
 //   - os caminhos tocados no intervalo não podem estar numa pasta gerada, ser um
 //     .gitleaksignore ou um .gitattributes aninhado;
 //   - as expressões de contato de scripts/regras-do-piso.mjs passam pelas linhas
-//     adicionadas, para cobrir os arquivos que o gitleaks pula por padrão. Uma exceção (issue
-//     #166): no pt.pdf e no en.pdf do currículo, a regra telefone-br lê a caixa da fonte
-//     (CAIXA_DA_FONTE) como uma palavra.
+//     adicionadas, para cobrir os arquivos que o gitleaks pula por padrão. Duas exceções
+//     (issue #166), só no pt.pdf e no en.pdf do currículo e só para a regra telefone-br: a
+//     caixa da fonte e as larguras das letras são lidas como uma palavra (semMedidasDaFonte).
+//     Elas não aceitam telefone nenhum: quem garante o número único é o dados-pessoais.mjs,
+//     que lê o texto, os links e os metadados do PDF e não muda com elas.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,6 +50,12 @@ const CAIXA_DA_FONTE = new RegExp(
   `/FontBBox ?\\[ ?${VALOR_DA_CAIXA}(?: ${VALOR_DA_CAIXA}){3} ?\\]`,
   'g',
 );
+// As larguras das letras, que o Skia (o Chrome e o Google Docs) também grava sem compressão: a
+// lista logo depois de /W ou /Widths, numa linha só, com no máximo listas de números dentro dela.
+// Só conta se todo valor tem até quatro dígitos inteiros: um telefone escrito como um número só,
+// ou com a metade de cinco dígitos, fica na leitura. Limite: em pedaços menores, passa aqui.
+const LARGURAS_DA_FONTE = /\/W(?:idths)? ?(\[(?:[-+0-9. ]|\[[-+0-9. ]*\])*\])/g;
+const LARGURA = /^[-+]?[0-9]{1,4}(?:\.[0-9]{1,6})?$/;
 const DIFF_COMO_TEXTO = ['--text', '--no-textconv', '--no-ext-diff'];
 
 class Falha extends Error {}
@@ -184,14 +192,31 @@ function caminhosProibidos(intervalo) {
 }
 
 /**
- * Se o telefone-br achado numa linha de um currículo é só a caixa de uma fonte.
+ * A linha de um PDF com a caixa da fonte e as larguras das letras trocadas por uma palavra.
+ * @param {string} texto
+ */
+function semMedidasDaFonte(texto) {
+  return texto
+    .replace(CAIXA_DA_FONTE, ' caixa ')
+    .replace(LARGURAS_DA_FONTE, (trecho, /** @type {string} */ lista) =>
+      lista
+        .split(/[ [\]]+/)
+        .filter(Boolean)
+        .every((valor) => LARGURA.test(valor))
+        ? ' larguras '
+        : trecho,
+    );
+}
+
+/**
+ * Se o telefone-br achado numa linha de um currículo está só nas medidas de uma fonte.
  * @param {string} arquivo
  * @param {string} texto
  */
-function soNaCaixaDaFonte(arquivo, texto) {
+function soNasMedidasDaFonte(arquivo, texto) {
   return (
     COM_TELEFONE.includes(arquivo) &&
-    !contatoNaLinha(arquivo, texto.replace(CAIXA_DA_FONTE, ' caixa ')).includes('telefone-br')
+    !contatoNaLinha(arquivo, semMedidasDaFonte(texto)).includes('telefone-br')
   );
 }
 
@@ -214,7 +239,7 @@ function contatoNoHistorico(intervalo) {
   const achados = [];
   for (const { commit, arquivo, linha, texto } of linhasAdicionadas(log))
     for (const regra of contatoNaLinha(arquivo, texto))
-      if (regra !== 'telefone-br' || !soNaCaixaDaFonte(arquivo, texto))
+      if (regra !== 'telefone-br' || !soNasMedidasDaFonte(arquivo, texto))
         achados.push({ regra, arquivo, linha, commit });
   return achados;
 }

@@ -76,8 +76,9 @@
 //   DDD escrito "NNNN NNNN" ou "NNNNNNNN", só o fim de um número ("ou NNNN") e um número de
 //   outro país com espaços. A pessoa confere o texto do PDF antes do envio (R-12);
 // - no histórico, os segredos (segredos.mjs) acusam um PDF com o texto sem compressão, que os
-//   programas comuns não exportam. A caixa da fonte, que fica sem compressão, eles não leem
-//   como telefone nesses dois arquivos: um número escrito dentro dos quatro valores dela passa.
+//   programas comuns não exportam. A caixa da fonte e as larguras das letras, que ficam sem
+//   compressão, eles não leem como telefone nesses dois arquivos: um número escrito em pedaços
+//   dentro delas passa.
 // Um arquivo acima de 50 MB e um link simbólico falham sem ser lidos.
 // Limites conhecidos (aceitos pela Lead no PR #88; os do PDF e do XML mudaram no PR #130):
 // endereço e texto dentro de imagem; as fontes (com a extensão de fonte), que não são lidas;

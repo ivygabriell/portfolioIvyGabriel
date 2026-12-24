@@ -722,6 +722,64 @@ describe('a caixa da fonte do PDF nos segredos do histórico', () => {
   });
 });
 
+// As larguras das letras saem do mesmo jeito (Skia, o do Chrome e o do Google Docs), numa lista
+// que vem logo depois de /W ou /Widths (autorizado pela Lead em 2026-12-24).
+describe('as larguras das letras do PDF nos segredos do histórico', () => {
+  // Um trecho com a forma de um telefone: dois, quatro e quatro dígitos.
+  const TRECHO = ['11', '3456', '2048'].join(' ');
+  const COM_W = `/W [0 [500 0 -12.5 278] 9 [${TRECHO}] 20 28 479.98047 30 [239.74609]]`;
+  const COM_WIDTHS = `/Widths [500 0 ${TRECHO} 278]`;
+  const doHistorico = (arquivo: string, linha: string) => {
+    const raiz = repositorio();
+    commitar(raiz, { [arquivo]: `%PDF-1.4\n<< /Type /Font ${linha} >>\n` });
+    return historico(raiz, 'segredos');
+  };
+
+  it.each([
+    [PT, COM_W],
+    [EN, COM_WIDTHS],
+    [PT, `${COM_W} ${COM_WIDTHS}`],
+  ])('passa em %s: %s', (arquivo, linha) => {
+    const r = doHistorico(arquivo, linha);
+
+    expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it.each(['public/curriculo/ivy.pdf', 'docs/pt.pdf'])('acusa a mesma lista em %s', (arquivo) => {
+    const r = doHistorico(arquivo, COM_W);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`telefone-br em ${arquivo}`);
+  });
+
+  it.each([
+    ['antes da lista', `(${TELEFONE_FORMATADO}) ${COM_W}`],
+    ['depois da lista', `${COM_W} (${TELEFONE_FORMATADO})`],
+    ['entre duas listas', `${COM_W} (${TELEFONE_FORMATADO}) ${COM_WIDTHS}`],
+    ['como um número só na lista', COM_WIDTHS.replace('500', TELEFONE_SO_DIGITOS)],
+    ['como um número só na lista de dentro', COM_W.replace('500', TELEFONE_SO_DIGITOS)],
+    ['com espaços na lista', COM_WIDTHS.replace('500', TELEFONE_FORMATADO.replace(/\D+/g, ' '))],
+    ['formatado na lista', COM_WIDTHS.replace('500', TELEFONE_FORMATADO)],
+    ['numa lista com um texto', COM_WIDTHS.replace(']', ' a]')],
+    ['numa lista que não fecha', COM_WIDTHS.replace(']', '')],
+    ['em outra chave', COM_WIDTHS.replace('Widths', 'Kids')],
+    ['com algo entre a chave e a lista', COM_WIDTHS.replace('[', '5 [')],
+  ])('acusa um telefone %s', (_caso, linha) => {
+    const r = doHistorico(PT, linha);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`telefone-br em ${PT}`);
+    semOsNumeros(r.saida);
+  });
+
+  it('as outras regras continuam a ler a linha inteira', () => {
+    const r = doHistorico(PT, `${COM_W} (${EMAIL_FORA_DA_LISTA})`);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`email-fora-da-lista em ${PT}`);
+  });
+});
+
 describe('um caminho numa mensagem', () => {
   it.each([
     [`public/cv${TELEFONE_SO_DIGITOS}.pdf`, 'public/***'],
