@@ -124,7 +124,8 @@ describe('a decolagem', () => {
 
     passar(SUBIDA);
     expect(scrollY).toBe(0);
-    expect(link().dataset.fase).toBe('pousou');
+    expect(link().dataset.fase).toBeUndefined();
+    expect(link().dataset.pulando).toBe('true');
   });
 
   // Quem leva o foco ao nome é o link de sempre: a decolagem só vem antes dele.
@@ -166,7 +167,8 @@ describe('a decolagem', () => {
     passar(FIM);
 
     expect(scrollY).toBe(onde);
-    expect(link().dataset.fase).toBe('pousou');
+    expect(link().dataset.fase).toBeUndefined();
+    expect(link().dataset.pulando).toBe('true');
     expect(seguidos).toBe(0);
   });
 
@@ -191,6 +193,21 @@ describe('a decolagem', () => {
     passar(SUBIDA / 2 + 50);
 
     expect(scrollY).toBe(0);
+  });
+
+  // Um Enter novo no link é um pedido novo: para a subida e começa outra, de onde a página está.
+  it('outro Enter no link recomeça a subida', () => {
+    abrir();
+    fireEvent.click(link());
+    passar(ABAIXA + SUBIDA / 2);
+
+    fireEvent.keyDown(link(), { key: 'Enter' });
+    fireEvent.click(link());
+
+    expect(link().dataset.fase).toBe('abaixa');
+    passar(FIM);
+    expect(scrollY).toBe(0);
+    expect(seguidos).toBe(1);
   });
 
   it('depois de cancelada, dá para subir de novo', () => {

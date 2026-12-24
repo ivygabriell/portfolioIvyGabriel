@@ -21,8 +21,8 @@ export function VoltarAoTopo({ texto }: PropriedadesDoVoltarAoTopo) {
   const bot = useRef<HTMLSpanElement>(null);
   const ceu = useRef<HTMLSpanElement>(null);
   const [troca, setTroca] = useState(0);
-  const [fase, setFase] = useState<'abaixa' | 'voa' | 'pousou'>();
-  const subindo = fase === 'abaixa' || fase === 'voa';
+  const [fase, setFase] = useState<'abaixa' | 'voa'>();
+  const subindo = fase !== undefined;
   const anima = useMovimento(bot);
   useOlhos(bot, anima, ceu);
 
@@ -41,7 +41,7 @@ export function VoltarAoTopo({ texto }: PropriedadesDoVoltarAoTopo) {
         setTroca(troca + Math.floor(momento * TROCAS));
       },
       aoAcabar: (chegou) => {
-        setFase('pousou');
+        setFase(undefined);
         if (chegou) link.current?.click();
       },
     });

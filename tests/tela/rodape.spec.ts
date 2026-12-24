@@ -117,7 +117,7 @@ test.describe('a decolagem (R-06)', () => {
       expect(new Set(noMeio.map((quadro) => quadro.rolagem)).size).toBeGreaterThan(3);
       expect(new Set(voo.map(({ cor }) => cor)).size, 'cores do voo').toBe(4);
       // Depois, o bot está de volta ao rodapé.
-      await expect(voltar(page)).toHaveAttribute('data-fase', 'pousou');
+      await expect(voltar(page)).not.toHaveAttribute('data-fase');
       expect((await rodape(page).locator('[data-bot]').boundingBox())?.y).toBeGreaterThan(altura);
     });
 
@@ -128,7 +128,7 @@ test.describe('a decolagem (R-06)', () => {
 
     await page.mouse.wheel(0, 40);
 
-    await expect(voltar(page)).toHaveAttribute('data-fase', 'pousou');
+    await expect(voltar(page)).not.toHaveAttribute('data-fase');
     // Mais do que a subida inteira duraria.
     await page.waitForTimeout(1800);
     expect(await rolagem(page)).toBeGreaterThan(200);

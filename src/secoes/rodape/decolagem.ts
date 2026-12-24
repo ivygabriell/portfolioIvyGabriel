@@ -1,11 +1,12 @@
 // A subida do rodapé (R-06, design-system.md, "10 · Rodapé"): a página volta ao começo em 1,3 s, e o
 // bot sobe com ela. Rolar, tocar ou apertar uma tecla para tudo ali mesmo: quem visita manda na
-// rolagem. Nada aqui segura o gesto (os ouvintes são passivos).
+// rolagem. Nada aqui segura o gesto (os ouvintes são passivos). Uma rolagem sem gesto, como a de um
+// leitor de tela, não para a subida, que acaba em 1,5 s.
 
 /** O tempo em que o bot se abaixa e o da subida, em ms: --duracao-toque e --duracao-rodape-subida. */
 export const ABAIXA = 200;
 export const SUBIDA = 1300;
-const GESTOS = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+const GESTOS = ['wheel', 'pointerdown', 'keydown'] as const;
 
 // O bot chega ao meio da tela neste momento da subida e começa a sair por cima neste outro.
 const NO_MEIO = 0.25;
