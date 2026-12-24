@@ -46,7 +46,13 @@ describe('bot (R-38)', () => {
     expect(css).toMatch(new RegExp(`\\.bot-cor-${cor}[\\s,{][^}]*--corpo:[^}]*--olho:`));
   });
 
-  it.each(TAMANHOS)('o tamanho %s tem a regra dele', (tamanho) => {
-    expect(css).toMatch(new RegExp(`\\.bot-tamanho-${tamanho} \\{[^}]*--lado:`));
+  it.each(TAMANHOS)('o tamanho %s tem a medida do celular e a do desktop', (tamanho) => {
+    const medidas = [...css.matchAll(new RegExp(`\\.bot-tamanho-${tamanho} \\{[^}]*--lado:`, 'g'))];
+
+    expect(medidas).toHaveLength(2);
+    const [celular, desktop] = medidas.map(({ index }) => index);
+    const quebra = css.indexOf('@media (width >= 1000px)');
+    expect(celular).toBeLessThan(quebra);
+    expect(desktop).toBeGreaterThan(quebra);
   });
 });

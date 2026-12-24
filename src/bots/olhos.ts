@@ -59,12 +59,16 @@ const DISTANCIA = 260;
 const GIRO = 0.52;
 const INCLINACAO = 0.5;
 
-/** Quanto o bot vira para olhar para o alvo. O atan2 cresce cada vez menos: nunca vira demais. */
-export function olharPara(bot: Ponto, alvo: Ponto | undefined): Olhar {
+/**
+ * Quanto o bot vira para olhar para o alvo. O atan2 cresce cada vez menos: nunca vira demais. Com
+ * `limiteVertical`, o alvo não conta como mais alto nem mais baixo do que isso, em px.
+ */
+export function olharPara(bot: Ponto, alvo: Ponto | undefined, limiteVertical = Infinity): Olhar {
   if (!alvo) return DE_FRENTE;
+  const acima = Math.max(-limiteVertical, Math.min(limiteVertical, bot.y - alvo.y));
   return {
     giro: Math.atan2(alvo.x - bot.x, DISTANCIA) * GIRO,
-    inclinacao: Math.atan2(bot.y - alvo.y, DISTANCIA) * INCLINACAO,
+    inclinacao: Math.atan2(acima, DISTANCIA) * INCLINACAO,
   };
 }
 
@@ -98,27 +102,25 @@ const abertura = (desdeOComeco: number) =>
 /**
  * Move os olhos de todos os bots dentro da cena, enquanto `ativos` (ver useMovimento). Sem ninguém
  * na página, cada bot olha para a peça da seção, se ela disser qual é, ou para o bot seguinte.
- * Parados, os olhos ficam de frente, e não há ouvinte nem quadro pedido.
+ * Parados, os olhos ficam de frente, e não há ouvinte nem quadro pedido. O bot que entra na cena
+ * depois também se mexe. O `limiteVertical` é o do olharPara.
  */
 export function useOlhos(
   cena: RefObject<Element | null>,
   ativos: boolean,
   peca?: RefObject<Element | null>,
+  { limiteVertical }: { limiteVertical?: number } = {},
 ): void {
   useEffect(() => {
-    if (!ativos || !cena.current) return;
-    const bots = [...cena.current.querySelectorAll('[data-bot]')].map((bot) => ({
-      bot,
-      olhos: ([-1, 1] as const).map((lado) => ({
-        lado,
-        desenho: bot.querySelector(`[data-olho="${lado}"]`),
-      })),
-      olhar: DE_FRENTE,
-      pisca: performance.now() + ate(1000, 3000),
-    }));
-    const desenhar = ({ olhos }: (typeof bots)[number], olhar: Olhar, aberto: number) => {
-      for (const { lado, desenho } of olhos)
-        desenho?.setAttribute('d', caminhoDoOlho(lado, olhar, aberto));
+    const lugar = cena.current;
+    if (!ativos || !lugar) return;
+    const estados = new WeakMap<Element, { olhar: Olhar; pisca: number }>();
+    const osBots = () => [...lugar.querySelectorAll('[data-bot]')];
+    const desenhar = (bot: Element, olhar: Olhar, aberto: number) => {
+      for (const lado of [-1, 1] as const)
+        bot
+          .querySelector(`[data-olho="${lado}"]`)
+          ?.setAttribute('d', caminhoDoOlho(lado, olhar, aberto));
     };
 
     let antes = performance.now();
@@ -128,17 +130,23 @@ export function useOlhos(
       antes = agora;
       const daPessoa = pessoa instanceof Element ? centroDe(pessoa) : pessoa;
       const daPeca = !daPessoa && peca?.current ? centroDe(peca.current) : undefined;
-      const centros = bots.map(({ bot }) => centroDe(bot));
+      const bots = osBots();
+      const centros = bots.map(centroDe);
 
       for (const [i, bot] of bots.entries()) {
-        const centro = centros[i] as Ponto;
-        const alvo = olharPara(centro, daPessoa ?? daPeca ?? centros[(i + 1) % bots.length]);
-        bot.olhar = {
-          giro: bot.olhar.giro + (alvo.giro - bot.olhar.giro) * passo,
-          inclinacao: bot.olhar.inclinacao + (alvo.inclinacao - bot.olhar.inclinacao) * passo,
+        const alvo = olharPara(
+          centros[i] as Ponto,
+          daPessoa ?? daPeca ?? centros[(i + 1) % bots.length],
+          limiteVertical,
+        );
+        const antigo = estados.get(bot) ?? { olhar: DE_FRENTE, pisca: agora + ate(1000, 3000) };
+        const olhar = {
+          giro: antigo.olhar.giro + (alvo.giro - antigo.olhar.giro) * passo,
+          inclinacao: antigo.olhar.inclinacao + (alvo.inclinacao - antigo.olhar.inclinacao) * passo,
         };
-        if (agora - bot.pisca > PISCADA) bot.pisca = agora + ate(1800, 5000);
-        desenhar(bot, bot.olhar, abertura(agora - bot.pisca));
+        const pisca = agora - antigo.pisca > PISCADA ? agora + ate(1800, 5000) : antigo.pisca;
+        estados.set(bot, { olhar, pisca });
+        desenhar(bot, olhar, abertura(agora - pisca));
       }
       quadro = requestAnimationFrame(mover);
     });
@@ -153,7 +161,7 @@ export function useOlhos(
       document.removeEventListener('pointermove', aoApontar);
       document.removeEventListener('pointerdown', aoApontar);
       document.removeEventListener('focusin', aoReceberOFoco);
-      for (const bot of bots) desenhar(bot, DE_FRENTE, 1);
+      for (const bot of osBots()) desenhar(bot, DE_FRENTE, 1);
     };
-  }, [cena, ativos, peca]);
+  }, [cena, ativos, peca, limiteVertical]);
 }
