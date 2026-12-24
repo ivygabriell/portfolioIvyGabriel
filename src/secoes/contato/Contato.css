@@ -223,7 +223,8 @@
   display: block;
   box-sizing: border-box;
   min-height: 52px;
-  padding: calc(var(--espaco-1) + var(--traco-medio));
+  padding: var(--espaco-1);
+  border: var(--traco-medio) solid transparent;
   content: attr(data-texto) / '';
   font-size: var(--tamanho-3);
   font-weight: var(--peso-negrito);

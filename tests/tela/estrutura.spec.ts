@@ -1103,12 +1103,9 @@ test.describe('listas no Safari', () => {
   }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(page, '.topo-links { list-style: none }');
-    await acrescentarRegra(page, '.contato-links > li { display: flex }');
+    await acrescentarRegra(page, '.contato-opcoes > li { display: flex }');
 
-    expect(await listasSemMarcador(page)).toEqual([
-      'topo-links inicio-fila',
-      'contato-links inicio-fila',
-    ]);
+    expect(await listasSemMarcador(page)).toEqual(['topo-links inicio-fila', 'contato-opcoes']);
   });
 });
 
