@@ -456,58 +456,69 @@ test('no desktop, a marca fica no meio do menu, com o estado e o contato nas pon
   expect(estado?.x, 'as duas pontas à mesma distância').toBeCloseTo(direita, 0);
 });
 
-// Até a Figtree chegar, vale a letra do sistema, que pode ser bem mais larga (a Verdana, por
-// exemplo). Se o cabeçalho quebrasse em duas linhas com ela, a página saltaria na troca. O
-// espaço entre as letras faz qualquer letra ficar larga assim, igual em todas as máquinas.
-test('com uma letra de reserva larga, o cabeçalho não muda de altura quando a do site chega', async ({
-  page,
-}) => {
-  const larguras = doProjeto({
-    celular: [1000, 1020, 1040, 1060],
-    tablet: [1080, 1100, 1140, 1179],
-    desktop: [1180, 1200, 1240, 1280],
-  });
-  let entregar = () => {};
-  const espera = new Promise<void>((resolve) => {
-    entregar = resolve;
-  });
-  await page.route('**/*.woff2', async (rota) => {
-    await espera;
-    await rota.fallback();
-  });
-  const altura = () =>
-    page.evaluate(() => document.querySelector('.cabecalho')?.getBoundingClientRect().height);
-
-  for (const idioma of ['pt', 'en']) {
-    await page.setViewportSize({ width: larguras[0] ?? 0, height: 800 });
-    await page.goto(`${site()}/${idioma}/`, { waitUntil: 'domcontentloaded' });
-    const comum = await page
-      .locator('.menu-lista')
-      .evaluate((lista) => lista.getBoundingClientRect().width);
-    await page.locator('.cabecalho :is(a, .rotulo)').evaluateAll((textos) => {
-      for (const texto of textos as HTMLElement[]) {
-        const atual = Number.parseFloat(getComputedStyle(texto).letterSpacing) || 0;
-        const letra = Number.parseFloat(getComputedStyle(texto).fontSize);
-        texto.style.letterSpacing = `${atual + 0.09 * letra}px`;
+// Até a Figtree chegar, vale a letra do sistema, que pode ser bem mais larga. Se o cabeçalho
+// quebrasse em duas linhas com ela, a página saltaria na troca.
+for (const idioma of ['pt', 'en'])
+  test.describe(`a altura do cabeçalho em /${idioma}/, com a letra de reserva`, () => {
+    const larguras = () =>
+      doProjeto({
+        celular: [1000, 1020, 1040, 1060],
+        tablet: [1080, 1100, 1140, 1179],
+        desktop: [1180, 1200, 1240, 1280],
+      });
+    async function afirmarAAltura(pagina: Page, quando: string): Promise<void> {
+      for (const largura of larguras()) {
+        await pagina.setViewportSize({ width: largura, height: 800 });
+        const caixa = await pagina.getByRole('banner').boundingBox();
+        expect(caixa?.height, `${quando}, ${largura} px`).toBe(80);
       }
-    });
-    const larga = await page
-      .locator('.menu-lista')
-      .evaluate((lista) => lista.getBoundingClientRect().width);
-    expect(larga, 'a letra ficou larga').toBeGreaterThan(comum + 40);
-    for (const largura of larguras) {
-      await page.setViewportSize({ width: largura, height: 800 });
-      expect(await altura(), `/${idioma}/, ${largura} px`).toBe(80);
     }
-  }
 
-  entregar();
-  await comAsLetrasDoSite(page);
-  for (const largura of larguras) {
-    await page.setViewportSize({ width: largura, height: 800 });
-    expect(await altura(), `com a letra do site, ${largura} px`).toBe(80);
-  }
-});
+    test('é a mesma antes e depois de a do site chegar', async ({ page }) => {
+      let entregar = () => {};
+      const espera = new Promise<void>((resolve) => {
+        entregar = resolve;
+      });
+      await page.route('**/*.woff2', async (rota) => {
+        await espera;
+        await rota.fallback();
+      });
+      await page.setViewportSize({ width: larguras()[0] ?? 0, height: 800 });
+      // O load espera a letra: a folha de estilo já chegou quando o cabeçalho tem a caixa dele.
+      await page.goto(`${site()}/${idioma}/`, { waitUntil: 'commit' });
+      await expect(page.getByRole('banner')).toHaveCSS('display', 'flex');
+      await afirmarAAltura(page, 'com a letra do sistema');
+
+      entregar();
+      await comAsLetrasDoSite(page);
+      await afirmarAAltura(page, 'com a letra do site');
+    });
+
+    // A Verdana escreve o menu 20% mais largo que a Figtree. Cada máquina tem uma letra de reserva:
+    // esta largura sai da letra do site, e é a mesma em todas.
+    test('não muda com uma letra 20% mais larga', async ({ page }) => {
+      await page.setViewportSize({ width: larguras()[0] ?? 0, height: 800 });
+      await page.goto(`${site()}/${idioma}/`);
+      await comAsLetrasDoSite(page);
+      const larguraDoMenu = () =>
+        page.locator('.menu-lista').evaluate((lista) => lista.getBoundingClientRect().width);
+      const comum = await larguraDoMenu();
+
+      await page.locator('.cabecalho :is(a, .rotulo > *)').evaluateAll((textos) => {
+        for (const texto of textos as HTMLElement[]) {
+          const trecho = document.createRange();
+          trecho.selectNodeContents(texto);
+          const letras = texto.textContent.trim().length;
+          const mais = (0.2 * trecho.getBoundingClientRect().width) / letras;
+          const atual = Number.parseFloat(getComputedStyle(texto).letterSpacing) || 0;
+          texto.style.letterSpacing = `${atual + mais}px`;
+        }
+      });
+
+      expect(await larguraDoMenu(), 'a letra ficou larga').toBeGreaterThan(comum + 30);
+      await afirmarAAltura(page, 'com a letra larga');
+    });
+  });
 
 test('abaixo de 1000 px, a marca fica no meio do cabeçalho', async ({ page }) => {
   await page.setViewportSize({
@@ -950,7 +961,10 @@ test.describe('o link focado aparece inteiro', () => {
   test('com o menu aberto numa tela baixa', async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 300 });
     await abrirComAIlha(page);
-    await botaoDoMenu(page).click();
+    // Pelo teclado, como quem chega aos links com Tab: depois de um clique, o Firefox não mostra o
+    // anel no foco que vem de um script, e o site só rola por quem tem o anel (ilhas.tsx).
+    await botaoDoMenu(page).focus();
+    await page.keyboard.press('Enter');
     const lista = menu(page).getByRole('list');
     const links = await lista.getByRole('link').all();
     expect(links).toHaveLength(SECOES.length);
