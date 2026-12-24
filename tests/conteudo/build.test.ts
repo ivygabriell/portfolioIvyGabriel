@@ -1,7 +1,7 @@
 // Controle positivo do conteúdo (R-04 e CONSTRAINTS.md, "Ambiente explícito"): o npm run build
 // de verdade, numa cópia do projeto. A produção recusa o conteúdo de exemplo de conteudo/ e
 // aceita o conteúdo limpo de tests/fixtures/conteudo/.
-import { cpSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
@@ -37,6 +37,32 @@ describe('npm run build com o conteúdo', () => {
     const r = projeto.npmRun('build', { ...PREVIA, CONTEUDO: '' });
 
     expect(r.codigo, r.saida).toBe(0);
+  });
+
+  it('um campo novo errado em cada tipo de arquivo falha, e cita o arquivo e o campo', () => {
+    const pasta = 'conteudo-quebrado';
+    cpSync(resolve('tests/fixtures/conteudo'), join(projeto.raiz, pasta), { recursive: true });
+    const trocar = (arquivo: string, de: string, para: string) => {
+      const texto = readFileSync(join(projeto.raiz, pasta, arquivo), 'utf8');
+      expect(texto, arquivo).toContain(de);
+      projeto.escrever(`${pasta}/${arquivo}`, texto.replace(de, para));
+    };
+    trocar('site.ts', "projeto: 'projeto-ficticio'", "projeto: 'projeto-que-nao-existe'");
+    trocar('projetos/projeto-minimo.ts', 'resumo:', 'resumoErrado:');
+    trocar('experiencias/desenvolvimento-ficticio.ts', 'itens:', 'itensErrados:');
+    trocar('certificacoes/curso-ficticio.ts', 'grupos:', 'gruposErrados:');
+
+    const r = projeto.npmRun('build', { ...PREVIA, CONTEUDO: pasta });
+
+    expect(r.codigo, r.saida).toBe(1);
+    for (const erro of [
+      'site.ts: ecossistema.paradas[0].projeto: "projeto-que-nao-existe" não existe',
+      'projetos/projeto-minimo.ts: resumo: obrigatório, e está faltando',
+      'experiencias/desenvolvimento-ficticio.ts: itens: obrigatório, e está faltando',
+      'certificacoes/curso-ficticio.ts: grupos: obrigatório, e está faltando',
+    ])
+      expect(r.saida).toContain(`${pasta}/${erro}`);
+    expect(existsSync(join(projeto.raiz, 'dist/index.html'))).toBe(false);
   });
 
   it('a CONTEUDO fora do repositório falha antes de gerar as páginas', () => {
