@@ -126,6 +126,20 @@ async function afirmarNaTela(pagina: Page, elemento: Locator): Promise<void> {
   }).toPass({ timeout: 5000 });
 }
 
+// O foco não fica escondido (WCAG 2.4.11), mas pode estar cortado: sobra ao menos uma linha.
+async function afirmarUmaLinhaNaTela(pagina: Page, elemento: Locator): Promise<void> {
+  const linha = 32 * 1.2;
+  await expect(async () => {
+    const caixa = await elemento.boundingBox();
+    const altura = pagina.viewportSize()?.height ?? 0;
+    const [alto, pe] = [caixa?.y ?? NaN, (caixa?.y ?? NaN) + (caixa?.height ?? NaN)];
+    const aVista = Math.min(pe, altura) - Math.max(alto, 0);
+    expect(aVista, `uma linha à vista: ${await elemento.textContent()}`).toBeGreaterThanOrEqual(
+      Math.min(linha, caixa?.height ?? linha) - 0.5,
+    );
+  }).toPass({ timeout: 5000 });
+}
+
 // Quem se alcança com Tab recebe o foco por focus(), que rola a página como a tecla. O título
 // tem tabindex="-1" e um link da página que aponta para ele: no site, só a âncora o foca, e é
 // por ela que o teste o foca também. Qualquer outro elemento, mesmo com tabindex="-1", segue
@@ -241,7 +255,7 @@ for (const comJavaScript of [true, false]) {
     });
 
     // A letra dobrada é a de quem a aumentou no navegador (WCAG 1.4.4).
-    test('com a letra em 200%, quem recebe o foco aparece', async ({ page }) => {
+    test('com a letra em 200%, quem recebe o foco aparece', async ({ page, browserName }) => {
       await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
       await aumentarALetra(page, '32px');
       // Uma tecla antes: o foco conta como de teclado, e a rolagem é direta.
@@ -250,9 +264,12 @@ for (const comJavaScript of [true, false]) {
       const focaveis = await page.locator(FOCAVEIS).filter({ visible: true }).all();
       expect(focaveis.length).toBeGreaterThan(10);
 
+      // O Firefox não rola no foco quem ainda mostra uma linha, e sem script o site não rola por ele
+      // (ilhas.tsx): ali, um link de duas linhas pode ficar com a de cima fora da tela.
+      const soUmaLinha = !comJavaScript && browserName === 'firefox';
       for (const elemento of focaveis.reverse()) {
         await receberOFoco(page, elemento);
-        await afirmarNaTela(page, elemento);
+        await (soUmaLinha ? afirmarUmaLinhaNaTela : afirmarNaTela)(page, elemento);
       }
     });
   });
@@ -534,6 +551,7 @@ test.describe('enquanto a ilha não monta', () => {
 
     await menu(page).getByRole('link', { name: 'Menu', exact: true }).click();
     await expect(links).toHaveCount(SECOES.length);
+    expect(await page.evaluate(() => window.scrollY), 'abrir não rolou').toBe(0);
     const antes = await links.first().boundingBox();
     await soltar('aberto');
 
@@ -1269,7 +1287,7 @@ test.describe('botões no alto contraste', () => {
       const folha = document.styleSheets[0];
       folha?.insertRule('.topo-contato { border-style: none !important }', folha.cssRules.length);
       folha?.insertRule(
-        '.copiar-email-botao { color: Canvas !important; background: Canvas !important }',
+        '.copiar-email .botao { color: Canvas !important; background: Canvas !important }',
         folha.cssRules.length,
       );
     });
