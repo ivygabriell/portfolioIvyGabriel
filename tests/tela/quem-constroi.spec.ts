@@ -1,0 +1,402 @@
+// A seção de quem constrói no navegador (R-38), com as fixtures: completa e parada sem JavaScript e
+// com movimento reduzido; a queda, uma vez, quando a obra entra na tela; o botão com mouse, toque e
+// teclado; o pulo do bot; nada que se cobre, com a letra em 16, 20 e 32 px e o espaçamento da WCAG
+// 1.4.12; e o axe com as letras no chão. As contas são conferidas em
+// src/secoes/quem-constroi/conserto.test.ts, e o HTML, em QuemConstroi.test.tsx.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { TAGS_DO_AXE } from '../apoio/axe';
+import { enderecoDe } from '../apoio/servidores-da-tela';
+import { expect, test } from '../apoio/tela';
+
+const site = () => enderecoDe('previa');
+// O anel de foco: 3 px de traço, afastado 4 px.
+const ANEL = 7;
+// Do tamanho das frases que a seção vai ter: a das fixtures é curta demais para medir.
+const DECIDE_COMPRIDA = 'Uma frase fictícia, do tamanho da de verdade.';
+
+// Cada projeto roda um caso diferente, como em tests/tela/estrutura.spec.ts.
+type Tamanho = 'celular' | 'tablet' | 'desktop';
+function doProjeto<T>(casos: Record<Tamanho, T>): T {
+  const tamanho = test.info().project.name.split('-')[1];
+  if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
+    throw new Error(`projeto sem caso: ${test.info().project.name}`);
+  return casos[tamanho];
+}
+// A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
+const LARGURAS = {
+  celular: [320, 360, 767],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
+} as const;
+const LETRAS = ['16px', '20px', '32px'] as const;
+
+const secao = (pagina: Page) => pagina.locator('section.quem-constroi');
+const obra = (pagina: Page) => pagina.locator('.quem-constroi-obra');
+const botao = (pagina: Page) => secao(pagina).getByRole('button', { name: 'Derrubar letras' });
+const titulo = (pagina: Page) => pagina.getByRole('heading', { level: 2, name: 'Quem constrói' });
+
+// Quem está fora do lugar: as letras, pelo texto, e os bots, pela cor.
+const foraDoLugar = (pagina: Page) =>
+  secao(pagina).evaluate((raiz) =>
+    [...raiz.querySelectorAll<HTMLElement>('[data-letra], [data-bot-da-obra]')]
+      .filter(
+        (quem) => !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(quem).transform),
+      )
+      .map((quem) => quem.dataset.letra ?? quem.dataset.botDaObra),
+  );
+const caidas = async (pagina: Page) =>
+  (await foraDoLugar(pagina)).filter((quem) => quem?.length === 1).join('');
+const esperarAQueda = (pagina: Page) =>
+  expect.poll(() => caidas(pagina), { intervals: [50] }).toBe('OSRI');
+const esperarOConserto = (pagina: Page) =>
+  expect.poll(() => foraDoLugar(pagina), { timeout: 15_000 }).toEqual([]);
+
+// Os quadros da página durante um tempo: quantos deles tinham algo fora do lugar ou um olho virado.
+const quadrosComMovimento = (pagina: Page, ms: number) =>
+  secao(pagina).evaluate(async (raiz, duracao) => {
+    const retrato = () =>
+      [...raiz.querySelectorAll('[data-letra], [data-bot-da-obra], svg path')]
+        .map((quem) => `${getComputedStyle(quem).transform} ${quem.getAttribute('d') ?? ''}`)
+        .join();
+    const parado = retrato();
+    let mexeram = 0;
+    for (const fim = performance.now() + duracao; performance.now() < fim;) {
+      await new Promise(requestAnimationFrame);
+      if (retrato() !== parado) mexeram += 1;
+    }
+    return mexeram;
+  }, ms);
+
+async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
+  await pagina.evaluate(async (tamanho) => {
+    document.documentElement.style.fontSize = tamanho;
+    await document.fonts.ready;
+  }, raiz);
+}
+
+// Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
+  await pagina.evaluate((texto) => {
+    const folha = document.styleSheets[0];
+    if (!folha) throw new Error('a página não tem a folha do site');
+    folha.insertRule(texto, folha.cssRules.length);
+  }, regra);
+}
+
+// O botão só chega quando a seção está perto (src/ilhas/carregador.ts).
+async function abrirNaObra(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`);
+  await obra(pagina).scrollIntoViewIfNeeded();
+}
+
+async function semScripts(pagina: Page): Promise<string[]> {
+  const bloqueados: string[] = [];
+  await pagina.route(`${site()}/**`, (rota) => {
+    if (rota.request().resourceType() !== 'script') return rota.fallback();
+    bloqueados.push(rota.request().url());
+    return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  });
+  return bloqueados;
+}
+
+test.describe('parada', () => {
+  test('sem JavaScript, está completa, com as letras no lugar e sem botão', async ({ page }) => {
+    const bloqueados = await semScripts(page);
+    await abrirNaObra(page);
+
+    expect(bloqueados.length, 'scripts bloqueados').toBeGreaterThan(0);
+    await expect(titulo(page)).toBeVisible();
+    await expect(secao(page).getByText('Quem decide sou eu.')).toBeVisible();
+    await expect(secao(page).getByRole('listitem')).toHaveCount(4);
+    await expect(secao(page).getByRole('button')).toHaveCount(0);
+    expect(await foraDoLugar(page)).toEqual([]);
+  });
+
+  test('com movimento reduzido, nada se mexe e não há botão', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrirNaObra(page);
+    await expect(obra(page).locator('button')).toHaveCount(1);
+
+    await expect(botao(page)).toBeHidden();
+    await obra(page).hover();
+    await page.locator('[data-bot-da-obra="lead"]').click();
+    expect(await quadrosComMovimento(page, 1500)).toBe(0);
+  });
+
+  test('controle: sem o pedido, o mesmo olhar acusa o movimento', async ({ page }) => {
+    await abrirNaObra(page);
+    await expect(botao(page)).toBeVisible();
+
+    expect(await quadrosComMovimento(page, 1500)).toBeGreaterThan(0);
+  });
+
+  test('o pedido de menos movimento no meio da queda põe tudo no lugar', async ({ page }) => {
+    await abrirNaObra(page);
+    await esperarAQueda(page);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(await foraDoLugar(page)).toEqual([]);
+    await expect(botao(page)).toBeHidden();
+  });
+
+  test('a ilha monta sem mudar a altura da seção', async ({ page }) => {
+    await semScripts(page);
+    await page.goto(`${site()}/pt/`);
+    const antes = await secao(page).boundingBox();
+    await page.unrouteAll();
+    await abrirNaObra(page);
+    await expect(botao(page)).toBeVisible();
+
+    expect((await secao(page).boundingBox())?.height).toBe(antes?.height);
+  });
+});
+
+test.describe('a queda', () => {
+  test('acontece uma vez, quando a obra entra, e o título continua inteiro para quem ouve', async ({
+    page,
+  }) => {
+    await abrirNaObra(page);
+    await esperarAQueda(page);
+    await expect(titulo(page)).toBeVisible();
+
+    await esperarOConserto(page);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(obra(page)).not.toBeInViewport();
+    await obra(page).scrollIntoViewIfNeeded();
+    await expect(obra(page)).toBeInViewport();
+    // A queda da entrada começaria em 450 ms.
+    await page.waitForTimeout(1200);
+    expect(await caidas(page)).toBe('');
+  });
+
+  test('as letras deitam no chão, sem o passar nem sair da tela', async ({ page }) => {
+    await abrirNaObra(page);
+    const deitadas = await secao(page).evaluate(async (raiz) => {
+      const letras = [...raiz.querySelectorAll<HTMLElement>('[data-conserta]')];
+      const bots = [...raiz.querySelectorAll('[data-bot-da-obra]')];
+      const chao = Math.max(...bots.map((bot) => bot.getBoundingClientRect().bottom));
+      // Até todas estarem deitadas e quietas, que é a hora do desenho.
+      const quietas = () =>
+        letras.every((letra) => letra.style.transform.includes('rotate(90deg)'));
+      while (!quietas()) await new Promise(requestAnimationFrame);
+      let onde = letras.map((letra) => letra.style.transform).join();
+      for (let iguais = 0; iguais < 3;) {
+        await new Promise(requestAnimationFrame);
+        const agora = letras.map((letra) => letra.style.transform).join();
+        iguais = agora === onde ? iguais + 1 : 0;
+        onde = agora;
+      }
+      return letras.map((letra) => {
+        // Deitada para a direita, o lado direito da tinta fica embaixo.
+        const estilo = getComputedStyle(letra);
+        const lapis = document.createElement('canvas').getContext('2d');
+        if (!lapis) throw new Error('sem canvas');
+        lapis.font = `${estilo.fontWeight} ${estilo.fontSize} ${estilo.fontFamily}`;
+        const tinta = lapis.measureText(letra.dataset.letra ?? '');
+        const caixa = letra.getBoundingClientRect();
+        const meio = caixa.y + caixa.height / 2;
+        return {
+          doChao: meio + tinta.actualBoundingBoxRight - tinta.width / 2 - chao,
+          passa: Math.max(-caixa.left, caixa.right - document.documentElement.clientWidth),
+        };
+      });
+    });
+
+    expect(deitadas).toHaveLength(4);
+    for (const { doChao, passa } of deitadas) {
+      expect(Math.abs(doChao), 'a tinta encosta no chão').toBeLessThan(3);
+      expect(passa, 'dentro da tela').toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe('"Derrubar letras"', () => {
+  test.use({ hasTouch: true });
+
+  test('derruba de novo, com toque, teclado e mouse', async ({ page }) => {
+    await abrirNaObra(page);
+    await esperarAQueda(page);
+    await esperarOConserto(page);
+
+    await doProjeto({
+      celular: () => botao(page).tap(),
+      tablet: () => botao(page).press('Enter'),
+      desktop: () => botao(page).click(),
+    })();
+
+    await esperarAQueda(page);
+    await esperarOConserto(page);
+  });
+
+  test('o bot clicado pula, e só ele', async ({ page }) => {
+    await abrirNaObra(page);
+    await esperarAQueda(page);
+    await esperarOConserto(page);
+
+    await page.locator('[data-bot-da-obra="builder"]').click();
+
+    await expect.poll(() => foraDoLugar(page), { intervals: [20] }).toEqual(['builder']);
+    await esperarOConserto(page);
+  });
+});
+
+type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
+
+// A caixa de cada coisa da seção: as letras do título, pela tinta; os textos, pelas letras deles; e
+// o botão, pela borda, com o anel do foco.
+async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
+  return secao(pagina).evaluate((raiz, anel) => {
+    const lapis = document.createElement('canvas').getContext('2d');
+    if (!lapis) throw new Error('sem canvas');
+    const daLetra = (letra: HTMLElement) => {
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(letra);
+      lapis.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const medida = lapis.measureText(letra.dataset.letra ?? '');
+      const { x, y, height } = letra.getBoundingClientRect();
+      const linha = y + (height + medida.fontBoundingBoxAscent - medida.fontBoundingBoxDescent) / 2;
+      return {
+        nome: `letra ${letra.dataset.letra}`,
+        x: x - medida.actualBoundingBoxLeft,
+        y: linha - medida.actualBoundingBoxAscent,
+        largura: medida.actualBoundingBoxLeft + medida.actualBoundingBoxRight,
+        altura: medida.actualBoundingBoxAscent + medida.actualBoundingBoxDescent,
+      };
+    };
+    const doTexto = (item: Element) => {
+      const letras = document.createRange();
+      letras.selectNodeContents(item);
+      const { x, width } = letras.getBoundingClientRect();
+      const { y, height } = item.getBoundingClientRect();
+      return { nome: item.textContent ?? '', x, y, largura: width, altura: height };
+    };
+    const doBotao = (item: Element) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return {
+        nome: item.textContent ?? '',
+        x: x - anel,
+        y: y - anel,
+        largura: width + 2 * anel,
+        altura: height + 2 * anel,
+      };
+    };
+    return [
+      ...[...raiz.querySelectorAll<HTMLElement>('[data-letra]')].map(daLetra),
+      ...[...raiz.querySelectorAll('p, h3')].map(doTexto),
+      ...[...raiz.querySelectorAll('button')].map(doBotao),
+    ];
+  }, ANEL);
+}
+
+const seCruzam = (uma: Caixa, outra: Caixa) =>
+  uma.x < outra.x + outra.largura &&
+  outra.x < uma.x + uma.largura &&
+  uma.y < outra.y + outra.altura &&
+  outra.y < uma.y + uma.altura;
+
+// Os pares que se cobrem e o que passa da tela. As letras do título encostam umas nas outras: é o
+// desenho.
+async function defeitos(pagina: Page): Promise<string[]> {
+  const caixas = await caixasDaSecao(pagina);
+  const largura = await pagina.evaluate(() => document.documentElement.clientWidth);
+  const ehLetra = ({ nome }: Caixa) => nome.startsWith('letra ');
+  return [
+    ...caixas.flatMap((uma, i) =>
+      caixas
+        .slice(i + 1)
+        .filter((outra) => !(ehLetra(uma) && ehLetra(outra)) && seCruzam(uma, outra))
+        .map((outra) => `${uma.nome} × ${outra.nome}`),
+    ),
+    ...caixas
+      .filter((uma) => uma.x < 0 || uma.x + uma.largura > largura)
+      .map((uma) => `${uma.nome} fora`),
+  ];
+}
+
+// Com o botão, que o movimento reduzido esconde, e com as letras quietas para medir.
+async function abrirQuieta(pagina: Page, caminho: string): Promise<void> {
+  await abrirNaObra(pagina, caminho);
+  await acrescentarRegra(pagina, '[data-letra], [data-bot-da-obra] { transform: none !important }');
+  await expect(obra(pagina).getByRole('button')).toBeVisible();
+  await secao(pagina)
+    .locator('.quem-constroi-decide')
+    .evaluate((frase, texto) => {
+      frase.textContent = texto;
+    }, DECIDE_COMPRIDA);
+}
+
+test.describe('nada transborda nem se cobre', () => {
+  for (const caminho of ['/pt/', '/en/'])
+    for (const espacada of [false, true])
+      test(`em ${caminho}${espacada ? ', com o espaçamento da WCAG 1.4.12' : ''}, com a letra em 16, 20 e 32 px`, async ({
+        page,
+      }) => {
+        await abrirQuieta(page, caminho);
+        if (espacada)
+          await acrescentarRegra(
+            page,
+            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
+          );
+        for (const raiz of LETRAS) {
+          await mudarALetra(page, raiz);
+          for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+            await page.setViewportSize({ width, height: 720 });
+
+            // As letras das duas palavras, a mensagem, a frase, os quatro nomes, o que cada um faz e o botão.
+            expect(await caixasDaSecao(page)).toHaveLength((caminho === '/pt/' ? 12 : 9) + 11);
+            expect.soft(await defeitos(page), `${width} px, letra ${raiz}`).toEqual([]);
+          }
+        }
+      });
+
+  test('controle: acusa o texto embaixo de uma letra, o botão sobre um nome e o que passa da tela', async ({
+    page,
+  }) => {
+    await abrirQuieta(page, '/pt/');
+    expect(await defeitos(page)).toEqual([]);
+    await acrescentarRegra(page, '.quem-constroi-decide { position: relative; left: 100vw }');
+    await acrescentarRegra(page, '.quem-constroi { position: relative }');
+    await acrescentarRegra(
+      page,
+      '.quem-constroi-mensagem { position: absolute; top: 0; left: 0; height: 100% }',
+    );
+
+    const achados = await defeitos(page);
+
+    expect(achados).toContain(`${DECIDE_COMPRIDA} fora`);
+    expect(achados).toContain('letra Q × Mensagem fictícia sobre como trabalho com IA.');
+    expect(achados).toContain('Mensagem fictícia sobre como trabalho com IA. × Lead');
+  });
+});
+
+test.describe('acessibilidade da seção', () => {
+  const analisar = async (pagina: Page) =>
+    (
+      await new AxeBuilder({ page: pagina })
+        .include('section.quem-constroi')
+        .withTags(TAGS_DO_AXE)
+        .analyze()
+    ).violations;
+
+  test('o axe não acusa nada com as letras no chão, no lugar e com o ponteiro no botão', async ({
+    page,
+  }) => {
+    await abrirNaObra(page);
+    await esperarAQueda(page);
+    expect(await analisar(page), 'na queda').toEqual([]);
+
+    await esperarOConserto(page);
+    expect(await analisar(page), 'no lugar').toEqual([]);
+
+    await botao(page).hover();
+    expect(await analisar(page), 'com o ponteiro no botão').toEqual([]);
+  });
+
+  test('controle: o axe acusa a seção com um botão sem nome', async ({ page }) => {
+    await abrirNaObra(page);
+    await botao(page).evaluate((elemento) => elemento.replaceChildren());
+
+    expect((await analisar(page)).map(({ id }) => id)).toContain('button-name');
+  });
+});

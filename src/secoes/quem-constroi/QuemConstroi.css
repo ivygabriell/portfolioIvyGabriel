@@ -88,14 +88,17 @@
 .quem-constroi-decide {
   font-size: clamp(var(--tamanho-4), 2.6vw, 1.5rem);
   font-weight: var(--peso-medio);
+  letter-spacing: -0.02em;
   line-height: 1.22;
 }
 
-/* A obra: o chão fica a 0,9 letra do título, para a letra que cai caber em pé. */
+/* A obra, que é a ilha: o chão fica a 0,9 letra do título, para a letra que cai caber em pé. */
 .quem-constroi-obra {
   --bot: calc(10.4 * var(--f));
   --chao: calc(0.9 * var(--letra));
+}
 
+.quem-constroi > [data-ilha] {
   grid-row: 4;
 }
 
@@ -120,6 +123,7 @@
   display: block;
   width: var(--bot);
   margin-bottom: var(--espaco-3);
+  transform-origin: 50% 100%;
 }
 
 .quem-constroi-bot > svg {
@@ -137,7 +141,39 @@
 .quem-constroi-bots p {
   color: var(--texto-secundario);
   font-size: clamp(0.8125rem, 3.5vw, 1.125rem);
-  line-height: 1.2;
+  line-height: max(1.2em, 20px);
+}
+
+/* O lugar do botão fica guardado no HTML: a ilha monta sem mexer a página. */
+.quem-constroi-acao {
+  min-height: 52px;
+  margin-top: var(--espaco-6);
+}
+
+.quem-constroi-derrubar {
+  min-height: 52px;
+  padding-inline: 22px;
+  color: var(--superficie-pagina);
+  white-space: nowrap;
+}
+
+/* Com o pedido de menos movimento, que pode chegar no meio da queda, tudo volta ao lugar. */
+@media (prefers-reduced-motion: reduce) {
+  .quem-constroi-letra,
+  .quem-constroi-bot {
+    transform: none !important;
+  }
+
+  .quem-constroi-derrubar {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .quem-constroi-derrubar:hover {
+    background: var(--acao-principal-fundo);
+    color: var(--acao-principal-texto);
+  }
 }
 
 @media (width >= 1000px) {
@@ -175,6 +211,28 @@
   .quem-constroi-obra {
     --bot: calc(8.6 * var(--u));
     --chao: calc(14.4 * var(--u));
+
+    display: grid;
+    grid-template-columns: repeat(3, 25%) 1fr auto;
+  }
+
+  /* O botão divide o último quarto do chão com o quarto bot, e o texto dele nunca passa por baixo. */
+  .quem-constroi-bots {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .quem-constroi-acao {
+    min-width: calc(12.3 * var(--u));
+    grid-row: 1;
+    grid-column: 5;
+    margin-top: calc(16 * var(--u));
+  }
+
+  .quem-constroi-derrubar {
+    min-height: 50px;
+    padding-inline: clamp(14px, 1.8 * var(--u), 26px);
   }
 
   .quem-constroi-bot {

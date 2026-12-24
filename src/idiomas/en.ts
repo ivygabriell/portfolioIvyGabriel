@@ -62,6 +62,7 @@ export const en: Textos = {
     tecnologiasPlanejadas: 'Planned technologies',
     planejada: 'planned',
   },
+  quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),

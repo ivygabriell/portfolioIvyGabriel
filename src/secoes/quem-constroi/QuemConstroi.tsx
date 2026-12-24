@@ -1,9 +1,10 @@
 // A seção de quem constrói (R-38): o título gigante, a mensagem sobre o trabalho com IA, quem decide
-// e os quatro bots. Aqui está tudo parado, como sai do build.
+// e os quatro bots. Tudo sai do build parado e completo; o que se mexe é a ilha, a Obra.tsx.
 import { TEXTOS } from '../../idiomas/textos';
+import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { Secao, type PropriedadesDaSecao } from '../Secao';
 import { BOTS, letrasQueCaem } from './letras';
-import { Obra } from './Obra';
+import { Obra, type PropriedadesDaObra } from './Obra';
 
 /**
  * O leitor de tela lê o nome da seção, inteiro. As letras à vista são desenho, uma a uma, para
@@ -47,6 +48,14 @@ function Mensagem({ texto, destaque }: { texto: string; destaque?: string }) {
 
 export function QuemConstroi({ idioma, conteudo }: PropriedadesDaSecao) {
   const { mensagem, destaque, quemDecide, bots } = conteudo.site.quemConstroi;
+  const obra: PropriedadesDaObra = {
+    bots: BOTS.map((cor) => ({
+      cor,
+      nome: bots[cor].nome[idioma],
+      funcao: bots[cor].funcao[idioma],
+    })),
+    derrubar: TEXTOS[idioma].quemConstroi.derrubar,
+  };
   return (
     <Secao
       id="quem-constroi"
@@ -60,13 +69,9 @@ export function QuemConstroi({ idioma, conteudo }: PropriedadesDaSecao) {
         </p>
         <p className="quem-constroi-decide">{quemDecide[idioma]}</p>
       </div>
-      <Obra
-        bots={BOTS.map((cor) => ({
-          cor,
-          nome: bots[cor].nome[idioma],
-          funcao: bots[cor].funcao[idioma],
-        }))}
-      />
+      <LugarDaIlha secao="quem-constroi" propriedades={obra}>
+        <Obra bots={obra.bots} derrubar={obra.derrubar} />
+      </LugarDaIlha>
     </Secao>
   );
 }
