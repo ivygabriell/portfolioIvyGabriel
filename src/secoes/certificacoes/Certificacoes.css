@@ -3,7 +3,7 @@
 
 /* No celular, a fita passa 8 px da margem de cada lado. */
 .certificacoes {
-  margin: 22px calc(-1 * var(--espaco-2)) 0;
+  margin: var(--espaco-4) calc(-1 * var(--espaco-2)) 0;
 }
 
 .certificacoes-emissor {

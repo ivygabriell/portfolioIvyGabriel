@@ -1,15 +1,45 @@
-// A seção de certificações no navegador (R-19), com as fixtures: tudo à vista sem JavaScript, e
-// nada que passe da tela com a letra em 16, 20 e 32 px. O HTML é conferido em
+// A seção de certificações no navegador (R-19), com as fixtures: tudo à vista sem JavaScript, nada
+// que passe da fita ou entre embaixo do bot, com a letra em 16, 20 e 32 px e com o espaçamento da
+// WCAG, o alto contraste e o axe. O HTML é conferido em
 // src/secoes/certificacoes/Certificacoes.test.tsx.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { TAGS_DO_AXE } from '../apoio/axe';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
 const SECAO = 'section[aria-labelledby="certificacoes"]';
+const secao = (pagina: Page) => pagina.locator(SECAO);
+const fitas = (pagina: Page) => pagina.locator('.certificacoes-fita');
+
+// Cada projeto roda um caso diferente, como em tests/tela/estrutura.spec.ts.
+type Tamanho = 'celular' | 'tablet' | 'desktop';
+function doProjeto<T>(casos: Record<Tamanho, T>): T {
+  const tamanho = test.info().project.name.split('-')[1];
+  if (tamanho !== 'celular' && tamanho !== 'tablet' && tamanho !== 'desktop')
+    throw new Error(`projeto sem caso: ${test.info().project.name}`);
+  return casos[tamanho];
+}
+// A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
+const LARGURAS = {
+  celular: [320, 360, 767],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
+} as const;
+
+// Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
+async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
+  await pagina.evaluate((texto) => {
+    const folha = document.styleSheets[0];
+    if (!folha) throw new Error('a página não tem a folha do site');
+    folha.insertRule(texto, folha.cssRules.length);
+  }, regra);
+}
 
 for (const [idioma, titulo, emissor, grupo] of [
-  ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos', 'Grupo'],
-  ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses', 'Group'],
+  ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos.', 'Grupo'],
+  ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses.', 'Group'],
 ] as const)
   test(`em /${idioma}/, sem JavaScript, o emissor, as horas e os temas ficam à vista`, async ({
     page,
@@ -20,32 +50,125 @@ for (const [idioma, titulo, emissor, grupo] of [
         : rota.fallback(),
     );
     await page.goto(`${site()}/${idioma}/`);
-    const secao = page.locator(SECAO);
+    const certificacoes = page.getByRole('region', { name: titulo, exact: true });
 
-    await expect(secao.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
-    const doEmissor = secao.getByRole('group', { name: emissor, exact: true });
-    await expect(doEmissor).toBeVisible();
+    await expect(certificacoes.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
+    await expect(certificacoes.getByText(emissor, { exact: true })).toBeVisible();
     for (const letra of ['A', 'B', 'C', 'D'])
       await expect(
-        doEmissor.getByRole('list', { name: `${grupo} ${letra}`, exact: true }),
+        certificacoes.getByRole('list', { name: `${grupo} ${letra}`, exact: true }),
       ).toBeVisible();
-    await expect(doEmissor.getByRole('listitem')).toHaveCount(15);
-    for (const tema of await secao.getByRole('listitem').all()) await expect(tema).toBeVisible();
+    await expect(certificacoes.getByRole('listitem')).toHaveCount(15);
+    for (const tema of await certificacoes.getByRole('listitem').all())
+      await expect(tema).toBeVisible();
   });
 
-test('uma palavra longa quebra dentro da seção', async ({ page }) => {
-  await page.goto(`${site()}/pt/`);
-  await page.locator(`${SECAO} li`).evaluateAll((temas) => {
-    for (const tema of temas) tema.textContent = 'Infraestruturacomocodigo'.repeat(6);
+// Os textos cujas letras saem da fita ou entram no quadrado do bot dela.
+async function foraDoLugar(pagina: Page): Promise<string[]> {
+  return fitas(pagina).evaluateAll((todas) =>
+    todas.flatMap((fita) => {
+      const tira = fita.querySelector('.certificacoes-tira')?.getBoundingClientRect();
+      const bot = fita.querySelector('svg')?.getBoundingClientRect();
+      if (!tira || !bot) throw new Error('fita sem tira ou sem bot');
+      return [...fita.querySelectorAll('p, li')]
+        .filter((texto) => {
+          const trecho = document.createRange();
+          trecho.selectNodeContents(texto);
+          const letras = trecho.getBoundingClientRect();
+          return (
+            letras.left < tira.left ||
+            letras.right > bot.left + 0.5 ||
+            letras.top < tira.top - 0.5 ||
+            letras.bottom > tira.bottom + 0.5
+          );
+        })
+        .map((texto) => texto.textContent ?? '?');
+    }),
+  );
+}
+
+test.describe('nada sai da fita', () => {
+  test('nome e tema compridos quebram antes do bot, com a letra em 16, 20 e 32 px', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await fitas(page).evaluateAll((todas) => {
+      for (const texto of todas.flatMap((fita) => [...fita.querySelectorAll('p, li')]))
+        texto.textContent = `Infraestrutura como ${'codigoeobservabilidade'.repeat(4)}`;
+    });
+
+    for (const letra of ['16px', '20px', '32px']) {
+      await page.evaluate(async (tamanho) => {
+        document.documentElement.style.fontSize = tamanho;
+        await document.fonts.ready;
+      }, letra);
+      for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+        await page.setViewportSize({ width, height: 720 });
+
+        expect(await foraDoLugar(page), `${width} px, letra ${letra}`).toEqual([]);
+        const sobra = await secao(page).evaluate((lugar) => lugar.scrollWidth - lugar.clientWidth);
+        expect(sobra, `sobra em ${width} px, letra ${letra}`).toBe(0);
+      }
+    }
   });
 
-  for (const letra of ['16px', '20px', '32px']) {
-    await page.evaluate((tamanho) => {
-      document.documentElement.style.fontSize = tamanho;
-    }, letra);
-    const sobra = await page
-      .locator(SECAO)
-      .evaluate((secao) => secao.scrollWidth - secao.clientWidth);
-    expect(sobra, `letra ${letra}`).toBe(0);
-  }
+  test('com o espaçamento de texto da WCAG 1.4.12, nada se perde', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(
+      page,
+      `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
+    );
+
+    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+      await page.setViewportSize({ width, height: 720 });
+
+      expect(await foraDoLugar(page), `${width} px`).toEqual([]);
+    }
+  });
+
+  test('controle: acusa o texto que entra embaixo do bot', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await acrescentarRegra(page, '.certificacoes-grupo { white-space: nowrap; font-size: 40rem }');
+
+    expect(await foraDoLugar(page)).toContain('Grupo A');
+  });
+});
+
+test.describe('acessibilidade da seção', () => {
+  test('no alto contraste, que tira o fundo, a fita continua com contorno', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto(`${site()}/pt/`);
+
+    const [contorno, pagina] = await fitas(page)
+      .first()
+      .evaluate((fita) => {
+        const tira = fita.querySelector('.certificacoes-tira');
+        if (!tira) throw new Error('fita sem tira');
+        return [
+          getComputedStyle(tira).outlineColor,
+          getComputedStyle(document.body).backgroundColor,
+        ];
+      });
+    expect(contorno).toMatch(/^rgb\(/);
+    expect(contorno).not.toBe(pagina);
+  });
+
+  test('a seção não tem violação do axe', async ({ page }) => {
+    const [caminho, width] = doProjeto({
+      celular: ['/pt/', 360],
+      tablet: ['/en/', 768],
+      desktop: ['/pt/', 1280],
+    } as const);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`${site()}${caminho}`);
+    await expect(fitas(page)).toHaveCount(4);
+
+    const { violations } = await new AxeBuilder({ page })
+      .include(SECAO)
+      .withTags(TAGS_DO_AXE)
+      .analyze();
+
+    expect(violations).toEqual([]);
+  });
 });
