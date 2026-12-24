@@ -537,7 +537,7 @@ test.describe('o nome', () => {
     expect(letras).toBe(1);
   }
 
-  test('com uma letra de reserva larga, o nome ocupa as linhas do desenho e nada salta quando a do site chega', async ({
+  test('com uma letra de reserva 25% maior que a do site, o nome ocupa as linhas do desenho', async ({
     page,
   }) => {
     await page.goto(`${site()}/pt/`);

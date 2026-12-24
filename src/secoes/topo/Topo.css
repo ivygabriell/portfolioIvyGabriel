@@ -106,9 +106,10 @@
 
 /* O nome passa na frente do avatar e dos desenhos, e com ele o anel do foco. As palavras ficam
    em linhas: no celular, a primeira numa linha e o resto na outra; a partir de 768 px, numa linha
-   só. O ajuste é a altura das maiúsculas da própria letra: não a muda, e traz a de reserva para o
-   tamanho dela. Sem ele, uma reserva larga quebraria em mais linhas, e a página saltaria quando a
-   letra do site chegasse. */
+   só. O ajuste é a altura das maiúsculas da própria letra do site: traz a de reserva para o
+   tamanho dela, e no celular o nome não salta quando a do site chega. Ele iguala a altura, e não a
+   largura: a partir de 1024 px, uma reserva larga para a altura, como a DejaVu, ainda pode ocupar
+   duas linhas (#184). */
 .topo-nome {
   position: relative;
   z-index: 1;
