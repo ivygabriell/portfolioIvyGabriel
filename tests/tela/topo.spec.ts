@@ -523,6 +523,41 @@ test.describe('o nome', () => {
       expect(await vaoEntreAsPalavras(page)).toBeLessThan(0.1);
     });
 
+  // Uma letra de reserva mais larga que a do site, como a do Linux: a do site a 125%, para o teste
+  // não depender das letras instaladas na máquina.
+  async function porAReservaLarga(pagina: Page): Promise<void> {
+    await acrescentarRegra(
+      pagina,
+      "@font-face { font-family: 'Reserva larga'; font-weight: 800; src: url('/fontes/bricolage-grotesque/800.woff2') format('woff2'); size-adjust: 125% }",
+    );
+    await acrescentarRegra(pagina, ".topo-nome { font-family: 'Reserva larga' !important }");
+    const letras = await pagina.evaluate(
+      async () => (await document.fonts.load("800 20px 'Reserva larga'")).length,
+    );
+    expect(letras).toBe(1);
+  }
+
+  test('com uma letra de reserva larga, o nome ocupa as linhas do desenho e nada salta quando a do site chega', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await porAReservaLarga(page);
+
+    await conferirONome(page, 'reserva larga');
+  });
+
+  test('controle: sem o ajuste do tamanho, a letra de reserva larga acrescenta linhas', async ({
+    page,
+  }) => {
+    const largura = doProjeto({ celular: 360, tablet: 768, desktop: 1280 });
+    await page.setViewportSize({ width: largura, height: 720 });
+    await page.goto(`${site()}/pt/`);
+    await porAReservaLarga(page);
+    await acrescentarRegra(page, '.topo-nome { font-size-adjust: none !important }');
+
+    expect((await medirONome(page)).linhas).toBeGreaterThan(linhasDoDesenho(largura));
+  });
+
   test('controle: acusa a porta em cima da última letra', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await comoONomeReal(page, 'pt');
