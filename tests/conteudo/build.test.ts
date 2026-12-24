@@ -4,6 +4,7 @@
 import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import projetoFicticio from '../fixtures/conteudo/projetos/projeto-ficticio';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
 
 let projeto: Projeto;
@@ -33,8 +34,10 @@ describe('npm run build com o conteúdo', () => {
     for (const idioma of ['pt', 'en']) {
       const html = readFileSync(join(projeto.raiz, `dist/${idioma}/index.html`), 'utf8');
       // O nome do cliente vai à página, e a autorização dele não.
-      expect(html).toContain('Mercado Fictício');
-      expect(html).not.toMatch(/2026-01-15|por e-mail/);
+      const { nome, autorizacao } = projetoFicticio.cliente;
+      expect(html).toContain(nome);
+      expect(html).not.toContain(autorizacao.data);
+      expect(html).not.toContain(autorizacao.forma);
     }
   });
 
@@ -80,6 +83,19 @@ describe('npm run build com o conteúdo', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(
       `${pasta}/site.ts: não deu para ler: confira a linha 3 e a anterior: pode faltar uma vírgula`,
+    );
+  });
+
+  it('uma palavra sem aspas falha, dizendo a linha', () => {
+    const pasta = 'conteudo-sem-aspas';
+    cpSync(resolve('tests/fixtures/conteudo'), join(projeto.raiz, pasta), { recursive: true });
+    projeto.escrever(`${pasta}/site.ts`, 'export default {\n  a: 1,\n  estado: concluido,\n};\n');
+
+    const r = projeto.npmRun('build', { ...PREVIA, CONTEUDO: pasta });
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(
+      `${pasta}/site.ts: não deu para ler: confira a linha 3: falta pôr uma palavra entre aspas`,
     );
   });
 

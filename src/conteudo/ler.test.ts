@@ -290,6 +290,17 @@ describe('motivoDe', () => {
     );
   });
 
+  it('a palavra sem aspas diz a linha e a palavra', () => {
+    const erro = Object.assign(new ReferenceError('concluido is not defined'), {
+      stack:
+        'ReferenceError: concluido is not defined\n    at file:///pasta/conteudo/projetos/loja.ts:3:11\n    at node:internal:702:24',
+    });
+
+    expect(motivoDe(erro)).toBe(
+      'confira a linha 3: falta pôr uma palavra entre aspas, ou ela é um true ou false com maiúscula (concluido is not defined)',
+    );
+  });
+
   it('sem a linha, diz para conferir o arquivo', () => {
     const erro = erroDeEscrita(
       "SyntaxError: Expected ',', got 'ident'\n    at node:internal:62:36",

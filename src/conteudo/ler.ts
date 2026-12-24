@@ -72,11 +72,16 @@ function listar(pasta: string, dentro = ''): { arquivos: string[]; links: string
 }
 
 /**
- * Por que o arquivo não abriu. O erro de escrita (uma vírgula ou uma aspa) vem do Node em inglês,
- * com a linha só no começo do stack: aqui ele diz a linha e o que conferir.
+ * Por que o arquivo não abriu. O erro de escrita vem do Node em inglês, com a linha só no stack:
+ * aqui ele diz a linha e o que conferir. Uma vírgula ou uma aspa a menos é um SyntaxError, e uma
+ * palavra sem aspas é um ReferenceError.
  */
 export function motivoDe(erro: unknown): string {
   if (!(erro instanceof Error)) return String(erro);
+  if (erro.name === 'ReferenceError') {
+    const linha = /\.ts:(\d+):\d+/.exec(erro.stack ?? '')?.[1];
+    return `confira ${linha ? `a linha ${linha}` : 'o arquivo'}: falta pôr uma palavra entre aspas, ou ela é um true ou false com maiúscula (${erro.message})`;
+  }
   if (erro.name !== 'SyntaxError') return erro.message;
   const linha = /^.*:(\d+)\n/.exec(erro.stack ?? '')?.[1];
   const onde = linha ? `confira a linha ${linha} e a anterior` : 'confira o arquivo';

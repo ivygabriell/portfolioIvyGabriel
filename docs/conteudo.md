@@ -37,10 +37,10 @@ conteudo/
 ## Quando o build aponta um erro
 
 - **As listas contam a partir do zero.** `paradas[0]` é a primeira parada, `paradas[1]` é a segunda, e `grupos[0].temas[2]` é o terceiro tema do primeiro grupo.
-- **"não deu para ler"** é um erro de escrita, e a mensagem diz a linha. Quase sempre falta uma vírgula no fim da linha anterior, ou uma aspa.
+- **"não deu para ler"** é um erro de escrita, e a mensagem diz a linha. Quase sempre falta uma vírgula no fim da linha anterior ou uma aspa, ou uma palavra ficou sem aspas, como `estado: concluido`. Só os números, `true` e `false` vão sem aspas.
 - **Um texto com apóstrofo vai entre aspas duplas:** `en: "I'm the one who decides."`, e não `en: 'I'm the one who decides.'`.
 - **Cada texto fica numa linha só.** Não aperte Enter no meio dele. No sobre mim, cada parágrafo é um item da lista.
-- **Corrija e rode de novo.** Às vezes um erro só aparece depois que outro do mesmo arquivo é corrigido.
+- **Corrija e rode de novo.** Às vezes um erro só aparece depois que outro é corrigido.
 
 ## Passo a passo: mudar uma habilidade de categoria
 
