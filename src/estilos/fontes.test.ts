@@ -7,6 +7,13 @@ import { expect, it } from 'vitest';
 
 const PASTA = 'public/fontes';
 
+// Fora desta condição, a raiz de quem navega sem JavaScript ficaria sempre com a letra do sistema.
+it('a letra do sistema na raiz vale só com JavaScript, e até ela ser marcada como parada', () => {
+  expect(readFileSync('src/estilos/fontes.css', 'utf8')).toMatch(
+    /@media \(scripting: enabled\) \{\s*html:not\(\[data-parada\]\) body:has\(> \.raiz\) \{/,
+  );
+});
+
 it('tem só as duas famílias do catálogo', () => {
   expect(readdirSync(PASTA).sort()).toEqual(['atkinson-hyperlegible-next', 'bricolage-grotesque']);
 });
