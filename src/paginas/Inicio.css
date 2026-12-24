@@ -20,6 +20,11 @@
   margin-left: 0;
 }
 
+/* A linha do texto não passa do que se lê bem. */
+.inicio :is(p, dl) {
+  max-width: 44rem;
+}
+
 /* O alvo de toque de 44 px, com a seta do navegador, que diz se está aberto. */
 .inicio summary {
   padding-block: var(--espaco-3);
@@ -45,6 +50,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  margin-top: var(--espaco-4);
   gap: var(--espaco-4);
 }
 

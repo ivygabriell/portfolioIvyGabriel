@@ -119,8 +119,8 @@ const nomeAutorizado = z
   .transform(({ nome }) => ({ nome }));
 
 /**
- * Os ícones desenhados para as categorias de habilidades (design-system.md, 2A). Sem ícone, a
- * categoria usa um neutro.
+ * Os ícones que uma categoria de habilidades pode pedir. O campo continua válido no conteúdo, mas o
+ * site ainda não o mostra.
  */
 export const ICONES = [
   'chaves',
@@ -132,11 +132,10 @@ export const ICONES = [
   'idiomas',
   'grafo',
 ] as const;
-export type Icone = (typeof ICONES)[number];
 
 /**
- * Uma categoria de habilidades. A marcada com rede: true vira o módulo escuro, com os itens
- * ligados em rede (2A); só uma pode ter a marca, e validar.ts acusa a segunda.
+ * Uma categoria de habilidades. A marcada com rede: true diz que os itens são ligados em rede; só
+ * uma pode ter a marca, e validar.ts acusa a segunda.
  */
 const categoria = z.strictObject({
   id: idDeCategoria,
