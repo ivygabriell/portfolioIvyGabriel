@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Os olhos (R-38): a conta, que é pura, e quem os move na página. O desenho no navegador está em
-// tests/tela/bots.spec.ts.
+// Os olhos (R-38): a conta, que é pura, e quem os move na página. No navegador, quem os confere é o
+// teste de tela de cada seção com bots.
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,14 +87,20 @@ describe('os olhos na página', () => {
     ['link', new DOMRect(50, 850, 100, 100)],
   ]);
 
-  function Cena({ ativos, comPeca = false }: { ativos: boolean; comPeca?: boolean }) {
+  interface Propriedades {
+    ativos: boolean;
+    comPeca?: boolean;
+    trocado?: boolean;
+    limiteVertical?: number;
+  }
+  function Cena({ ativos, comPeca = false, trocado = false, limiteVertical }: Propriedades) {
     const cena = useRef<HTMLDivElement>(null);
     const peca = useRef<HTMLParagraphElement>(null);
-    useOlhos(cena, ativos, comPeca ? peca : undefined);
+    useOlhos(cena, ativos, comPeca ? peca : undefined, { limiteVertical });
     return (
       <div>
         <div ref={cena}>
-          <Bot cor="builder" tamanho="projetos" />
+          <Bot key={String(trocado)} cor="builder" tamanho="projetos" />
           <p ref={peca} data-caixa="peca" />
         </div>
         <a href="#x" data-caixa="link">
@@ -108,6 +114,12 @@ describe('os olhos na página', () => {
     [...document.querySelectorAll('[data-olho]')].map((olho) => olho.getAttribute('d') ?? '');
   const DE_FRENTE_NOS_DOIS = [caminhoDoOlho(-1), caminhoDoOlho(1)];
   const direito = () => meio(olhos()[1] ?? '');
+  // O jsdom não sabe se o foco veio do teclado.
+  const focoDoTeclado = (veio: boolean) => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'matches').mockImplementation(
+      (seletor) => veio && seletor === ':focus-visible',
+    );
+  };
   const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
   const apontar = (tipo: string, x: number, y: number) =>
     document.dispatchEvent(new MouseEvent(tipo, { clientX: x, clientY: y }));
@@ -156,8 +168,7 @@ describe('os olhos na página', () => {
   it('no teclado, olham para quem tem o foco, também quando a página rola', () => {
     render(<Cena ativos />);
     const link = document.querySelector('a');
-    // O jsdom não sabe se o foco veio do teclado.
-    vi.spyOn(HTMLAnchorElement.prototype, 'matches').mockReturnValue(true);
+    focoDoTeclado(true);
     act(() => link?.focus());
     passar(1000);
     expect(direito().y).toBeGreaterThan(110);
@@ -172,7 +183,7 @@ describe('os olhos na página', () => {
   it('o foco que não veio do teclado não conta', () => {
     render(<Cena ativos />);
     apontar('pointermove', 1000, 100);
-    vi.spyOn(HTMLAnchorElement.prototype, 'matches').mockReturnValue(false);
+    focoDoTeclado(false);
     act(() => document.querySelector('a')?.focus());
 
     passar(1000);
@@ -180,8 +191,34 @@ describe('os olhos na página', () => {
     expect(direito().y).toBeCloseTo(100, 0);
   });
 
+  it('o bot que entra depois também segue o ponteiro', () => {
+    const { rerender } = render(<Cena ativos />);
+    apontar('pointermove', 1000, 100);
+    passar(100);
+    rerender(<Cena ativos trocado />);
+    expect(olhos()).toEqual(DE_FRENTE_NOS_DOIS);
+
+    passar(1000);
+
+    expect(direito().x).toBeGreaterThan(meio(caminhoDoOlho(1)).x + 5);
+  });
+
+  it('com o limite vertical, um alvo longe embaixo conta como perto', () => {
+    const { rerender } = render(<Cena ativos />);
+    apontar('pointermove', 100, 1000);
+    passar(1000);
+    const semLimite = direito().y;
+
+    rerender(<Cena ativos limiteVertical={60} />);
+    passar(2000);
+
+    expect(direito().y).toBeGreaterThan(101);
+    expect(direito().y).toBeLessThan((100 + semLimite) / 2);
+  });
+
   it('piscam, e abrem de novo', () => {
     render(<Cena ativos />);
+    apontar('pointermove', 100, 100);
     const alturas: number[] = [];
 
     for (let quadro = 0; quadro < 400; quadro += 1) {
@@ -223,7 +260,7 @@ describe('os olhos na página', () => {
 describe('sem ninguém para olhar', () => {
   beforeEach(() => vi.resetModules());
 
-  async function abrir(quantos: number, comPeca: boolean) {
+  async function abrir(quantos: number, comPeca: boolean, focado?: HTMLElement) {
     const { useOlhos: useOlhosNovo } = await import('./olhos');
     const { Bot: BotNovo } = await import('./Bot');
     function Cena() {
@@ -247,6 +284,7 @@ describe('sem ninguém para olhar', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ) {
+      if (this === focado) return new DOMRect(0, 900, 100, 100);
       const fila = [...document.querySelectorAll('[data-bot]')].indexOf(this);
       return fila < 0 ? new DOMRect(0, 900, 100, 100) : new DOMRect(fila * 400, 0, 100, 100);
     });
@@ -272,6 +310,19 @@ describe('sem ninguém para olhar', () => {
 
   it('com a peça da seção, olha para ela', async () => {
     const [bot] = await abrir(1, true);
+
+    expect(bot?.y).toBeGreaterThan(110);
+  });
+
+  // Pelo Tab, o foco chega antes de a seção aparecer, quando ainda não há ouvinte.
+  it('com o foco do teclado já num link, olha para ele', async () => {
+    const link = document.body.appendChild(document.createElement('a'));
+    link.href = '#x';
+    link.focus();
+    vi.spyOn(link, 'matches').mockImplementation((seletor) => seletor === ':focus-visible');
+
+    const [bot] = await abrir(1, false, link);
+    link.remove();
 
     expect(bot?.y).toBeGreaterThan(110);
   });
