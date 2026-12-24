@@ -1266,7 +1266,7 @@ test.describe('botões no alto contraste', () => {
       const folha = document.styleSheets[0];
       folha?.insertRule('.topo-curriculo { border-style: none !important }', folha.cssRules.length);
       folha?.insertRule(
-        '.copiar-email-botao { color: Canvas !important; background: Canvas !important }',
+        '.copiar-email .botao { color: Canvas !important; background: Canvas !important }',
         folha.cssRules.length,
       );
     });
