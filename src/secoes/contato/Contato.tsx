@@ -1,53 +1,59 @@
-// A seção de contato (R-06 e R-12): o e-mail, que abre o programa de e-mail, o botão de copiar, o
-// currículo e os dois perfis. Só o copiar é uma ilha; o resto funciona sem JavaScript.
+// A seção de contato (R-06 e R-12): a seção inteira é o rosto de um bot, com o e-mail na testa e as
+// opções embaixo dele. O título, a frase e o e-mail são HTML; as opções e os olhos são a ilha
+// (Rosto.tsx), que já sai do build com tudo o que funciona sem JavaScript.
 import { TEXTOS } from '../../idiomas/textos';
 import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
-import { LinkDoCurriculo } from '../../paginas/LinkDoCurriculo';
 import { Secao, type PropriedadesDaSecao } from '../Secao';
-import { EMAIL, type PropriedadesDoCopiarEmail } from './CopiarEmail';
+import { EMAIL } from './CopiarEmail';
+import { Rosto, type Perfil, type PropriedadesDoRosto } from './Rosto';
+
+// Até quantas letras a conta do Contato.css lê: dois algarismos.
+const MAXIMO_DE_LETRAS = 99;
 
 export function Contato({ idioma, conteudo, curriculo }: PropriedadesDaSecao) {
-  const textos = TEXTOS[idioma];
+  const { contato, topo } = TEXTOS[idioma];
   const { email, linkedin, github } = conteudo.site.contato;
-  const copiar: PropriedadesDoCopiarEmail = {
-    copiar: textos.contato.copiar,
-    copiado: textos.contato.copiado,
-    naoCopiado: textos.contato.naoCopiado,
+  // O tamanho do e-mail sai do número de letras dele. Sem style no HTML, o número vai em dois
+  // atributos, um por algarismo, que o CSS sabe ler: 20 letras são '2' e '0'.
+  const [dezenas, unidades] = String(Math.min(email.length, MAXIMO_DE_LETRAS)).padStart(2, '0');
+  const perfis: Perfil[] = [];
+  if (linkedin) perfis.push({ opcao: 'linkedin', nome: 'LinkedIn', endereco: linkedin });
+  if (github) perfis.push({ opcao: 'github', nome: 'GitHub', endereco: github });
+  const rosto: PropriedadesDoRosto = {
+    copiar: contato.copiar,
+    copiado: contato.copiado,
+    naoCopiado: contato.naoCopiado,
+    textoDoCurriculo: topo.curriculo,
+    curriculo,
+    perfis,
   };
-  const links = [
-    ['LinkedIn', linkedin],
-    ['GitHub', github],
-  ].filter((link): link is [string, string] => Boolean(link[1]));
 
   return (
-    <Secao id="contato" idioma={idioma} frase={textos.contato.abertura}>
-      <div className="contato inicio-simples inicio-coluna">
-        <p className="rotulo">{textos.rodape.email}</p>
-        <a id={EMAIL} className="link" href={`mailto:${email}`}>
-          {email}
-        </a>
-        <div className="copiar-email">
-          <LugarDaIlha secao="contato" propriedades={copiar} />
-        </div>
-        {curriculo && (
-          <LinkDoCurriculo
-            curriculo={curriculo}
-            texto={textos.topo.curriculo}
-            className="botao botao-principal"
+    <div className="contato">
+      <Secao id="contato" idioma={idioma}>
+        <p className="contato-frase">{contato.abertura}</p>
+        <p className="contato-testa">
+          <a
+            id={EMAIL}
+            className="contato-email"
+            href={`mailto:${email}`}
+            data-dezenas={dezenas}
+            data-unidades={unidades}
+          >
+            {email}
+          </a>
+        </p>
+        <LugarDaIlha secao="contato" propriedades={rosto}>
+          <Rosto
+            copiar={rosto.copiar}
+            copiado={rosto.copiado}
+            naoCopiado={rosto.naoCopiado}
+            textoDoCurriculo={rosto.textoDoCurriculo}
+            curriculo={rosto.curriculo}
+            perfis={rosto.perfis}
           />
-        )}
-        {links.length > 0 && (
-          <ul className="contato-links inicio-fila">
-            {links.map(([nome, href]) => (
-              <li key={nome}>
-                <a className="link link-externo" href={href}>
-                  {nome}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Secao>
+        </LugarDaIlha>
+      </Secao>
+    </div>
   );
 }

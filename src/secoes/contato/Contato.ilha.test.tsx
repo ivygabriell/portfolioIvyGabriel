@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// O botão de copiar o e-mail, montado como o carregador o monta (src/ilhas/carregador.ts).
-import { screen, waitFor } from '@testing-library/react';
+// O rosto do contato, montado como o carregador o monta (src/ilhas/carregador.ts): o copiar, a opção
+// ligada e o passeio. As cores e os olhos na tela são de tests/tela/contato.spec.ts.
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { carregarConteudo } from '../../conteudo/ler';
 import { porNaPagina } from '../../ilhas/apoio-dos-testes';
 import { Contato } from './Contato';
@@ -10,28 +11,56 @@ import { montar } from './Contato.ilha';
 
 const botao = (nome: string) => screen.findByRole('button', { name: nome });
 
+// O jsdom não tem o IntersectionObserver nem o matchMedia: o teste diz se a seção está na tela, e se
+// a pessoa pediu menos movimento.
+let menosMovimento = false;
+let porNaTela: (naTela: boolean) => void = () => {};
+
+beforeEach(() => {
+  menosMovimento = false;
+  vi.stubGlobal('matchMedia', () => ({
+    matches: menosMovimento,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(avisar: (entradas: { isIntersecting: boolean }[]) => void) {
+        porNaTela = (naTela) => act(() => avisar([{ isIntersecting: naTela }]));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  getSelection()?.removeAllRanges();
+});
+
+const CURRICULO = { endereco: '/curriculo/pt.pdf', arquivo: 'nome-legivel' };
+
+async function abrirOContato(): Promise<HTMLElement> {
+  const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  porNaPagina(<Contato idioma="pt" conteudo={conteudo.valor} curriculo={CURRICULO} />);
+  const lugar = document.querySelector<HTMLElement>('[data-ilha="contato"]');
+  if (!lugar) throw new Error('a seção não tem o lugar da ilha');
+  return lugar;
+}
+
 describe('ilha do copiar e-mail (R-06)', () => {
   const COPIADO = 'E-mail copiado.';
   const NAO_COPIADO = 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.';
 
-  async function abrirOContato(): Promise<HTMLElement> {
-    const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
-    if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
-    porNaPagina(<Contato idioma="pt" conteudo={conteudo.valor} />);
-    const lugar = document.querySelector<HTMLElement>('[data-ilha="contato"]');
-    if (!lugar) throw new Error('a seção não tem o lugar da ilha');
-    return lugar;
-  }
-
-  afterEach(() => {
-    document.body.replaceChildren();
-    vi.restoreAllMocks();
-    getSelection()?.removeAllRanges();
-  });
-
   it('no HTML do build não há botão nem mensagem; com a ilha, o botão aparece, e a região vazia', async () => {
     const lugar = await abrirOContato();
-    expect(lugar.childNodes).toHaveLength(0);
+    expect(lugar.querySelector('button, [role="status"]')).toBeNull();
     // O e-mail não vai junto com os textos da ilha: ela o lê do link.
     expect(lugar.dataset.propriedades).not.toContain('@');
 
@@ -139,5 +168,150 @@ describe('ilha do copiar e-mail (R-06)', () => {
 
     expect(screen.getByRole('status').textContent).toBe(COPIADO);
     expect(getSelection()?.toString()).toBe('');
+  });
+
+  it('o aviso sai da tela sozinho', async () => {
+    const lugar = await abrirOContato();
+    const usuario = userEvent.setup();
+    montar(lugar);
+    await usuario.click(await botao('Copiar e-mail'));
+    await screen.findByText(COPIADO);
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''), { timeout: 4000 });
+  });
+});
+
+/** O texto da opção ligada: tem de haver uma só. */
+function ligada(): string {
+  const ligadas = [...document.querySelectorAll('[data-ligada="true"]')];
+  expect(ligadas).toHaveLength(1);
+  return ligadas[0]?.textContent ?? '';
+}
+
+describe('a opção ligada (R-06)', () => {
+  async function montarOContato(): Promise<void> {
+    montar(await abrirOContato());
+    await botao('Copiar e-mail');
+  }
+
+  it('começa no copiar', async () => {
+    await montarOContato();
+
+    expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it('segue o ponteiro, e a última olhada fica ligada quando ele sai', async () => {
+    await montarOContato();
+    const usuario = userEvent.setup();
+
+    await usuario.hover(screen.getByRole('link', { name: 'LinkedIn' }));
+    expect(ligada()).toBe('LinkedIn');
+
+    await usuario.unhover(screen.getByRole('link', { name: 'LinkedIn' }));
+    expect(ligada()).toBe('LinkedIn');
+  });
+
+  it('segue o foco do teclado', async () => {
+    await montarOContato();
+
+    act(() => screen.getByRole('link', { name: 'GitHub' }).focus());
+
+    expect(ligada()).toBe('GitHub');
+  });
+
+  it('com menos movimento, continua respondendo', async () => {
+    menosMovimento = true;
+    await montarOContato();
+
+    act(() => screen.getByRole('link', { name: 'Currículo (PDF)' }).focus());
+
+    expect(ligada()).toBe('Currículo (PDF)');
+  });
+});
+
+describe('o passeio pelas opções', () => {
+  const PASSO = 2600;
+  const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  async function montarNaTela(): Promise<void> {
+    const lugar = await abrirOContato();
+    vi.useFakeTimers();
+    act(() => montar(lugar));
+    porNaTela(true);
+  }
+
+  it('passa pelas quatro, uma vez, e para no copiar', async () => {
+    await montarNaTela();
+    const vistas = [ligada()];
+    passar(PASSO);
+    vistas.push(ligada());
+    passar(PASSO);
+    vistas.push(ligada());
+    passar(PASSO);
+    vistas.push(ligada());
+    passar(PASSO);
+    vistas.push(ligada());
+
+    expect(vistas).toEqual([
+      'Copiar e-mail',
+      'Currículo (PDF)',
+      'LinkedIn',
+      'GitHub',
+      'Copiar e-mail',
+    ]);
+    passar(10 * PASSO);
+    expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it('não começa fora da tela', async () => {
+    await montarNaTela();
+    porNaTela(false);
+
+    passar(3 * PASSO);
+
+    expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it('não começa com o pedido de menos movimento', async () => {
+    menosMovimento = true;
+    await montarNaTela();
+
+    passar(3 * PASSO);
+
+    expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it.each([
+    ['ponteiro', () => fireEvent.pointerMove(screen.getByRole('heading', { name: 'Contato' }))],
+    ['toque', () => fireEvent.pointerDown(screen.getByRole('heading', { name: 'Contato' }))],
+    ['foco', () => screen.getByRole('heading', { name: 'Contato' }).focus()],
+  ])('para de vez no primeiro %s na seção', async (_gesto, fazer) => {
+    await montarNaTela();
+    passar(PASSO);
+
+    act(fazer);
+    passar(10 * PASSO);
+
+    expect(ligada()).toBe('Currículo (PDF)');
+  });
+
+  it('não começa se o foco já estava na seção', async () => {
+    const lugar = await abrirOContato();
+    screen.getByRole('heading', { name: 'Contato' }).focus();
+    vi.useFakeTimers();
+    act(() => montar(lugar));
+    porNaTela(true);
+
+    passar(3 * PASSO);
+
+    expect(ligada()).toBe('Copiar e-mail');
+  });
+
+  it('o leitor de tela não ouve as trocas', async () => {
+    await montarNaTela();
+
+    passar(2 * PASSO);
+
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 });
