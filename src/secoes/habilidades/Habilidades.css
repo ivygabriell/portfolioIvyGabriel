@@ -310,6 +310,8 @@
 
   .habilidades[data-baguncada] .habilidades-nome {
     opacity: 0;
+    /* Uma peça pode parar no lugar dele: o mouse pega a peça, e não o nome. */
+    pointer-events: none;
   }
 
   .habilidades[data-baguncada],

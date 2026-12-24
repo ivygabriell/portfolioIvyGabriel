@@ -385,6 +385,31 @@ test.describe('bagunçar e montar', () => {
     expect(await pecas(page)).toEqual(montadas);
   });
 
+  // Uma peça pode parar em cima do lugar de um nome que saiu da vista.
+  test('com as peças no chão, o nome escondido de uma categoria não barra o mouse', async ({
+    page,
+  }) => {
+    await abrirMontada(page);
+    const queBarram = () =>
+      page.locator('.habilidades-nome').evaluateAll((nomes) =>
+        nomes
+          .filter((nome) => {
+            nome.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const { x, y, width, height } = nome.getBoundingClientRect();
+            return document.elementsFromPoint(x + width / 2, y + height / 2).includes(nome);
+          })
+          .map((nome) => nome.textContent),
+      );
+    expect(await queBarram(), 'controle: montada, o mouse encontra os nomes').toEqual(
+      CATEGORIAS.pt,
+    );
+
+    await botao(page, 'Bagunçar').click();
+    await pecasParadas(page);
+
+    expect(await queBarram()).toEqual([]);
+  });
+
   test('com o mouse, uma peça solta pode ser arrastada', async ({ page }) => {
     await abrirMontada(page);
     await botao(page, 'Bagunçar').click();
