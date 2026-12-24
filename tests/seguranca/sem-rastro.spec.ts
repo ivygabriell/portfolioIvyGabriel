@@ -28,24 +28,33 @@ interface UsoDaIlha {
   efeito: string;
 }
 
-// Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava no HTML
-// do build, ou na tela antes do clique: ele prova que a ilha montou e respondeu.
-async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): Promise<void> {
-  const pagina = ilha.page();
-  const nome = await ilha.getAttribute('data-ilha');
-  const html = await (await pagina.request.get(pagina.url())).text();
-  const jaNoHtml = await pagina.evaluate(
-    ([texto = '', seletor = '']) =>
-      new DOMParser().parseFromString(texto, 'text/html').querySelector(seletor) !== null,
-    [html, `[data-ilha="${nome}"] :is(${efeito})`],
+// Quantas vezes o seletor aparece na página como o build a gerou, sem nenhum script nem estilo.
+async function contarNoHtml(pagina: Page, seletor: string): Promise<number> {
+  const parada = await pagina.context().newPage();
+  await parada.route('**/*', (rota) =>
+    rota.request().resourceType() === 'document'
+      ? rota.fallback()
+      : rota.fulfill({ status: 200, body: '' }),
   );
-  expect(jaNoHtml, 'o efeito da ilha já está no HTML do build').toBe(false);
+  await parada.goto(pagina.url());
+  const quantos = await parada.locator(seletor).count();
+  await parada.close();
+  return quantos;
+}
 
+// Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava lá: na
+// tela antes do clique ou, na ilha sem o que clicar, no HTML do build. Assim ele prova que a ilha
+// montou e respondeu.
+async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): Promise<void> {
   await ilha.evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
   if (acionar) {
     await expect(ilha.locator(acionar).first(), 'a ilha montou').toBeVisible();
     await expect(ilha.locator(efeito), 'o efeito antes do uso').toHaveCount(0);
     await ilha.locator(acionar).first().click();
+  } else {
+    const nome = (await ilha.getAttribute('data-ilha')) ?? '';
+    const noHtml = await contarNoHtml(ilha.page(), `[data-ilha="${nome}"] :is(${efeito})`);
+    expect(noHtml, 'o efeito já está no HTML do build').toBe(0);
   }
   await expect(ilha.locator(efeito).first(), 'a ilha respondeu').toBeVisible();
 }
@@ -557,7 +566,9 @@ test.describe('controle positivo', () => {
     // Uma ilha com o efeito já no HTML: o menu traz a lista de links do build.
     await expect(
       usarAIlhaDaSecao(page.locator('[data-ilha="menu"]'), { efeito: 'a' }),
-    ).rejects.toThrow('já está no HTML do build');
+    ).rejects.toThrow('o efeito já está no HTML do build');
+    // A ilha sem o que clicar que responde de verdade: o botão do contato só existe montado.
+    await usarAIlhaDaSecao(contato, { efeito: 'button' });
   });
 
   // O pedido do arquivo da ilha fica sem resposta: nada quebra na página, e ela só não monta.
