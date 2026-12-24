@@ -101,8 +101,22 @@ describe('bagunçar e montar', () => {
     passar(5000);
 
     expect(botao('Montar tudo')).toBeDefined();
-    expect(descida('Java')).toBeGreaterThan(200);
-    expect(descida('Scrum')).toBeGreaterThan(200);
+    // 600 da seção, menos 3 do traço do chão, 15 de meia peça e 115 do meio do lugar dela.
+    expect(descida('Java')).toBeCloseTo(467, 0);
+    expect(descida('Scrum')).toBeCloseTo(467, 0);
+  });
+
+  it('com a pilha parada, a animação descansa', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.click(botao('Bagunçar'));
+    passar(7000);
+
+    // Se a animação ainda escrevesse a posição, a peça voltaria para o chão.
+    item('Java').style.transform = 'none';
+    passar(1000);
+
+    expect(item('Java').style.transform).toBe('none');
   });
 
   it('o mesmo botão devolve cada peça ao lugar dela', async () => {
@@ -193,9 +207,33 @@ describe('escolher uma categoria', () => {
 
     expect(ligadas()).toEqual(['Frameworks']);
     expect(destaque()).toBe('Frameworks');
+    // O nome grande repete o botão ligado: quem ouve a página não precisa dele.
+    expect(document.querySelector('.habilidades-destaque')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
     expect(botao('Montar tudo')).toBeDefined();
     expect(descida('Java')).toBeGreaterThan(200);
     expect(descida('React')).toBeLessThan(100);
+  });
+
+  it('as peças dela ficam em fileiras: lado a lado, e na linha de baixo quando não cabem', async () => {
+    // Na lista de 180 px cabem duas peças de 80, com 8 entre elas.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'LI' ? 80 : 180;
+    });
+    const usuario = await abrir();
+    porNaTela(true);
+
+    await usuario.click(botao('Linguagens'));
+    passar(4000);
+
+    expect(['Java', 'TypeScript', 'SQL'].map((nome) => item(nome).style.transform)).toEqual([
+      'translate(0px, 38px) rotate(0rad)',
+      'translate(88px, 38px) rotate(0rad)',
+      'translate(0px, 76px) rotate(0rad)',
+    ]);
   });
 
   it('escolher outra troca o destaque', async () => {
@@ -270,15 +308,67 @@ describe('o bot', () => {
     expect(corDoBot()).toBe('lead');
   });
 
-  it('vai para a categoria escolhida, na cor dela, e fica ali', async () => {
+  // O botão de cada categoria num lugar: o meio do i-ésimo fica em 100 × i + 40.
+  function porOsBotoesEmFila() {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const botoes = [...(this.parentElement?.querySelectorAll('button') ?? [])];
+      return this.tagName === 'BUTTON' ? 100 * botoes.findIndex((outro) => outro === this) : 100;
+    });
+  }
+
+  it('pula para o meio do botão escolhido, e a faixa rola até ele', async () => {
+    const usuario = await abrir();
+    porOsBotoesEmFila();
+    porNaTela(true);
+
+    await usuario.click(botao('Frameworks'));
+
+    expect(corDoBot()).toBe('topo');
+    expect(document.querySelector<HTMLElement>('.habilidades-bot')?.style.translate).toBe('340px');
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(1);
+    expect(Element.prototype.scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'smooth' });
+  });
+
+  it('fica na escolhida, também depois que o ponteiro e o foco saem da faixa', async () => {
     const usuario = await abrir();
     porNaTela(true);
 
-    await usuario.click(botao('IA Aplicada'));
-    expect(corDoBot()).toBe('lead');
-
+    await usuario.click(botao('Frameworks'));
+    await usuario.unhover(botao('Frameworks'));
+    act(() => botao('Frameworks').blur());
     passar(6000);
-    expect(corDoBot()).toBe('lead');
+
+    expect(corDoBot()).toBe('topo');
+  });
+
+  it('com tudo montado, o botão em que ele pisa fica na cor dele; bagunçado, nenhum', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    const pisados = () =>
+      [...document.querySelectorAll('[data-com-o-bot]')].map(({ textContent }) => textContent);
+
+    expect(pisados()).toEqual(['Linguagens']);
+    passar(1600);
+    expect(pisados()).toEqual(['Linguagens']);
+    passar(100);
+    expect(pisados()).toEqual(['Engenharia de Software']);
+
+    await usuario.click(botao('Bagunçar'));
+    expect(pisados()).toEqual([]);
+  });
+
+  it('o passeio não rola de volta a faixa que a pessoa rolou', async () => {
+    await abrir();
+    porNaTela(true);
+    fireEvent.wheel(screen.getByRole('group', { name: 'Categorias' }));
+    vi.mocked(Element.prototype.scrollTo).mockClear();
+
+    passar(1700);
+
+    expect(corDoBot()).toBe('designer');
+    expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
   });
 
   it('não passeia com o foco do teclado numa categoria, nem fora da tela', async () => {
@@ -332,6 +422,38 @@ describe('arrastar uma peça', () => {
     fireEvent.pointerUp(window);
     passar(4000);
     expect(descida('Java')).toBeGreaterThan(200);
+  });
+
+  it('com o arrasto cancelado, a peça cai', async () => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.click(botao('Bagunçar'));
+    passar(4000);
+    fireEvent.pointerDown(item('Java'), { pointerType: 'mouse', button: 0 });
+    fireEvent.pointerMove(window, { clientX: 140, clientY: 150 });
+    passar(1000);
+
+    fireEvent.pointerCancel(window);
+    passar(4000);
+
+    expect(descida('Java')).toBeGreaterThan(200);
+  });
+
+  it.each([
+    ['o dedo', { pointerType: 'touch', button: 0 }],
+    ['o botão direito', { pointerType: 'mouse', button: 2 }],
+  ])('%s não puxa a peça', async (_quem, ponteiro) => {
+    const usuario = await abrir();
+    porNaTela(true);
+    await usuario.click(botao('Bagunçar'));
+    passar(7000);
+    const noChao = descida('Java');
+
+    fireEvent.pointerDown(item('Java'), ponteiro);
+    fireEvent.pointerMove(window, { clientX: 140, clientY: 150 });
+    passar(500);
+
+    expect(descida('Java')).toBe(noChao);
   });
 
   it('com tudo montado, a peça não sai do lugar', async () => {

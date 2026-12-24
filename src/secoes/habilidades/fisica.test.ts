@@ -64,6 +64,12 @@ describe('uma peça', () => {
     expect(ondeEsta(peca).angulo).toBeCloseTo(0, 1);
   });
 
+  it('inclinada além de 90 graus, a peça se lê do outro lado', () => {
+    const peca = criarPeca({ x: 0, y: 0, angulo: 2.5, largura: 90, altura: 30 });
+
+    expect(ondeEsta(peca).angulo).toBeCloseTo(2.5 - Math.PI);
+  });
+
   it('com a parede no caminho, não sai da caixa', () => {
     const peca = criarPeca({ x: 5, y: 50, angulo: 0, largura: 90, altura: 30 });
 

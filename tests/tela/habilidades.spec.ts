@@ -26,14 +26,23 @@ const LARGURAS = {
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 
-// Os scripts do site chegam vazios, como em tests/tela/estrutura.spec.ts. A lista guarda os
-// que chegaram vazios, para o teste provar que houve o que bloquear.
+// Os scripts do site chegam vazios, e a folha, com as perguntas de scripting já respondidas, como em
+// tests/tela/estrutura.spec.ts. A lista guarda os que chegaram vazios, para o teste provar que houve
+// o que bloquear.
 async function semJavaScript(pagina: Page): Promise<string[]> {
   const bloqueados: string[] = [];
-  await pagina.route(`${site()}/**`, (rota) => {
-    if (rota.request().resourceType() !== 'script') return rota.fallback();
-    bloqueados.push(new URL(rota.request().url()).pathname);
-    return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  await pagina.route(`${site()}/**`, async (rota) => {
+    const tipo = rota.request().resourceType();
+    if (tipo === 'script') {
+      bloqueados.push(new URL(rota.request().url()).pathname);
+      return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    }
+    if (tipo !== 'stylesheet') return rota.fallback();
+    const resposta = await rota.fetch();
+    const folha = await resposta.text();
+    const body = folha.replaceAll(/\(scripting: ?enabled\)/g, '(width < 0px)');
+    if (body === folha) throw new Error('a folha do site não pergunta por scripting');
+    return rota.fulfill({ response: resposta, body });
   });
   return bloqueados;
 }
@@ -103,6 +112,9 @@ test.describe('categorias e itens (R-11)', () => {
     for (const item of await categorias.getByRole('listitem').all())
       await expect(item).toBeVisible();
     await expect(habilidades.getByText(/Em breve|Coming soon/)).toHaveCount(0);
+    // O lugar guardado para os botões só existe para quem vai ganhar os botões.
+    for (const lugar of ['.habilidades-acao', '.habilidades-lugar-da-faixa'])
+      await expect(habilidades.locator(lugar)).toBeVisible({ visible: comJavaScript });
   });
 });
 
@@ -119,22 +131,26 @@ async function grade(pagina: Page) {
 }
 
 test.describe('a grade de cada largura (05-habilidades-parado)', () => {
+  // As duas quebras do CSS, 600 e 1000 px, dos dois lados.
   test('o nome fica em cima dos itens no celular e no desktop, e ao lado no tablet', async ({
     page,
   }) => {
-    const esperado = doProjeto({
-      celular: { colunas: 1, aoLado: false, embaixo: true },
-      tablet: { colunas: 1, aoLado: true, embaixo: false },
-      desktop: { colunas: 3, aoLado: false, embaixo: true },
+    const { larguras, colunas, ...lugar } = doProjeto({
+      celular: { larguras: [360, 599], colunas: 1, aoLado: false, embaixo: true },
+      tablet: { larguras: [600, 768, 999], colunas: 1, aoLado: true, embaixo: false },
+      desktop: { larguras: [1000, 1280], colunas: 3, aoLado: false, embaixo: true },
     });
     await page.goto(`${site()}/pt/`);
 
-    const categorias = await grade(page);
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 720 });
+      const categorias = await grade(page);
 
-    expect(categorias).toHaveLength(8);
-    expect(new Set(categorias.map(({ x }) => x)).size, 'colunas').toBe(esperado.colunas);
-    for (const { aoLado, embaixo } of categorias)
-      expect({ aoLado, embaixo }).toEqual({ aoLado: esperado.aoLado, embaixo: esperado.embaixo });
+      expect(categorias).toHaveLength(8);
+      expect(new Set(categorias.map(({ x }) => x)).size, `colunas em ${width} px`).toBe(colunas);
+      for (const { aoLado, embaixo } of categorias)
+        expect({ aoLado, embaixo }, `${width} px`).toEqual(lugar);
+    }
   });
 });
 
@@ -276,6 +292,8 @@ interface Peca {
   y: number;
   direita: number;
   embaixo: number;
+  /** Quanto os cantos do retângulo medido passam da peça, que é redonda, mais 1 px da conta. */
+  folga: number;
 }
 /** Onde cada peça está na seção, em px inteiros. */
 const pecas = (pagina: Page) =>
@@ -283,7 +301,9 @@ const pecas = (pagina: Page) =>
     const daSecao = secao.getBoundingClientRect();
     return [...secao.querySelectorAll('li')].map((item) => {
       const { left, top, right, bottom } = item.getBoundingClientRect();
+      const { a, b } = new DOMMatrix(getComputedStyle(item).transform);
       return {
+        folga: Math.ceil((item.offsetHeight / 2) * (Math.abs(a) + Math.abs(b) - 1) + 1),
         nome: item.textContent ?? '',
         x: Math.round(left - daSecao.left),
         y: Math.round(top - daSecao.top),
@@ -293,8 +313,12 @@ const pecas = (pagina: Page) =>
     });
   });
 
-/** Espera as peças pararem: duas leituras seguidas iguais. */
+// As peças fora do lugar delas.
+const forasDoLugar = (pagina: Page) => pagina.locator('.habilidades li[style*="translate"]');
+
+/** Espera as peças saírem do lugar e pararem: duas leituras seguidas iguais. */
 async function pecasParadas(pagina: Page): Promise<Peca[]> {
+  await expect(forasDoLugar(pagina)).not.toHaveCount(0);
   let antes: Peca[] = [];
   let agora: Peca[] = [];
   await expect(async () => {
@@ -341,21 +365,21 @@ test.describe('bagunçar e montar', () => {
     const caidas = await pecasParadas(page);
 
     const { clientWidth, clientHeight } = await tamanhoDaSecao(page);
-    // A caixa medida é a do retângulo: numa peça inclinada, os cantos dele, que são redondos e não se
-    // veem, passam até 8 px da peça.
     const deFora = caidas.filter(
-      ({ x, direita, embaixo }) =>
-        x < -8 || direita > clientWidth + 8 || embaixo > clientHeight + 8,
+      ({ x, direita, embaixo, folga }) =>
+        x < -folga || direita > clientWidth + folga || embaixo > clientHeight - 3 + folga,
     );
     expect(deFora, 'peças fora da caixa').toEqual([]);
-    // Todas desceram, menos as que já estavam no chão.
-    expect(caidas[0]?.y).toBeGreaterThan((montadas[0]?.y ?? 0) + 50);
+    // A pilha está no chão, em cima do traço de 3 px, e não parada no ar.
+    const maisBaixa = Math.max(...caidas.map(({ embaixo, folga }) => embaixo - folga + 1));
+    expect(Math.abs(maisBaixa - (clientHeight - 3)), 'do chão').toBeLessThanOrEqual(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     // Para o leitor de tela, nada mudou de ordem.
     await expect(page.locator('.habilidades li')).toHaveText(ordem);
 
     await botao(page, 'Montar tudo').click();
-    expect(await pecasParadas(page)).toEqual(montadas);
+    await expect(forasDoLugar(page)).toHaveCount(0);
+    expect(await pecas(page)).toEqual(montadas);
   });
 
   test('com o mouse, uma peça solta pode ser arrastada', async ({ page }) => {
@@ -397,6 +421,19 @@ test.describe('escolher uma categoria', () => {
     const escolhidas = paradas.filter((peca) => DA_IA.includes(peca.nome));
     const outras = paradas.filter((peca) => !DA_IA.includes(peca.nome));
     expect(escolhidas).toHaveLength(8);
+    await expect(botao(page, 'Build it all')).toBeVisible();
+    await expect(secao(page, 'Skills').getByRole('group', { name: 'Categories' })).toBeVisible();
+    // Em fileiras: nenhuma passa da tela, nem fica em cima de outra.
+    for (const { x, direita } of escolhidas) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(direita).toBeLessThanOrEqual(width);
+    }
+    const juntas = escolhidas.flatMap((p, i) =>
+      escolhidas
+        .slice(i + 1)
+        .filter((q) => p.x < q.direita && q.x < p.direita && p.y < q.embaixo && q.y < p.embaixo),
+    );
+    expect(juntas).toEqual([]);
     const nomeAte = await nome.evaluate(
       (elemento) => (elemento as HTMLElement).offsetTop + (elemento as HTMLElement).offsetHeight,
     );
@@ -419,7 +456,8 @@ test.describe('escolher uma categoria', () => {
     await page.keyboard.press('Space');
     await expect(frameworks).toHaveAttribute('aria-pressed', 'false');
     await expect(botao(page, 'Bagunçar')).toBeVisible();
-    expect(await pecasParadas(page)).toEqual(montadas);
+    await expect(forasDoLugar(page)).toHaveCount(0);
+    expect(await pecas(page)).toEqual(montadas);
   });
 
   test('o leitor de tela recebe os botões, com a escolhida ligada, e a lista na ordem de sempre', async ({
@@ -465,6 +503,7 @@ test.describe('escolher uma categoria', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     await abrirMontada(page);
     await botao(page, 'Frameworks').click();
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
     const fundo = (nome: string) =>
       botao(page, nome).evaluate((elemento) => getComputedStyle(elemento).backgroundColor);
 
@@ -501,6 +540,22 @@ test.describe('escolher uma categoria', () => {
     const { clientHeight } = await tamanhoDaSecao(page);
     // Sobra lugar embaixo para uma fileira de peças soltas.
     expect(Math.max(...visiveis.map(({ embaixo }) => embaixo))).toBeLessThan(clientHeight - 35);
+  });
+});
+
+test.describe('o passeio do bot', () => {
+  test('espera com o mouse na faixa, e continua quando ele sai', async ({ page }) => {
+    await abrirMontada(page);
+    await botao(page, 'Linguagens').hover();
+    const pisado = page.locator('.habilidades-botao[data-com-o-bot]');
+    const onde = await pisado.textContent();
+
+    // Mais que dois passos do passeio, que são de 1,7 s.
+    await page.waitForTimeout(3600);
+    await expect(pisado).toHaveText(onde ?? '');
+
+    await page.locator('.habilidades li').first().hover();
+    await expect(pisado).not.toHaveText(onde ?? '');
   });
 });
 
@@ -572,11 +627,11 @@ test.describe('com movimento reduzido', () => {
     const montadas = await pecas(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await botao(page, 'Bagunçar').click();
-    await pecasParadas(page);
+    expect(await pecasParadas(page)).not.toEqual(montadas);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    expect(await pecasParadas(page)).toEqual(montadas);
+    expect(await pecas(page)).toEqual(montadas);
     await expect(secao(page, 'Habilidades').getByRole('heading', { level: 3 }).first()).toHaveCSS(
       'opacity',
       '1',
