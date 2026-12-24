@@ -4,12 +4,52 @@
   --fundo: var(--bot-topo);
   --traco: var(--bot-olho-escuro);
   --anel-de-foco: var(--traco);
+  --meio-da-troca: calc(var(--duracao-contato-cor) / 2);
 
   overflow: clip;
   border-radius: 50% 50% 0 0 / 70px 70px 0 0;
   background: var(--fundo);
   color: var(--traco);
   text-align: center;
+  /* O fundo esmaece de uma cor à outra. O que está nele troca de uma vez, no meio do caminho: de
+     todos os instantes, é o que menos perde contraste. */
+  transition:
+    background-color var(--duracao-contato-cor) linear,
+    color 0s var(--meio-da-troca);
+}
+
+/* A cor de cada opção. Com a ilha, a ligada é a que o Rosto.tsx diz; sem JavaScript, a que está com
+   o ponteiro ou o foco. O copiar é o laranja de cima. */
+.contato:has([data-opcao='curriculo'][data-ligada='true']),
+.contato:has([data-opcao='curriculo']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-designer);
+}
+
+.contato:has([data-opcao='linkedin'][data-ligada='true']),
+.contato:has([data-opcao='linkedin']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-builder);
+  --traco: var(--bot-olho-claro);
+}
+
+.contato:has([data-opcao='github'][data-ligada='true']),
+.contato:has([data-opcao='github']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-lead);
+  --traco: var(--bot-olho-claro);
+}
+
+/* A seção sobe uma vez, quando chega à tela. */
+.contato:has([data-entrou]) {
+  animation: contato-sobe var(--duracao-contato-entrada) var(--curva-saida);
+}
+
+@keyframes contato-sobe {
+  from {
+    translate: 0 12%;
+  }
+
+  75% {
+    translate: 0 -1%;
+  }
 }
 
 .contato > section {
@@ -153,6 +193,18 @@
   background: transparent;
   color: var(--traco);
   letter-spacing: -0.02em;
+  transition:
+    scale var(--duracao-toque) var(--curva-saida),
+    background-color 0s var(--meio-da-troca),
+    border-color 0s var(--meio-da-troca),
+    color 0s var(--meio-da-troca);
+}
+
+/* A ligada troca as duas cores: não é só a cor do fundo que diz qual é. */
+.contato-opcao[data-ligada='true'] > .contato-botao,
+.contato-opcao:not([data-ligada]):is(:hover, :focus-within) > .contato-botao {
+  background: var(--traco);
+  color: var(--fundo);
 }
 
 /* Quem responde ao ponteiro é a cor: a opção não sobe como os outros botões. */
@@ -212,6 +264,24 @@
   stroke: var(--traco);
   stroke-linejoin: round;
   stroke-width: 3;
+  transition:
+    fill 0s var(--meio-da-troca),
+    stroke 0s var(--meio-da-troca);
+}
+
+/* Copiou: os olhos dão um pulo. */
+.contato-rosto:has([data-resultado='copiado']) > .contato-olhos {
+  animation: contato-pula 620ms ease-out;
+}
+
+@keyframes contato-pula {
+  33% {
+    transform: translateY(6%) scale(1.03, 0.9);
+  }
+
+  67% {
+    transform: translateY(-14%) scale(0.98, 1.05);
+  }
 }
 
 @media (forced-colors: active) {

@@ -1,10 +1,14 @@
 // As opções do contato e os olhos (R-06 e R-12). Sem JavaScript, as opções são links, e no lugar do
-// copiar fica uma vaga. Com a ilha montada, o copiar entra na vaga.
-import { useSyncExternalStore } from 'react';
+// copiar fica uma vaga. Com a ilha montada, o copiar entra na vaga, os olhos acompanham quem
+// visita, e a opção ligada dá a cor à seção (Contato.css).
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Olhos } from '../../bots/Bot';
+import { useOlhos } from '../../bots/olhos';
 import type { Curriculo } from '../../conteudo/curriculo';
+import { useMovimento } from '../../ilhas/movimento';
 import { LinkDoCurriculo } from '../../paginas/LinkDoCurriculo';
 import { AvisoDoCopiar, useCopiarEmail } from './CopiarEmail';
+import { useOpcaoLigada, type Opcao } from './passeio';
 
 export interface Perfil {
   readonly opcao: 'linkedin' | 'github';
@@ -35,37 +39,74 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
   );
   const [resultado, copiarOEmail] = useCopiarEmail();
 
+  const opcoes: { opcao: Opcao; controle: ReactNode }[] = [];
+  if (montado)
+    opcoes.push({
+      opcao: 'copiar',
+      controle: (
+        <button
+          type="button"
+          className="botao contato-botao copiar-email-botao"
+          onClick={() => void copiarOEmail()}
+        >
+          {copiar}
+        </button>
+      ),
+    });
+  if (curriculo)
+    opcoes.push({
+      opcao: 'curriculo',
+      controle: (
+        <LinkDoCurriculo
+          curriculo={curriculo}
+          texto={textoDoCurriculo}
+          className="botao contato-botao"
+        />
+      ),
+    });
+  for (const { opcao, nome, endereco } of perfis)
+    opcoes.push({
+      opcao,
+      controle: (
+        <a className="botao contato-botao link-externo" href={endereco}>
+          {nome}
+        </a>
+      ),
+    });
+
+  const rosto = useRef<HTMLDivElement>(null);
+  const daLigada = useRef<HTMLLIElement>(null);
+  const anima = useMovimento(rosto);
+  const [ligada, ligar] = useOpcaoLigada(
+    rosto,
+    anima,
+    opcoes.map(({ opcao }) => opcao),
+  );
+  // Sem ninguém na página, os olhos vão para a opção ligada.
+  useOlhos(rosto, anima, daLigada);
+  // A seção sobe uma vez só, na primeira vez que aparece.
+  const [entrou, setEntrou] = useState(false);
+  if (anima && !entrou) setEntrou(true);
+
   return (
-    <div className="contato-rosto">
+    <div ref={rosto} className="contato-rosto" data-entrou={entrou || undefined}>
       <ul className="contato-opcoes">
-        {montado ? (
-          <li className="contato-opcao" data-opcao="copiar">
-            <button
-              type="button"
-              className="botao contato-botao copiar-email-botao"
-              onClick={() => void copiarOEmail()}
-            >
-              {copiar}
-            </button>
-          </li>
-        ) : (
-          // Do tamanho do botão que vem: o Contato.css escreve nela o texto dele, sem mostrar.
+        {/* Do tamanho do botão que vem: o Contato.css escreve nela o texto dele, sem mostrar. */}
+        {!montado && (
           <li className="contato-opcao contato-vaga" data-texto={copiar} aria-hidden="true" />
         )}
-        {curriculo && (
-          <li className="contato-opcao" data-opcao="curriculo">
-            <LinkDoCurriculo
-              curriculo={curriculo}
-              texto={textoDoCurriculo}
-              className="botao contato-botao"
-            />
-          </li>
-        )}
-        {perfis.map(({ opcao, nome, endereco }) => (
-          <li key={opcao} className="contato-opcao" data-opcao={opcao}>
-            <a className="botao contato-botao link-externo" href={endereco}>
-              {nome}
-            </a>
+        {opcoes.map(({ opcao, controle }) => (
+          // O data-ligada só existe com a ilha montada: sem ela, o CSS segue o ponteiro e o foco.
+          <li
+            key={opcao}
+            ref={opcao === ligada ? daLigada : undefined}
+            className="contato-opcao"
+            data-opcao={opcao}
+            data-ligada={montado ? opcao === ligada : undefined}
+            onPointerEnter={() => ligar(opcao)}
+            onFocus={() => ligar(opcao)}
+          >
+            {controle}
           </li>
         ))}
       </ul>
