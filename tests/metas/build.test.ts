@@ -1,7 +1,15 @@
 // Prova do npm run build (CONSTRAINTS.md, "Ambiente explícito" e builds do CI): o comando
 // de verdade, numa cópia do projeto, com as falhas das variáveis e o que sai em dist/.
-import { existsSync, globSync, mkdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { basename, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { copiarProjeto, PREVIA, PRODUCAO, type Projeto } from '../apoio/projeto';
 
@@ -38,27 +46,58 @@ describe('npm run build: variáveis erradas', () => {
   });
 });
 
-describe('npm run build: o que sai', () => {
-  let arquivos: string[];
+const semHash = (arquivo: string) => arquivo.replace(/-[\w-]{8}\.(js|css)$/, '-HASH.$1');
 
+/** Todos os arquivos do dist/, com o hash trocado por HASH. */
+function arquivosDoDist(): string[] {
+  const dist = join(projeto.raiz, 'dist');
+  return globSync('**/*', { cwd: dist })
+    .filter((arquivo) => statSync(join(dist, arquivo)).isFile())
+    .map(semHash)
+    .sort();
+}
+
+// O import estático de outro script do build: import{a}from"./x.js" ou import"./x.js". O dinâmico
+// fica de fora: só uma ilha pode ser pedida depois, e ela já está na lista pelo arquivo em src/.
+const IMPORT_ESTATICO = /\b(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g;
+
+/**
+ * Os scripts que o dist/ deve ter, e nenhum outro: as duas entradas, um por arquivo
+ * src/secoes/<pasta>/<Nome>.ilha.tsx e os pedaços comuns que esses importam.
+ */
+function scriptsEsperados(): string[] {
+  const assets = join(projeto.raiz, 'dist/assets');
+  const noDist = globSync('*.js', { cwd: assets });
+  const esperados = new Set([
+    'ilhas-HASH.js',
+    'idioma-HASH.js',
+    ...globSync('src/secoes/*/*.ilha.tsx', { cwd: projeto.raiz }).map(
+      (arquivo) => `${basename(arquivo, '.tsx')}-HASH.js`,
+    ),
+  ]);
+  // Um pedaço comum pode importar outro. O Set percorre também o que entra durante a volta.
+  for (const esperado of esperados)
+    for (const arquivo of noDist.filter((nome) => semHash(nome) === esperado))
+      for (const [, importado = ''] of readFileSync(join(assets, arquivo), 'utf8').matchAll(
+        IMPORT_ESTATICO,
+      ))
+        esperados.add(semHash(importado));
+  return [...esperados].map((nome) => `assets/${nome}`);
+}
+
+describe('npm run build: o que sai', () => {
   beforeAll(() => {
     const r = projeto.npmRun('build', { ...PREVIA, NODE_ENV: 'test' });
     if (r.codigo !== 0) throw new Error(r.saida);
-    arquivos = globSync('**/*', { cwd: join(projeto.raiz, 'dist') })
-      .filter((arquivo) => statSync(join(projeto.raiz, 'dist', arquivo)).isFile())
-      .map((arquivo) => arquivo.replace(/-[\w-]{8}\.(js|css)$/, '-HASH.$1'))
-      .sort();
   });
 
-  it('traz as páginas, os arquivos da hospedagem e os do navegador com hash, e nada mais', () => {
-    expect(arquivos).toEqual([
+  const osEsperados = () =>
+    [
+      ...scriptsEsperados(),
       '404.html',
       '_headers',
       '_redirects',
-      'assets/Contato.ilha-HASH.js',
       'assets/estilos-HASH.css',
-      'assets/idioma-HASH.js',
-      'assets/ilhas-HASH.js',
       'curriculo/pt.pdf',
       'en/404.html',
       'en/index.html',
@@ -70,6 +109,53 @@ describe('npm run build: o que sai', () => {
       'pt/index.html',
       'robots.txt',
       'sitemap.xml',
+    ].sort();
+
+  it('traz as páginas, os arquivos da hospedagem e os do navegador com hash, e nada mais', () => {
+    expect(arquivosDoDist()).toEqual(osEsperados());
+  });
+
+  it('controle: a lista tem as duas entradas e pelo menos uma ilha', () => {
+    expect(scriptsEsperados()).toEqual(
+      expect.arrayContaining([
+        'assets/ilhas-HASH.js',
+        'assets/idioma-HASH.js',
+        'assets/Contato.ilha-HASH.js',
+      ]),
+    );
+  });
+
+  it('controle: acusa um script a mais, que nenhuma ilha importa', () => {
+    projeto.escrever('dist/assets/sobra-a1b2c3d4.js', 'export{};');
+
+    const [arquivos, esperados] = [arquivosDoDist(), osEsperados()];
+    rmSync(join(projeto.raiz, 'dist/assets/sobra-a1b2c3d4.js'));
+
+    expect(arquivos.filter((um) => !esperados.includes(um))).toEqual(['assets/sobra-HASH.js']);
+  });
+
+  it('controle: acusa o script de uma ilha a menos', () => {
+    const [nome = ''] = globSync('Contato.ilha-*.js', { cwd: join(projeto.raiz, 'dist/assets') });
+    const [noLugar, guardado] = [`dist/assets/${nome}`, 'ilha-guardada.js'].map((arquivo) =>
+      join(projeto.raiz, arquivo),
+    ) as [string, string];
+    renameSync(noLugar, guardado);
+
+    const [arquivos, esperados] = [arquivosDoDist(), osEsperados()];
+    renameSync(guardado, noLugar);
+
+    expect(esperados.filter((um) => !arquivos.includes(um))).toEqual([
+      'assets/Contato.ilha-HASH.js',
+    ]);
+  });
+
+  it('controle: a busca dos pedaços comuns acha o import estático, e não o dinâmico', () => {
+    const script =
+      'import{t as e}from"./comum-a1b2c3d4.js";import"./b-a1b2c3d4.js";import("./c-a1b2c3d4.js")';
+
+    expect([...script.matchAll(IMPORT_ESTATICO)].map(([, nome]) => nome)).toEqual([
+      'comum-a1b2c3d4.js',
+      'b-a1b2c3d4.js',
     ]);
   });
 

@@ -21,7 +21,10 @@ export function carregarDePerto(ilhas: Ilhas = DAS_SECOES): void {
     const ilha = await pedir
       .get(lugar.dataset.ilha ?? '')?.()
       .catch(() => undefined);
-    ilha?.montar(lugar);
+    if (!ilha) return;
+    ilha.montar(lugar);
+    // Diz a quem testa que a ilha montou: uma seção que só se anima não tem outro sinal.
+    lugar.dataset.montada = '';
   }
 
   const lugares = [...document.querySelectorAll<HTMLElement>('[data-ilha]')].filter((lugar) =>
