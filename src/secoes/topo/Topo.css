@@ -1,3 +1,40 @@
+/* Registradas, o navegador sabe animar estas medidas: sem isso, elas pulariam de um valor ao outro. */
+@property --lente-x {
+  inherits: true;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
+@property --lente-y {
+  inherits: true;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
+@property --lente-raio {
+  inherits: true;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
+@property --topo-giro {
+  inherits: true;
+  initial-value: 0deg;
+  syntax: '<angle>';
+}
+
+@property --topo-avanco {
+  inherits: true;
+  initial-value: 0deg;
+  syntax: '<angle>';
+}
+
+@property --topo-furo {
+  inherits: true;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
 /* O topo (R-01), nas classes .topo-*. No celular é uma coluna: nome, retrato, prompt e apresentação.
    A partir de 1000 px, a Cena.tsx ocupa a seção inteira, e a apresentação fica por cima dela. */
 .topo {
@@ -31,8 +68,15 @@
   --lente-x: calc(1.05 * var(--nome-1));
   --lente-y: calc(0.382 * var(--nome-1));
 
+  /* O fim do segundo nome, até onde ela passeia. */
+  --passeio-x: calc(3 * var(--nome-2));
+  --passeio-y: calc(37.5 * var(--f) + 0.382 * var(--nome-2));
+
   position: relative;
   height: calc(37.5 * var(--f) + 0.764 * var(--nome-2));
+  transition:
+    --lente-x 160ms ease-out,
+    --lente-y 160ms ease-out;
   color: var(--texto-principal);
   font-size: var(--nome-1);
   font-weight: var(--peso-nome);
@@ -129,6 +173,15 @@
   background: var(--texto-destaque-grande);
 }
 
+/* Sobre o texto, a lente se recolhe. */
+.topo:has(.topo-apresentacao:hover) .topo-lente {
+  opacity: 0;
+}
+
+.topo:has(.topo-apresentacao:hover) .topo-nome {
+  --lente-raio: 0px;
+}
+
 /* O retrato, com lugar para os bots darem a volta. */
 .topo-volta {
   position: relative;
@@ -173,35 +226,58 @@
 /* Cada bot fica num ângulo da volta, uma elipse achatada: o cosseno o leva para os lados; o seno,
    para a frente, onde ele desce, cresce e passa por cima do retrato, ou para trás. */
 .topo-volta .topo-bot {
-  --seno: sin(var(--angulo));
-  --cosseno: cos(var(--angulo));
+  --onde: calc(var(--angulo) + var(--topo-giro) + var(--topo-avanco));
+  --seno: sin(var(--onde));
+  --cosseno: cos(var(--onde));
 
   position: absolute;
   z-index: max(1, 2 + 4 * var(--seno));
-  top: calc(50% + (0.3 + var(--achatada) * var(--seno) - 0.12 * var(--cosseno)) * var(--raio));
-  left: calc(50% + var(--volta) * var(--cosseno));
-  transform: translate(-50%, -50%) scale(calc(0.93 + 0.17 * var(--seno)));
+  top: 50%;
+  left: 50%;
+  transform: translate(
+      calc(-50% + var(--volta) * var(--cosseno)),
+      calc(-50% + (0.3 + var(--achatada) * var(--seno) - 0.12 * var(--cosseno)) * var(--raio))
+    )
+    scale(calc(0.93 + 0.17 * var(--seno)));
 }
 
 .topo-bot-designer {
   --angulo: 0deg;
+  --fio: var(--bot-designer);
 }
 
 .topo-bot-builder {
   --angulo: 120deg;
+  --fio: var(--bot-builder);
 }
 
 .topo-bot-revisao {
   --angulo: 240deg;
+  --fio: var(--bot-revisao);
 }
 
-/* O bot do nome, sentado na primeira letra. */
+/* O bot do nome, sentado na primeira letra. A letra dele é a da linha, para andar em em. */
 .topo-bot-lead {
+  --fio: var(--bot-lead);
+
   position: absolute;
   z-index: 4;
-  bottom: calc(100% - 0.022 * var(--nome-1));
-  left: calc(0.096 * var(--nome-1));
-  translate: -50%;
+  bottom: calc(100% - 0.022em);
+  left: 0.096em;
+  font-size: var(--nome-1);
+  transform: translateX(-50%);
+  translate: var(--topo-anda, 0);
+}
+
+/* Dentro da lente, o bot também é só contorno. */
+.topo-bot[data-fio] > svg {
+  --corpo: var(--superficie-pagina);
+  --olho: var(--fio);
+  --bot-contorno: var(--fio);
+}
+
+.topo-bot > svg {
+  transform-origin: 50% 100%;
 }
 
 /* O prompt, na letra de código do sistema. */
@@ -230,6 +306,11 @@
   margin-left: 0.15em;
   padding-left: 0.55em;
   background: var(--texto-destaque-grande);
+}
+
+/* O que ainda não foi escrito. */
+.topo-falta {
+  visibility: hidden;
 }
 
 /* O nível, o título com a frase e os atalhos. */
@@ -329,6 +410,9 @@
     top: calc(6.6 * var(--u));
     right: var(--margem);
     left: var(--margem);
+    --passeio-x: calc(var(--largura-1) - 0.6 * var(--nome-2));
+    --passeio-y: calc(18.8 * var(--u) + 0.382 * var(--nome-2));
+
     height: calc(18.8 * var(--u) + 0.764 * var(--nome-2));
   }
 
@@ -348,10 +432,10 @@
   }
 
   .topo-bot-lead {
-    top: calc(6.6 * var(--u) + 0.022 * var(--nome-1));
+    top: calc(6.6 * var(--u) + 0.022em);
     bottom: auto;
-    left: calc(var(--margem) + 0.096 * var(--nome-1));
-    translate: -50% -100%;
+    left: calc(var(--margem) + 0.096em);
+    transform: translate(-50%, -100%);
   }
 
   /* Encosta no segundo nome por baixo: se tiver mais linhas, cresce para cima. */
@@ -391,6 +475,274 @@
 
   .topo-apresentacao:has(.topo-foco) {
     margin-top: calc(-1 * var(--espaco-2));
+  }
+}
+
+/* A abertura: a tela escura com o nome. Só existe enquanto se abre. */
+.topo-abertura {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: none;
+  background: var(--superficie-escura);
+  color: var(--superficie-pagina);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.045em;
+  line-height: 0.8;
+  mask: radial-gradient(
+    circle at 57vw 50vh,
+    transparent var(--topo-furo),
+    currentcolor calc(var(--topo-furo) + 1px)
+  );
+  place-content: center;
+  place-items: center;
+  text-transform: uppercase;
+}
+
+.topo-abertura-titulo {
+  position: absolute;
+  top: 28px;
+  left: var(--margem);
+}
+
+.topo-abertura-1 {
+  color: var(--texto-destaque-grande);
+  font-size: min(27vw, 44vh);
+}
+
+.topo-abertura-2 {
+  font-size: min(16vw, 26vh);
+}
+
+/* Um nome mais comprido que o do desenho também cabe na tela. */
+.topo-abertura > [data-cabem='9'],
+.topo-abertura > [data-cabem='12'],
+.topo-abertura > [data-cabem='15'],
+.topo-abertura-1:not([data-cabem='3']) {
+  font-size: min(9vw, 26vh);
+}
+
+/* A vez de cada letra na subida: a segunda linha começa quando a primeira já está no meio. */
+.topo-letra {
+  --ordem: 0;
+}
+
+.topo-letra:nth-child(2) {
+  --ordem: 1;
+}
+
+.topo-letra:nth-child(3) {
+  --ordem: 2;
+}
+
+.topo-letra:nth-child(4) {
+  --ordem: 3;
+}
+
+.topo-letra:nth-child(5) {
+  --ordem: 4;
+}
+
+.topo-letra:nth-child(6) {
+  --ordem: 5;
+}
+
+.topo-letra:nth-child(7) {
+  --ordem: 6;
+}
+
+.topo-letra:nth-child(8) {
+  --ordem: 7;
+}
+
+.topo-letra:nth-child(9) {
+  --ordem: 8;
+}
+
+.topo-letra:nth-child(10) {
+  --ordem: 9;
+}
+
+.topo-letra:nth-child(11) {
+  --ordem: 10;
+}
+
+.topo-letra:nth-child(12) {
+  --ordem: 11;
+}
+
+.topo-letra:nth-child(13) {
+  --ordem: 12;
+}
+
+.topo-letra:nth-child(14) {
+  --ordem: 13;
+}
+
+.topo-letra:nth-child(15) {
+  --ordem: 14;
+}
+
+.topo-linha-2 {
+  --depois: 3;
+}
+
+/* O que começa sozinho, uma vez por visita: a abertura, as letras, o passeio da lente e o prompt. Sem
+   JavaScript ou com menos movimento, nada disso acontece. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .topo {
+    /* A cena entra com o círculo aberto num quarto; o prompt, 900 ms depois. */
+    --entrada: calc(var(--duracao-abertura-espera) + 0.25 * var(--duracao-abertura));
+  }
+
+  /* Com #seção no endereço, ou depois de a pessoa ir a uma: tudo isso já passou. */
+  .topo[data-visto],
+  .topo:has(:target),
+  .topo:has(~ * :target) {
+    --entrada: -10s;
+  }
+
+  .topo-abertura {
+    display: grid;
+    animation: topo-abre var(--duracao-abertura)
+      calc(var(--entrada) - 0.25 * var(--duracao-abertura)) ease-in forwards;
+  }
+
+  .topo-letra {
+    animation: topo-sobe var(--duracao-nome)
+      calc(var(--entrada) + (var(--ordem) + var(--depois, 0)) * var(--duracao-nome-letra))
+      var(--curva-saida) backwards;
+  }
+
+  .topo-nome:not([data-guiada]) {
+    animation: topo-passeia 2s var(--entrada) ease-in-out backwards;
+  }
+
+  .topo-prompt-visto {
+    animation: topo-espera 1ms calc(var(--entrada) + 900ms) backwards;
+  }
+}
+
+/* A última etapa tira a abertura da frente: ninguém clica nela depois de aberta. */
+@keyframes topo-abre {
+  99% {
+    visibility: visible;
+  }
+
+  100% {
+    visibility: hidden;
+    --topo-furo: 150vmax;
+  }
+}
+
+/* A letra sobe de trás da linha: o recorte acompanha a subida. */
+@keyframes topo-sobe {
+  0% {
+    clip-path: inset(-30% -30% 105%);
+    translate: 0 105%;
+  }
+
+  100% {
+    clip-path: inset(-30% -30% 0%);
+    translate: 0 0;
+  }
+}
+
+/* A lente nasce no começo do primeiro nome, vai ao fim do segundo e volta ao lugar dela. */
+@keyframes topo-passeia {
+  0% {
+    --lente-raio: 0px;
+    --lente-x: calc(0.16 * var(--nome-1));
+  }
+
+  50% {
+    --lente-x: var(--passeio-x);
+    --lente-y: var(--passeio-y);
+  }
+}
+
+@keyframes topo-espera {
+  0%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+/* O que não para enquanto o topo está na tela: a volta dos três bots e a brincadeira entre eles. A
+   ilha põe o data-anima. Sem ele, tudo fica onde está, e por isso o parado é o ângulo zero. */
+.topo-volta {
+  animation: topo-gira calc(2s * pi / var(--velocidade-giro-rad-por-s)) linear infinite paused;
+}
+
+/* Um de cada vez alcança o da frente, que leva um susto e pula. */
+.topo-volta .topo-bot {
+  --vez: 0;
+
+  animation: topo-alcanca 7.65s calc(-2.55s * var(--vez)) linear infinite paused;
+}
+
+.topo-volta .topo-bot > svg {
+  animation: topo-pula 7.65s calc(-2.55s * (var(--vez) + 1)) infinite paused;
+}
+
+.topo-volta .topo-bot-builder {
+  --vez: 2;
+}
+
+.topo-volta .topo-bot-revisao {
+  --vez: 1;
+}
+
+.topo-cena[data-anima] .topo-volta,
+.topo-cena[data-anima] .topo-volta .topo-bot,
+.topo-cena[data-anima] .topo-volta .topo-bot > svg {
+  animation-play-state: running;
+}
+
+@keyframes topo-gira {
+  100% {
+    --topo-giro: 360deg;
+  }
+}
+
+@keyframes topo-alcanca {
+  0%,
+  14.4% {
+    --topo-avanco: 0deg;
+
+    animation-timing-function: ease-in-out;
+  }
+
+  22.9%,
+  24.2% {
+    --topo-avanco: 86deg;
+
+    animation-timing-function: ease-in-out;
+  }
+
+  33.3%,
+  100% {
+    --topo-avanco: 0deg;
+  }
+}
+
+@keyframes topo-pula {
+  0%,
+  22.9% {
+    translate: 0;
+
+    animation-timing-function: ease-out;
+  }
+
+  25.2% {
+    translate: 0 -22px;
+
+    animation-timing-function: ease-in;
+  }
+
+  27.5%,
+  100% {
+    translate: 0;
   }
 }
 

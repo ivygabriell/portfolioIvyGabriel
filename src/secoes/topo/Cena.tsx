@@ -1,7 +1,12 @@
 // A parte do topo que se mexe: o nome com a lente, o retrato com os três bots em volta, o bot que
-// anda no nome e o prompt. O build a escreve parada e completa; no navegador, Topo.ilha.tsx a monta.
+// anda no nome, o prompt e a abertura. O build a escreve parada e completa; no navegador,
+// Topo.ilha.tsx a monta. Quem a move é o Topo.css e, no que ele não sabe fazer, movimentos.ts.
+import { useRef } from 'react';
 import { Bot } from '../../bots/Bot';
+import { useOlhos } from '../../bots/olhos';
+import { useMovimento } from '../../ilhas/movimento';
 import { partesDoNome } from '../../paginas/Marca';
+import { useAbertura, useDigitacao, useLente, usePulinhos, useTravessia } from './movimentos';
 
 export interface PropriedadesDaCena {
   nome: string;
@@ -36,47 +41,72 @@ function LetrasDoNome({ nome, className }: { nome: string; className: string }) 
   );
 }
 
-export function Cena({ nome, prompt, avatar }: PropriedadesDaCena) {
+export function Cena({ nome, titulo, prompt, avatar }: PropriedadesDaCena) {
+  const cena = useRef<HTMLDivElement>(null);
+  const anima = useMovimento(cena);
+  const letras = useDigitacao(cena, prompt);
+  useAbertura(cena);
+  useOlhos(cena, anima);
+  useLente(cena, anima);
+  usePulinhos(cena, anima);
+  useTravessia(cena, anima);
+
   return (
-    <div className="topo-cena">
-      <div className="topo-nome">
-        {/* O nome que se lê; o que se vê são as letras soltas, por cima do mesmo lugar. */}
-        <h1 id="topo" className="topo-titulo-lido" tabIndex={-1}>
-          <span className="so-leitor">{nome}</span>
-        </h1>
-        <LetrasDoNome nome={nome} className="topo-cheio" />
-        {/* A mesma palavra, só no contorno: aparece dentro do círculo da lente. */}
-        <LetrasDoNome nome={nome} className="topo-vazado" />
-        <span className="topo-lente" aria-hidden="true" />
-      </div>
-      <div className="topo-volta" aria-hidden="true">
-        <div className="topo-retrato">
-          <div className="topo-avatar">
-            <span>{avatar}</span>
+    <>
+      <div className="topo-cena" ref={cena} data-anima={anima ? '' : undefined}>
+        <div className="topo-nome">
+          {/* O nome que se lê; o que se vê são as letras soltas, por cima do mesmo lugar. */}
+          <h1 id="topo" className="topo-titulo-lido" tabIndex={-1}>
+            <span className="so-leitor">{nome}</span>
+          </h1>
+          <LetrasDoNome nome={nome} className="topo-cheio" />
+          {/* A mesma palavra, só no contorno: aparece dentro do círculo da lente. */}
+          <LetrasDoNome nome={nome} className="topo-vazado" />
+          <span className="topo-lente" aria-hidden="true" />
+        </div>
+        <div className="topo-volta" aria-hidden="true">
+          <div className="topo-retrato">
+            <div className="topo-avatar">
+              <span>{avatar}</span>
+            </div>
+          </div>
+          <div className="topo-bot topo-bot-designer">
+            <Bot cor="designer" tamanho="topo" />
+          </div>
+          <div className="topo-bot topo-bot-builder">
+            <Bot cor="builder" tamanho="topo" />
+          </div>
+          <div className="topo-bot topo-bot-revisao">
+            <Bot cor="revisao" tamanho="topo" />
           </div>
         </div>
-        <div className="topo-bot topo-bot-designer">
-          <Bot cor="designer" tamanho="topo" />
+        <div className="topo-bot topo-bot-lead" aria-hidden="true">
+          <Bot cor="lead" tamanho="topo-ivy" />
         </div>
-        <div className="topo-bot topo-bot-builder">
-          <Bot cor="builder" tamanho="topo" />
-        </div>
-        <div className="topo-bot topo-bot-revisao">
-          <Bot cor="revisao" tamanho="topo" />
-        </div>
+        {prompt && (
+          <p className="topo-prompt">
+            <span className="so-leitor">{prompt}</span>
+            <span className="topo-prompt-visto" aria-hidden="true">
+              <span className="topo-sinal">&gt;</span>{' '}
+              <span className="topo-digitado">{prompt.slice(0, letras)}</span>
+              <span className="topo-cursor" />
+              {/* O que falta escrever já ocupa o lugar: a frase não muda de linha no meio. */}
+              {letras !== undefined && <span className="topo-falta">{prompt.slice(letras)}</span>}
+            </span>
+          </p>
+        )}
       </div>
-      <div className="topo-bot topo-bot-lead" aria-hidden="true">
-        <Bot cor="lead" tamanho="topo-ivy" />
+      {/* A tela escura com o nome, que se abre em círculo. Sem movimento ou sem JavaScript, não há. */}
+      <div className="topo-abertura" aria-hidden="true">
+        <span className="topo-abertura-titulo rotulo">{titulo}</span>
+        {partesDoNome(nome)
+          .filter(Boolean)
+          .map((linha, i) => (
+            <span key={i} className={`topo-abertura-${i + 1}`} data-cabem={cabem(linha)}>
+              {linha}
+            </span>
+          ))}
       </div>
-      {prompt && (
-        <p className="topo-prompt">
-          <span className="so-leitor">{prompt}</span>
-          <span aria-hidden="true">
-            <span className="topo-sinal">&gt;</span> <span className="topo-digitado">{prompt}</span>
-            <span className="topo-cursor" />
-          </span>
-        </p>
-      )}
-    </div>
+    </>
   );
 }

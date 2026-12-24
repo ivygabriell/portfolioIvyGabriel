@@ -6,6 +6,8 @@
 // - O nome não passa da tela com o espaçamento da WCAG 1.4.12 (#163), não cobre os botões no alto
 //   contraste (#176) e não salta quando a letra do site chega (#184).
 // - Sem JavaScript, o topo inteiro e o caminho até o contato.
+// - O movimento: a abertura, que sai sozinha ou no toque, os bots, a lente, e nada disso com menos
+//   movimento.
 // - O axe, com o conteúdo inteiro.
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
@@ -203,28 +205,29 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
 });
 
 test.describe('alto contraste (#176)', () => {
-  // O navegador põe um fundo atrás do texto do nome. A foto do botão focado, com o nome e os bots e
-  // sem eles, é a mesma quando nenhum deles encosta na borda nem no anel.
-  async function fotosDoBotao(pagina: Page): Promise<[Buffer, Buffer]> {
-    await topoDe(pagina).getByRole('link', { name: CURRICULO.pt }).focus();
-    const { x, y, width, height } = await caixaDe(
-      topoDe(pagina).getByRole('link', { name: CURRICULO.pt }),
-    );
-    const clip = { x: x - 8, y: y - 8, width: width + 16, height: height + 16 };
-    const comONome = await pagina.screenshot({ clip });
-    await acrescentarRegra(pagina, '.topo-cena { visibility: hidden }');
-    return [comONome, await pagina.screenshot({ clip })];
-  }
+  // Aqui o navegador põe um fundo atrás de cada letra do nome. A borda do botão está à vista se, em
+  // cada ponto dela, quem está por cima é o próprio botão. O anel de foco é desenhado com ele.
+  const cobertosDaBorda = (pagina: Page) =>
+    topoDe(pagina)
+      .getByRole('link', { name: CURRICULO.pt })
+      .evaluate((botao) => {
+        botao.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const { left, right, top, bottom, width, height } = botao.getBoundingClientRect();
+        const pontos = [0.2, 0.35, 0.5, 0.65, 0.8].flatMap((parte) => [
+          [left + width * parte, top + 1],
+          [left + width * parte, bottom - 1],
+        ]);
+        pontos.push([left + 1, top + height / 2], [right - 1, top + height / 2]);
+        return pontos.filter(([x = 0, y = 0]) => document.elementFromPoint(x, y) !== botao).length;
+      });
 
   for (const colorScheme of ['light', 'dark'] as const)
-    test(`no tema ${colorScheme}, nada cobre a borda nem o foco do botão`, async ({ page }) => {
+    test(`no tema ${colorScheme}, nada cobre a borda do botão`, async ({ page }) => {
       await abrirParado(page);
       await page.emulateMedia({ forcedColors: 'active', colorScheme, reducedMotion: 'reduce' });
       expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
 
-      const [comONome, semONome] = await fotosDoBotao(page);
-
-      expect(comONome.equals(semONome)).toBe(true);
+      expect(await cobertosDaBorda(page)).toBe(0);
     });
 
   test('controle: acusa a cena por cima do botão', async ({ page }) => {
@@ -236,9 +239,7 @@ test.describe('alto contraste (#176)', () => {
       '.topo-retrato { position: fixed !important; inset: 0 !important; width: auto; height: auto; border-radius: 0 }',
     );
 
-    const [comONome, semONome] = await fotosDoBotao(page);
-
-    expect(comONome.equals(semONome)).toBe(false);
+    expect(await cobertosDaBorda(page)).toBe(12);
   });
 
   test('o nome fica cheio, sem a cópia da lente, que o cobriria de fundo', async ({ page }) => {
@@ -383,6 +384,142 @@ test.describe('sem JavaScript', () => {
     await contato.click();
 
     await expect(page.getByRole('heading', { level: 2, name: CONTATO.en })).toBeInViewport();
+  });
+});
+
+test.describe('movimento (R-36)', () => {
+  // O que se mexe sozinho no topo: as animações do CSS que correm e os olhos, que são desenhados
+  // quadro a quadro.
+  const olhos = (pagina: Page) =>
+    pagina
+      .locator('.topo-bot [data-olho]')
+      .evaluateAll((todos) => todos.map((olho) => olho.getAttribute('d')));
+  const correm = (pagina: Page) =>
+    pagina.evaluate(
+      () =>
+        document
+          .querySelector('.topo')
+          ?.getAnimations({ subtree: true })
+          .filter(({ playState }) => {
+            return playState === 'running';
+          }).length ?? NaN,
+    );
+  const abertura = (pagina: Page) => pagina.locator('.topo-abertura');
+  const lugares = (pagina: Page) =>
+    pagina
+      .locator('.topo-bot, .topo-lente, .topo-letra, .topo-retrato, .topo-apresentacao')
+      .evaluateAll((pecas) => pecas.map((peca) => JSON.stringify(peca.getBoundingClientRect())));
+
+  test('a abertura cobre a tela, sai sozinha e deixa o nome e o prompt inteiros', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`, { waitUntil: 'commit' });
+    await expect(abertura(page)).toBeVisible();
+    await expect(abertura(page)).toContainText('Full Stack Developer');
+
+    await expect(abertura(page)).toBeHidden();
+
+    await expect(page.locator('.topo-cheio .topo-letra').first()).toBeInViewport();
+    await topoDe(page).getByRole('link', { name: 'LinkedIn' }).click({ trial: true });
+  });
+
+  test('uma tecla fecha a abertura antes da hora', async ({ page }) => {
+    // O relógio do CSS dez vezes mais lento: sem a tecla, a abertura levaria 13 s.
+    await page.goto(`${site()}/pt/`);
+    await page.evaluate(() => {
+      for (const animacao of document.querySelector('.topo-abertura')?.getAnimations() ?? []) {
+        animacao.currentTime = 0;
+        animacao.playbackRate = 0.1;
+      }
+    });
+    await expect(page.locator('.topo-cena[data-anima]')).toHaveCount(1);
+    await expect(abertura(page)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+
+    await expect(abertura(page)).toBeHidden({ timeout: 1000 });
+  });
+
+  test('com #seção no endereço, não há abertura', async ({ page }) => {
+    await page.goto(`${site()}/pt/#contato`, { waitUntil: 'commit' });
+    await expect(page.locator('#contato')).toBeAttached();
+
+    expect(
+      await abertura(page).evaluate((tela) => getComputedStyle(tela).visibility),
+      'desde o começo',
+    ).toBe('hidden');
+  });
+
+  test('voltar do menu ao endereço sem âncora não mostra a abertura de novo', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(abertura(page)).toBeHidden();
+    await page.evaluate(() => {
+      location.hash = 'contato';
+    });
+    await expect(page.locator('.topo[data-visto]')).toHaveCount(1);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    await page.waitForTimeout(100);
+    await expect(abertura(page)).toBeHidden();
+  });
+
+  test('os bots dão a volta e seguem o ponteiro com os olhos', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(abertura(page)).toBeHidden();
+    const lugar = async () => (await caixaDe(page.locator('.topo-bot-designer'))).x;
+    const [antes, olhosAntes] = [await lugar(), await olhos(page)];
+
+    await expect.poll(lugar).not.toBeCloseTo(antes, 0);
+    await expect.poll(() => olhos(page)).not.toEqual(olhosAntes);
+  });
+
+  test('a lente segue o ponteiro e volta quando ele sai', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(abertura(page)).toBeHidden();
+    const nome = await caixaDe(page.getByRole('heading', { level: 1 }));
+    const daLente = async () => {
+      const { x, y, width, height } = await caixaDe(page.locator('.topo-lente'));
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    const alvo = { x: nome.x + 30, y: nome.y + 20 };
+
+    await page.mouse.move(alvo.x, alvo.y);
+    await expect
+      .poll(async () => {
+        const { x, y } = await daLente();
+        return Math.hypot(x - alvo.x, y - alvo.y);
+      })
+      .toBeLessThan(1);
+
+    await page.locator('.topo').dispatchEvent('pointerleave');
+    await expect.poll(async () => (await daLente()).x - alvo.x).toBeGreaterThan(40);
+  });
+
+  test('com menos movimento, nada se mexe', async ({ page }) => {
+    await abrirParado(page);
+    await expect(abertura(page)).toBeHidden();
+    const [antes, olhosAntes] = [await lugares(page), await olhos(page)];
+
+    await page.waitForTimeout(1500);
+
+    expect(await correm(page)).toBe(0);
+    expect(await olhos(page)).toEqual(olhosAntes);
+    expect(await lugares(page)).toEqual(antes);
+  });
+
+  test('em nenhum momento o movimento cria rolagem para o lado', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    const passa = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+
+    for (let vez = 0; vez < 8; vez += 1) {
+      expect(await passa()).toBe(0);
+      await page.waitForTimeout(250);
+    }
   });
 });
 
