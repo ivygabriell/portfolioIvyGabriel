@@ -1,6 +1,7 @@
 // O ecossistema no navegador (R-37), com as fixtures, que têm dois projetos no caminho e o do
-// método. Parado: o mapa e as frases à vista, nada que se cobre, o alto contraste e o axe. O HTML é
-// conferido em src/secoes/ecossistema/Ecossistema.test.tsx.
+// método. Parado: o mapa e as frases à vista, nada que se cobre, o alto contraste e o axe. Na viagem:
+// a cena só depende da rolagem, que ninguém segura nem desvia, e a frase cabe sempre inteira. O HTML
+// é conferido em src/secoes/ecossistema/Ecossistema.test.tsx, e a conta, em camera.test.ts.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -9,6 +10,7 @@ import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
 const SECAO = 'section[aria-labelledby="ecossistema"]';
+const ARQUIVO = /\/assets\/Ecossistema\.ilha-[\w-]+\.js$/;
 const NOMES = {
   pt: ['Projeto fictício', 'Projeto com planejada', 'Outro projeto fictício'],
   en: ['Sample project', 'Project with planned items', 'Another sample project'],
@@ -28,6 +30,7 @@ const LARGURAS = {
   tablet: [768, 999],
   desktop: [1000, 1280, 1920],
 } as const;
+const NO_PROJETO = { celular: 360, tablet: 768, desktop: 1280 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 
 async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
@@ -196,5 +199,305 @@ test.describe('parado', () => {
       .analyze();
 
     expect(violations).toEqual([]);
+  });
+});
+
+// Leva a rolagem até uma parte da viagem, de 0 a 1, e espera a cena se arrumar.
+async function rolarAte(pagina: Page, parte: number): Promise<void> {
+  await pagina.locator(SECAO).evaluate(async (secao, quanto) => {
+    const { top, height } = secao.getBoundingClientRect();
+    const viagem = height - window.innerHeight;
+    window.scrollTo({ top: window.scrollY + top + viagem * quanto, behavior: 'instant' });
+    for (let quadro = 0; quadro < 3; quadro += 1)
+      await new Promise((pronto) => requestAnimationFrame(pronto));
+  }, parte);
+}
+
+const viagem = (pagina: Page) => pagina.locator(`${SECAO} [data-viagem="sim"]`);
+
+async function abrirAViagem(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`, { waitUntil: 'load' });
+  await rolarAte(pagina, 0);
+  await expect(viagem(pagina)).toHaveCount(1);
+  await rolarAte(pagina, 0);
+}
+
+const alturaDaTela = (pagina: Page) => pagina.viewportSize()?.height ?? 0;
+const naVez = (pagina: Page) => pagina.locator(`${SECAO} [data-na-vez] h3`);
+const camera = (pagina: Page) =>
+  pagina.locator('.ecossistema-mapa').evaluate((mapa) => getComputedStyle(mapa).transform);
+
+test.describe('viagem', () => {
+  test('rolar para baixo passa pelas paradas na ordem, e para cima, na ordem contrária', async ({
+    page,
+  }) => {
+    const idioma = doProjeto({ celular: 'pt', tablet: 'en', desktop: 'pt' } as const);
+    await abrirAViagem(page, `/${idioma}/`);
+    const [primeiro, segundo, metodo] = NOMES[idioma];
+
+    for (const [parte, nome] of [
+      [0, primeiro],
+      [0.55, segundo],
+      [1, metodo],
+      [0.55, segundo],
+      [0, primeiro],
+    ] as const) {
+      await rolarAte(page, parte);
+      await expect(naVez(page), `em ${parte}`).toHaveText([nome]);
+      await expect(naVez(page)).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test('a cena depende só da rolagem: no mesmo ponto, vindo de cima ou de baixo, é a mesma', async ({
+    page,
+  }) => {
+    await abrirAViagem(page);
+    const vistas = new Set<string>();
+    for (const parte of [0.1, 0.3, 0.8]) {
+      await rolarAte(page, 0);
+      await rolarAte(page, parte);
+      const descendo = await camera(page);
+      await rolarAte(page, 1);
+      await rolarAte(page, parte);
+
+      expect(await camera(page), `em ${parte}`).toBe(descendo);
+      vistas.add(descendo);
+    }
+    expect(vistas.size, 'a câmera anda').toBe(3);
+  });
+
+  test('ninguém segura nem desvia a rolagem: a roda e o teclado andam o que andariam', async ({
+    page,
+  }) => {
+    await abrirAViagem(page);
+    const onde = () => page.evaluate(() => window.scrollY);
+    const comeco = await onde();
+
+    await page.mouse.move(100, 300);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(onde).toBe(comeco + 400);
+    await page.mouse.wheel(0, -150);
+    await expect.poll(onde).toBe(comeco + 250);
+
+    // Page Down e espaço andam quase uma tela, e a seção inteira passa em poucos toques.
+    for (const tecla of ['PageDown', 'Space'] as const) {
+      const antes = await onde();
+      await page.keyboard.press(tecla);
+      await expect.poll(onde, tecla).toBeGreaterThan(antes + alturaDaTela(page) / 2);
+      await expect
+        .poll(async () => {
+          const a = await onde();
+          await page.waitForTimeout(120);
+          return (await onde()) - a;
+        })
+        .toBe(0);
+    }
+
+    // Parada a pessoa, a página não anda sozinha.
+    const parou = await onde();
+    await page.waitForTimeout(500);
+    expect(await onde()).toBe(parou);
+  });
+
+  test('o Tab passa direto pela seção, que não tem controle', async ({ page }) => {
+    await abrirAViagem(page);
+    const focoNaSecao = () =>
+      page.locator(SECAO).evaluate((secao) => secao.contains(document.activeElement));
+    await page.locator('#ecossistema').evaluate((titulo) => (titulo as HTMLElement).focus());
+    expect(await focoNaSecao(), 'controle: o foco começa no título').toBe(true);
+
+    await page.keyboard.press('Tab');
+
+    expect(await focoNaSecao()).toBe(false);
+    await expect(page.locator(':focus')).toBeInViewport();
+  });
+
+  test('o leitor de tela tem a lista inteira em qualquer ponto da rolagem', async ({ page }) => {
+    await abrirAViagem(page);
+    for (const parte of [0, 0.4, 1]) {
+      await rolarAte(page, parte);
+      const secao = page.locator(SECAO);
+
+      await expect(secao.getByRole('heading', { name: 'Ecossistema' })).toHaveCount(1);
+      await expect(secao.getByRole('listitem')).toHaveCount(3);
+      await expect(secao.getByRole('heading', { level: 3 })).toHaveCount(3);
+    }
+  });
+
+  test('a página tem a mesma altura antes e depois de o arquivo da seção chegar', async ({
+    page,
+  }) => {
+    let soltar = () => {};
+    const solto = new Promise<void>((pronto) => (soltar = pronto));
+    await page.route(ARQUIVO, async (rota) => {
+      await solto;
+      await rota.continue();
+    });
+    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    await rolarAte(page, 0);
+    const altura = () => page.locator(SECAO).evaluate((secao: HTMLElement) => secao.offsetHeight);
+    const antes = await altura();
+    await expect(viagem(page)).toHaveCount(0);
+
+    soltar();
+    await expect(viagem(page)).toHaveCount(1);
+
+    expect(await altura()).toBe(antes);
+    expect(antes).toBeCloseTo(alturaDaTela(page) * 4.4, -1);
+  });
+
+  test('se o arquivo da seção não chega, o mapa e as frases ficam, e rolar mostra tudo', async ({
+    page,
+  }) => {
+    // O pedido fica sem resposta. O Firefox segura o load por ele.
+    await page.route(ARQUIVO, () => {});
+    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    await rolarAte(page, 0.2);
+
+    await expect(page.locator('.ecossistema-mapa')).toBeInViewport();
+    const frases = page.locator('.ecossistema-frase');
+    await expect(frases).toHaveCount(3);
+    await rolarAte(page, 1);
+    await page.mouse.wheel(0, 200);
+    await expect(frases.last()).toBeInViewport({ ratio: 1 });
+  });
+
+  test('fora da tela, nada se move; de volta, os bots andam no mapa', async ({ page }) => {
+    await abrirAViagem(page);
+    await rolarAte(page, 1);
+    const bots = () =>
+      page
+        .locator('.ecossistema-bot')
+        .evaluateAll((todos) => todos.map((bot) => getComputedStyle(bot).transform).join());
+    const mudou = async () => {
+      const antes = await bots();
+      await page.waitForTimeout(400);
+      return (await bots()) !== antes;
+    };
+    expect(await mudou(), 'à vista').toBe(true);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(mudou).toBe(false);
+  });
+
+  test('com menos movimento, no meio da viagem, a seção volta a ser a lista', async ({ page }) => {
+    await abrirAViagem(page);
+    await rolarAte(page, 0.5);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await expect(viagem(page)).toHaveCount(0);
+    expect(await textosRuins(page)).toEqual([]);
+    for (const nome of NOMES.pt)
+      await expect(
+        page.locator(SECAO).getByRole('heading', { name: nome, exact: true }),
+      ).toBeVisible();
+    const { altura, tela } = await page.locator(SECAO).evaluate((secao: HTMLElement) => ({
+      altura: secao.scrollHeight - secao.offsetHeight,
+      tela: secao.offsetHeight / window.innerHeight,
+    }));
+    expect(altura).toBeLessThanOrEqual(1);
+    expect(tela).toBeLessThan(3);
+  });
+});
+
+// A frase da vez e o título: inteiros na tela, sem se cobrir e sem disco por cima. Vazio também
+// quando vale o estado parado, em que a página rola como outra qualquer.
+async function cortados(pagina: Page): Promise<string[]> {
+  return pagina.locator(SECAO).evaluate((secao) => {
+    if (!secao.querySelector('[data-viagem="sim"]')) return [];
+    const caixas = [
+      ...secao.querySelectorAll(
+        'h2, .secao-frase, [data-na-vez] h3, [data-na-vez] p, .ecossistema-disco',
+      ),
+    ]
+      .filter((elemento) => !elemento.closest('[data-fora], [data-titulo="fora"] :is(h2, p)'))
+      .filter((elemento) => elemento.checkVisibility({ opacityProperty: true }))
+      .map((elemento) => {
+        const trecho = document.createRange();
+        trecho.selectNodeContents(elemento);
+        const disco = elemento.matches('.ecossistema-disco');
+        const caixa = (disco ? elemento : trecho).getBoundingClientRect();
+        return { nome: disco ? 'disco' : (elemento.textContent ?? ''), disco, caixa };
+      });
+    const textos = caixas.filter(({ disco }) => !disco);
+    const fora = textos
+      .filter(
+        ({ caixa }) =>
+          caixa.top < 0 ||
+          caixa.bottom > window.innerHeight ||
+          caixa.left < 0 ||
+          caixa.right > document.documentElement.clientWidth,
+      )
+      .map(({ nome }) => `${nome}: cortado`);
+    const cobertos = textos.flatMap(({ nome, caixa: a }) =>
+      caixas
+        .filter(
+          ({ nome: outro, caixa: b }) =>
+            outro !== nome &&
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+        )
+        .map((outro) => `${nome} × ${outro.nome}`),
+    );
+    return [...fora, ...cobertos];
+  });
+}
+
+test.describe('a frase cabe inteira', () => {
+  // As telas dos aparelhos, a do zoom de 200% e a do celular deitado, por projeto.
+  const JANELAS = {
+    celular: [
+      [320, 568],
+      [360, 640],
+      [360, 740],
+      [740, 360],
+    ],
+    tablet: [
+      [768, 1024],
+      [999, 600],
+    ],
+    desktop: [
+      [1000, 600],
+      [1280, 800],
+      [1920, 1080],
+      [1280, 360],
+    ],
+  } as const;
+
+  test('em cada parada, com a letra em 16, 20 e 32 px, sem corte e sem nada por cima', async ({
+    page,
+  }) => {
+    await abrirAViagem(page);
+    for (const [width, height] of doProjeto<readonly (readonly [number, number])[]>(JANELAS))
+      for (const raiz of LETRAS) {
+        await page.setViewportSize({ width, height });
+        await mudarALetra(page, raiz);
+        await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+        for (const parte of [0, 0.55, 1]) {
+          await rolarAte(page, parte);
+          await page.waitForTimeout(350);
+
+          expect(await cortados(page), `${width} × ${height}, letra ${raiz}, em ${parte}`).toEqual(
+            [],
+          );
+        }
+      }
+  });
+
+  test('em janela baixa vale o estado parado, sem a altura da viagem', async ({ page }) => {
+    await page.setViewportSize({ width: doProjeto(NO_PROJETO), height: 470 });
+    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+    await rolarAte(page, 0);
+    await expect(page.locator(`${SECAO} [data-viagem="nao"]`)).toHaveCount(1);
+
+    const { altura, conteudo } = await page.locator(SECAO).evaluate((secao: HTMLElement) => ({
+      altura: secao.offsetHeight,
+      conteudo: (secao.firstElementChild as HTMLElement).offsetHeight,
+    }));
+    expect(altura - conteudo).toBeLessThan(260);
+    expect(await textosRuins(page)).toEqual([]);
   });
 });

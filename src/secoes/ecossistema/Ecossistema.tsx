@@ -2,11 +2,13 @@
 // mapa e em frases. A abertura diz que a ligação é planejada, enquanto o conteúdo marcar assim.
 import { paradasDoEcossistema } from '../../conteudo/ecossistema';
 import { TEXTOS } from '../../idiomas/textos';
+import { LugarDaIlha } from '../../ilhas/LugarDaIlha';
 import { coresDoProjeto } from '../projetos/ilustracoes/cores';
 import { Secao, type PropriedadesDaSecao } from '../Secao';
 import { Frases } from './Frases';
-import { Mapa, type Parada } from './Mapa';
+import type { Parada } from './Mapa';
 import { lugaresPara } from './tracos';
+import { Viagem } from './Viagem';
 
 export function Ecossistema({ idioma, conteudo }: PropriedadesDaSecao) {
   const paradas = paradasDoEcossistema(conteudo).map(({ projeto, frase, metodo }): Parada => ({
@@ -25,11 +27,17 @@ export function Ecossistema({ idioma, conteudo }: PropriedadesDaSecao) {
     <Secao
       id="ecossistema"
       idioma={idioma}
-      className="ecossistema"
+      className={temMapa ? 'ecossistema ecossistema-com-mapa' : 'ecossistema'}
+      moldura="ecossistema-moldura"
       frase={TEXTOS[idioma].ecossistema.abertura(paradas.length, planejada)}
     >
-      {temMapa && <Mapa paradas={paradas} />}
-      <Frases paradas={paradas} />
+      {temMapa ? (
+        <LugarDaIlha secao="ecossistema" propriedades={{ paradas }}>
+          <Viagem paradas={paradas} />
+        </LugarDaIlha>
+      ) : (
+        <Frases paradas={paradas} />
+      )}
     </Secao>
   );
 }
