@@ -7,8 +7,9 @@
 // das páginas de public/curriculo/pt.pdf e en.pdf e da cópia igual deles no dist/. Ele só vale
 // em quatro formas (trocarTelefones, em regras-de-dados-pessoais.mjs) e sai do texto antes das
 // regras de telefone; as outras leem também o texto inteiro, sem exceção perto dele. Precisa
-// ser um número só, somando os dois PDFs e, no histórico, todas as versões do PR. O resto do
-// PDF (links, metadados, comentários, formulários, objetos) acusa como antes. O número não está
+// ser um número só, somando os dois PDFs e, no histórico, todas as versões do PR e as da base:
+// trocar o número depois que ele está na main falha, e é decisão da pessoa. O resto do PDF
+// (links, metadados, comentários, formulários, objetos) acusa como antes. O número não está
 // escrito em nenhuma regra: a exceção é pelo lugar e pela contagem.
 //
 // Uso:
@@ -406,7 +407,7 @@ function aceitaTelefone(caminho, bytes) {
 
 /**
  * Os telefones aceitos precisam ser um só, somando todos os currículos lidos (e, no histórico,
- * todas as versões do PR).
+ * todas as versões do PR e as da base).
  * @param {Resultado} resultado
  */
 function conferirUmTelefoneSo(resultado) {
@@ -1100,6 +1101,23 @@ async function conferirArvore() {
 }
 
 /**
+ * O conteúdo (sha) de cada caminho na base.
+ * @param {string} base
+ * @returns {Map<string, string>}
+ */
+function conteudosDaBase(base) {
+  return new Map(
+    git('ls-tree', '-r', '-z', base)
+      .split('\0')
+      .filter(Boolean)
+      .map((linha) => {
+        const [info = '', caminho = ''] = linha.split('\t');
+        return [caminho, info.split(' ')[2] ?? ''];
+      }),
+  );
+}
+
+/**
  * Cada conteúdo que entrou no intervalo, em cada caminho em que entrou, com o primeiro commit
  * que o trouxe. Um conteúdo em dois caminhos é conferido nos dois, porque as regras dependem
  * do caminho. O que já estava na base, no mesmo caminho, fica de fora: vem de um merge da
@@ -1108,12 +1126,7 @@ async function conferirArvore() {
  * @param {string[]} commits
  */
 function entradasDoIntervalo(base, commits) {
-  /** @type {Map<string, string>} */
-  const naBase = new Map();
-  for (const linha of git('ls-tree', '-r', '-z', base).split('\0').filter(Boolean)) {
-    const [info = '', caminho = ''] = linha.split('\t');
-    naBase.set(caminho, info.split(' ')[2] ?? '');
-  }
+  const naBase = conteudosDaBase(base);
   /** @type {Map<string, { sha: string, caminho: string, commit: string }>} */
   const entradas = new Map();
   for (const commit of commits) {
@@ -1233,6 +1246,31 @@ function conferirCommits(resultado, intervalo) {
   }
 }
 
+/**
+ * Soma aos telefones do PR os que já estão nos currículos da base: sem eles, um número diferente
+ * entraria sozinho no histórico. O resto do que há na base não é deste PR.
+ * @param {Resultado} resultado
+ * @param {string} base
+ */
+async function somarTelefonesDaBase(resultado, base) {
+  if (resultado.telefones.size === 0) return;
+  const naBase = conteudosDaBase(base);
+  for (const caminho of COM_TELEFONE) {
+    const sha = naBase.get(caminho);
+    if (!sha) continue;
+    const daBase = novoResultado();
+    const bytes = lerConteudos([sha]).get(sha);
+    if (bytes) await conferirArquivo(daBase, caminho, bytes);
+    else daBase.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
+    resultado.falhas.push(...daBase.falhas.map((falha) => `na base: ${falha}`));
+    for (const telefone of daBase.telefones.keys())
+      resultado.telefones.set(
+        telefone,
+        (resultado.telefones.get(telefone) ?? new Set()).add(`${caminho} (na base)`),
+      );
+  }
+}
+
 async function conferirHistorico() {
   const base = opcao('--base', process.env.BASE_DO_DIFF || 'origin/main');
   try {
@@ -1258,6 +1296,7 @@ async function conferirHistorico() {
       });
     else resultado.falhas.push(`${caminho}: grande demais (mais de 50 MB); a verificação não lê`);
   }
+  await somarTelefonesDaBase(resultado, base);
   conferirUmTelefoneSo(resultado);
   return {
     resultado,

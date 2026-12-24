@@ -320,6 +320,9 @@ const TELEFONE_ACEITO = new RegExp(
 export const FORMAS_DO_TELEFONE =
   '"(DD) 9NNNN-NNNN", "DD 9NNNN-NNNN", "+55 (DD) 9NNNN-NNNN" ou "+55 DD 9NNNN-NNNN", sem outro número encostado nele';
 const NO_LUGAR_DO_TELEFONE = ' aceito ';
+// O que sobra com a forma de um celular com o DDD depois da troca, sem olhar as fronteiras: um
+// segundo número com uma letra encostada, ou o número com outro dado encostado nele (um CPF).
+const SOBRA_DE_TELEFONE = new RegExp(`[1-9][0-9]\\)?\\s{0,3}9[0-9]{4}[${HIFENS}][0-9]{4}`);
 // Os achados que podem ser o telefone do currículo.
 const REGRAS_DE_TELEFONE = ['telefone-br', 'telefone-e164', 'celular-sem-ddd', 'fixo-sem-ddd'];
 
@@ -657,8 +660,9 @@ export function dadosNasLinhas(caminho, linhas, opcoes = {}) {
 
 /**
  * As regras acionadas no texto de um currículo, que pode trazer o telefone aceito (issue #166).
- * As de telefone leem o texto sem ele. As outras (CPF, e-mail, link) leem também o texto como
- * veio: um CPF ou um e-mail pode dividir dígitos com o número, e sem ele ficaria pela metade.
+ * As de telefone leem o texto sem ele, e nada com a forma dele pode sobrar. As outras (CPF,
+ * e-mail, link) leem também o texto como veio: um CPF ou um e-mail pode dividir dígitos com o
+ * número, e sem ele ficaria pela metade.
  * @param {string} caminho
  * @param {string[]} linhas
  * @param {Set<string>} telefones Recebe cada telefone aceito.
@@ -673,6 +677,9 @@ export function dadosNoCurriculo(caminho, linhas, telefones, { separada = false,
   return [
     ...dadosNasLinhas(caminho, linhas, opcoes).filter(({ regra }) => !ehRegraDeTelefone(regra)),
     ...dadosNasLinhas(caminho, semTelefone, opcoes),
+    ...semTelefone.flatMap((linha, indice) =>
+      SOBRA_DE_TELEFONE.test(normalizar(linha)) ? [{ indice, regra: 'telefone-br' }] : [],
+    ),
   ];
 }
 

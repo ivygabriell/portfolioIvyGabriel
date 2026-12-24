@@ -61,6 +61,7 @@ public/curriculo/
 O repositório é público, e o histórico não se apaga: antes de pôr o PDF, confira os dados dele.
 
 - **O telefone pode aparecer** no texto da página, e precisa ser o mesmo número nos dois PDFs. Escreva numa destas formas, numa linha só: `(DD) 9NNNN-NNNN`, `DD 9NNNN-NNNN`, `+55 (DD) 9NNNN-NNNN` ou `+55 DD 9NNNN-NNNN`. Só com dígitos, ou com o `+55` dentro dos parênteses, falha.
+- **Trocar o número depois** que ele estiver no site faz a verificação do Pull Request falhar, porque os dois ficariam no histórico público para sempre. Isso é uma decisão sua, e não um ajuste.
 - **Deixe o número longe de outros números**: numa linha só dele ou separado por `|`. Com um ano, uma idade ou outro número logo antes ou depois (`2024 (DD) 9NNNN-NNNN`; `(DD) 9NNNN-NNNN, 25 anos`), falha.
 - **Antes do número**, escreva `Telefone:` ou nada: `Tel:` e `WhatsApp:` são lidos como o começo de um link e falham.
 - **O telefone não pode ser um link** (de ligar ou do WhatsApp) nem estar no título, nos comentários ou num campo de formulário do PDF.

@@ -98,6 +98,14 @@ function repositorio(arquivos: Arquivos = {}): string {
   return raiz;
 }
 
+/** Um repositório em que a base já tem o pt.pdf com o número aceito. */
+function repositorioComCurriculo(): string {
+  const raiz = repositorio();
+  commitar(raiz, { [PT]: NA_BASE });
+  git(raiz, 'branch', '-f', 'base');
+  return raiz;
+}
+
 function rodar(raiz: string, script: string, ...args: string[]) {
   const r = spawnSync(process.execPath, [resolve(`scripts/${script}.mjs`), ...args], {
     cwd: raiz,
@@ -114,6 +122,8 @@ const historico = (raiz: string, script = 'dados-pessoais') =>
 function curriculo(...linhas: string[]): Buffer {
   return criarPdf({ paginas: [['Ivy Gabriel', ...linhas]], textoDasPaginas: 'comprimido' });
 }
+
+const NA_BASE = curriculo(TELEFONE_FORMATADO);
 
 function semOsNumeros(saida: string): void {
   expect(saida).not.toMatch(/98765|4321|4322/);
@@ -284,6 +294,24 @@ describe('outro dado ao lado do telefone aceito', () => {
     const achados = dadosNoCurriculo(PT, texto.split('\n'), new Set(), OPCOES);
 
     expect(achados.map(({ regra }) => regra)).toContain('cpf');
+  });
+
+  // Encostado numa letra ou em outro dígito, um número não é trocado, e as regras de sempre não o
+  // reconhecem.
+  it.each([
+    ['um segundo número com uma letra depois', `${OUTRO_TELEFONE}Recado${TELEFONE_FORMATADO}`],
+    [
+      'um segundo número com uma letra antes',
+      `${TELEFONE_FORMATADO} Recado${OUTRO_TELEFONE.slice(1)}`,
+    ],
+    ['um CPF depois', `${TELEFONE_FORMATADO}${CPF_FORMATADO} | ${TELEFONE_FORMATADO}`],
+    ['um CPF só com dígitos depois', `${TELEFONE_FORMATADO}${CPF_SO_DIGITOS}`],
+    ['um CPF antes', `${CPF_FORMATADO}${SEM_PARENTESES} | ${TELEFONE_FORMATADO}`],
+    ['um fixo depois', `${TELEFONE_FORMATADO}${FIXO_SEM_DDD} | ${TELEFONE_FORMATADO}`],
+  ])('acusa %s, sem nada no meio', (_caso, texto) => {
+    const achados = dadosNoCurriculo(PT, [texto], new Set(), OPCOES);
+
+    expect(achados.map(({ regra }) => regra)).toContain('telefone-br');
   });
 
   it('e o texto comum ao lado do número não acusa (controle)', () => {
@@ -561,6 +589,38 @@ describe('o telefone do currículo no histórico do PR', () => {
     expect(r.codigo, r.saida).toBe(1);
     expect(r.saida).toContain(`${PT}: ${DIFERENTES}`);
     semOsNumeros(r.saida);
+  });
+
+  // O número que já está na main conta: sem ele, outro número entraria no histórico sozinho.
+  it.each([
+    ['trocado e devolvido', { [PT]: curriculo(OUTRO_TELEFONE) }, { [PT]: NA_BASE }],
+    ['trocado e apagado do texto', { [PT]: curriculo(OUTRO_TELEFONE) }, { [PT]: curriculo() }],
+    [
+      'trocado nos dois PDFs',
+      { [PT]: curriculo(OUTRO_TELEFONE) },
+      { [EN]: curriculo(OUTRO_TELEFONE) },
+    ],
+  ])('acusa um número diferente do que está na base, %s', (_caso, primeiro, segundo) => {
+    const raiz = repositorioComCurriculo();
+    commitar(raiz, primeiro);
+    commitar(raiz, segundo);
+
+    const r = historico(raiz);
+
+    expect(r.codigo, r.saida).toBe(1);
+    expect(r.saida).toContain(`${PT}: ${DIFERENTES}`);
+    expect(r.saida).toContain(`${PT} (na base): ${DIFERENTES}`);
+    semOsNumeros(r.saida);
+  });
+
+  it('passa um currículo novo com o número que está na base (controle)', () => {
+    const raiz = repositorioComCurriculo();
+    commitar(raiz, { [PT]: curriculo('Dev', COM_O_55), [EN]: curriculo(TELEFONE_FORMATADO) });
+
+    const r = historico(raiz);
+
+    expect(r.codigo, r.saida).toBe(0);
+    expect(r.saida).toContain('2 PDF(s)');
   });
 
   it('acusa o mesmo PDF em outro caminho do mesmo commit', () => {
