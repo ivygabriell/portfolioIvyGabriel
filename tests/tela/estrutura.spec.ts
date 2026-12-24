@@ -456,6 +456,59 @@ test('no desktop, a marca fica no meio do menu, com o estado e o contato nas pon
   expect(estado?.x, 'as duas pontas à mesma distância').toBeCloseTo(direita, 0);
 });
 
+// Até a Figtree chegar, vale a letra do sistema, que pode ser bem mais larga (a Verdana, por
+// exemplo). Se o cabeçalho quebrasse em duas linhas com ela, a página saltaria na troca. O
+// espaço entre as letras faz qualquer letra ficar larga assim, igual em todas as máquinas.
+test('com uma letra de reserva larga, o cabeçalho não muda de altura quando a do site chega', async ({
+  page,
+}) => {
+  const larguras = doProjeto({
+    celular: [1000, 1020, 1040, 1060],
+    tablet: [1080, 1100, 1140, 1179],
+    desktop: [1180, 1200, 1240, 1280],
+  });
+  let entregar = () => {};
+  const espera = new Promise<void>((resolve) => {
+    entregar = resolve;
+  });
+  await page.route('**/*.woff2', async (rota) => {
+    await espera;
+    await rota.fallback();
+  });
+  const altura = () =>
+    page.evaluate(() => document.querySelector('.cabecalho')?.getBoundingClientRect().height);
+
+  for (const idioma of ['pt', 'en']) {
+    await page.setViewportSize({ width: larguras[0] ?? 0, height: 800 });
+    await page.goto(`${site()}/${idioma}/`, { waitUntil: 'domcontentloaded' });
+    const comum = await page
+      .locator('.menu-lista')
+      .evaluate((lista) => lista.getBoundingClientRect().width);
+    await page.locator('.cabecalho :is(a, .rotulo)').evaluateAll((textos) => {
+      for (const texto of textos as HTMLElement[]) {
+        const atual = Number.parseFloat(getComputedStyle(texto).letterSpacing) || 0;
+        const letra = Number.parseFloat(getComputedStyle(texto).fontSize);
+        texto.style.letterSpacing = `${atual + 0.09 * letra}px`;
+      }
+    });
+    const larga = await page
+      .locator('.menu-lista')
+      .evaluate((lista) => lista.getBoundingClientRect().width);
+    expect(larga, 'a letra ficou larga').toBeGreaterThan(comum + 40);
+    for (const largura of larguras) {
+      await page.setViewportSize({ width: largura, height: 800 });
+      expect(await altura(), `/${idioma}/, ${largura} px`).toBe(80);
+    }
+  }
+
+  entregar();
+  await comAsLetrasDoSite(page);
+  for (const largura of larguras) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    expect(await altura(), `com a letra do site, ${largura} px`).toBe(80);
+  }
+});
+
 test('abaixo de 1000 px, a marca fica no meio do cabeçalho', async ({ page }) => {
   await page.setViewportSize({
     width: doProjeto({ celular: 360, tablet: 768, desktop: 999 }),
@@ -993,13 +1046,16 @@ test('um link alto que recebe o foco aparece inteiro, de onde quer que parta', a
 
 interface Alvo {
   nome: string;
+  onde: string;
   largura: number;
   altura: number;
   minimo: number;
 }
 
 // Botões e controles têm 44 × 44 px, e links, 24 × 24 (design-system.md, "Alvo de toque").
-async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos: Alvo[] }> {
+async function alvosPequenos(
+  pagina: Page,
+): Promise<{ medidos: number; lugares: Record<string, number>; pequenos: Alvo[] }> {
   const alvos = await pagina
     .locator('a:visible, button:visible, summary:visible')
     .evaluateAll((elementos) =>
@@ -1008,14 +1064,23 @@ async function alvosPequenos(pagina: Page): Promise<{ medidos: number; pequenos:
         const controle = elemento.matches('button, summary, .botao, header a, [hreflang]');
         return {
           nome: elemento.textContent,
+          // O nome da seção; o topo é a única sem um.
+          onde: elemento.closest('header')
+            ? 'cabeçalho'
+            : elemento.closest('footer')
+              ? 'rodapé'
+              : (elemento.closest('.secao')?.getAttribute('aria-labelledby') ?? 'topo'),
           largura: width,
           altura: height,
           minimo: controle ? 44 : 24,
         };
       }),
     );
+  const lugares: Record<string, number> = {};
+  for (const { onde } of alvos) lugares[onde] = (lugares[onde] ?? 0) + 1;
   return {
     medidos: alvos.length,
+    lugares,
     // Meio centésimo de folga, para a fração de px que cada motor arredonda de um jeito.
     pequenos: alvos.filter(
       ({ largura, altura, minimo }) => Math.min(largura, altura) < minimo - 0.005,
@@ -1039,11 +1104,12 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     const aberto = await alvosPequenos(page);
 
     expect(aberto.pequenos).toEqual([]);
-    // O botão, os cinco links do menu, os dois idiomas, os três do topo
-    // (Currículo, LinkedIn e GitHub), os três "Detalhes" e os quatro links dos projetos,
-    // o do prêmio, os cinco do contato (o e-mail, os dois botões e os dois perfis) e os seis do
-    // rodapé.
-    expect(aberto.medidos).toBe(30);
+    // No cabeçalho, o botão, os cinco links do menu e os dois idiomas. Quantos há em cada seção é
+    // do teste dela; aqui, nenhuma das que têm link ou botão fica sem medir.
+    expect(aberto.lugares.cabeçalho).toBe(8);
+    expect(Object.keys(aberto.lugares)).toEqual(
+      expect.arrayContaining(['topo', 'projetos', 'sobre-mim', 'contato', 'rodapé']),
+    );
   });
 
   test('sem JavaScript, no início e na raiz', async ({ page }) => {
@@ -1063,7 +1129,7 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
   test('na página não encontrada', async ({ page, guarda }) => {
     guarda.paginaNaoEncontrada(await page.goto(`${site()}/nao-existe`));
 
-    expect(await alvosPequenos(page)).toEqual({ medidos: 5, pequenos: [] });
+    expect(await alvosPequenos(page)).toMatchObject({ medidos: 5, pequenos: [] });
   });
 
   test('controle: acusa um botão e um resumo de 40 px e um link de 20 px', async ({ page }) => {
@@ -1196,10 +1262,11 @@ test.describe('listas no Safari', () => {
     page,
   }) => {
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, '.topo-links { list-style: none }');
-    await acrescentarRegra(page, '.contato-links > li { display: flex }');
+    // Duas listas do cabeçalho: as das seções mudam com o desenho de cada uma.
+    await acrescentarRegra(page, '.menu-lista > li { list-style: none !important }');
+    await acrescentarRegra(page, '.cabecalho .idiomas > li { display: flex }');
 
-    expect(await listasSemMarcador(page)).toEqual(['topo-links', 'contato-links inicio-fila']);
+    expect(await listasSemMarcador(page)).toEqual(['menu-lista', 'idiomas']);
   });
 });
 
@@ -1292,10 +1359,11 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    // O do topo, os dois do contato e "Voltar ao topo".
-    expect(
-      await page.locator(':is(main, footer) .botao').filter({ visible: true }).count(),
-    ).toBeGreaterThanOrEqual(4);
+    for (const lugar of ['main', 'footer'])
+      expect(
+        await page.locator(`${lugar} .botao`).filter({ visible: true }).count(),
+        `botões à vista no ${lugar}`,
+      ).toBeGreaterThan(0);
     expect(await semContraste(page)).toEqual([]);
   });
 
@@ -1303,18 +1371,24 @@ test.describe('botões no alto contraste', () => {
     page,
   }) => {
     await abrirNoAltoContraste(page);
-    // O <style> novo a CSP bloquearia. O texto e o fundo iguais valem também com as cores do sistema.
+    // Dois botões a mais, e não os das seções, que mudam com o desenho de cada uma. O texto e o
+    // fundo iguais valem também com as cores do sistema.
     await page.evaluate(() => {
-      const folha = document.styleSheets[0];
-      folha?.insertRule('.topo-curriculo { border-style: none !important }', folha.cssRules.length);
-      folha?.insertRule(
-        '.copiar-email .botao { color: Canvas !important; background: Canvas !important }',
-        folha.cssRules.length,
-      );
+      const criar = (nome: string) => {
+        const botao = document.createElement('button');
+        botao.className = 'botao';
+        botao.textContent = nome;
+        document.querySelector('main')?.append(botao);
+        return botao.style;
+      };
+      criar('Sem contorno').setProperty('border-style', 'none');
+      const apagado = criar('Texto da cor do fundo');
+      apagado.setProperty('color', 'Canvas');
+      apagado.setProperty('background', 'Canvas');
     });
 
     // A cor do botão muda aos poucos: só no fim ela é a do fundo.
-    await expect.poll(() => semContraste(page)).toEqual(['Currículo (PDF)', 'Copiar e-mail']);
+    await expect.poll(() => semContraste(page)).toEqual(['Sem contorno', 'Texto da cor do fundo']);
   });
 });
 

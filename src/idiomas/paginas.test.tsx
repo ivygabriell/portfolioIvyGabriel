@@ -1,6 +1,7 @@
 // As páginas de cada idioma, no HTML que o build gera (R-02 e R-30). O HTML é lido sem rodar
 // nenhum script: o que se afirma aqui vale também sem JavaScript.
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
 import { carregarConteudo } from '../conteudo/ler';
@@ -183,10 +184,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
         ]
       : []),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
-    ':',
-    // As barras entre as tecnologias e o sinal do prompt, no topo.
-    '/',
-    '>',
   ]);
 }
 
@@ -196,17 +193,26 @@ const IDIOMA_DO_LANG: Readonly<Record<string, Idioma>> = {
 };
 
 // Os textos da página fora da lista do idioma de onde estão: o do lang mais próximo, como o
-// link "English" com lang="en" numa página em português. O " · " só separa partes.
+// link "English" com lang="en" numa página em português. O " · " só separa partes. Não contam os
+// sinais sem letra nem número, como a barra entre as tecnologias, e a letra sozinha que o leitor
+// de tela não lê: é o desenho de uma palavra que já está na página inteira.
+const SINAL = /^[^\p{L}\p{N}]+$/u;
+const letraDeDesenho = (texto: string, pai: Element) =>
+  /^.$/u.test(texto.trim()) && pai.closest('[aria-hidden="true"]') !== null;
+
 async function foraDaLista(pagina: Document): Promise<string[]> {
   const listas = { pt: await permitidos('pt'), en: await permitidos('en') };
   const fora = (texto: string, elemento: Element) => {
     const lang = elemento.closest('[lang]')?.getAttribute('lang') ?? '';
     const idioma = IDIOMA_DO_LANG[lang];
     const partes = texto.split(' · ').map((parte) => parte.trim());
-    return !idioma || partes.some((parte) => parte !== '' && !listas[idioma].has(parte));
+    return (
+      !idioma ||
+      partes.some((parte) => parte !== '' && !SINAL.test(parte) && !listas[idioma].has(parte))
+    );
   };
   const achados = fora(pagina.title, pagina.documentElement) ? [pagina.title] : [];
-  // O h1 conta inteiro. As letras soltas do nome, que são desenho, ficam fora da leitura e da conta.
+  // O h1 conta inteiro, mesmo que o desenho ponha cada letra numa caixa.
   for (const titulo of pagina.querySelectorAll('h1')) {
     const texto = titulo.textContent ?? '';
     if (texto.trim() !== '' && fora(texto, titulo)) achados.push(texto);
@@ -215,13 +221,8 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
   for (let no = caminhante.nextNode(); no; no = caminhante.nextNode()) {
     const pai = no.parentElement;
     const texto = no.textContent ?? '';
-    if (
-      pai &&
-      !pai.closest('script, style, h1, .topo-letra') &&
-      texto.trim() !== '' &&
-      fora(texto, pai)
-    )
-      achados.push(texto);
+    if (!pai || pai.closest('script, style, h1') || texto.trim() === '') continue;
+    if (!letraDeDesenho(texto, pai) && fora(texto, pai)) achados.push(texto);
   }
   for (const elemento of pagina.querySelectorAll('[aria-label], [alt], [title]'))
     for (const atributo of ['aria-label', 'alt', 'title']) {
@@ -249,6 +250,8 @@ describe('cada idioma só com o texto da lista dele (R-02)', () => {
     ],
     ['um aria-label sem tradução', 'span', { 'aria-label': 'Fechar' }, '', 'Fechar'],
     ['o nome do outro idioma sem o lang dele', 'p', {}, 'Português', 'Português'],
+    ['uma letra sozinha que se lê', 'p', {}, 'Q', 'Q'],
+    ['uma palavra que o leitor não lê', 'p', { 'aria-hidden': 'true' }, 'Olá', 'Olá'],
     ['um texto num lang que o site não tem', 'p', { lang: 'es' }, 'Projects', 'Projects'],
   ])('controle: acusa %s', async (_caso, tag, atributos, texto, acusado) => {
     const pagina = await abrir('en/index.html');
@@ -275,6 +278,20 @@ describe('cada idioma só com o texto da lista dele (R-02)', () => {
     pagina.title = 'Página inicial · Pessoa Fictícia';
 
     expect(await foraDaLista(pagina)).toEqual(['Página inicial · Pessoa Fictícia']);
+  });
+
+  it('controle: aceita um sinal e a letra de desenho', async () => {
+    const pagina = await abrir('en/index.html');
+    const desenho = pagina.createElement('p');
+    desenho.setAttribute('aria-hidden', 'true');
+    for (const texto of ['O', 'l', 'á', '/', '>']) {
+      const letra = pagina.createElement('span');
+      letra.textContent = texto;
+      desenho.append(letra);
+    }
+    pagina.body.append(desenho);
+
+    expect(await foraDaLista(pagina)).toEqual([]);
   });
 
   it('controle: aceita o texto de outro idioma com o lang dele', async () => {
@@ -543,21 +560,43 @@ describe('raiz (R-02)', () => {
 });
 
 describe('scripts de cada página', () => {
-  // Só o início tem ilhas, o menu e o copiar e-mail. As outras não pedem o React à toa.
+  // Só o início tem ilhas: o menu e uma por seção com arquivo .ilha.tsx, pelo nome da pasta. As
+  // outras páginas não pedem o React à toa.
+  const DO_INICIO = [
+    'menu',
+    ...globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo))),
+  ].sort();
+  const ilhasNaPagina = (pagina: Document) =>
+    [...pagina.querySelectorAll('[data-ilha]')]
+      .map((lugar) => lugar.getAttribute('data-ilha'))
+      .sort();
+
   it.each([
-    ['index.html', ['/assets/idioma-abc.js'], 0],
-    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
-    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], 2],
-    ['404.html', ['/assets/idioma-abc.js'], 0],
-    ['en/404.html', ['/assets/idioma-abc.js'], 0],
-  ])('%s carrega %j, e nenhum outro, com %i ilha(s)', async (arquivo, esperados, ilhas) => {
+    ['index.html', ['/assets/idioma-abc.js'], []],
+    ['pt/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], DO_INICIO],
+    ['en/index.html', ['/assets/ilhas-abc.js', '/assets/idioma-abc.js'], DO_INICIO],
+    ['404.html', ['/assets/idioma-abc.js'], []],
+    ['en/404.html', ['/assets/idioma-abc.js'], []],
+  ])('%s carrega %j, e nenhum outro, com as ilhas %j', async (arquivo, esperados, ilhas) => {
     const pagina = await abrir(arquivo);
     const scripts = [...pagina.querySelectorAll('script[src]')].map((script) =>
       script.getAttribute('src'),
     );
 
     expect(scripts).toEqual(esperados);
-    expect(pagina.querySelectorAll('[data-ilha]')).toHaveLength(ilhas);
+    expect(ilhasNaPagina(pagina)).toEqual(ilhas);
+  });
+
+  it('controle: acusa a ilha da pasta que não chega à página, e a que chega a mais', async () => {
+    expect(DO_INICIO).toContain('contato');
+    const semUma = await abrir('pt/index.html');
+    const lugar = semUma.querySelector('[data-ilha="contato"]');
+    const comUmaAMais = await abrir('pt/index.html');
+    comUmaAMais.body.append(comUmaAMais.importNode(lugar as Element, true));
+    lugar?.remove();
+
+    expect(ilhasNaPagina(semUma)).not.toEqual(DO_INICIO);
+    expect(ilhasNaPagina(comUmaAMais)).not.toEqual(DO_INICIO);
   });
 });
 
