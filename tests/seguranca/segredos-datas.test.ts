@@ -14,7 +14,9 @@ const TEXTOS = [...OUTRAS_DATAS];
 // A lista "aceita %s, que não é telefone" está repartida em segredos-periodos e
 // segredos-datas.
 describe('segredos: o que passa', () => {
-  const grupo = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`);
+  const grupo = varrerPorCaso(TEXTOS, (i) => `conteudo/item-${i}.ts`, {
+    comTestemunha: true,
+  });
 
   it.each(TEXTOS.map((texto, i) => [texto, i] as const))(
     'aceita %s, que não é telefone',

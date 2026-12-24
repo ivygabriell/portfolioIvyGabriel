@@ -7,7 +7,7 @@
 // para o Vitest rodá-los em paralelo (issue #109).
 import { afterEach, describe, expect, it } from 'vitest';
 import { TELEFONES_DA_REVISAO, IDS_DE_CERTIFICADO_FORA_DO_ENDERECO } from '../fixtures/contato';
-import { limparPastas, pasta, SO_A_TESTEMUNHA, varrerPorCaso, varrer } from './segredos-apoio';
+import { limparPastas, pasta, varrerPorCaso, varrer } from './segredos-apoio';
 
 afterEach(limparPastas);
 
@@ -18,7 +18,8 @@ describe('segredos: o que viola', () => {
   const grupo = varrerPorCaso(TEXTOS, (i) => `src/contato-${i}.ts`);
 
   it.each(TEXTOS.map((texto, i) => [texto, i] as const))('acha o telefone em %s', (texto, i) => {
-    expect(grupo.achados(i), grupo.saida()).toEqual([...SO_A_TESTEMUNHA, 'telefone-br:1']);
+    expect(grupo.codigo(), grupo.saida()).toBe(1);
+    expect(grupo.achados(i), grupo.saida()).toEqual(['telefone-br:1']);
     expect(grupo.saida()).not.toContain(texto);
   });
 

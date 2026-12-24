@@ -10,7 +10,7 @@ import {
   TELEFONES_COM_TRACO_TIPOGRAFICO,
   TELEFONES_COM_HIFEN_DEPOIS_DO_9,
 } from '../fixtures/contato';
-import { SO_A_TESTEMUNHA, varrerPorCaso } from './segredos-apoio';
+import { varrerPorCaso } from './segredos-apoio';
 
 const TEXTOS = [...TELEFONES_COM_TRACO_TIPOGRAFICO, ...TELEFONES_COM_HIFEN_DEPOIS_DO_9];
 
@@ -19,7 +19,8 @@ describe('segredos: o que viola', () => {
   const grupo = varrerPorCaso(TEXTOS, (i) => `src/contato-${i}.ts`);
 
   it.each(TEXTOS.map((texto, i) => [texto, i] as const))('acha o telefone em %s', (texto, i) => {
-    expect(grupo.achados(i), grupo.saida()).toEqual([...SO_A_TESTEMUNHA, 'telefone-br:1']);
+    expect(grupo.codigo(), grupo.saida()).toBe(1);
+    expect(grupo.achados(i), grupo.saida()).toEqual(['telefone-br:1']);
     expect(grupo.saida()).not.toContain(texto);
   });
 });
