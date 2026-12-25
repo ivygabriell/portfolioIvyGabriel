@@ -189,13 +189,17 @@ test('numa janela baixa, o foco no título mostra o começo dele', async ({ page
   await expect(titulo(page)).toHaveCount(1);
   // De baixo para cima e de cima para baixo: o navegador rola pelo lado de onde vem.
   for (const deOnde of [100_000, 0]) {
+    // Quem já tem o foco não o recebe de novo, e a página não rolaria.
+    await titulo(page).blur();
     await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), deOnde);
+    await expect(titulo(page)).not.toBeInViewport();
     await titulo(page).focus();
 
-    await expect
-      .poll(async () => (await titulo(page).boundingBox())?.y, { message: `de ${deOnde} px` })
-      .toBeGreaterThanOrEqual(ANEL - 0.5);
-    expect((await titulo(page).boundingBox())?.y).toBeLessThan(300);
+    await expect(async () => {
+      const alto = (await titulo(page).boundingBox())?.y;
+      expect(alto, `de ${deOnde} px`).toBeGreaterThanOrEqual(ANEL - 0.5);
+      expect(alto, `de ${deOnde} px`).toBeLessThan(300);
+    }).toPass({ timeout: 5000 });
   }
 });
 
