@@ -280,11 +280,11 @@ describe('currículo (R-12)', () => {
     }
   });
 
-  it('sem o PDF, o botão some nos dois lugares, e Contato vira o principal no topo', async () => {
+  it('sem o PDF, o botão some nos dois lugares, e nada entra no lugar', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
 
     expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
-    expect(textosDe(pagina, 'main .botao-principal')).toEqual(['Contato']);
+    expect(textosDe(pagina, 'main .botao')).toEqual([]);
   });
 });
 

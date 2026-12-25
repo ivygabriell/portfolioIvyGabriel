@@ -1,6 +1,6 @@
-// O topo do início (R-01 e R-12), no HTML gerado: o nome no h1, o título, o nível e a
-// modalidade, a frase com o foco e os atalhos que somem quando faltam. A dobra está em
-// tests/tela/topo.spec.ts.
+// O topo do início (R-01 e R-12), no HTML gerado: o nome no h1, o título com a frase, o nível, o
+// prompt e os atalhos que somem quando faltam. O que se mexe está em Topo.ilha.test.tsx, e o
+// desenho e a dobra, em tests/tela/topo.spec.ts.
 import { text } from 'node:stream/consumers';
 import type { ReactNode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
@@ -16,11 +16,10 @@ const TOPO: Site['topo'] = {
   titulo: NOS_DOIS('Full Stack Developer'),
   nivel: { pt: 'júnior', en: 'junior' },
   modalidade: { pt: 'remoto ou híbrido', en: 'remote or hybrid' },
-  frase: {
-    pt: 'Foco em sistemas financeiros: pagamentos, risco e banco.',
-    en: 'Focused on financial systems: payments, risk and banking.',
-  },
+  frase: { pt: 'com foco em sistemas financeiros.', en: 'focused on financial systems.' },
   foco: { pt: 'sistemas financeiros', en: 'financial systems' },
+  tecnologias: ['Linguagem A', 'Biblioteca B'],
+  prompt: { pt: 'construo com A e B', en: 'building with A and B' },
 };
 
 const CONTATO: Site['contato'] = {
@@ -37,6 +36,13 @@ async function abrir(pagina: ReactNode): Promise<Document> {
 const textosDe = (pagina: Document, seletor: string) =>
   [...pagina.querySelectorAll(seletor)].map((elemento) => elemento.textContent);
 
+/** O texto que o leitor de tela recebe: sem o que é aria-hidden. */
+function textoLido(elemento: Element | null): string | undefined {
+  const copia = elemento?.cloneNode(true) as Element | undefined;
+  for (const enfeite of copia?.querySelectorAll('[aria-hidden="true"]') ?? []) enfeite.remove();
+  return copia?.textContent.replace(/\s+/g, ' ').trim();
+}
+
 describe('nome', () => {
   it('é o h1, com a âncora #topo, e aceita o foco sem entrar na ordem do Tab', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
@@ -46,20 +52,55 @@ describe('nome', () => {
     expect(h1?.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('tem o nome inteiro como texto, que é o nome para o leitor de tela', async () => {
+  it('é lido inteiro, uma vez só: as letras soltas são desenho', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
-    const h1 = pagina.querySelector('h1');
-    expect(h1?.textContent).toBe('Pessoa Fictícia');
-    expect(h1?.hasAttribute('aria-label')).toBe(false);
+    expect(pagina.querySelector('h1')?.textContent).toBe('Pessoa Fictícia');
+    expect(textoLido(pagina.querySelector('.topo-nome'))).toBe('Pessoa Fictícia');
+    expect(pagina.querySelectorAll('.topo-nome .topo-letra').length).toBeGreaterThan(0);
   });
 
-  it('guarda os espaços de um nome com mais de duas palavras', async () => {
-    const topo = { ...TOPO, nome: 'Nome de Exemplo' };
+  it('o primeiro nome vai na primeira linha e o resto na segunda, letra por letra', async () => {
+    const topo = { ...TOPO, nome: 'Ana de Exemplo' };
 
     const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
 
-    expect(pagina.querySelector('h1')?.textContent).toBe('Nome de Exemplo');
+    const linhas = [...pagina.querySelectorAll('.topo-cheio .topo-linha')];
+    expect(linhas.map((linha) => linha.textContent)).toEqual(['Ana', 'de\u00a0Exemplo']);
+    expect(linhas[0]?.children).toHaveLength(3);
+    expect(pagina.querySelector('h1')?.textContent).toBe('Ana de Exemplo');
+  });
+
+  // O CSS escolhe a letra que cabe pela quantidade delas: a menor das faixas que serve.
+  it.each([
+    ['Ivo', '3'],
+    ['Davi', '5'],
+    ['Maria', '5'],
+    ['Helena', '7'],
+    ['Guilhermina', '12'],
+    ['Maximilianaaa', '15'],
+    ['Wolfeschlegelsteinha', '20'],
+    ['Wolfeschlegelsteinhau', '30'],
+  ])('a linha %s cabe na faixa de %s letras', async (nome, faixa) => {
+    const pagina = await abrir(<Topo idioma="pt" topo={{ ...TOPO, nome }} contato={CONTATO} />);
+
+    expect(pagina.querySelector('.topo-cheio .topo-linha')?.getAttribute('data-cabem')).toBe(faixa);
+  });
+
+  it('a letra com o acento separado continua uma letra só', async () => {
+    const topo = { ...TOPO, nome: 'Jose\u0301 Teste' };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-cheio .topo-linha-1 .topo-letra')).toEqual(['J', 'o', 's', 'é']);
+  });
+
+  it('um nome de uma palavra só não deixa uma linha vazia', async () => {
+    const topo = { ...TOPO, nome: 'Fictícia' };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-cheio .topo-linha')).toEqual(['Fictícia']);
   });
 
   it('mostra como texto um nome que parece HTML', async () => {
@@ -72,7 +113,44 @@ describe('nome', () => {
   });
 });
 
-describe('título, nível e modalidade', () => {
+describe('nível e tecnologias', () => {
+  it.each([
+    ['pt', 'júnior Linguagem A Biblioteca B'],
+    ['en', 'junior Linguagem A Biblioteca B'],
+  ] as const)('em %s, numa linha só, com as barras fora da leitura', async (idioma, linha) => {
+    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
+
+    const nivel = pagina.querySelector('.topo-nivel');
+    expect(textoLido(nivel)).toBe(linha);
+    expect(nivel?.textContent.match(/\//g)).toHaveLength(2);
+  });
+
+  it('sem tecnologias no conteúdo, fica só o nível, sem barra', async () => {
+    const topo = { ...TOPO, tecnologias: undefined };
+
+    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-nivel')).toEqual(['júnior']);
+  });
+
+  it('a modalidade fica no cabeçalho, e não no topo', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
+
+    expect(pagina.body.textContent).not.toContain('remoto ou híbrido');
+  });
+});
+
+describe('título e frase', () => {
+  it.each([
+    ['pt', 'Full Stack Developer com foco em sistemas financeiros.'],
+    ['en', 'Full Stack Developer focused on financial systems.'],
+  ] as const)('em %s, a frase continua o título, no mesmo parágrafo', async (idioma, texto) => {
+    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
+
+    expect(textosDe(pagina, '.topo-frase')).toEqual([texto]);
+    expect(pagina.querySelector('.topo-foco')).toBeNull();
+  });
+
   it('o título igual nos dois idiomas é inglês também em /pt/ (WCAG 3.1.2)', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
@@ -92,117 +170,91 @@ describe('título, nível e modalidade', () => {
   });
 
   it.each([
-    ['pt', 'júnior · remoto ou híbrido'],
-    ['en', 'junior · remote or hybrid'],
-  ] as const)('em %s, nível e modalidade numa linha, com ponto médio', async (idioma, linha) => {
-    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
+    ['pt', 'foco em sistemas financeiros'],
+    ['en', 'focused on financial systems'],
+  ] as const)('em %s, o foco que falta na frase vai numa linha curta', async (idioma, linha) => {
+    const topo = { ...TOPO, frase: { pt: 'e uma frase sem ele.', en: 'and one without it.' } };
 
-    expect(pagina.querySelector('.topo-nivel')?.textContent).toBe(linha);
-  });
+    const pagina = await abrir(<Topo idioma={idioma} topo={topo} contato={CONTATO} />);
 
-  it.each([
-    ['pt', 'construo com Spring e React'],
-    ['en', 'I build with Spring and React'],
-  ] as const)('em %s, o prompt aparece no idioma da página', async (idioma, texto) => {
-    const prompt = { pt: 'construo com Spring e React', en: 'I build with Spring and React' };
-    const pagina = await abrir(
-      <Topo idioma={idioma} topo={{ ...TOPO, prompt }} contato={CONTATO} />,
-    );
-
-    expect(textosDe(pagina, '.topo-prompt')).toEqual([texto]);
-  });
-
-  it('sem o prompt, não sobra parágrafo vazio', async () => {
-    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
-
-    expect(textosDe(pagina, '.topo-prompt')).toEqual([]);
-  });
-
-  it('com as tecnologias, elas ficam entre o nível e a modalidade', async () => {
-    const topo = { ...TOPO, tecnologias: ['Java', 'React'] };
-    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
-
-    expect(pagina.querySelector('.topo-nivel')?.textContent).toBe(
-      'júnior · Java · React · remoto ou híbrido',
-    );
+    expect(textosDe(pagina, '.topo-foco')).toEqual([linha]);
   });
 });
 
-describe('frase e foco', () => {
+describe('prompt', () => {
   it.each([
-    ['pt', 'sistemas financeiros', 'Foco em sistemas financeiros: pagamentos, risco e banco.'],
-    ['en', 'financial systems', 'Focused on financial systems: payments, risk and banking.'],
-  ] as const)(
-    'em %s, o foco que aparece na frase ganha o destaque dentro dela',
-    async (idioma, foco, frase) => {
-      const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
+    ['pt', 'construo com A e B'],
+    ['en', 'building with A and B'],
+  ] as const)('em %s, é lido inteiro, sem o sinal nem o cursor', async (idioma, texto) => {
+    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
 
-      expect(textosDe(pagina, '.topo-frase')).toEqual([frase]);
-      expect(textosDe(pagina, '.topo-frase strong')).toEqual([foco]);
-      expect(pagina.querySelector('.topo-foco-em')).toBeNull();
-    },
-  );
-
-  it.each([
-    ['pt', 'foco em sistemas financeiros'],
-    ['en', 'focused on financial systems'],
-  ] as const)(
-    'em %s, o foco que não aparece na frase vai numa linha curta, com o destaque',
-    async (idioma, linha) => {
-      const topo = { ...TOPO, frase: { pt: 'Uma frase sem ele.', en: 'A sentence without it.' } };
-
-      const pagina = await abrir(<Topo idioma={idioma} topo={topo} contato={CONTATO} />);
-
-      expect(textosDe(pagina, '.topo-frase')).toEqual([topo.frase[idioma]]);
-      expect(textosDe(pagina, '.topo-foco-em')).toEqual([linha]);
-      expect(textosDe(pagina, '.topo-foco-em strong')).toEqual([TOPO.foco[idioma]]);
-    },
-  );
-
-  it('o foco repetido na frase ganha o destaque só da primeira vez', async () => {
-    const topo = {
-      ...TOPO,
-      frase: NOS_DOIS('Banco: banco e mais banco.'),
-      foco: NOS_DOIS('banco'),
-    };
-
-    const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
-
-    // Pelos pedaços, e não só pelo texto: o destaque na última vez daria o mesmo texto.
-    const pedacos = [...(pagina.querySelector('.topo-frase')?.childNodes ?? [])].map(
-      (no) => `${no.nodeName}:${no.textContent}`,
-    );
-    expect(pedacos).toEqual(['#text:Banco: ', 'STRONG:banco', '#text: e mais banco.']);
+    expect(textoLido(pagina.querySelector('.topo-prompt'))).toBe(texto);
+    // Parado, o desenho também mostra o texto todo.
+    expect(textosDe(pagina, '.topo-digitado')).toEqual([texto]);
   });
 
-  it('o foco no começo da frase ganha o destaque nela, sem a linha curta', async () => {
-    const topo = {
-      ...TOPO,
-      frase: NOS_DOIS('sistemas financeiros e pagamentos.'),
-      foco: NOS_DOIS('sistemas financeiros'),
-    };
+  it('sem o prompt no conteúdo, a linha some', async () => {
+    const topo = { ...TOPO, prompt: undefined };
 
     const pagina = await abrir(<Topo idioma="pt" topo={topo} contato={CONTATO} />);
 
-    expect(textosDe(pagina, '.topo-frase strong')).toEqual(['sistemas financeiros']);
-    expect(pagina.querySelector('.topo-foco-em')).toBeNull();
+    expect(pagina.querySelector('.topo-prompt')).toBeNull();
+  });
+});
+
+describe('desenho', () => {
+  it('três bots em volta do retrato e um no nome, todos fora da leitura e do foco', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
+
+    const bots = [...pagina.querySelectorAll('[data-bot]')];
+    expect(bots).toHaveLength(4);
+    expect(bots.every((bot) => bot.closest('[aria-hidden="true"]'))).toBe(true);
+    expect(pagina.querySelectorAll('button, [role="button"]')).toHaveLength(0);
+  });
+
+  it.each([
+    ['pt', 'avatar a\u00a0definir'],
+    ['en', 'avatar to\u00a0be\u00a0defined'],
+  ] as const)('em %s, o lugar do retrato diz que falta, sem ser lido', async (idioma, texto) => {
+    const pagina = await abrir(<Topo idioma={idioma} topo={TOPO} contato={CONTATO} />);
+
+    const retrato = pagina.querySelector('.topo-retrato');
+    expect(retrato?.textContent).toBe(texto);
+    expect(textoLido(pagina.querySelector('.topo'))).not.toContain(texto);
+  });
+
+  it('no celular, a ordem é nome, retrato, prompt e apresentação', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
+
+    const partes = pagina.querySelectorAll(
+      '.topo-nome, .topo-volta, .topo-prompt, .topo-apresentacao',
+    );
+    expect([...partes].map((parte) => parte.className)).toEqual([
+      'topo-nome',
+      'topo-volta',
+      'topo-prompt',
+      'topo-apresentacao',
+    ]);
+  });
+
+  it('o que vai para a ilha é só o do desenho: nem e-mail, nem links', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
+
+    const lugar = pagina.querySelector<HTMLElement>('[data-ilha="topo"]');
+    expect(JSON.parse(lugar?.dataset.propriedades ?? '')).toEqual({
+      nome: 'Pessoa Fictícia',
+      titulo: 'Full Stack Developer',
+      prompt: 'construo com A e B',
+      avatar: 'avatar a\u00a0definir',
+    });
   });
 });
 
 describe('atalhos (R-01 e R-12)', () => {
-  it('sem o PDF, o botão do currículo some, e Contato vira o botão principal', async () => {
-    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
-
-    expect(textosDe(pagina, '.topo-acoes a')).toEqual(['Contato']);
-    expect(pagina.querySelector('.topo-acoes a')?.className).toBe(
-      'botao botao-principal topo-contato',
-    );
-  });
-
   it.each([
-    ['pt', '/curriculo/pt.pdf', ['Currículo (PDF)', 'Contato']],
-    ['en', '/curriculo/en.pdf', ['Résumé (PDF)', 'Contact']],
-  ] as const)('em %s, com o PDF, o currículo é o botão principal', async (idioma, pdf, botoes) => {
+    ['pt', '/curriculo/pt.pdf', 'Currículo (PDF)'],
+    ['en', '/curriculo/en.pdf', 'Résumé (PDF)'],
+  ] as const)('em %s, com o PDF, o currículo é o único botão', async (idioma, pdf, texto) => {
     const pagina = await abrir(
       <Topo
         idioma={idioma}
@@ -212,29 +264,28 @@ describe('atalhos (R-01 e R-12)', () => {
       />,
     );
 
-    const [curriculo, contato] = pagina.querySelectorAll('.topo-acoes a');
-    expect(textosDe(pagina, '.topo-acoes a')).toEqual(botoes);
+    const curriculo = pagina.querySelector('.botao');
+    expect(textosDe(pagina, '.botao')).toEqual([texto]);
     expect(curriculo?.getAttribute('href')).toBe(pdf);
     expect(curriculo?.getAttribute('download')).toBe('nome-legivel');
     expect(curriculo?.className).toBe('botao botao-principal topo-curriculo');
-    expect(contato?.className).toBe('botao topo-contato');
   });
 
-  it('Contato leva à seção de contato', async () => {
-    const pagina = await abrir(<Topo idioma="en" topo={TOPO} contato={CONTATO} />);
+  it('sem o PDF, o botão some, e nada entra no lugar', async () => {
+    const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
-    expect(pagina.querySelector('.topo-contato')?.getAttribute('href')).toBe('#contato');
+    expect(textosDe(pagina, 'a')).toEqual(['LinkedIn', 'GitHub']);
   });
 
-  it('com os dois endereços, os dois atalhos aparecem, com a seta de quem sai do site', async () => {
+  it('LinkedIn e GitHub, nesta ordem, abrem na mesma aba e sem a seta, como na captura', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 
     const links = [...pagina.querySelectorAll('.topo-links a')];
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['GitHub', 'https://exemplo.test/github'],
       ['LinkedIn', 'https://exemplo.test/linkedin'],
+      ['GitHub', 'https://exemplo.test/github'],
     ]);
-    expect(links.every((link) => link.matches('.link.link-externo:not([target])'))).toBe(true);
+    expect(links.every((link) => link.matches(':not([target], .link-externo)'))).toBe(true);
   });
 
   it.each([
