@@ -259,16 +259,24 @@
 /* Os olhos são os de um bot bem maior que a tela: o corpo dele é a seção. */
 .contato-olhos {
   --lado: min(150vw, 820px);
+  /* Os olhos virados passam um pouco do lugar deles: a caixa que os corta tem esta folga em cima,
+     e vai até a beira da seção dos lados. */
+  --folga: 6px;
 
   position: relative;
+  /* O desenho é maior que a seção, e quem o corta é esta caixa. É hidden, e não clip como na seção,
+     porque o axe não conhece o clip: contava o desenho por cima do rodapé e não media o contraste
+     de lá. Aqui dentro nada recebe foco, e por isso nada rola a caixa. */
+  overflow: hidden;
   height: min(50vw, 280px);
-  margin-top: 20px;
+  padding-top: var(--folga);
+  margin: calc(20px - var(--folga)) calc(-1 * var(--margem)) 0;
   pointer-events: none;
 }
 
 .contato-olhos > svg {
   position: absolute;
-  top: calc(min(25vw, 140px) - var(--lado) / 2);
+  top: calc(var(--folga) + min(25vw, 140px) - var(--lado) / 2);
   left: calc(50% - var(--lado) / 2);
 }
 
@@ -336,10 +344,10 @@
     --lado: calc(92 * var(--u));
 
     height: calc(30 * var(--u));
-    margin-top: var(--u);
+    margin-top: calc(var(--u) - var(--folga));
   }
 
   .contato-olhos > svg {
-    top: calc(16 * var(--u) - var(--lado) / 2);
+    top: calc(var(--folga) + 16 * var(--u) - var(--lado) / 2);
   }
 }

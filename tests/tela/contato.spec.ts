@@ -779,6 +779,56 @@ test.describe('o movimento', () => {
     }
   });
 
+  // A caixa dos olhos corta o que passa dela (Contato.css). Num canto da tela, eles viram o máximo.
+  test('virados para os cantos, os olhos cabem inteiros na caixa', async ({ page }) => {
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    const cantos = [
+      [1, 1],
+      [width - 2, 1],
+      [1, height - 2],
+      [width - 2, height - 2],
+    ] as const;
+    // A menor distância de um olho, com o traço dele, a uma beira da caixa. São 20 quadros: numa
+    // piscada, os olhos ficam mais baixos.
+    const menorFolga = () =>
+      secao(page).evaluate(async (raiz) => {
+        const caixa = raiz.querySelector('.contato-olhos');
+        const desenho = caixa?.querySelector('svg');
+        if (!caixa || !desenho) throw new Error('sem os olhos');
+        let menor = Infinity;
+        for (let quadro = 0; quadro < 20; quadro += 1) {
+          await new Promise(requestAnimationFrame);
+          const fora = caixa.getBoundingClientRect();
+          const traco = (1.5 * desenho.getBoundingClientRect().width) / 200;
+          for (const olho of caixa.querySelectorAll('[data-olho]')) {
+            const { top, right, bottom, left } = olho.getBoundingClientRect();
+            const folgas = [top - fora.top, fora.right - right, fora.bottom - bottom];
+            menor = Math.min(menor, left - fora.left - traco, ...folgas.map((um) => um - traco));
+          }
+        }
+        return menor;
+      });
+    // A última é a largura em que os olhos são maiores para o lugar que têm.
+    const larguras = doProjeto({ celular: [320, 360, 547], tablet: [768], desktop: [1000, 1280] });
+
+    await abrirNoContato(page);
+    for (const largura of larguras) {
+      await page.setViewportSize({ width: largura, height });
+      await secao(page)
+        .locator('.contato-olhos')
+        .evaluate((olhosDaSecao) => olhosDaSecao.scrollIntoView({ block: 'end' }));
+      for (const [x, y] of cantos) {
+        await page.mouse.move(Math.min(x, largura - 2), y);
+        await page.waitForTimeout(700);
+        expect(await menorFolga(), `${largura} px, ponteiro em ${x}, ${y}`).toBeGreaterThan(0);
+      }
+    }
+
+    // Controle: numa caixa mais estreita, a conta acusa.
+    await acrescentarRegra(page, '.contato-olhos { margin-inline: 40% !important }');
+    expect(await menorFolga()).toBeLessThan(0);
+  });
+
   test.describe('com menos movimento', () => {
     test.use({ reducedMotion: 'reduce' });
 
