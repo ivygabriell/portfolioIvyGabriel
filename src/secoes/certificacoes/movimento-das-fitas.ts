@@ -50,11 +50,11 @@ function desenrolar(fita: HTMLElement, duration: number, delay = 0): void {
   // O backwards segura o começo durante a espera: a fita da fila continua enrolada.
   const tempo = { duration, delay, easing: FREANDO, fill: 'backwards' } as const;
 
-  // O corte da fita anda junto, sempre embaixo do meio do bot.
-  tira.animate(
-    { clipPath: [`inset(0 ${caminho + lado / 2}px 0 0)`, `inset(0 ${lado / 2}px 0 0)`] },
-    tempo,
-  );
+  // O corte da fita anda junto, sempre embaixo do meio do bot. É um retângulo, mas escrito com
+  // polygon: com inset, o Chrome pinta o corte adiantado, e o texto aparece antes de o bot chegar.
+  const corteFaltando = (falta: number) =>
+    `polygon(0 0, calc(100% - ${falta}px) 0, calc(100% - ${falta}px) 100%, 0 100%)`;
+  tira.animate({ clipPath: [corteFaltando(caminho + lado / 2), corteFaltando(lado / 2)] }, tempo);
   const rolando = bot.animate(
     { translate: [`${-caminho}px`, '0px'], rotate: [`${-voltas}turn`, '0turn'] },
     tempo,

@@ -202,8 +202,8 @@ async function medirAos(pagina: Page, instante: number) {
       const bot = fita.querySelector('.certificacoes-bot');
       const corpo = bot?.querySelector('svg')?.getBoundingClientRect();
       if (!tira || !bot || !corpo) throw new Error('fita sem tira ou sem bot');
-      // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
-      const falta = Number(/inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath)?.[1]);
+      // polygon(0px 0px, calc(100% - 500px) 0px, ...): o número é o quanto falta da direita.
+      const falta = Number(/calc\(100% - ([\d.]+)px\)/.exec(getComputedStyle(tira).clipPath)?.[1]);
       const { left, width, right } = tira.getBoundingClientRect();
       return {
         aberta: width - falta,
