@@ -39,32 +39,20 @@ function lidos(pagina: Document | Element, seletor: string): string[] {
   });
 }
 
-const nomeDaLista = (pagina: Document, lista: Element | null) =>
-  pagina.getElementById(lista?.getAttribute('aria-labelledby') ?? '')?.textContent;
-
 const TEXTO = '.sobre-texto';
-const ACESSOS = '.sobre-acessos';
+const QUALIDADES = '.sobre-qualidades';
+const CRACHA = '.sobre-cracha';
 const PREMIO = '.sobre-premio';
 
 const nosDois = (nome: string) => ({ pt: nome, en: nome });
 
-describe('texto e soft skills', () => {
+describe('texto e qualidades', () => {
   it.each([
-    [
-      'pt',
-      ['Quem eu sou.', 'Como trabalho.'],
-      'Acessos liberados',
-      ['Comunicação · liberado', 'Foco · liberado'],
-    ],
-    [
-      'en',
-      ['Who I am.', 'How I work.'],
-      'Access granted',
-      ['Communication · granted', 'Focus · granted'],
-    ],
+    ['pt', 'Acesso liberado.', ['Quem eu sou.', 'Como trabalho.'], ['Comunicação', 'Foco']],
+    ['en', 'Access granted.', ['Who I am.', 'How I work.'], ['Communication', 'Focus']],
   ] as const)(
-    'em %s, mostra os parágrafos e as soft skills como lista, cada uma com o estado escrito',
-    async (idioma, paragrafos, acessos, itens) => {
+    'em %s, mostra a frase, os parágrafos e as qualidades numa lista',
+    async (idioma, frase, paragrafos, qualidades) => {
       const conteudo = await com({
         texto: [
           { pt: 'Quem eu sou.', en: 'Who I am.' },
@@ -78,35 +66,71 @@ describe('texto e soft skills', () => {
 
       const pagina = await abrir(idioma, conteudo);
 
+      expect(lidos(pagina, '.secao-frase')).toEqual([frase]);
       expect(lidos(pagina, `${TEXTO} p`)).toEqual([...paragrafos]);
-      expect(nomeDaLista(pagina, pagina.querySelector(`${ACESSOS} ul`))).toBe(acessos);
-      expect(lidos(pagina, `${ACESSOS} li`)).toEqual(itens);
+      expect(lidos(pagina, `ul${QUALIDADES} > li`)).toEqual([...qualidades]);
     },
   );
 
-  it('sem soft skills, a lista e o título dela somem, e o texto fica', async () => {
-    const pagina = await abrir(
-      'pt',
-      await com({ texto: [nosDois('Quem eu sou.')], softSkills: [] }),
-    );
+  it('sem qualidades, o crachá fica com o rosto, o nome e o título', async () => {
+    const pagina = await abrir('pt', await com({ softSkills: [] }));
 
-    expect(lidos(pagina, TEXTO)).toEqual(['Quem eu sou.']);
-    expect(pagina.querySelector(ACESSOS)).toBeNull();
-    expect(pagina.body.textContent).not.toContain('Acessos liberados');
+    expect(pagina.querySelector('ul')).toBeNull();
+    expect(pagina.querySelectorAll(`${CRACHA} [data-bot]`)).toHaveLength(1);
+    expect(lidos(pagina, `${CRACHA} p`)).toEqual(['Pessoa Fictícia', 'Full Stack Developer']);
+    expect(pagina.querySelectorAll(`${TEXTO}, ${PREMIO}`)).toHaveLength(2);
   });
 
-  it('sem texto, a lista fica, sem parágrafo vazio', async () => {
+  it('sem texto, ficam o prêmio e o crachá, sem parágrafo vazio', async () => {
     const pagina = await abrir('pt', await com({ texto: undefined }));
 
-    expect(pagina.querySelectorAll(`${ACESSOS} li`)).toHaveLength(5);
     expect(pagina.querySelector(TEXTO)).toBeNull();
+    expect(pagina.querySelectorAll(PREMIO)).toHaveLength(1);
+    expect(pagina.querySelectorAll(`${QUALIDADES} li`)).toHaveLength(5);
   });
 
-  it('sem texto e sem soft skills, só os dois somem', async () => {
-    const pagina = await abrir('pt', await com({ texto: undefined, softSkills: [] }));
+  it('sem texto e sem prêmio, fica só o crachá', async () => {
+    const pagina = await abrir('pt', await com({ texto: undefined, premio: undefined }));
 
-    expect(pagina.querySelector(`${TEXTO}, ${ACESSOS}`)).toBeNull();
-    expect(pagina.querySelectorAll(PREMIO)).toHaveLength(1);
+    expect(pagina.querySelector(`.sobre-coluna, ${TEXTO}, ${PREMIO}`)).toBeNull();
+    expect(pagina.querySelectorAll(CRACHA)).toHaveLength(1);
+  });
+});
+
+describe('crachá parado, como sai do build', () => {
+  it('a primeira qualidade está acesa, e só ela', async () => {
+    const pagina = await abrir('pt', await conteudoFicticio());
+
+    expect(lidos(pagina, '[data-acesa]')).toEqual(['Comunicação']);
+  });
+
+  it('o destaque não é anunciado: nem estado, nem nome, nem aviso', async () => {
+    const pagina = await abrir('pt', await conteudoFicticio());
+
+    expect(
+      pagina.querySelector(
+        '[aria-current], [aria-selected], [aria-live], .sobre-gancho :is([aria-label], .so-leitor)',
+      ),
+    ).toBeNull();
+  });
+
+  it('o bot é laranja, e a seção não tem foto', async () => {
+    const pagina = await abrir('pt', await conteudoFicticio());
+
+    expect(pagina.querySelectorAll(`${CRACHA} .bot-cor-topo[aria-hidden="true"]`)).toHaveLength(1);
+    expect(pagina.querySelector('img, picture')).toBeNull();
+  });
+
+  it('o HTML da ilha só leva o que o crachá mostra', async () => {
+    const pagina = await abrir('en', await com({ softSkills: [{ pt: 'Foco', en: 'Focus' }] }));
+    const ilha = pagina.querySelector<HTMLElement>('[data-ilha="sobre"]');
+
+    expect(JSON.parse(ilha?.dataset.propriedades ?? '')).toEqual({
+      nome: 'Pessoa Fictícia',
+      titulo: 'Full Stack Developer',
+      langDoTitulo: 'en',
+      qualidades: ['Focus'],
+    });
   });
 });
 
@@ -124,24 +148,27 @@ describe('prêmio', () => {
     [
       'pt',
       '1º lugar na Maratona Fictícia',
-      ['48 horas: o que foi feito.', 'Prêmio de exemplo'],
-      'Ver o post sobre o prêmio',
+      '48 horas: o que foi feito. Prêmio de exemplo.',
+      'Ver a publicação sobre o prêmio',
+      '1º',
     ],
     [
       'en',
       '1st place at the Sample Marathon',
-      ['48 hours: what was done.', 'Sample prize'],
+      '48 hours: what was done. Sample prize.',
       'See the post about the award',
+      '1st',
     ],
   ] as const)(
-    'em %s, o bloco traz a colocação, o evento, a duração, o valor e o link',
-    async (idioma, titulo, linhas, link) => {
+    'em %s, o bloco traz a colocação, o evento, a duração, o valor, o link e a medalha',
+    async (idioma, titulo, linha, link, medalha) => {
       const pagina = await abrir(idioma, await com({ premio }));
 
       expect(lidos(pagina, `${PREMIO} h3`)).toEqual([titulo]);
-      expect(lidos(pagina, `${PREMIO} p`)).toEqual([...linhas]);
+      expect(lidos(pagina, `${PREMIO} p`)).toEqual([linha]);
       expect(lidos(pagina, `${PREMIO} a`)).toEqual([link]);
       expect(pagina.querySelector(`${PREMIO} a`)?.getAttribute('href')).toBe(premio.link);
+      expect(pagina.querySelector(`${PREMIO} svg[aria-hidden="true"]`)?.textContent).toBe(medalha);
     },
   );
 
@@ -158,19 +185,28 @@ describe('prêmio', () => {
     expect(lidos(pagina, `${PREMIO} h3`)).toEqual([`${lugar} at the Sample Marathon`]);
   });
 
+  it.each([
+    [1, false],
+    [11, true],
+  ])('na medalha, a letra de %s em inglês é menor: %s', async (colocacao, menor) => {
+    const pagina = await abrir('en', await com({ premio: { ...premio, colocacao } }));
+
+    expect(pagina.querySelector('.sobre-lugar')?.matches('.sobre-lugar-comprido')).toBe(menor);
+  });
+
   it('sem link, só o link some', async () => {
     const pagina = await abrir('pt', await com({ premio: { ...premio, link: undefined } }));
 
     expect(pagina.querySelector(`${PREMIO} a`)).toBeNull();
     expect(lidos(pagina, `${PREMIO} h3`)).toEqual(['1º lugar na Maratona Fictícia']);
-    expect(lidos(pagina, `${PREMIO} p`)).toHaveLength(2);
+    expect(lidos(pagina, `${PREMIO} p`)).toHaveLength(1);
   });
 
   it('sem prêmio, só ele some', async () => {
     const pagina = await abrir('pt', await com({ premio: undefined }));
 
     expect(pagina.querySelector(PREMIO)).toBeNull();
-    expect(pagina.querySelectorAll(ACESSOS)).toHaveLength(1);
+    expect(pagina.querySelectorAll(`${TEXTO}, ${CRACHA}`)).toHaveLength(2);
   });
 });
 
@@ -201,6 +237,7 @@ describe('só texto', () => {
 
     expect(pagina.querySelector('img')).toBeNull();
     expect(pagina.querySelector(TEXTO)?.textContent).toBe(hostil);
+    expect(lidos(pagina, `${QUALIDADES} li`)).toEqual([hostil]);
     expect(lidos(pagina, `${PREMIO} h3`)).toEqual([`1º lugar ${hostil}`]);
   });
 });
@@ -243,9 +280,9 @@ interface Falta {
 
 const FALTAS = {
   completo: {},
-  'sem soft skills': { tirar: ['.sobre-acessos'] },
+  'sem soft skills': { tirar: ['.sobre-qualidades'] },
   'sem texto': { tirar: ['.sobre-texto'] },
-  'sem texto e sem soft skills': { tirar: ['.sobre-texto', '.sobre-acessos'] },
+  'sem texto e sem soft skills': { tirar: ['.sobre-texto', '.sobre-qualidades'] },
   'prêmio sem link': { tirar: ['.sobre-premio a'] },
   'sem prêmio': { tirar: ['.sobre-premio'] },
 } as const satisfies Record<string, Falta>;
@@ -268,6 +305,8 @@ describe('faltas montadas nos testes de tela', () => {
       elemento.removeAttribute('id');
       elemento.removeAttribute('aria-labelledby');
     }
+    // As propriedades da ilha também dizem o que há no conteúdo.
+    pagina.querySelector('[data-ilha]')?.removeAttribute('data-propriedades');
     return pagina.body;
   };
   const premioSemLink = async () => {

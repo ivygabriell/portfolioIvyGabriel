@@ -69,8 +69,7 @@ export const en: Textos = {
     montar: 'Build it all',
   },
   sobre: {
-    acessos: 'Access granted',
-    liberado: 'granted',
+    frase: 'Access granted.',
     ordinal,
     lugar: 'place',
     verPost: 'See the post',

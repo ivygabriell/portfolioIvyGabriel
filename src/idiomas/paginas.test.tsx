@@ -486,7 +486,7 @@ describe('início de cada idioma (R-02)', () => {
   // "Full Stack Developer" é inglês também em /pt/: sem o lang, o leitor de tela o lê com a
   // pronúncia do português (WCAG 3.1.2).
   it.each([
-    ['pt/index.html', 'no topo e no rodapé', ['en', 'en']],
+    ['pt/index.html', 'no topo, no crachá e no rodapé', ['en', 'en', 'en']],
     ['index.html', 'embaixo do nome', ['en']],
   ])('em %s, o título em inglês leva lang="en" %s', async (arquivo, _onde, esperados) => {
     const pagina = await abrir(arquivo);
