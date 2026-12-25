@@ -51,8 +51,9 @@ export const pt: Textos = {
   quemConstroi: { derrubar: 'Derrubar letras' },
   habilidades: {
     abertura: 'As peças com que eu construo.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
-    rede: 'ligados em rede',
+    categorias: 'Categorias',
+    baguncar: 'Bagunçar',
+    montar: 'Montar tudo',
   },
   sobre: {
     acessos: 'Acessos liberados',
@@ -62,7 +63,7 @@ export const pt: Textos = {
     verPost: 'Ver o post',
     sobreOPremio: 'sobre o prêmio',
     horas: (quantas) =>
-      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
+      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos.`,
   },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',

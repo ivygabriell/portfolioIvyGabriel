@@ -65,8 +65,9 @@ export const en: Textos = {
   quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
-    rede: 'linked in a network',
+    categorias: 'Categories',
+    baguncar: 'Mess it up',
+    montar: 'Build it all',
   },
   sobre: {
     acessos: 'Access granted',
@@ -76,7 +77,7 @@ export const en: Textos = {
     verPost: 'See the post',
     sobreOPremio: 'about the award',
     horas: (quantas) =>
-      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
+      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses.`,
   },
   contato: {
     abertura: 'Shall we talk about a role?',
