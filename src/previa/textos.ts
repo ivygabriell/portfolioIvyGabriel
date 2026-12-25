@@ -15,28 +15,27 @@ export function tituloDoSite(topo: Pick<Topo, 'nome' | 'titulo'>, idioma: Idioma
 const comMaiuscula = (texto: string, idioma: Idioma) =>
   `${texto.charAt(0).toLocaleUpperCase(TEXTOS[idioma].lang)}${texto.slice(1)}`;
 
+/** A linha da vaga: "Júnior · Java e React · remoto". Sem tecnologias no conteúdo, fica sem elas. */
+function linhaDaVaga(topo: Topo, idioma: Idioma): string {
+  const partes = [
+    comMaiuscula(topo.nivel[idioma], idioma),
+    new Intl.ListFormat(TEXTOS[idioma].lang).format(topo.tecnologias ?? []),
+    topo.modalidade[idioma],
+  ];
+  return partes.filter(Boolean).join(' · ');
+}
+
 /**
  * A descrição para a prévia e para os buscadores: o que o topo da página já diz. A frase continua o
  * título, como no topo.
  */
 export function descricaoDoSite(topo: Topo, idioma: Idioma): string {
-  const vaga = comMaiuscula(`${topo.nivel[idioma]} · ${topo.modalidade[idioma]}`, idioma);
-  return `${topo.titulo[idioma]} ${topo.frase[idioma]} ${vaga}.`;
+  return `${topo.titulo[idioma]} ${topo.frase[idioma]} ${linhaDaVaga(topo, idioma)}.`;
 }
 
-/**
- * O que está escrito na imagem, de cima para baixo: o nome, o título e a linha da vaga, como em
- * "Júnior · Java e React · remoto". Sem tecnologias no conteúdo, a linha fica sem elas.
- */
+/** O que está escrito na imagem, de cima para baixo: o nome, o título e a linha da vaga. */
 export function textosDaImagem(topo: Topo, idioma: Idioma): [string, string, string] {
-  const { lang } = TEXTOS[idioma];
-  const nivel = topo.nivel[idioma];
-  const linha = [
-    nivel.charAt(0).toLocaleUpperCase(lang) + nivel.slice(1),
-    new Intl.ListFormat(lang).format(topo.tecnologias ?? []),
-    topo.modalidade[idioma],
-  ];
-  return [topo.nome, topo.titulo[idioma], linha.filter(Boolean).join(' · ')];
+  return [topo.nome, topo.titulo[idioma], linhaDaVaga(topo, idioma)];
 }
 
 /** O mesmo, num texto só: o que fica guardado no arquivo da imagem e o que se compara com ele. */

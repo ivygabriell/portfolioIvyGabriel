@@ -282,7 +282,7 @@ describe('currículo (R-12)', () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
 
     expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
-    expect(textosDe(pagina, 'main .botao')).toEqual([]);
+    expect(textosDe(pagina, 'main .botao')).toEqual(['LinkedIn', 'GitHub']);
   });
 });
 

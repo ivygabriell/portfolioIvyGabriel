@@ -4,6 +4,9 @@
   /* O tamanho das letras gigantes: no celular, a palavra maior ocupa a largura útil. */
   --letra: calc(20.28 * var(--f));
 
+  /* A letra que cai gira e pode passar da borda: a página não rola de lado por causa dela. */
+  overflow-x: clip;
+
   display: grid;
   grid-template-columns: 100%;
   isolation: isolate;
