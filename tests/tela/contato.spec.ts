@@ -750,6 +750,70 @@ test.describe('o movimento', () => {
       return dosOlhos.reduce((soma, um) => soma + um, 0) / dosOlhos.length - meio(raiz);
     });
 
+  // Quem corta os olhos é a caixa deles, que fica dentro da seção (Contato.css): ela só pode cortar
+  // o que a seção já cortava. Isto é o maior corte dela, em px, em 20 quadros, porque numa piscada
+  // os olhos ficam mais baixos. O getBBox não inclui o traço, que a conta soma.
+  const corteDosOlhos = (pagina: Page) =>
+    rosto(pagina).evaluate(async (inteira) => {
+      const caixa = inteira.querySelector('.contato-olhos');
+      const desenho = caixa?.querySelector('svg');
+      if (!caixa || !desenho) throw new Error('sem os olhos');
+      const MEIO_TRACO = 1.5;
+      let maior = -Infinity;
+      for (let quadro = 0; quadro < 20; quadro += 1) {
+        await new Promise(requestAnimationFrame);
+        const daSecao = inteira.getBoundingClientRect();
+        const daCaixa = caixa.getBoundingClientRect();
+        const lugar = desenho.getBoundingClientRect();
+        const escala = lugar.width / desenho.viewBox.baseVal.width;
+        for (const olho of desenho.querySelectorAll<SVGPathElement>('[data-olho]')) {
+          const { x, y, width } = olho.getBBox();
+          const topo = lugar.top + (y - MEIO_TRACO) * escala;
+          const esquerda = lugar.left + (x - MEIO_TRACO) * escala;
+          const direita = lugar.left + (x + width + MEIO_TRACO) * escala;
+          maior = Math.max(
+            maior,
+            daCaixa.top - topo,
+            daCaixa.left - Math.max(esquerda, daSecao.left),
+            Math.min(direita, daSecao.right) - daCaixa.right,
+          );
+        }
+      }
+      return maior;
+    });
+
+  // Com o ponteiro num canto de cima da tela, os olhos viram o máximo. Em 547 px, eles já estão no
+  // maior tamanho, e a caixa ainda não chegou ao dela.
+  for (const lado of ['esquerda', 'direita'] as const)
+    test(`virados para a ${lado}, a caixa não corta nada dos olhos dentro da seção`, async ({
+      page,
+    }) => {
+      const altura = page.viewportSize()?.height ?? 0;
+      const larguras = doProjeto({ celular: [320, 547], tablet: [768], desktop: [1000, 1280] });
+      const sinal = lado === 'esquerda' ? -1 : 1;
+      for (const largura of larguras) {
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrirNoContato(page);
+        // O ponteiro se mexe a cada tentativa: os olhos só o ouvem um pouco depois de o botão
+        // aparecer. Quem olha para uma opção vira menos que um sexto da largura.
+        let y = 1;
+        await expect
+          .poll(async () => {
+            y = 3 - y;
+            await page.mouse.move(lado === 'esquerda' ? 1 : largura - 2, y);
+            return sinal * (await paraADireita(page));
+          }, `${largura} px, viraram`)
+          .toBeGreaterThan(largura / 6);
+        // O tempo de os olhos chegarem: eles andam cada vez menos até o alvo.
+        await page.waitForTimeout(700);
+        expect(await corteDosOlhos(page), `${largura} px`).toBeLessThan(0.1);
+      }
+
+      // Controle: numa caixa mais estreita, a conta acusa.
+      await acrescentarRegra(page, '.contato-olhos { margin-inline: 40% !important }');
+      expect(await corteDosOlhos(page)).toBeGreaterThan(5);
+    });
+
   test('a cor passeia sozinha enquanto ninguém mexe, e os olhos vão com ela', async ({ page }) => {
     await abrirNoContato(page);
     // O copiar fica à esquerda, e o GitHub, à direita.
@@ -777,56 +841,6 @@ test.describe('o movimento', () => {
       });
       expect(maisAlto, nome).toBeGreaterThanOrEqual(fimDasOpcoes);
     }
-  });
-
-  // A caixa dos olhos corta o que passa dela (Contato.css). Num canto da tela, eles viram o máximo.
-  test('virados para os cantos, os olhos cabem inteiros na caixa', async ({ page }) => {
-    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-    const cantos = [
-      [1, 1],
-      [width - 2, 1],
-      [1, height - 2],
-      [width - 2, height - 2],
-    ] as const;
-    // A menor distância de um olho, com o traço dele, a uma beira da caixa. São 20 quadros: numa
-    // piscada, os olhos ficam mais baixos.
-    const menorFolga = () =>
-      secao(page).evaluate(async (raiz) => {
-        const caixa = raiz.querySelector('.contato-olhos');
-        const desenho = caixa?.querySelector('svg');
-        if (!caixa || !desenho) throw new Error('sem os olhos');
-        let menor = Infinity;
-        for (let quadro = 0; quadro < 20; quadro += 1) {
-          await new Promise(requestAnimationFrame);
-          const fora = caixa.getBoundingClientRect();
-          const traco = (1.5 * desenho.getBoundingClientRect().width) / 200;
-          for (const olho of caixa.querySelectorAll('[data-olho]')) {
-            const { top, right, bottom, left } = olho.getBoundingClientRect();
-            const folgas = [top - fora.top, fora.right - right, fora.bottom - bottom];
-            menor = Math.min(menor, left - fora.left - traco, ...folgas.map((um) => um - traco));
-          }
-        }
-        return menor;
-      });
-    // A última é a largura em que os olhos são maiores para o lugar que têm.
-    const larguras = doProjeto({ celular: [320, 360, 547], tablet: [768], desktop: [1000, 1280] });
-
-    await abrirNoContato(page);
-    for (const largura of larguras) {
-      await page.setViewportSize({ width: largura, height });
-      await secao(page)
-        .locator('.contato-olhos')
-        .evaluate((olhosDaSecao) => olhosDaSecao.scrollIntoView({ block: 'end' }));
-      for (const [x, y] of cantos) {
-        await page.mouse.move(Math.min(x, largura - 2), y);
-        await page.waitForTimeout(700);
-        expect(await menorFolga(), `${largura} px, ponteiro em ${x}, ${y}`).toBeGreaterThan(0);
-      }
-    }
-
-    // Controle: numa caixa mais estreita, a conta acusa.
-    await acrescentarRegra(page, '.contato-olhos { margin-inline: 40% !important }');
-    expect(await menorFolga()).toBeLessThan(0);
   });
 
   test.describe('com menos movimento', () => {

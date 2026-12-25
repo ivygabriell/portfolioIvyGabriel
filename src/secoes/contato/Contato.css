@@ -259,8 +259,8 @@
 /* Os olhos são os de um bot bem maior que a tela: o corpo dele é a seção. */
 .contato-olhos {
   --lado: min(150vw, 820px);
-  /* Os olhos virados passam um pouco do lugar deles: a caixa que os corta tem esta folga em cima,
-     e vai até a beira da seção dos lados. */
+  /* Os olhos virados passam um pouco do lugar deles: a caixa que os corta tem esta folga em cima
+     e, até 999 px, vai dos lados até a beira da seção. */
   --folga: 6px;
 
   position: relative;
