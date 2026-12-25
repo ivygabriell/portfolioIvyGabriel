@@ -282,6 +282,17 @@ describe('os olhos na página', () => {
       expect(direitoDaSegunda().x).toBeGreaterThan(meio(caminhoDoOlho(1)).x + 5);
     });
 
+    it('quando sai a que entrou por último, a primeira continua a seguir o ponteiro', () => {
+      const { rerender } = render(<DuasCenas primeira segunda />);
+      apontar('pointermove', -1000, 100);
+      rerender(<DuasCenas primeira segunda={false} />);
+
+      apontar('pointermove', 1000, 100);
+      passar(1000);
+
+      expect(direito().x).toBeGreaterThan(meio(caminhoDoOlho(1)).x + 5);
+    });
+
     it('quando uma sai, a outra continua a seguir o toque', () => {
       const { rerender } = render(<DuasCenas primeira segunda />);
       apontar('pointermove', 100, -1000);

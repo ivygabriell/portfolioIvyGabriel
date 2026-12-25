@@ -29,22 +29,33 @@ test('quando a seção de cima sai da tela, os olhos do Contato continuam a segu
   await page.goto(`${enderecoDe('previa')}/pt/`);
   const contato = page.locator(CONTATO);
 
-  // 1. O começo do Contato no meio da tela: as duas seções aparecem, e os olhos das duas se movem.
+  // 1. O alto das opções do Contato a 100 px do fim da tela: os olhos das duas seções se movem. Para a
+  // direita, porque sem ponteiro nenhum eles já olham a primeira opção, à esquerda.
   await contato.scrollIntoViewIfNeeded();
   await expect(contato.getByRole('button')).toBeVisible();
-  await contato.evaluate((secao) => {
-    const { top } = secao.getBoundingClientRect();
-    scrollBy({ top: top - innerHeight / 2, behavior: 'instant' });
+  const opcoes = contato.locator('.contato-rosto');
+  await opcoes.evaluate((rosto) => {
+    const { top } = rosto.getBoundingClientRect();
+    scrollBy({ top: top - innerHeight + 100, behavior: 'instant' });
   });
   await expect(certificacoesNaTela(page), 'controle: as duas estão na tela').toHaveCount(1);
-  await page.mouse.move(5, 5);
-  await expect.poll(() => paraADireita(page), 'olham para a esquerda').toBeLessThan(-5);
-
-  // 2. O fim do Contato no fim da tela: a de cima sai.
-  await contato.evaluate((secao) => secao.scrollIntoView({ block: 'end', behavior: 'instant' }));
-  await expect(certificacoesNaTela(page), 'controle: a de cima saiu').toHaveCount(0);
-
-  // 3. O ponteiro vai para a direita, e os olhos vão com ele.
   await page.mouse.move(largura - 5, 5);
   await expect.poll(() => paraADireita(page), 'olham para a direita').toBeGreaterThan(5);
+  // A entrada do Contato desloca a seção: só depois dela as posições valem.
+  await expect(opcoes, 'a subida acabou').not.toHaveAttribute('data-sobe');
+
+  // 2. O Contato perto do alto da tela: a de cima sai. O bot do rodapé não pode ter entrado, porque
+  // ele traria um ouvinte novo e esconderia o defeito.
+  await contato.evaluate((secao) => {
+    scrollBy({ top: secao.getBoundingClientRect().top - 60, behavior: 'instant' });
+  });
+  await expect(certificacoesNaTela(page), 'controle: a de cima saiu').toHaveCount(0);
+  await expect(
+    page.locator('.rodape-topo[data-pulando="true"]'),
+    'controle: o bot do rodapé está fora',
+  ).toHaveCount(0);
+
+  // 3. O ponteiro vai para a esquerda, e os olhos vão com ele.
+  await page.mouse.move(5, 5);
+  await expect.poll(() => paraADireita(page), 'olham para a esquerda').toBeLessThan(-5);
 });
