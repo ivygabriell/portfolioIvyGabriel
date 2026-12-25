@@ -38,6 +38,13 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
+// O corte de cada fita, como o navegador o calcula: 'none' é a fita inteira.
+const cortes = (pagina: Page) =>
+  pagina
+    .locator('.certificacoes-tira')
+    .evaluateAll((tiras) => tiras.map((tira) => getComputedStyle(tira).clipPath));
+const ABERTAS = ['none', 'none', 'none', 'none'];
+
 for (const [idioma, titulo, emissor, grupo] of [
   ['pt', 'Certificações', 'Escola Fictícia · 60 horas de cursos.', 'Grupo'],
   ['en', 'Certifications', 'Escola Fictícia · 60 hours of courses.', 'Group'],
@@ -62,6 +69,8 @@ for (const [idioma, titulo, emissor, grupo] of [
     await expect(certificacoes.getByRole('listitem')).toHaveCount(15);
     for (const tema of await certificacoes.getByRole('listitem').all())
       await expect(tema).toBeVisible();
+    // O toBeVisible não vê o corte: um tema cortado passaria por visível.
+    expect(await cortes(page)).toEqual(ABERTAS);
   });
 
 // Os textos cujas letras saem da fita ou entram no quadrado do bot dela.
@@ -113,6 +122,27 @@ test.describe('nada sai da fita', () => {
     }
   });
 
+  // Sem isto, o teste de cima passaria também com a letra parada, que nunca sai da fita.
+  test('com a letra do navegador em 32 px, a das fitas também cresce', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+
+    for (const width of doProjeto<readonly number[]>(LARGURAS)) {
+      await page.setViewportSize({ width, height: 720 });
+      const menor = (seletor: string) =>
+        page
+          .locator(seletor)
+          .evaluateAll((textos) =>
+            Math.min(...textos.map((texto) => parseFloat(getComputedStyle(texto).fontSize))),
+          );
+
+      expect(await menor('.certificacoes-temas'), `temas em ${width} px`).toBeGreaterThanOrEqual(
+        32,
+      );
+      expect(await menor('.certificacoes-grupo'), `nome em ${width} px`).toBeGreaterThanOrEqual(50);
+    }
+  });
+
   test('com o espaçamento de texto da WCAG 1.4.12, nada se perde', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await acrescentarRegra(
@@ -135,12 +165,6 @@ test.describe('nada sai da fita', () => {
   });
 });
 
-// O corte de cada fita, como o navegador o calcula: 'none' é a fita inteira.
-const cortes = (pagina: Page) =>
-  pagina
-    .locator('.certificacoes-tira')
-    .evaluateAll((tiras) => tiras.map((tira) => getComputedStyle(tira).clipPath));
-const ABERTAS = ['none', 'none', 'none', 'none'];
 const ENROLADA = 'inset(0px 100% 0px 0px)';
 const ENROLADAS = [ENROLADA, ENROLADA, ENROLADA, ENROLADA];
 
@@ -155,6 +179,40 @@ async function entrar(pagina: Page): Promise<void> {
   await pagina
     .locator('.certificacoes')
     .evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
+}
+
+// As animações nascem paradas, e o teste as leva a cada instante, sem depender do relógio.
+async function pararORelogio(pagina: Page): Promise<void> {
+  await pagina.evaluate(() => {
+    const animar = Element.prototype.animate;
+    Element.prototype.animate = function (...pedido) {
+      const animacao = animar.apply(this, pedido);
+      animacao.pause();
+      return animacao;
+    };
+  });
+}
+
+/** Em cada fita, num instante: o quanto está aberta, o giro do bot e a distância entre os dois. */
+async function medirAos(pagina: Page, instante: number) {
+  return fitas(pagina).evaluateAll((todas, ms) => {
+    for (const animacao of document.getAnimations()) animacao.currentTime = ms;
+    return todas.map((fita) => {
+      const tira = fita.querySelector('.certificacoes-tira');
+      const bot = fita.querySelector('.certificacoes-bot');
+      const corpo = bot?.querySelector('svg')?.getBoundingClientRect();
+      if (!tira || !bot || !corpo) throw new Error('fita sem tira ou sem bot');
+      // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
+      const falta = Number(/inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath)?.[1]);
+      const { left, width, right } = tira.getBoundingClientRect();
+      return {
+        aberta: width - falta,
+        giro: parseFloat(getComputedStyle(bot).rotate),
+        longe: Math.abs(right - falta - (corpo.left + corpo.right) / 2),
+        botNaFita: corpo.right > left,
+      };
+    });
+  }, instante);
 }
 
 test.describe('as fitas que se desenrolam (R-19)', () => {
@@ -175,7 +233,7 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
         if (!bot) throw new Error('fita sem bot');
         const { rotate, translate } = getComputedStyle(bot);
         const falta = fita.getBoundingClientRect().right - bot.getBoundingClientRect().right;
-        return [rotate, translate, Math.round(falta)];
+        return [rotate, translate, Math.round(Math.abs(falta))];
       }),
     );
     expect(longeDaPonta).toEqual([
@@ -194,39 +252,58 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
       await page.evaluate((tamanho) => (document.documentElement.style.fontSize = tamanho), letra);
       await chegarPerto(page);
       await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
-      // As animações nascem paradas, e o teste as leva a cada instante, sem depender do relógio.
-      await page.evaluate(() => {
-        const animar = Element.prototype.animate;
-        Element.prototype.animate = function (...pedido) {
-          const animacao = animar.apply(this, pedido);
-          animacao.pause();
-          return animacao;
-        };
-      });
+      await pararORelogio(page);
       await entrar(page);
       await expect(page.locator('[data-enroladas]')).toHaveCount(0);
 
       for (const instante of [300, 700, 1000, 1200, 1300, 1400, 1490]) {
-        const [longe, sobra] = await fitas(page)
-          .first()
-          .evaluate((fita, ms) => {
-            for (const animacao of document.getAnimations()) animacao.currentTime = ms;
-            const tira = fita.querySelector('.certificacoes-tira');
-            const bot = fita.querySelector('svg')?.getBoundingClientRect();
-            if (!tira || !bot) throw new Error('fita sem tira ou sem bot');
-            // inset(0px 500px 0px 0px): o segundo número é o quanto falta da direita.
-            const corte = /inset\(0px ([\d.]+)px/.exec(getComputedStyle(tira).clipPath);
-            const ponta = tira.getBoundingClientRect().right - Number(corte?.[1]);
-            const pagina = document.documentElement;
-            return [
-              Math.abs(ponta - (bot.left + bot.right) / 2),
-              pagina.scrollWidth - pagina.clientWidth,
-            ];
-          }, instante);
-        expect(longe, `corte aos ${instante} ms, letra ${letra}`).toBeLessThan(1);
+        const [primeira] = await medirAos(page, instante);
+        const sobra = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(primeira?.longe, `corte aos ${instante} ms, letra ${letra}`).toBeLessThan(1);
         expect(sobra, `sobra aos ${instante} ms, letra ${letra}`).toBe(0);
       }
     }
+  });
+
+  test('na fila, a fita espera enrolada, com o bot fora dela, e ele gira para a direita', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    await chegarPerto(page);
+    await expect.poll(() => cortes(page)).toEqual(ENROLADAS);
+    await expect(page.locator('.certificacoes-bot').first()).toBeHidden();
+    await pararORelogio(page);
+    await entrar(page);
+    await expect(page.locator('[data-enroladas]')).toHaveCount(0);
+
+    // Aos 200 ms, a primeira já rola, e as outras esperam a vez: 230, 460 e 690 ms.
+    const [primeira, ...outras] = await medirAos(page, 200);
+
+    expect(primeira?.aberta).toBeGreaterThan(0);
+    expect(primeira?.botNaFita).toBe(true);
+    expect(primeira?.giro).toBeLessThan(0);
+    expect(outras).toHaveLength(3);
+    expect(outras.filter(({ aberta }) => aberta > 0)).toEqual([]);
+    expect(outras.filter(({ botNaFita }) => botNaFita)).toEqual([]);
+    expect(outras.filter(({ giro }) => !(giro < 0))).toEqual([]);
+  });
+
+  test('os olhos dos bots seguem o ponteiro, e voltam para a frente com menos movimento', async ({
+    page,
+  }) => {
+    await page.goto(`${site()}/pt/`);
+    const olho = page.locator('.certificacoes [data-olho="1"]').first();
+    const deFrente = (await olho.getAttribute('d')) ?? '';
+    await entrar(page);
+    await expect(page.locator('.certificacoes[data-anima]')).toHaveCount(1);
+
+    await page.mouse.move(5, 5);
+    await expect.poll(() => olho.getAttribute('d')).not.toBe(deFrente);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => olho.getAttribute('d')).toBe(deFrente);
   });
 
   test('no papel, as fitas saem abertas, mesmo sem ter passado por elas', async ({ page }) => {
@@ -250,9 +327,17 @@ test.describe('as fitas que se desenrolam (R-19)', () => {
     await entrar(page);
 
     expect(await cortes(page)).toEqual(ABERTAS);
-    const animacoes = await secao(page).evaluate(
-      (lugar) => lugar.getAnimations({ subtree: true }).length,
-    );
+    // Só conta depois de a ilha também ter sido avisada de que está na tela.
+    const animacoes = await page.locator('.certificacoes').evaluate(async (lugar) => {
+      await new Promise<void>((pronto) => {
+        new IntersectionObserver((entradas, vigia) => {
+          if (!entradas.at(-1)?.isIntersecting) return;
+          vigia.disconnect();
+          requestAnimationFrame(() => requestAnimationFrame(() => pronto()));
+        }).observe(lugar);
+      });
+      return lugar.getAnimations({ subtree: true }).length;
+    });
     expect(animacoes).toBe(0);
   });
 });
@@ -269,11 +354,13 @@ test.describe('acessibilidade da seção', () => {
       .evaluate((fita) => {
         const tira = fita.querySelector('.certificacoes-tira');
         if (!tira) throw new Error('fita sem tira');
-        const { backgroundColor, outlineColor, outlineStyle } = getComputedStyle(tira);
+        const { backgroundColor, outlineColor, outlineStyle, outlineWidth } =
+          getComputedStyle(tira);
+        const temTraco = outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
         return {
           daPagina: getComputedStyle(document.body).backgroundColor,
           // Sem o traço, a cor do contorno existe no estilo, e não na tela.
-          daFita: outlineStyle === 'none' ? [backgroundColor] : [backgroundColor, outlineColor],
+          daFita: temTraco ? [backgroundColor, outlineColor] : [backgroundColor],
         };
       });
     const TRANSPARENTE = 'rgba(0, 0, 0, 0)';

@@ -95,6 +95,22 @@ describe('certificações', () => {
     expect(lidos(pagina, '.secao-frase')).toEqual([frase]);
   });
 
+  it('mostra todos os temas do grupo, na ordem, em cada idioma', async () => {
+    const temas = [
+      { pt: 'Redes', en: 'Networks' },
+      { pt: 'Testes', en: 'Testing' },
+      { pt: 'Nuvem', en: 'Cloud' },
+      { pt: 'Dados', en: 'Data' },
+      { pt: 'Filas', en: 'Queues' },
+      { pt: 'Telas', en: 'Screens' },
+      { pt: 'Senhas', en: 'Passwords' },
+    ];
+    const conteudo = await com([curso('Escola A', 1, [{ nome: nosDois('Grupo'), temas }])]);
+
+    expect(lidos(await abrir('pt', conteudo), 'li')).toEqual(temas.map(({ pt }) => pt));
+    expect(lidos(await abrir('en', conteudo), 'li')).toEqual(temas.map(({ en }) => en));
+  });
+
   it('com dois emissores, cada um dá nome às próprias fitas, sob um título só', async () => {
     const certificacoes = [
       curso('Escola A', 40, [grupo('Interface', ['CSS'])]),

@@ -138,6 +138,41 @@ describe('ilha das certificações (R-19)', () => {
     expect(roladas()).toEqual([]);
   });
 
+  // A caixa das fitas do teste tem 400 px de altura.
+  it.each([
+    ['logo abaixo da tela', () => innerHeight, true],
+    ['com a primeira linha à vista', () => innerHeight - 1, false],
+    ['com a última linha à vista', () => -399, false],
+    ['logo acima da tela', () => -400, true],
+  ])('montadas %s, as fitas só se enrolam se ninguém as vê', (_onde, topo, esperado) => {
+    topoDasFitas = topo();
+
+    montarAsFitas();
+
+    expect(enroladas()).toBe(esperado);
+  });
+
+  it('o primeiro pulo vem em 1,9 s, e não antes', () => {
+    topoDasFitas = 100;
+    montarAsFitas();
+    porNaTela(true);
+
+    vi.advanceTimersByTime(1899);
+    expect(pulos()).toEqual([]);
+
+    vi.advanceTimersByTime(1);
+    expect(pulos()).toEqual([0]);
+  });
+
+  it('montada e em movimento, nada recebe foco nem vira controle', () => {
+    montarAsFitas();
+    porNaTela(true);
+    const todos = [cena(), ...cena().querySelectorAll<HTMLElement>('*')];
+
+    expect(todos.filter(({ tabIndex }) => tabIndex >= 0)).toEqual([]);
+    expect(todos.filter((elemento) => elemento.hasAttribute('role'))).toEqual([]);
+  });
+
   it('cada bot pula ao chegar; depois, um por vez, a cada 1,9 s', () => {
     montarAsFitas();
     porNaTela(true);
