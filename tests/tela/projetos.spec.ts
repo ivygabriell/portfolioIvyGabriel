@@ -418,30 +418,80 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
       doProjeto({
         celular: { width: 1080, height: 1920 },
         tablet: { width: 1024, height: 1366 },
-        desktop: { width: 2560, height: 1300 },
+        desktop: { width: 2560, height: 1600 },
       }),
     );
     await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
     await expect(page.locator('.projetos-botao')).toHaveCount(4);
-    const habilidades = page.locator('#habilidades');
+    await assentar(page);
+    expect(await abertos(page), 'os detalhes já estão na tela').toEqual([0, 1, 2, 3]);
+    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
+    // Põe o pé da lista, ou o da seção, 2 px acima da tela, e mede no mesmo passo, antes de o vigia
+    // avisar.
+    const passarDe = (qual: 'lista' | 'secao') =>
+      page.evaluate((qual) => {
+        const lista = document.querySelector('.projetos-lista');
+        const secao = lista?.closest('section');
+        const peDe = (um?: Element | null) => um?.getBoundingClientRect().bottom ?? NaN;
+        const top = peDe(qual === 'lista' ? lista : secao) + 2;
+        window.scrollBy({ top, behavior: 'instant' });
+        const habilidades = document.getElementById('habilidades');
+        return {
+          habilidades: habilidades?.getBoundingClientRect().top ?? NaN,
+          peDaSecao: peDe(secao),
+        };
+      }, qual);
+    const topoDasHabilidades = () =>
+      page.evaluate(
+        () => document.getElementById('habilidades')?.getBoundingClientRect().top ?? NaN,
+      );
 
-    // Mede no mesmo passo da rolagem, antes de o vigia avisar.
-    const antes = await habilidades.evaluate((titulo) => {
-      const secao = document.querySelector('.projetos-lista')?.closest('section');
-      const pe = secao?.getBoundingClientRect().bottom ?? NaN;
-      window.scrollBy({ top: pe + 2, behavior: 'instant' });
-      return titulo.getBoundingClientRect().top;
-    });
+    // Com o pé da seção à vista, o navegador se guia por ela, e não compensaria.
+    const semALista = await passarDe('lista');
+    expect(semALista.peDaSecao, 'o pé da seção está à vista').toBeGreaterThan(0);
+    await assentar(page);
+    expect(Math.abs((await topoDasHabilidades()) - semALista.habilidades)).toBeLessThanOrEqual(1);
+    expect(await abertos(page)).toEqual([0, 1, 2, 3]);
 
+    const semASecao = await passarDe('secao');
     await expect.poll(() => abertos(page)).toEqual([0]);
     await assentar(page);
-    const depois = await habilidades.evaluate((titulo) => titulo.getBoundingClientRect().top);
-    expect(Math.abs(depois - antes)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await topoDasHabilidades()) - semASecao.habilidades)).toBeLessThanOrEqual(1);
+
     // E o mouse volta a abrir o nome a que chega.
     await levarAoMeio(nome(page, 1));
     await page.mouse.move(1, 1);
     await nome(page, 1).hover();
     await expect.poll(() => abertos(page)).toEqual([1]);
+  });
+
+  test('na tela alta, o menu leva a Habilidades, mesmo com os projetos fechando no caminho', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize(
+      doProjeto({
+        celular: { width: 1080, height: 1920 },
+        tablet: { width: 1024, height: 1366 },
+        desktop: { width: 2560, height: 1600 },
+      }),
+    );
+    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+    await expect(page.locator('.projetos-botao')).toHaveCount(4);
+    // Daqui em diante a rolagem é suave (src/ilhas/ilhas.tsx).
+    await expect(page.locator('html[data-carregada]')).toHaveCount(1);
+    expect(await abertos(page), 'os detalhes já estão na tela').toEqual([0, 1, 2, 3]);
+
+    await page.getByRole('banner').getByRole('link', { name: 'Habilidades' }).click();
+
+    await expect.poll(() => abertos(page)).toEqual([0]);
+    await assentar(page);
+    // Os 32 px de respiro acima do título (base.css), com a folga da rolagem suave do WebKit.
+    const longeDos32 = () =>
+      page
+        .locator('#habilidades')
+        .evaluate((titulo) => Math.abs(titulo.getBoundingClientRect().top - 32));
+    await expect.poll(longeDos32).toBeLessThanOrEqual(3);
   });
 
   test('os projetos que fecham abaixo da tela não movem o primeiro nem o nome do segundo', async ({

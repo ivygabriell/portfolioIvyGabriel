@@ -60,12 +60,13 @@ function porNaTela(...aVista: Element[]): void {
   });
 }
 
-/** A seção inteira acima da tela: só a vê quem tem margem para cima. */
+/** A página para de rolar com a lista acima da tela: só a vê o vigia que tem margem para cima. */
 function porAcimaDaTela(): void {
   act(() => {
     for (const { avisar, alvos, contaOQueEstaAcima } of [...vigias])
       if (alvos.size > 0)
         avisar([...alvos].map((target) => ({ target, isIntersecting: contaOQueEstaAcima })));
+    document.dispatchEvent(new Event('scrollend'));
   });
 }
 
@@ -351,19 +352,60 @@ it('sem o mouse, o link responde logo depois de o projeto abrir', async () => {
   link.click();
 });
 
-// No jsdom tudo mede zero: os detalhes aparecem com a página no alto, como na tela alta. As contas
-// estão em escolha.test.ts.
-it.each([
-  ['compensa a rolagem, fica só o primeiro aberto', true, ['Loja']],
-  ['não compensa a rolagem, tudo continua aberto', false, TODOS],
-])('na tela alta, com a seção acima dela, se o navegador %s', async (_, compensa, ficam) => {
+// A janela do jsdom tem 768 px de altura. Aqui a página já rolou 2000 px, e cada detalhe mede 200.
+function medirAPagina({
+  topo,
+  resto,
+  peDaSecao = -10,
+  compensa = true,
+}: {
+  topo: number;
+  resto: number;
+  peDaSecao?: number;
+  compensa?: boolean;
+}) {
   vi.stubGlobal('CSS', { supports: () => compensa });
-  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
+  vi.stubGlobal('scrollY', 2000);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(2000 + 768 + resto);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    top: topo,
+    bottom: peDaSecao,
+    height: 200,
+  } as DOMRect);
+}
+
+// Banco e Risco somem: 400 px.
+it.each([
+  ['na tela alta, com página de sobra, fica só o primeiro', { topo: -1500, resto: 500 }, ['Loja']],
+  ['na tela alta, perto do fim da página, nada fecha', { topo: -1500, resto: 300 }, TODOS],
+  [
+    'com o pé da seção ainda à vista, nada fecha',
+    { topo: -1500, resto: 500, peDaSecao: 50 },
+    TODOS,
+  ],
+  ['na tela comum, nada fecha', { topo: -700, resto: 5000 }, TODOS],
+  [
+    'no navegador que não compensa a rolagem, nada fecha',
+    { topo: -1500, resto: 500, compensa: false },
+    TODOS,
+  ],
+])('quando a rolagem para com a lista acima da tela: %s', async (_, medidas, ficam) => {
+  medirAPagina(medidas);
   await abrir();
 
   porAcimaDaTela();
 
   expect(abertos()).toEqual(ficam);
+});
+
+it('quando a rolagem para com a lista acima da tela, não fecha o detalhe em que está o foco', async () => {
+  medirAPagina({ topo: -1500, resto: 500 });
+  await abrir();
+  act(() => screen.getByRole('link', { name: 'Código de Risco' }).focus());
+
+  porAcimaDaTela();
+
+  expect(abertos()).toEqual(TODOS);
 });
 
 it('não fecha o detalhe em que está o foco', async () => {

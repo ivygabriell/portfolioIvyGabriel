@@ -108,17 +108,18 @@ export function useEscolha(lista: Lista) {
     const [, segundo, ...resto] = achar(lista, '.projetos-item');
     const detalhe = segundo?.querySelector('.projetos-detalhe');
     if (detalhe) for (const alvo of [detalhe, ...resto]) vigia.observe(alvo);
-    // Na tela alta, a seção que sai da tela só pode ter saído por cima. É a seção inteira, e não só a
-    // lista: enquanto o pé dela está à vista, o navegador se guia por ela, e não compensa.
-    const vigiaDaSecao = new IntersectionObserver(([entrada]) => {
-      if (entrada?.isIntersecting !== false || oFocoSumiria()) return;
+    // A exceção da tela alta. Espera a rolagem parar, porque fechar no meio dela mudaria o lugar para
+    // onde o menu leva; e a seção inteira sair, porque, com o pé dela à vista, o navegador se guia por
+    // ela e não compensa.
+    function aoPararDeRolar(): void {
+      const secao = lista.current?.closest('section');
+      if (!secao || secao.getBoundingClientRect().bottom >= 0 || oFocoSumiria()) return;
       if (podeFecharAcima(medirAPagina(lista)) && oNavegadorCompensa()) setAberto(0);
-    });
-    const secao = lista.current?.closest('section');
-    if (secao) vigiaDaSecao.observe(secao);
+    }
+    document.addEventListener('scrollend', aoPararDeRolar);
     return () => {
       vigia.disconnect();
-      vigiaDaSecao.disconnect();
+      document.removeEventListener('scrollend', aoPararDeRolar);
     };
   }, [lista, aberto]);
 
