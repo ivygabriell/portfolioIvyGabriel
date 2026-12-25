@@ -91,7 +91,7 @@ const abertas = () =>
 /** A porta em que o bot está. */
 const daVez = () => document.querySelector('[data-porta] h3')?.textContent;
 const passarOPonteiro = (porta: Element | undefined, x: number, pointerType = 'mouse') =>
-  fireEvent.pointerMove(porta as Element, { pointerType, screenX: x, screenY: 10 });
+  fireEvent.pointerMove(porta as Element, { pointerType, clientX: x, clientY: 10 });
 
 beforeEach(() => {
   vigias = [];
@@ -148,6 +148,7 @@ describe('no desktop, uma porta aberta por vez', () => {
     await abrir([UMA, DUAS, TRES]);
 
     passarOPonteiro(portas()[2], 900);
+    passarOPonteiro(portas()[2], 910);
 
     expect(abertas()).toEqual(['Três']);
   });
@@ -156,6 +157,27 @@ describe('no desktop, uma porta aberta por vez', () => {
     await abrir([UMA, DUAS]);
 
     passarOPonteiro(portas()[1], 900, 'touch');
+    passarOPonteiro(portas()[1], 910, 'touch');
+
+    expect(abertas()).toEqual(['Uma']);
+  });
+
+  // Quem rola a página com a roda leva a porta até o mouse: o primeiro aviso só diz onde ele está.
+  it('o mouse parado em que a porta chega com a rolagem não a abre', async () => {
+    await abrir([UMA, DUAS]);
+
+    passarOPonteiro(portas()[1], 900);
+
+    expect(abertas()).toEqual(['Uma']);
+    expect(document.querySelector('[data-porta="escolhida"]')).toBeNull();
+  });
+
+  it('o mouse que saiu da seção e voltou com a rolagem também não abre', async () => {
+    await abrir([UMA, DUAS]);
+    passarOPonteiro(portas()[0], 300);
+    fireEvent.pointerLeave(document.querySelector('.experiencia-portas') as Element);
+
+    passarOPonteiro(portas()[1], 900);
 
     expect(abertas()).toEqual(['Uma']);
   });
@@ -193,6 +215,7 @@ describe('com movimento reduzido', () => {
     await abrir([UMA, DUAS]);
 
     passarOPonteiro(portas()[1], 900);
+    passarOPonteiro(portas()[1], 910);
 
     expect(abertas()).toEqual(['Uma', 'Duas']);
   });

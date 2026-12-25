@@ -263,12 +263,31 @@ test.describe('lado a lado, uma aberta por vez', () => {
     const caixa = await portas(page).nth(1).boundingBox();
     if (!caixa) throw new Error('sem porta');
 
-    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200, { steps: 3 });
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200);
+    await page.mouse.move(caixa.x + caixa.width / 2 + 10, caixa.y + 200);
     await conferirAberta(page, 1);
 
     const antes = await page.evaluate(() => scrollY);
     await page.mouse.wheel(0, 200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(antes + 100);
+  });
+
+  test('a porta que chega ao mouse parado com a rolagem não abre', async ({ page }) => {
+    await chegar(page);
+    await conferirAberta(page, 0);
+    // No alto da página, o mouse para onde a segunda porta vai chegar.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.mouse.move(doProjeto(LADO_A_LADO) * 0.8, 450);
+    const segunda = portas(page).nth(1);
+    await segunda.evaluate((porta) => {
+      porta.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    await expect
+      .poll(() => segunda.evaluate((porta) => porta.matches(':hover')), 'o mouse está na porta')
+      .toBe(true);
+
+    await conferirAberta(page, 0);
+    await expect(portas(page).first()).toHaveAttribute('data-porta', 'da-vez');
   });
 
   test('o bot salta em 760 ms, e a porta cresce em 750', async ({ page }) => {

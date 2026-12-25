@@ -11,6 +11,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Quando a janela muda de largura, o bot ainda está a caminho do lugar novo, e pode passar da tela:
+     a página não rola de lado por causa dele. */
+  overflow-x: clip;
   margin-top: var(--espaco-4);
   padding-top: var(--chao);
   gap: var(--vao);

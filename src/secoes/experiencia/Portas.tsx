@@ -74,7 +74,7 @@ interface Vez {
 
 export function Portas({ portas }: PropriedadesDasPortas) {
   const cena = useRef<HTMLDivElement>(null);
-  const mouse = useRef('');
+  const mouse = useRef<string>(undefined);
   // Sem a vez, todas abertas: no HTML do build e até a seção aparecer ou alguém escolher.
   const [vez, setVez] = useState<Vez>();
   const larga = useConsulta('(width >= 1000px)');
@@ -111,10 +111,13 @@ export function Portas({ portas }: PropriedadesDasPortas) {
 
   const escolher = (nova: number) => setVez({ qual: nova, escolhida: true });
 
-  // A porta que anda por baixo do mouse parado também avisa: só conta o mouse que mudou de lugar.
-  function aoPassar({ pointerType, screenX, screenY }: PointerEvent, porta: number) {
-    const onde = `${screenX} ${screenY}`;
-    const andou = pointerType === 'mouse' && onde !== mouse.current;
+  // A porta que anda por baixo do mouse parado também avisa, ao trocar de tamanho ou com a rolagem:
+  // só conta o mouse que mudou de lugar. O primeiro aviso, ao entrar na seção, ainda não diz se ele
+  // andou.
+  function aoPassar({ pointerType, clientX, clientY }: PointerEvent, porta: number) {
+    if (pointerType !== 'mouse') return;
+    const onde = `${clientX} ${clientY}`;
+    const andou = mouse.current !== undefined && onde !== mouse.current;
     mouse.current = onde;
     if (andou && umaPorVez && anima && porta !== qual) escolher(porta);
   }
@@ -125,7 +128,12 @@ export function Portas({ portas }: PropriedadesDasPortas) {
     umaPorVez && 'experiencia-uma-por-vez',
   ];
   return (
-    <div ref={cena} className={arranjo.filter(Boolean).join(' ')} data-vez={vez?.qual}>
+    <div
+      ref={cena}
+      className={arranjo.filter(Boolean).join(' ')}
+      data-vez={vez?.qual}
+      onPointerLeave={() => (mouse.current = undefined)}
+    >
       {portas.map((porta, indice) => (
         <article
           key={porta.id}
