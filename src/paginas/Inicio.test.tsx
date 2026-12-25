@@ -195,8 +195,12 @@ describe('conteúdo de cada seção', () => {
   });
 
   it.each([
-    ['pt', 'projetos', 'Dois projetos que formam um sistema financeiro.'],
-    ['en', 'projetos', 'Two projects that form a financial system.'],
+    [
+      'pt',
+      'projetos',
+      'Dois projetos que formam um sistema financeiro, e o método com que eu construo.',
+    ],
+    ['en', 'projetos', 'Two projects that form a financial system, and the method I build with.'],
     ['pt', 'habilidades', 'As peças com que eu construo.'],
     ['en', 'habilidades', 'The pieces I build with.'],
     ['pt', 'contato', 'Vamos conversar sobre uma vaga?'],
