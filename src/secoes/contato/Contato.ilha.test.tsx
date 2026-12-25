@@ -283,6 +283,33 @@ describe('a opção ligada (R-06)', () => {
   });
 });
 
+describe('a subida da seção', () => {
+  // O jsdom não roda animações: o teste avisa que uma acabou, como o navegador faria.
+  const acabar = (animationName: string) =>
+    act(() => {
+      const fim = Object.assign(new Event('animationend', { bubbles: true }), { animationName });
+      document.querySelector('.contato-olhos')?.dispatchEvent(fim);
+    });
+  const subindo = () => document.querySelectorAll('[data-sobe]').length;
+
+  it('começa quando a seção chega à tela, acaba com a animação dela e não volta', async () => {
+    const lugar = await abrirOContato();
+    act(() => montar(lugar));
+    expect(subindo(), 'fora da tela').toBe(0);
+
+    porNaTela(true);
+    expect(subindo(), 'na tela').toBe(1);
+    acabar('contato-pula');
+    expect(subindo(), 'o pulo dos olhos não acaba com ela').toBe(1);
+    acabar('contato-sobe');
+    expect(subindo(), 'acabou').toBe(0);
+
+    porNaTela(false);
+    porNaTela(true);
+    expect(subindo(), 'na volta').toBe(0);
+  });
+});
+
 describe('o passeio pelas opções', () => {
   const PASSO = 2600;
   const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));

@@ -87,15 +87,21 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
   // A seção sobe uma vez só, assim que a beira dela aparece. Para isso, quem se observa é ela
   // inteira, e não só as opções: o layout effect a acha antes de o useMovimento olhar para a ref.
   const secao = useRef<HTMLElement>(null);
+  const [subida, setSubida] = useState<'espera' | 'sobe' | 'acabou'>('espera');
   useLayoutEffect(() => {
-    secao.current = rosto.current?.closest('section') ?? null;
+    const inteira = rosto.current?.closest('section') ?? null;
+    secao.current = inteira;
+    const acabar = ({ animationName }: AnimationEvent) => {
+      if (animationName === 'contato-sobe') setSubida('acabou');
+    };
+    inteira?.addEventListener('animationend', acabar);
+    return () => inteira?.removeEventListener('animationend', acabar);
   }, []);
   const chegou = useMovimento(secao);
-  const [entrou, setEntrou] = useState(false);
-  if (chegou && !entrou) setEntrou(true);
+  if (chegou && subida === 'espera') setSubida('sobe');
 
   return (
-    <div ref={rosto} className="contato-rosto" data-entrou={entrou || undefined}>
+    <div ref={rosto} className="contato-rosto" data-sobe={subida === 'sobe' || undefined}>
       <ul className="contato-opcoes">
         {/* Do tamanho do botão que vem: o Contato.css escreve nela o texto dele, sem mostrar. */}
         {!montado && (

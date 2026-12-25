@@ -677,6 +677,28 @@ test.describe('a subida da seção', () => {
     expect(await subidas(page), 'na volta, não sobe de novo').toHaveLength(1);
   });
 
+  // Um translate que sobrasse na seção prenderia o aviso a ela: ele sairia da tela.
+  test('depois da subida, o aviso do copiar aparece embaixo da tela', async ({ page }) => {
+    await anotarAsSubidas(page);
+    await recusarACopia(page);
+    await abrirNoContato(page);
+    await expect.poll(() => subidas(page), 'controle: a seção subiu').toHaveLength(1);
+    // O botão perto do fim da tela, com boa parte da seção ainda abaixo dela.
+    await secao(page)
+      .getByRole('button')
+      .evaluate((botao) => botao.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await copiar(page);
+    await expect(mensagem(page)).toHaveText(NAO_COPIADO);
+
+    await expect
+      .poll(async () => {
+        const caixa = await mensagem(page).boundingBox();
+        const altura = page.viewportSize()?.height ?? 0;
+        return caixa && Math.round(altura - caixa.y - caixa.height);
+      }, 'do aviso ao fim da tela')
+      .toBe(24);
+  });
+
   // A página rola até o foco: com a seção no meio do caminho, pararia fora do lugar.
   test('com o foco dentro dela, a seção vai ao lugar na hora, e não sobe de novo', async ({
     page,

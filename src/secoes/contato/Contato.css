@@ -47,15 +47,16 @@
   initial-value: 0%;
 }
 
-/* A seção sobe uma vez, quando chega à tela. */
-.contato:has([data-entrou]) {
+/* A seção sobe uma vez, quando chega à tela. No fim, o Rosto.tsx tira o data-sobe: com um translate,
+   mesmo de 0, o aviso do copiar ficaria preso à seção, e não à tela. */
+.contato:has([data-sobe]) {
   translate: 0 var(--subida);
   animation: contato-sobe var(--duracao-contato-entrada) var(--curva-saida);
 }
 
 /* Quem chega pelo teclado ou por uma âncora já a encontra no lugar: a página rola até o foco, e a
    conta sairia errada com a seção no meio do caminho. O atraso negativo leva a subida ao fim. */
-.contato:has([data-entrou]):focus-within {
+.contato:has([data-sobe]):focus-within {
   animation-delay: calc(-1 * var(--duracao-contato-entrada));
 }
 
