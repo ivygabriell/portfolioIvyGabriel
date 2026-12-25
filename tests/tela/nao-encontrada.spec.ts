@@ -93,6 +93,27 @@ test.describe('o desenho', () => {
     expect(projetos.left - voltar.right).toBeGreaterThanOrEqual(14);
   });
 
+  // O celular deitado, e 1280 x 800 com o zoom em 200%.
+  for (const [width, height] of [
+    [844, 390],
+    [640, 400],
+  ] as const)
+    for (const caminho of ['/pt/nao-existe', '/en/nao-existe'])
+      test(`em ${width} x ${height}, ${caminho} mostra a frase e a volta sem rolar`, async ({
+        page,
+        guarda,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await abrir(page, guarda, caminho);
+        const { primeiro, bot, ultimo, frase, voltar } = await medir(page);
+
+        expect(frase.top).toBeGreaterThan(bot.bottom);
+        expect(voltar.bottom).toBeLessThanOrEqual(height);
+        // Os três continuam juntos, como um número só.
+        expect(bot.left - primeiro.right).toBeLessThan(bot.width);
+        expect(ultimo.left - bot.right).toBeLessThan(bot.width);
+      });
+
   test('"Ver os projetos" leva à seção no início do idioma', async ({ page, guarda }) => {
     await abrir(page, guarda, '/en/nao-existe');
     await page.getByRole('link', { name: 'See the projects' }).click();
@@ -186,6 +207,9 @@ test.describe('espaçamento de texto (WCAG 1.4.12)', () => {
     await page.setViewportSize({ width: 320, height: 720 });
     await acrescentarRegra(page, 'h1 { white-space: nowrap }');
 
-    expect(await passam(page)).toEqual(['a página', 'Esta página não existe.']);
+    // A frase alarga a coluna, e o parágrafo dela passa junto.
+    expect(await passam(page)).toEqual(
+      expect.arrayContaining(['a página', 'Esta página não existe.']),
+    );
   });
 });

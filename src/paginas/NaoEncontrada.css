@@ -1,6 +1,10 @@
 /* O 404 gigante em cima e o texto embaixo, na altura da tela. No desktop, os links vão para o lado
    da frase; o que não couber ao lado desce. A altura descontada é a do cabeçalho. */
 .nao-encontrada {
+  /* Um centésimo da largura da tela. Em janela baixa, como no celular deitado, a altura limita, para
+     a frase e a volta ao início aparecerem sem rolar. */
+  --passo: min(1vw, 0.75svh);
+
   display: flex;
   box-sizing: border-box;
   min-height: calc(100svh - 68px);
@@ -14,18 +18,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 4vw -0.02em 0;
-  font-size: 46vw;
+  max-width: calc(91 * var(--passo) + 0.04em);
+  margin: calc(4 * var(--passo)) -0.02em 0;
+  font-size: calc(46 * var(--passo));
   font-weight: var(--peso-nome);
   letter-spacing: -0.045em;
   line-height: 0.764;
 }
 
-/* Nada fica atrás deste bot: sem o contorno, ele tem a altura dos quatros. A largura encolhe quando os quatros precisam de mais lugar, como com o espaçamento de texto aumentado. */
+/* Nada fica atrás deste bot: sem o contorno, ele tem a altura dos quatros. A largura encolhe quando
+   os quatros precisam de mais lugar, como com o espaçamento de texto aumentado. */
 .nao-encontrada-zero {
   --bot-contorno: transparent;
 
-  width: 33vw;
+  width: calc(33 * var(--passo));
   min-width: 0;
 }
 
@@ -34,7 +40,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  margin-top: 9vw;
+  margin-top: calc(9 * var(--passo));
   gap: 26px calc(4 * var(--u));
 }
 
@@ -72,18 +78,21 @@
 
 @media (width >= 1000px) {
   .nao-encontrada {
+    --passo: min(var(--u), 1.78svh);
+
     min-height: calc(100svh - 80px);
     justify-content: space-between;
     padding-block: calc(1.5 * var(--u)) calc(4.5 * var(--u));
   }
 
   .nao-encontrada-numero {
-    margin-top: calc(1.5 * var(--u));
-    font-size: calc(42 * var(--u));
+    max-width: calc(94 * var(--passo) + 0.04em);
+    margin-top: calc(1.5 * var(--passo));
+    font-size: calc(42 * var(--passo));
   }
 
   .nao-encontrada-zero {
-    width: calc(31 * var(--u));
+    width: calc(31 * var(--passo));
   }
 
   .nao-encontrada-texto {
