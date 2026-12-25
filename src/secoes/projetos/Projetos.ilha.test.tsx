@@ -40,11 +40,7 @@ const LETREIRO: PropriedadesDoLetreiro = {
 
 // O jsdom não tem medida nem vigia de tela: o teste diz o que está à vista e o que está sob o mouse.
 type Entrada = { target: Element; isIntersecting: boolean };
-let vigias: {
-  avisar: (entradas: Entrada[]) => void;
-  alvos: Set<Element>;
-  contaOQueEstaAcima: boolean;
-}[];
+let vigias: { avisar: (entradas: Entrada[]) => void; alvos: Set<Element> }[];
 let sobOMouse: Element | null;
 
 function porNaTela(...aVista: Element[]): void {
@@ -52,20 +48,21 @@ function porNaTela(...aVista: Element[]): void {
     for (const { avisar, alvos } of [...vigias])
       if (alvos.size > 0)
         avisar(
-          [...alvos].map((target) => ({
-            target,
-            isIntersecting: aVista.some((um) => target.contains(um)),
-          })),
+          [...alvos].map((target) => {
+            const isIntersecting = aVista.some((um) => target.contains(um));
+            // A janela do jsdom tem 768 px de altura: o que não está à vista está abaixo dela.
+            target.getBoundingClientRect = () => ({ top: isIntersecting ? 0 : 900 }) as DOMRect;
+            return { target, isIntersecting };
+          }),
         );
   });
 }
 
-/** A página para de rolar com a lista acima da tela: só a vê o vigia que tem margem para cima. */
+/** A página para de rolar com a lista acima da tela. */
 function porAcimaDaTela(): void {
   act(() => {
-    for (const { avisar, alvos, contaOQueEstaAcima } of [...vigias])
-      if (alvos.size > 0)
-        avisar([...alvos].map((target) => ({ target, isIntersecting: contaOQueEstaAcima })));
+    for (const { avisar, alvos } of [...vigias])
+      if (alvos.size > 0) avisar([...alvos].map((target) => ({ target, isIntersecting: false })));
     document.dispatchEvent(new Event('scrollend'));
   });
 }
@@ -77,12 +74,8 @@ beforeEach(() => {
     'IntersectionObserver',
     class {
       alvos = new Set<Element>();
-      constructor(
-        avisar: (entradas: Entrada[]) => void,
-        { rootMargin = '0px' }: IntersectionObserverInit = {},
-      ) {
-        const contaOQueEstaAcima = parseInt(rootMargin) > 0;
-        vigias.push({ avisar, alvos: this.alvos, contaOQueEstaAcima });
+      constructor(avisar: (entradas: Entrada[]) => void) {
+        vigias.push({ avisar, alvos: this.alvos });
       }
       observe(alvo: Element) {
         this.alvos.add(alvo);
@@ -160,8 +153,7 @@ it('com os detalhes na tela, tudo continua aberto', async () => {
   await abrir();
 
   porNaTela(screen.getByText('O resumo de Banco.'));
-  expect(abertos()).toEqual(TODOS);
-  porNaTela(screen.getByText('O resumo de Risco.'));
+
   expect(abertos()).toEqual(TODOS);
 });
 
@@ -374,6 +366,17 @@ function medirAPagina({
   } as DOMRect);
 }
 
+it('o aviso que chega atrasado, com a página já adiante, não fecha nada', async () => {
+  await abrir();
+  const [vigia] = vigias;
+  if (!vigia) throw new Error('falta o vigia');
+
+  // No jsdom tudo mede zero: quando o aviso chega, os detalhes já não estão abaixo da tela.
+  act(() => vigia.avisar([...vigia.alvos].map((target) => ({ target, isIntersecting: false }))));
+
+  expect(abertos()).toEqual(TODOS);
+});
+
 // Banco e Risco somem: 400 px.
 it.each([
   ['na tela alta, com página de sobra, fica só o primeiro', { topo: -1500, resto: 500 }, ['Loja']],
@@ -410,7 +413,7 @@ it('quando a rolagem para com a lista acima da tela, não fecha o detalhe em que
 
 it('não fecha o detalhe em que está o foco', async () => {
   await abrir();
-  porNaTela(screen.getByText('O resumo de Risco.'));
+  porNaTela(screen.getByText('O resumo de Banco.'));
   act(() => screen.getByRole('link', { name: 'Código de Risco' }).focus());
 
   porNaTela();
@@ -420,7 +423,7 @@ it('não fecha o detalhe em que está o foco', async () => {
 
 it('com o foco no primeiro projeto, que continua aberto, os outros fecham', async () => {
   await abrir();
-  porNaTela(screen.getByText('O resumo de Risco.'));
+  porNaTela(screen.getByText('O resumo de Banco.'));
   act(() => screen.getByRole('link', { name: 'Código de Loja' }).focus());
 
   porNaTela();

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 type Lista = RefObject<HTMLElement | null>;
 
@@ -39,8 +40,9 @@ const oFocoSumiria = () =>
   document.activeElement?.closest('.projetos-item:not(:first-child) .projetos-detalhe') != null;
 
 // Fechar o que está acima da tela encurta a página por cima, e o que se lê sai do lugar: o Safari
-// antigo não compensa a rolagem, e o WebKit de hoje erra perto do fim da página. Por isso o vigia
-// conta como à vista também o que está acima da tela.
+// antigo não compensa a rolagem, e o WebKit de hoje erra perto do fim da página. Por isso os
+// projetos só fecham abaixo da tela. Com esta margem, o vigia avisa também quando a página pula do
+// fim para o alto, sem passar por eles.
 const DA_TELA_PARA_CIMA = { rootMargin: '99999px 0px 0px' };
 
 /** As medidas da página, em px. */
@@ -95,19 +97,17 @@ export function useEscolha(lista: Lista) {
     setAberto(projeto);
   }
 
-  // De todos abertos a um só: espera o que vai fechar, e o que vem depois, ficar abaixo da tela.
+  // De todos abertos a um só: espera o segundo detalhe, o primeiro que fecha, ficar abaixo da tela.
   useEffect(() => {
     if (aberto !== undefined) return;
-    const aVista = new Set<Element>();
-    const vigia = new IntersectionObserver((entradas) => {
-      for (const { target, isIntersecting } of entradas)
-        if (isIntersecting) aVista.add(target);
-        else aVista.delete(target);
-      if (aVista.size === 0 && !oFocoSumiria()) setAberto(0);
+    const [, segundo] = achar(lista, '.projetos-detalhe');
+    const vigia = new IntersectionObserver(() => {
+      // O aviso pode chegar atrasado, com a página já adiante: vale onde o detalhe está agora. E fecha
+      // na hora, antes que outra rolagem entre no meio.
+      const abaixo = segundo && segundo.getBoundingClientRect().top >= window.innerHeight;
+      if (abaixo && !oFocoSumiria()) flushSync(() => setAberto(0));
     }, DA_TELA_PARA_CIMA);
-    const [, segundo, ...resto] = achar(lista, '.projetos-item');
-    const detalhe = segundo?.querySelector('.projetos-detalhe');
-    if (detalhe) for (const alvo of [detalhe, ...resto]) vigia.observe(alvo);
+    if (segundo) vigia.observe(segundo);
     // A exceção da tela alta. Espera a rolagem parar, porque fechar no meio dela mudaria o lugar para
     // onde o menu leva; e a seção inteira sair, porque, com o pé dela à vista, o navegador se guia por
     // ela e não compensa.
