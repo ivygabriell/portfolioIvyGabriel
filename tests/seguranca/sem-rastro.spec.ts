@@ -157,43 +157,49 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
   return rede;
 }
 
+// O WebKit às vezes para a poucos px do fim e só completa a rolagem numa nova tentativa (issue
+// #232). Só ali, o percurso insiste por até um segundo.
+const PERTO_DO_FIM_PX = 20;
+const ESPERA_NO_FIM_MS = 1000;
+
 // Desce uma tela por vez, esperando cada quadro, até o fim da página. Falha se a página
 // parar de rolar antes do fim: duas tentativas seguidas sem sair do lugar, e a contagem zera
 // quando ela anda. Numa página aberta com âncora, o navegador volta à âncora uma vez quando
-// refaz a página, e desfaz uma só rolagem por script (PR #133).
-// No último trecho, com menos de uma tela por rolar, a página parada ganha até ESPERA_NO_FIM_MS, com
-// novas tentativas: o WebKit às vezes para poucos px antes do fim e só completa a rolagem depois
-// (issue #232). O fim continua exato: quem não chega a ele nesse tempo é acusado.
-const ESPERA_NO_FIM_MS = 1000;
+// refaz a página, e desfaz uma só rolagem por script (PR #133). Perto do fim, falha se não chegar
+// a ele no prazo. O fim é exato: estar perto só dá mais tempo.
 async function percorrer(pagina: Page): Promise<void> {
-  const fim = await pagina.evaluate(async (esperaNoFim) => {
-    const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
-    const medidas = () => ({
-      scrollY: window.scrollY,
-      innerHeight: window.innerHeight,
-      scrollHeight: document.documentElement.scrollHeight,
-    });
-    const noFim = () =>
-      Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
-    const noUltimoTrecho = () =>
-      window.scrollY + 2 * window.innerHeight > document.documentElement.scrollHeight;
-    let paradas = 0;
-    let paradaDesde = 0;
-    while (!noFim()) {
-      const antes = window.scrollY;
-      // Na hora: a rolagem do site é suave, e dois quadros não bastariam para ela andar.
-      window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
-      await quadro();
-      await quadro();
-      paradas = window.scrollY === antes ? paradas + 1 : 0;
-      if (paradas === 1) paradaDesde = performance.now();
-      if (paradas < 2) continue;
-      if (!noUltimoTrecho() || performance.now() - paradaDesde >= esperaNoFim)
-        return { noFim: false, ...medidas() };
-      await new Promise((pronto) => setTimeout(pronto, 50));
-    }
-    return { noFim: true, ...medidas() };
-  }, ESPERA_NO_FIM_MS);
+  const fim = await pagina.evaluate(
+    async ([perto, espera]) => {
+      const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
+      const medidas = () => ({
+        scrollY: window.scrollY,
+        innerHeight: window.innerHeight,
+        scrollHeight: document.documentElement.scrollHeight,
+      });
+      const falta = () =>
+        document.documentElement.scrollHeight - Math.ceil(window.scrollY + window.innerHeight);
+      let paradas = 0;
+      let prazo = Infinity;
+      while (falta() > 0) {
+        const antes = window.scrollY;
+        // Na hora: a rolagem do site é suave, e dois quadros não bastariam para ela andar.
+        window.scrollBy({ top: window.innerHeight, behavior: 'instant' });
+        await quadro();
+        await quadro();
+        paradas = window.scrollY === antes ? paradas + 1 : 0;
+        if (falta() > perto) {
+          prazo = Infinity;
+          if (paradas === 2) return { noFim: false, ...medidas() };
+        } else if (falta() > 0) {
+          prazo = Math.min(prazo, performance.now() + espera);
+          if (performance.now() >= prazo) return { noFim: false, ...medidas() };
+          await new Promise((pronto) => setTimeout(pronto, 50));
+        }
+      }
+      return { noFim: true, ...medidas() };
+    },
+    [PERTO_DO_FIM_PX, ESPERA_NO_FIM_MS] as const,
+  );
   const { scrollY, innerHeight, scrollHeight } = fim;
   expect(
     fim,
@@ -704,56 +710,52 @@ test.describe('controle positivo', () => {
     expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
   });
 
-  // Os dois lados da espera no último trecho (issue #232). A página não passa de 3 px antes do fim:
-  // só até um tempo depois de chegar lá, como o WebKit, ou para sempre.
-  async function segurarAntesDoFim(pagina: Page, porMs: number): Promise<void> {
-    await pagina.evaluate((prazo) => {
+  // Os dois lados da espera perto do fim (issue #232): a página volta para 1 px antes do fim, que é
+  // a menor folga possível, nas primeiras vezes que chega a ele ou sempre.
+  async function segurarAntesDoFim(pagina: Page, vezes: number): Promise<void> {
+    await pagina.evaluate((limite) => {
       const registro = window as unknown as { segurou: number };
       registro.segurou = 0;
-      let chegou = 0;
       window.addEventListener('scroll', () => {
-        const limite = document.documentElement.scrollHeight - window.innerHeight - 3;
-        if (window.scrollY <= limite) return;
-        chegou ||= performance.now();
-        if (performance.now() - chegou >= prazo) return;
+        const antesDoFim = document.documentElement.scrollHeight - window.innerHeight - 1;
+        if (window.scrollY <= antesDoFim || registro.segurou === limite) return;
         registro.segurou += 1;
-        window.scrollTo({ top: limite, behavior: 'instant' });
+        window.scrollTo({ top: antesDoFim, behavior: 'instant' });
       });
-    }, porMs);
+    }, vezes);
   }
-  const segurou = (pagina: Page) =>
-    pagina.evaluate(() => (window as unknown as { segurou: number }).segurou);
   const faltaParaOFim = (pagina: Page) =>
     pagina.evaluate(
       () => document.documentElement.scrollHeight - Math.ceil(window.scrollY + window.innerHeight),
     );
 
-  test('não acusa a página que para a poucos px do fim e depois segue até ele', async ({
+  // Na terceira vez, a página já ficou parada em duas tentativas seguidas, que longe do fim bastam
+  // para acusar.
+  test('não acusa a página que para a 1 px do fim e depois chega a ele', async ({
     page,
     context,
     guarda,
   }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
-    await segurarAntesDoFim(page, 300);
+    await segurarAntesDoFim(page, 3);
 
     await percorrer(page);
 
-    expect(await segurou(page), 'vezes que a página parou antes do fim').toBeGreaterThan(0);
+    expect(
+      await page.evaluate(() => (window as unknown as { segurou: number }).segurou),
+      'vezes que a página voltou para antes do fim',
+    ).toBe(3);
     expect(await faltaParaOFim(page), 'px até o fim').toBeLessThanOrEqual(0);
   });
 
-  test('acusa a página que fica parada de vez a poucos px do fim', async ({
-    page,
-    context,
-    guarda,
-  }) => {
+  test('acusa a página que fica parada de vez a 1 px do fim', async ({ page, context, guarda }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
     await segurarAntesDoFim(page, Infinity);
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
-    expect(await faltaParaOFim(page), 'px até o fim').toBe(3);
+    expect(await faltaParaOFim(page), 'px até o fim').toBeGreaterThan(0);
   });
 
   // Os mesmos dois lados na chegada a uma ilha, com o salto um quadro depois, como o do WebKit: quem
