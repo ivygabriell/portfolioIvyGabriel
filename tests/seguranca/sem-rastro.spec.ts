@@ -159,8 +159,8 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
 
 // O WebKit ajusta a rolagem sozinho quando algo se mexe na tela (overflow-anchor). Na chegada ao fim,
 // ele puxa a página alguns px para trás, e a rolagem parece parada (issue #232). Só ali, o percurso
-// insiste. Medido no Playwright 1.66, no Mac: sem o ajuste, nenhum recuo; com ele, em 140 chegadas,
-// o fim veio em até 322 ms, e a página esteve a no máximo 21 px dele.
+// insiste. Medido no Playwright 1.66, em 1280, no Mac: sem o ajuste, nenhum recuo; com ele, a página
+// recuou até 29 px e, em 140 chegadas, o fim veio em até 322 ms.
 const PERTO_DO_FIM_PX = 40;
 const ESPERA_NO_FIM_MS = 1000;
 
@@ -738,16 +738,16 @@ test.describe('controle positivo', () => {
       () => document.documentElement.scrollHeight - Math.ceil(window.scrollY + window.innerHeight),
     );
 
-  // A 21 px, o mais longe medido no WebKit. Na terceira vez, a página já ficou parada em duas
+  // A 29 px, o maior recuo medido no WebKit. Na terceira vez, a página já ficou parada em duas
   // tentativas seguidas, que longe do fim bastam para acusar.
-  test('não acusa a página que para a 21 px do fim e depois chega a ele', async ({
+  test('não acusa a página que para a 29 px do fim e depois chega a ele', async ({
     page,
     context,
     guarda,
   }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
-    await segurarAntesDoFim(page, 21, 3);
+    await segurarAntesDoFim(page, 29, 3);
 
     await percorrer(page);
 
