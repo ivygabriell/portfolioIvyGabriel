@@ -48,6 +48,7 @@ export const pt: Textos = {
     tecnologiasPlanejadas: 'Tecnologias planejadas',
     planejada: 'planejada',
   },
+  quemConstroi: { derrubar: 'Derrubar letras' },
   habilidades: {
     abertura: 'As peças com que eu construo.',
     categorias: 'Categorias',
