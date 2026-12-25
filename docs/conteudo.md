@@ -268,6 +268,7 @@ ecossistema: {
 
 - **Se copiar o exemplo**, troque cada `projeto` pelo nome de um arquivo seu: `projeto-do-metodo` não existe em `conteudo/projetos/`.
 - **Para a seção aparecer**, o caminho precisa de pelo menos dois projetos. O do método não conta. Com menos, a seção some, e o build passa.
+- **O mapa tem lugar para dois ou três projetos** no caminho, mais o do método. Com quatro ou mais, a seção mostra só a lista das frases, inteira, sem o mapa e sem o movimento.
 - **Para tirar a seção**, apague o `ecossistema` inteiro.
 - **Antes de apagar ou renomear um projeto**, veja se ele é uma parada: o build falha enquanto o nome antigo estiver na lista.
 
