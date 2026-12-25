@@ -157,9 +157,9 @@ async function vigiarRede(contexto: BrowserContext, site: string): Promise<Rede>
   return rede;
 }
 
-// O WebKit às vezes para a poucos px do fim e só completa a rolagem numa nova tentativa (issue
-// #232). Só ali, o percurso insiste por até um segundo.
-const PERTO_DO_FIM_PX = 20;
+// Na chegada ao fim, o WebKit puxa a página alguns px para trás a cada quadro (até 18, medidos),
+// por menos de um segundo, e a rolagem parece parada (issue #232). Só ali, o percurso insiste.
+const PERTO_DO_FIM_PX = 40;
 const ESPERA_NO_FIM_MS = 1000;
 
 // Desce uma tela por vez, esperando cada quadro, até o fim da página. Falha se a página
@@ -710,18 +710,25 @@ test.describe('controle positivo', () => {
     expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
   });
 
-  // Os dois lados da espera perto do fim (issue #232): a página volta para 1 px antes do fim, que é
-  // a menor folga possível, nas primeiras vezes que chega a ele ou sempre.
+  // Os dois lados da espera perto do fim (issue #232): a rolagem para a 1 px do fim, que é a menor
+  // folga possível, nas primeiras vezes que chegaria a ele ou sempre. Ela é cortada antes de andar:
+  // desfeita depois, a página tocaria o fim por um instante. O fim fica longe das seções, que se
+  // mexem ao entrar na tela.
   async function segurarAntesDoFim(pagina: Page, vezes: number): Promise<void> {
     await pagina.evaluate((limite) => {
+      const alto = document.createElement('div');
+      alto.style.height = '5000px';
+      document.body.append(alto);
       const registro = window as unknown as { segurou: number };
       registro.segurou = 0;
-      window.addEventListener('scroll', () => {
-        const antesDoFim = document.documentElement.scrollHeight - window.innerHeight - 1;
-        if (window.scrollY <= antesDoFim || registro.segurou === limite) return;
+      const rolar = window.scrollBy.bind(window);
+      window.scrollBy = ((pedido: ScrollToOptions) => {
+        const ateOFim = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+        const chegaria = (pedido.top ?? 0) >= ateOFim;
+        if (!chegaria || registro.segurou === limite) return rolar(pedido);
         registro.segurou += 1;
-        window.scrollTo({ top: antesDoFim, behavior: 'instant' });
-      });
+        rolar({ ...pedido, top: ateOFim - 1 });
+      }) as typeof window.scrollBy;
     }, vezes);
   }
   const faltaParaOFim = (pagina: Page) =>
@@ -744,7 +751,7 @@ test.describe('controle positivo', () => {
 
     expect(
       await page.evaluate(() => (window as unknown as { segurou: number }).segurou),
-      'vezes que a página voltou para antes do fim',
+      'vezes que a rolagem parou antes do fim',
     ).toBe(3);
     expect(await faltaParaOFim(page), 'px até o fim').toBeLessThanOrEqual(0);
   });
@@ -755,7 +762,7 @@ test.describe('controle positivo', () => {
     await segurarAntesDoFim(page, Infinity);
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
-    expect(await faltaParaOFim(page), 'px até o fim').toBeGreaterThan(0);
+    expect(await faltaParaOFim(page), 'px até o fim').toBe(1);
   });
 
   // Os mesmos dois lados na chegada a uma ilha, com o salto um quadro depois, como o do WebKit: quem
