@@ -2,7 +2,7 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema`, o `quemConstroi` e a `ilustracao` do projeto. As seções que os usam vêm nas próximas tarefas.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema` e a `ilustracao` do projeto. As seções que os usam vêm nas próximas tarefas.
 
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 

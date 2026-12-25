@@ -620,8 +620,8 @@ test.describe('girar o aparelho com tudo bagunçado', () => {
     await pecasParadas(page);
 
     await page.setViewportSize({ width: depois, height: 800 });
-    // O que vem antes muda de altura com a largura, e a seção pode sair da tela: lá, ela espera.
-    await page.locator('.habilidades').scrollIntoViewIfNeeded();
+    // As seções de cima mudam de altura, e esta pode sair da tela. As peças só caem com ela à vista.
+    await page.locator('.secao:has(#habilidades)').scrollIntoViewIfNeeded();
     const caidas = await pecasParadas(page);
 
     // Duas peças no mesmo ponto: o defeito que havia quando elas partiam de fora da parede nova.
