@@ -38,9 +38,9 @@ function manterNaTela(lista: Lista, escolhido: number): void {
 const oFocoSumiria = () =>
   document.activeElement?.closest('.projetos-item:not(:first-child) .projetos-detalhe') != null;
 
-// Fechar o que está acima da tela encurta a página por cima, e o que se lê sai do lugar: o navegador
-// que compensa a rolagem erra perto do fim da página. Por isso o vigia conta como à vista também o
-// que está acima da tela.
+// Fechar o que está acima da tela encurta a página por cima, e o que se lê sai do lugar: o Safari
+// antigo não compensa a rolagem, e o WebKit de hoje erra perto do fim da página. Por isso o vigia
+// conta como à vista também o que está acima da tela.
 const DA_TELA_PARA_CIMA = { rootMargin: '99999px 0px 0px' };
 
 // O tempo em que um clique ainda é o que vinha para o nome, em ms.

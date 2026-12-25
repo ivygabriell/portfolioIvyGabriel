@@ -145,7 +145,7 @@ it('com os detalhes na tela, tudo continua aberto', async () => {
   expect(abertos()).toEqual(TODOS);
 });
 
-it('com os outros detalhes fora da tela, fica só o primeiro aberto', async () => {
+it('com os outros detalhes abaixo da tela, fica só o primeiro aberto', async () => {
   await abrir();
   porNaTela(screen.getByText('O resumo de Banco.'));
 

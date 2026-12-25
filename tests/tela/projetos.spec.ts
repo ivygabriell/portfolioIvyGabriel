@@ -407,7 +407,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await expect.poll(() => abertos(page)).toEqual([0]);
   });
 
-  test('quem chega com os detalhes na tela os lê até sair dela', async ({ page }) => {
+  test('quem chega com os detalhes na tela os lê até eles ficarem abaixo dela', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // O arquivo só chega com o último projeto já na tela.
     const { soltar } = await segurarOArquivo(page);
