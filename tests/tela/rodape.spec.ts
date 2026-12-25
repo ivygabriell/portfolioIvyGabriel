@@ -427,15 +427,33 @@ test.describe('acessibilidade do rodapé', () => {
     expect(await aVista()).toEqual({ chao: false, texto: true });
   });
 
-  test('o axe não acusa nada no rodapé', async ({ page }) => {
+  const analisar = (pagina: Page) =>
+    new AxeBuilder({ page: pagina }).include('footer').withTags(TAGS_DO_AXE).analyze();
+  // Os textos de que o axe não soube dizer o contraste: ele não acusa, mas também não mediu.
+  const semMedida = ({ incomplete }: Awaited<ReturnType<typeof analisar>>) =>
+    incomplete
+      .filter(({ id }) => id === 'color-contrast')
+      .flatMap(({ nodes }) => nodes.map(({ html, any }) => `${html}: ${any[0]?.message}`));
+
+  test('o axe não acusa nada no rodapé, e mede o contraste de todos os textos', async ({
+    page,
+  }) => {
     await irAoRodape(page);
 
-    const { violations, passes } = await new AxeBuilder({ page })
-      .include('footer')
-      .withTags(TAGS_DO_AXE)
-      .analyze();
+    const resultado = await analisar(page);
 
-    expect(violations).toEqual([]);
-    expect(passes.map(({ id }) => id)).toContain('color-contrast');
+    expect(resultado.violations).toEqual([]);
+    expect(semMedida(resultado)).toEqual([]);
+    expect(resultado.passes.map(({ id }) => id)).toContain('color-contrast');
+  });
+
+  test('controle: acusa os textos que o axe não consegue medir', async ({ page }) => {
+    await irAoRodape(page);
+    await acrescentarRegra(
+      page,
+      '.rodape { background-image: linear-gradient(white, white) !important }',
+    );
+
+    expect(semMedida(await analisar(page))).not.toEqual([]);
   });
 });
