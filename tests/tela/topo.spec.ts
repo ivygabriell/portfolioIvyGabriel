@@ -789,7 +789,10 @@ test.describe('com a foto no retrato', () => {
     await servirComFoto(page, solta);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => document.fonts.ready);
+    // E não o fonts.ready: no WebKit, ele espera a página inteira, com a foto que está presa.
+    await expect
+      .poll(() => page.evaluate(() => [...document.fonts].map(({ status }) => status)))
+      .toContain('loaded');
     const lugares = () =>
       page
         .locator('.topo-retrato, .topo-foto, .topo-prompt, .topo-apresentacao')
