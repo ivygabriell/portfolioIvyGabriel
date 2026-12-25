@@ -1,12 +1,19 @@
-// A parte do contato que precisa de JavaScript: o botão de copiar o e-mail (R-06). O lugar vem
-// vazio, porque sem JavaScript o botão não existe: a ilha monta do zero, sem hidratar.
-import { createRoot } from 'react-dom/client';
+// A ilha do contato (R-06): hidrata as opções e os olhos, que já vieram no HTML do build.
+import { hydrateRoot } from 'react-dom/client';
 import { lerPropriedades } from '../../ilhas/LugarDaIlha';
-import { CopiarEmail, type PropriedadesDoCopiarEmail } from './CopiarEmail';
+import { Rosto, type PropriedadesDoRosto } from './Rosto';
 
 export function montar(lugar: HTMLElement): void {
-  const textos = lerPropriedades<PropriedadesDoCopiarEmail>(lugar);
-  createRoot(lugar).render(
-    <CopiarEmail copiar={textos.copiar} copiado={textos.copiado} naoCopiado={textos.naoCopiado} />,
+  const rosto = lerPropriedades<PropriedadesDoRosto>(lugar);
+  hydrateRoot(
+    lugar,
+    <Rosto
+      copiar={rosto.copiar}
+      copiado={rosto.copiado}
+      naoCopiado={rosto.naoCopiado}
+      textoDoCurriculo={rosto.textoDoCurriculo}
+      curriculo={rosto.curriculo}
+      perfis={rosto.perfis}
+    />,
   );
 }
