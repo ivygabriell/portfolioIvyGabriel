@@ -510,16 +510,16 @@ describe('início de cada idioma (R-02)', () => {
 });
 
 describe('rodapé (R-06)', () => {
-  it.each([
-    ['pt/index.html', 'Full Stack Developer · foco em sistemas financeiros'],
-    ['en/index.html', 'Full Stack Developer · focused on financial systems'],
-  ])('%s diz de quem é o site: o nome, o título e o foco', async (arquivo, titulo) => {
-    const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
-      (paragrafo) => paragrafo.textContent,
-    );
+  it.each(['pt/index.html', 'en/index.html'])(
+    '%s diz de quem é o site: o nome e o título',
+    async (arquivo) => {
+      const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
+        (paragrafo) => paragrafo.textContent,
+      );
 
-    expect(textos.slice(0, 2)).toEqual(['Pessoa Fictícia', titulo]);
-  });
+      expect(textos).toEqual(['Pessoa Fictícia', 'Full Stack Developer']);
+    },
+  );
 
   it.each([
     ['pt/index.html', 'E-mail', 'Voltar ao topo'],
