@@ -401,7 +401,7 @@ export const esquemaDoProjeto = z
   .superRefine(fimDepoisDoInicio)
   .superRefine(tecnologiasSemRepetir);
 
-/** A marca de atual é só para quem não tem data: com o início e sem o fim, "atual" já aparece. */
+/** A marca de atual é só para quem não tem data: com o início e sem o fim, aparece o mês dele. */
 function atualSemDatas(
   experiencia: { atual?: unknown; inicio?: unknown; fim?: unknown },
   ctx: z.core.$RefinementCtx,
@@ -412,7 +412,7 @@ function atualSemDatas(
       code: 'custom',
       path: ['atual'],
       message:
-        'só vale sem inicio e sem fim; apague esta linha (com inicio e sem fim, a página já mostra "atual")',
+        'só vale sem inicio e sem fim; apague esta linha, e a página mostra o mês do inicio ("desde março de 2026"), ou apague as datas, e ela mostra só "atual"',
     });
 }
 

@@ -251,13 +251,6 @@ describe('conteúdo de cada seção', () => {
 
     expect(textosDe(pagina, '.secao.contato > :is(h2, .secao-frase)')).toEqual(['Contato', 'Oi']);
   });
-
-  it('a seção que ainda não tem componente fica só com o título', async () => {
-    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="experiencia"]');
-
-    expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
-  });
 });
 
 describe('currículo (R-12)', () => {
