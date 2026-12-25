@@ -196,6 +196,20 @@ it.each(['{Enter}', ' '])('com o teclado, "%s" abre o que tem o foco', async (te
   expect(abertos()).toEqual(['Risco']);
 });
 
+it('com Tab, o foco chega a cada nome', async () => {
+  await abrir();
+  porNaTela();
+
+  // Cada projeto tem o nome e um link.
+  const focados: (string | null | undefined)[] = [];
+  for (let vez = 0; vez < 6; vez += 1) {
+    await userEvent.tab();
+    focados.push(document.activeElement?.textContent);
+  }
+
+  expect(focados).toEqual(expect.arrayContaining(['Loja', 'Banco', 'Risco']));
+});
+
 it('as setas levam o foco entre os nomes, dão a volta e não abrem nada', async () => {
   await abrir();
   porNaTela();
@@ -372,4 +386,23 @@ it('há sempre um disco só, com a ilustração e as cores do projeto aberto', a
   expect(document.querySelector('article .projetos-disco')).toBeNull();
   expect(cores()).toEqual(['bot-cor-lead', 'bot-cor-topo', 'bot-cor-topo']);
   expect(desenho()).not.toEqual(doPrimeiro);
+});
+
+// Os olhos se movem por script, e o CSS de menos movimento não os alcança.
+it.each([
+  [true, false],
+  [false, true],
+])('com menos movimento: %s, os olhos do bot seguem o mouse: %s', async (menos, seguem) => {
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: menos }));
+  await abrir();
+  porNaTela(screen.getByText('O resumo de Loja.'));
+  const olho = () => document.querySelector('.projetos-disco [data-olho="1"]')?.getAttribute('d');
+  const deFrente = olho();
+  expect(deFrente).toBeTruthy();
+
+  const movimento = new MouseEvent('pointermove', { bubbles: true, clientX: 900, clientY: 300 });
+  fireEvent(document.body, Object.assign(movimento, { pointerType: 'mouse' }));
+  for (let quadro = 0; quadro < 10; quadro += 1) await new Promise(requestAnimationFrame);
+
+  expect(olho() !== deFrente).toBe(seguem);
 });

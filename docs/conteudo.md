@@ -300,20 +300,20 @@ quemConstroi: {
 
 O mínimo é o título, o resumo e o estado. O resto pode faltar: o que falta some da página, sem rótulo vazio.
 
-| Campo                         | Obrigatório | O que é                                                                                                                |
-| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                    |
-| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                   |
-| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                       |
-| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor               |
-| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                        |
-| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; aparecem numa lista à parte, com a palavra "planejada" |
-| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                 |
-| `fim`                         | não         | o mês em que terminou                                                                                                  |
-| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                |
-| `financas`                    | não         | `true` para o projeto de finanças                                                                                      |
-| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                |
-| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente"); ainda não é mostrado                                            |
+| Campo                         | Obrigatório | O que é                                                                                                                   |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                       |
+| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                      |
+| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                          |
+| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor                  |
+| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                           |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; vêm depois das usadas, cada uma com a palavra "planejada" |
+| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                    |
+| `fim`                         | não         | o mês em que terminou                                                                                                     |
+| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                   |
+| `financas`                    | não         | `true` para o projeto de finanças                                                                                         |
+| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                   |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente"); ainda não é mostrado                                               |
 
 ```ts
 import type { ArquivoDeProjeto } from '../../src/conteudo/esquemas';

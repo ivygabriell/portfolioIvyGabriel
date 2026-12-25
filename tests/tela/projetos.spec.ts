@@ -708,15 +708,25 @@ test.describe('acessibilidade da seção', () => {
           .map((valor) => (valor <= 0.04045 ? valor / 12.92 : ((valor + 0.055) / 1.055) ** 2.4));
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      const { color, fontSize, fontWeight } = getComputedStyle(botao);
-      const [menor = 0, maior = 0] = [
-        luminancia(color),
-        luminancia(getComputedStyle(document.body).backgroundColor),
-      ].sort((a, b) => a - b);
+      const fundo = getComputedStyle(document.body).backgroundColor;
+      const contraste = (cor: string) => {
+        // O transparente deixa ver o fundo.
+        const [menor = 0, maior = 0] = [
+          luminancia(/, 0\)$/.test(cor) ? fundo : cor),
+          luminancia(fundo),
+        ].sort((a, b) => a - b);
+        return (maior + 0.05) / (menor + 0.05);
+      };
+      const estilo = getComputedStyle(botao);
       return {
-        contraste: (maior + 0.05) / (menor + 0.05),
-        tamanho: parseFloat(fontSize),
-        peso: Number(fontWeight),
+        contraste: contraste(estilo.color),
+        tamanho: parseFloat(estilo.fontSize),
+        peso: Number(estilo.fontWeight),
+        // Sem largura, o contorno não aparece, seja qual for a cor.
+        contorno:
+          parseFloat(estilo.webkitTextStrokeWidth) > 0
+            ? contraste(estilo.webkitTextStrokeColor)
+            : 1,
       };
     });
 
@@ -741,6 +751,10 @@ test.describe('acessibilidade da seção', () => {
       expect(contraste, `projeto ${qual}`).toBeGreaterThanOrEqual(3);
       expect(tamanho, `projeto ${qual}`).toBeGreaterThanOrEqual(18.66);
       expect(peso, `projeto ${qual}`).toBeGreaterThanOrEqual(700);
+      // O nome fechado tem a letra na cor do fundo: só o contorno o mostra, e o axe não o acusa.
+      const fechado = await letraDoNome(page, (qual + 1) % 4);
+      expect(fechado.contraste, 'a letra do fechado é a do fundo').toBeCloseTo(1);
+      expect(fechado.contorno, `ao lado do projeto ${qual}`).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -767,4 +781,17 @@ test.describe('acessibilidade da seção', () => {
 
     expect((await letraDoNome(page, 0)).contraste).toBeLessThan(3);
   });
+
+  for (const [caso, regra] of [
+    ['transparente', '-webkit-text-stroke-color: transparent'],
+    ['sem largura', '-webkit-text-stroke-width: 0'],
+  ] as const)
+    test(`controle: a medida do nome fechado acusa o contorno ${caso}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await abrirOLetreiro(page);
+      expect((await letraDoNome(page, 1)).contorno).toBeGreaterThanOrEqual(3);
+      await acrescentarRegra(page, `.projetos-nome { ${regra} !important }`);
+
+      expect((await letraDoNome(page, 1)).contorno).toBeLessThan(3);
+    });
 });
