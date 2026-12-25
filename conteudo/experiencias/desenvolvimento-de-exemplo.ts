@@ -1,4 +1,4 @@
-// Uma experiência: sem "fim", aparece "atual". Como editar: docs/conteudo.md.
+// Uma experiência: sem "fim", aparece "desde" e o mês do início. Como editar: docs/conteudo.md.
 import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';
 
 export default {

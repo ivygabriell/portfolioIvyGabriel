@@ -1129,7 +1129,7 @@ describe('ordem das experiências (R-05)', () => {
 describe('experiência atual sem data de início (R-05)', () => {
   const SEM_DATAS = { ...EXPERIENCIA, inicio: undefined, fim: undefined };
   const SO_SEM_DATAS =
-    'conteudo/experiencias/suporte.ts: atual: só vale sem inicio e sem fim; apague esta linha (com inicio e sem fim, a página já mostra "atual")';
+    'conteudo/experiencias/suporte.ts: atual: só vale sem inicio e sem fim; apague esta linha, e a página mostra o mês do inicio ("desde março de 2026"), ou apague as datas, e ela mostra só "atual"';
 
   it('aceita atual: true sem início e sem fim, e passa a marca às páginas', () => {
     const resultado = validarConteudo(

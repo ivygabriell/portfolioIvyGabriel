@@ -145,7 +145,8 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
 // nomes dos dois serviços do contato, o "404" e, no idioma da página, a contagem de itens das
 // habilidades, a frase da abertura dos projetos e o fim do nome dos links deles. No sobre mim, a
-// colocação do prêmio, as horas somadas do emissor e os dois-pontos depois da duração.
+// colocação do prêmio, as horas somadas do emissor e os dois-pontos depois da duração. Na
+// experiência, a frase da seção, os períodos das fixtures e "Freelance", igual nos dois idiomas.
 function textosDoConteudo(valor: unknown, idioma: Idioma): string[] {
   if (typeof valor === 'string') return [valor];
   if (typeof valor !== 'object' || valor === null) return [];
@@ -159,7 +160,7 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
   // O lang é código, e não texto.
   const interfaceSemLang = { ...TEXTOS[idioma], lang: undefined };
-  const { sobre } = TEXTOS[idioma];
+  const { experiencia, sobre } = TEXTOS[idioma];
   const { premio } = conteudo.valor.site.sobreMim;
   return new Set([
     ...textosDoConteudo(interfaceSemLang, idioma),
@@ -182,6 +183,10 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
           `${sobre.ordinal(premio.colocacao)} ${sobre.lugar} ${premio.evento[idioma]}`,
         ]
       : []),
+    'Freelance',
+    experiencia.abertura(conteudo.valor.experiencias.length, false),
+    experiencia.desde({ pt: 'janeiro de 2024', en: 'January 2024' }[idioma]),
+    experiencia.entre('2021', '2023'),
     sobre.horas(conteudo.valor.certificacoes.reduce((soma, { horas = 0 }) => soma + horas, 0)),
   ]);
 }
