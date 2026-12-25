@@ -1434,11 +1434,11 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    for (const lugar of ['main', 'footer'])
-      expect(
-        await page.locator(`${lugar} .botao`).filter({ visible: true }).count(),
-        `botões à vista no ${lugar}`,
-      ).toBeGreaterThan(0);
+    // "Voltar ao topo" não é um .botao: o contraste dele está em tests/tela/rodape.spec.ts.
+    expect(
+      await page.locator('main .botao').filter({ visible: true }).count(),
+      'botões à vista no main',
+    ).toBeGreaterThan(0);
     expect(await semContraste(page)).toEqual([]);
   });
 
