@@ -139,9 +139,9 @@
 }
 
 @media (width >= 1000px) {
-  /* A frase que chegaria ao bot desce inteira para a linha de baixo. */
+  /* A frase vai até onde começa o bot, em cima do disco. A que não cabe desce inteira. */
   .projetos > p {
-    margin-right: calc(16 * var(--u));
+    margin-right: calc(15 * var(--u));
   }
 
   .projetos-lista {

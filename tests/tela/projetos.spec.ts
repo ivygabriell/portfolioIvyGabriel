@@ -208,9 +208,10 @@ test.describe('um aberto por vez', () => {
     else await escolher(page, 1);
 
     await expect(nome(page, 1)).toHaveAttribute('aria-expanded', 'true');
-    await expect
-      .poll(() => nome(page, 1).evaluate((botao) => Math.round(botao.getBoundingClientRect().top)))
-      .toBe(16);
+    // O WebKit só rola px inteiros, e a fração que falta fica no nome.
+    const longeDos16 = () =>
+      nome(page, 1).evaluate((botao) => Math.abs(botao.getBoundingClientRect().top - 16));
+    await expect.poll(longeDos16).toBeLessThan(1);
     // E continua ali, com tudo parado.
     await expect
       .poll(() =>
@@ -223,10 +224,7 @@ test.describe('um aberto por vez', () => {
       )
       .toBe(0);
     await quadros(page);
-    expect(await nome(page, 1).evaluate((botao) => botao.getBoundingClientRect().top)).toBeCloseTo(
-      16,
-      0,
-    );
+    expect(await longeDos16()).toBeLessThan(1);
   });
 
   /** A seção no alto da tela, com o mouse ao lado dela. */
@@ -402,7 +400,8 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
       await solto;
       await rota.continue();
     });
-    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+    // Sem esperar o load, que o arquivo preso segura.
+    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
     await levarAoMeio(page.locator(PROJETOS).nth(2));
     soltar();
     await expect(page.locator('.projetos-botao')).toHaveCount(4);
@@ -453,6 +452,8 @@ test.describe('o disco', () => {
         dataset.montagens = String(Number(dataset.montagens ?? 0) + 1);
       });
     });
+    // Baixa: numa tela alta, a seção já aparece quando a página abre.
+    await page.setViewportSize({ width: doProjeto(NO_PROJETO), height: 500 });
     const montagens = () =>
       page.evaluate(() => Number(document.documentElement.dataset.montagens ?? 0));
     await abrirOLetreiro(page);
@@ -523,8 +524,9 @@ async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
     );
 }
 
-// O Firefox dá as medidas em 32 bits: duas caixas coladas parecem se cruzar por até 0,0001 px.
-const ARREDONDAMENTO = 0.01;
+// O navegador arredonda cada medida a 1/64 de px (0,0156): duas caixas coladas parecem se cruzar
+// por até um passo desses.
+const ARREDONDAMENTO = 0.02;
 
 /** Os pares de caixas que se cruzam. */
 function cruzamentos(caixas: Caixa[]): string[] {

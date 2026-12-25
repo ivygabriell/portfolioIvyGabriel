@@ -15,8 +15,9 @@ function achar(lista: Lista, seletor: string): HTMLElement[] {
   return [...(lista.current?.querySelectorAll<HTMLElement>(seletor) ?? [])];
 }
 
+// Com a fração de px, que o offsetHeight arredonda: somada nome a nome, ela tiraria o disco do lugar.
 const alturaDe = (elemento: Element | null | undefined) =>
-  elemento instanceof HTMLElement ? elemento.offsetHeight : 0;
+  elemento?.getBoundingClientRect().height ?? 0;
 
 // O espaço entre o nome escolhido e o alto da tela.
 const RESPIRO = 16;
