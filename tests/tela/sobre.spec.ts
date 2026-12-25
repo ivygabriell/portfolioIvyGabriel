@@ -1,7 +1,7 @@
 // A seção sobre mim no navegador (R-19), com as fixtures e com cada falta montada na página: o
 // conteúdo nos dois idiomas, sem JavaScript; nada que transborda ou cobre texto, com a letra em 16,
-// 20 e 32 px; o crachá que balança e se deixa puxar; o foco do link; e o axe em cada estado. O HTML
-// (listas, títulos) é conferido em src/secoes/sobre/Sobre.test.tsx.
+// 20 e 32 px; o crachá que balança e se deixa puxar; o foco do link; o alto contraste; e o axe em
+// cada estado. O HTML (listas, títulos) é conferido em src/secoes/sobre/Sobre.test.tsx.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { TAGS_DO_AXE } from '../apoio/axe';
@@ -515,5 +515,51 @@ test.describe('acessibilidade da seção', () => {
     await acrescentarRegra(page, `${classe} { color: var(--superficie-recuo) }`);
 
     expect((await analisar(page)).violations.map(({ id }) => id)).toEqual(['color-contrast']);
+  });
+
+  // Cada texto da seção que some no alto contraste: fora da tela, fora das cores do sistema ou da
+  // cor do que está atrás dele.
+  const semContraste = (pagina: Page) =>
+    pagina.locator(SECAO).evaluate((raiz) => {
+      const TEXTOS =
+        'h2, .sobre-texto p, h3, .sobre-frase, .sobre-link, .sobre-nome, .sobre-titulo, .sobre-qualidade';
+      const fundoDe = (elemento: Element | null): string => {
+        if (!elemento) return 'sem fundo';
+        const { backgroundColor } = getComputedStyle(elemento);
+        // Só o rgba: o preto opaco, rgb(0, 0, 0), também termina em zero.
+        const transparente = /^rgba\(.*, 0\)$/.test(backgroundColor);
+        return transparente ? fundoDe(elemento.parentElement) : backgroundColor;
+      };
+      return [...raiz.querySelectorAll(TEXTOS)]
+        .filter((texto) => {
+          const { color, forcedColorAdjust } = getComputedStyle(texto);
+          return (
+            !texto.checkVisibility() || forcedColorAdjust === 'none' || color === fundoDe(texto)
+          );
+        })
+        .map((texto) => texto.className || texto.tagName);
+    });
+  async function abrirNoAltoContraste(pagina: Page): Promise<void> {
+    await abrirNaLargura(pagina, DO_DESENHO);
+    await pagina.emulateMedia({
+      forcedColors: 'active',
+      colorScheme: doProjeto({ celular: 'dark', tablet: 'light', desktop: 'dark' } as const),
+    });
+    expect(await pagina.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  }
+
+  test('no alto contraste, todo texto se lê, e o crachá mantém o contorno', async ({ page }) => {
+    await abrirNoAltoContraste(page);
+
+    await expect(page.locator('.sobre-qualidade')).toHaveCount(5);
+    expect(await semContraste(page)).toEqual([]);
+    await expect(page.locator('.sobre-cracha')).toHaveCSS('outline-style', 'solid');
+  });
+
+  test('controle: acusa o texto da cor do fundo no alto contraste', async ({ page }) => {
+    await abrirNoAltoContraste(page);
+    await acrescentarRegra(page, '.sobre-frase { color: Canvas; background: Canvas }');
+
+    expect(await semContraste(page)).toEqual(['sobre-frase']);
   });
 });
