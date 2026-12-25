@@ -82,13 +82,6 @@ function centroDe(elemento: Element): Ponto {
 // muda de lugar quando a página rola.
 let pessoa: Ponto | Element | undefined;
 
-function aoApontar({ clientX: x, clientY: y }: PointerEvent | MouseEvent): void {
-  pessoa = { x, y };
-}
-function aoReceberOFoco({ target }: FocusEvent): void {
-  if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;
-}
-
 // Quanto os olhos andam por segundo até o alvo, e a piscada, em ms.
 const PRESSA = 9;
 const FECHA = 80;
@@ -153,6 +146,14 @@ export function useOlhos(
     // Quem chega pelo Tab recebe o foco antes de a seção aparecer, quando ainda não há ouvinte.
     const focado = document.activeElement;
     if (!pessoa && focado?.matches(':focus-visible')) pessoa = focado;
+    // Os ouvintes nascem aqui dentro, e cada cena tem os seus. Se fossem os mesmos para todas, o
+    // navegador guardaria um só, e a primeira cena a sair da tela o tiraria das outras.
+    const aoApontar = ({ clientX: x, clientY: y }: PointerEvent) => {
+      pessoa = { x, y };
+    };
+    const aoReceberOFoco = ({ target }: FocusEvent) => {
+      if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;
+    };
     document.addEventListener('pointermove', aoApontar, { passive: true });
     document.addEventListener('pointerdown', aoApontar, { passive: true });
     document.addEventListener('focusin', aoReceberOFoco);

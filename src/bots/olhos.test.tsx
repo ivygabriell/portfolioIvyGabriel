@@ -254,6 +254,74 @@ describe('os olhos na página', () => {
     expect(olhos()).toEqual(DE_FRENTE_NOS_DOIS);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  // Duas seções na tela, e uma sai antes da outra (#233).
+  describe('com duas cenas', () => {
+    function DuasCenas({ primeira, segunda }: { primeira: boolean; segunda: boolean }) {
+      return (
+        <>
+          <Cena ativos={primeira} />
+          <Cena ativos={segunda} />
+        </>
+      );
+    }
+    const direitoDaSegunda = () => meio(olhos()[3] ?? '');
+    const focarNoLink = () => {
+      focoDoTeclado(true);
+      act(() => document.querySelector('a')?.focus());
+    };
+
+    it('quando uma sai, a outra continua a seguir o ponteiro', () => {
+      const { rerender } = render(<DuasCenas primeira segunda />);
+      apontar('pointermove', -1000, 100);
+      rerender(<DuasCenas primeira={false} segunda />);
+
+      apontar('pointermove', 1000, 100);
+      passar(1000);
+
+      expect(direitoDaSegunda().x).toBeGreaterThan(meio(caminhoDoOlho(1)).x + 5);
+    });
+
+    it('quando uma sai, a outra continua a seguir o toque', () => {
+      const { rerender } = render(<DuasCenas primeira segunda />);
+      apontar('pointermove', 100, -1000);
+      rerender(<DuasCenas primeira={false} segunda />);
+
+      apontar('pointerdown', 100, 1000);
+      passar(1000);
+
+      expect(direitoDaSegunda().y).toBeGreaterThan(110);
+    });
+
+    it('quando uma sai, a outra continua a seguir o foco do teclado', () => {
+      const { rerender } = render(<DuasCenas primeira segunda />);
+      apontar('pointermove', 100, -1000);
+      rerender(<DuasCenas primeira={false} segunda />);
+
+      focarNoLink();
+      passar(1000);
+
+      expect(direitoDaSegunda().y).toBeGreaterThan(110);
+    });
+
+    // Um ouvinte esquecido guardaria o lugar novo, e a cena que volta olharia para ele.
+    it.each([
+      ['o ponteiro', () => apontar('pointermove', 100, 1000)],
+      ['o toque', () => apontar('pointerdown', 100, 1000)],
+      ['o foco', focarNoLink],
+    ])('quando a última sai, ninguém mais ouve %s', (_nome, mexer) => {
+      const { rerender } = render(<DuasCenas primeira segunda />);
+      apontar('pointermove', 100, -1000);
+      rerender(<DuasCenas primeira={false} segunda />);
+      rerender(<DuasCenas primeira={false} segunda={false} />);
+
+      mexer();
+      rerender(<DuasCenas primeira={false} segunda />);
+      passar(1000);
+
+      expect(direitoDaSegunda().y).toBeLessThan(90);
+    });
+  });
 });
 
 // Cada teste daqui importa o módulo de novo: sem isso, valeria o ponteiro do teste anterior.
