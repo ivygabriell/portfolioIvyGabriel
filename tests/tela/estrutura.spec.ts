@@ -409,6 +409,8 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
 // deixou: a rolagem só muda por ação dela (R-36).
 test('voltar para a janela não puxa a página até o link que tem o foco', async ({ page }) => {
   await abrirComAIlha(page);
+  // O arquivo de uma seção só chega com ela perto, e o topo deixa Projetos longe da abertura.
+  await page.locator('#projetos').scrollIntoViewIfNeeded();
   await page.keyboard.press('Shift');
   const link = page.locator('main').getByRole('link', { name: 'GitHub' }).first();
   await link.focus();
