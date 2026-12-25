@@ -173,7 +173,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     '404',
     // A marca, e o que falta dela para o nome inteiro, no link da 404.
     ...partesDoNome(conteudo.valor.site.topo.nome),
-    ...conteudo.valor.habilidades.map((_, i) => TEXTOS[idioma].habilidades.contagem(i + 1)),
     ...conteudo.valor.projetos.flatMap(({ titulo }, i) => [
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
       TEXTOS[idioma].projetos.abertura(i + 1),
@@ -492,7 +491,7 @@ describe('início de cada idioma (R-02)', () => {
   // "Full Stack Developer" é inglês também em /pt/: sem o lang, o leitor de tela o lê com a
   // pronúncia do português (WCAG 3.1.2).
   it.each([
-    ['pt/index.html', 'no topo e no rodapé', ['en', 'en']],
+    ['pt/index.html', 'no topo, no crachá e no rodapé', ['en', 'en', 'en']],
     ['index.html', 'embaixo do nome', ['en']],
   ])('em %s, o título em inglês leva lang="en" %s', async (arquivo, _onde, esperados) => {
     const pagina = await abrir(arquivo);
@@ -511,16 +510,16 @@ describe('início de cada idioma (R-02)', () => {
 });
 
 describe('rodapé (R-06)', () => {
-  it.each([
-    ['pt/index.html', 'Full Stack Developer · foco em sistemas financeiros'],
-    ['en/index.html', 'Full Stack Developer · focused on financial systems'],
-  ])('%s diz de quem é o site: o nome, o título e o foco', async (arquivo, titulo) => {
-    const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
-      (paragrafo) => paragrafo.textContent,
-    );
+  it.each(['pt/index.html', 'en/index.html'])(
+    '%s diz de quem é o site: o nome e o título',
+    async (arquivo) => {
+      const textos = [...(await abrir(arquivo)).querySelectorAll('footer p')].map(
+        (paragrafo) => paragrafo.textContent,
+      );
 
-    expect(textos.slice(0, 2)).toEqual(['Pessoa Fictícia', titulo]);
-  });
+      expect(textos).toEqual(['Pessoa Fictícia', 'Full Stack Developer']);
+    },
+  );
 
   it.each([
     ['pt/index.html', 'E-mail', 'Voltar ao topo'],

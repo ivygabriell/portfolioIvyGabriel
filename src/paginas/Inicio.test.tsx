@@ -263,9 +263,10 @@ describe('currículo (R-12)', () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} curriculo={CURRICULO} />);
 
     const links = [...pagina.querySelectorAll(LINKS)];
+    expect(links).toHaveLength(2);
     expect(
-      links.map((link) => link.closest('.menu, .topo, .contato')?.className.split(' ')[0]),
-    ).toEqual(['topo', 'contato']);
+      ['.topo', '.contato'].map((lugar) => pagina.querySelectorAll(`${lugar} ${LINKS}`).length),
+    ).toEqual([1, 1]);
     for (const link of links) {
       expect(link.textContent).toBe('Currículo (PDF)');
       expect(link.getAttribute('href')).toBe(CURRICULO.endereco);

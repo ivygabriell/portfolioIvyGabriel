@@ -1,21 +1,26 @@
-// A ilha "Copiar e-mail" (R-06). O botão só existe com JavaScript: no HTML gerado, o lugar dela
-// está vazio, e o link mailto: ao lado funciona sozinho.
-import { useRef, useState } from 'react';
+// O copiar do e-mail (R-06): o que acontece no clique, e o aviso que conta como foi.
+import { useEffect, useRef, useState } from 'react';
 
-export interface PropriedadesDoCopiarEmail {
-  readonly copiar: string;
-  readonly copiado: string;
-  readonly naoCopiado: string;
-}
+export type Resultado = 'copiado' | 'nao-copiado';
 
 /** O id do link com o e-mail: a ilha o lê do HTML da página, sem levar outra cópia dele. */
 export const EMAIL = 'contato-email';
 
-export function CopiarEmail({ copiar, copiado, naoCopiado }: PropriedadesDoCopiarEmail) {
-  const [resultado, setResultado] = useState<'copiado' | 'nao-copiado'>();
+// Quanto o aviso fica na tela, em ms. O do erro diz o que fazer, e pede mais tempo de leitura.
+const DURACAO: Readonly<Record<Resultado, number>> = { copiado: 2600, 'nao-copiado': 8000 };
+
+/** O resultado da última cópia, enquanto o aviso está na tela, e o que o botão faz. */
+export function useCopiarEmail(): [Resultado | undefined, () => Promise<void>] {
+  const [resultado, setResultado] = useState<Resultado>();
   const ultimoClique = useRef(0);
 
-  async function aoClicar() {
+  useEffect(() => {
+    if (!resultado) return;
+    const espera = setTimeout(() => setResultado(undefined), DURACAO[resultado]);
+    return () => clearTimeout(espera);
+  }, [resultado]);
+
+  async function copiar() {
     ultimoClique.current += 1;
     const clique = ultimoClique.current;
     // A mensagem sai antes de voltar: assim o leitor de tela a anuncia também na segunda vez.
@@ -37,24 +42,21 @@ export function CopiarEmail({ copiar, copiado, naoCopiado }: PropriedadesDoCopia
     setResultado(copiou ? 'copiado' : 'nao-copiado');
   }
 
+  return [resultado, copiar];
+}
+
+interface PropriedadesDoAviso {
+  resultado: Resultado | undefined;
+  copiado: string;
+  naoCopiado: string;
+}
+
+/** A região existe antes da mensagem: o leitor de tela só anuncia o que muda dentro dela. */
+export function AvisoDoCopiar({ resultado, copiado, naoCopiado }: PropriedadesDoAviso) {
   return (
-    <>
-      <button type="button" className="botao" onClick={() => void aoClicar()}>
-        {copiar}
-      </button>
-      {/* A região existe antes da mensagem: o leitor de tela só anuncia o que muda dentro dela. */}
-      <p role="status" className="copiar-email-mensagem" data-resultado={resultado}>
-        {resultado === 'copiado' && (
-          <>
-            <svg className="copiar-email-selo" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" />
-              <path d="M8 12l3 3 5-6" />
-            </svg>
-            {copiado}
-          </>
-        )}
-        {resultado === 'nao-copiado' && naoCopiado}
-      </p>
-    </>
+    <p role="status" className="copiar-email-aviso" data-resultado={resultado}>
+      {resultado === 'copiado' && copiado}
+      {resultado === 'nao-copiado' && naoCopiado}
+    </p>
   );
 }

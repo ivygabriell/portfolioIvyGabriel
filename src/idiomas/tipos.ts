@@ -60,10 +60,11 @@ export interface Textos {
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
-    /** A contagem de itens de uma categoria, no singular com um: "1 item", "7 itens". */
-    readonly contagem: (quantos: number) => string;
-    /** A marca da categoria com rede, ao lado da contagem. */
-    readonly rede: string;
+    /** O nome da faixa de botões, para o leitor de tela. */
+    readonly categorias: string;
+    /** O mesmo botão: solta as peças, e depois as devolve ao lugar. */
+    readonly baguncar: string;
+    readonly montar: string;
   };
   readonly experiencia: {
     /** A frase ao lado do título: quantas são e, se todas correm hoje, que é ao mesmo tempo. */
@@ -77,17 +78,15 @@ export interface Textos {
     readonly entre: (inicio: string, fim: string) => string;
   };
   readonly sobre: {
-    /** O título da lista das soft skills. */
-    readonly acessos: string;
-    /** O estado de cada acesso, depois do nome. */
-    readonly liberado: string;
+    /** Ao lado do título: o crachá libera o acesso. */
+    readonly frase: string;
     /** A colocação do prêmio: "1º", "1st". */
     readonly ordinal: (colocacao: number) => string;
     readonly lugar: string;
     readonly verPost: string;
     /** O fim do nome do link do prêmio, só para quem ouve. */
     readonly sobreOPremio: string;
-    /** O total de um emissor: "60 horas de cursos". */
+    /** O total de um emissor, que fecha a frase: "60 horas de cursos." */
     readonly horas: (quantas: number) => string;
   };
   readonly contato: {

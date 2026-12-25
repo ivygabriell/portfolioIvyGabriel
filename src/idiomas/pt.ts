@@ -50,8 +50,9 @@ export const pt: Textos = {
   },
   habilidades: {
     abertura: 'As peças com que eu construo.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
-    rede: 'ligados em rede',
+    categorias: 'Categorias',
+    baguncar: 'Bagunçar',
+    montar: 'Montar tudo',
   },
   experiencia: {
     abertura: (quantas, aoMesmoTempo) =>
@@ -62,14 +63,13 @@ export const pt: Textos = {
     entre: (inicio, fim) => `${inicio} a ${fim}`,
   },
   sobre: {
-    acessos: 'Acessos liberados',
-    liberado: 'liberado',
+    frase: 'Acesso liberado.',
     ordinal: (colocacao) => `${colocacao}º`,
     lugar: 'lugar',
-    verPost: 'Ver o post',
+    verPost: 'Ver a publicação',
     sobreOPremio: 'sobre o prêmio',
     horas: (quantas) =>
-      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
+      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos.`,
   },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',
