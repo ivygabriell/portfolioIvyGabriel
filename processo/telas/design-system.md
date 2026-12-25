@@ -96,7 +96,7 @@ Fora do texto, o limite é 3 para o que é preciso ver para usar ou entender:
 `f` é 1% da largura útil do celular: `(100vw − 2 × margem) / 100`.
 
 **Conteúdo de outro tamanho.** O protótipo só tinha nomes curtos. No site:
-- o e-mail cabe em uma linha: `min(9u, largura útil / (n × 0,5))`, com `n` = número de letras; `n` sai do conteúdo, no build;
+- o e-mail cabe em uma linha: `min(9u, largura útil / (n × 0,52))`, com `n` = número de letras; `n` sai do conteúdo, no build; o 0,52 dá folga ao endereço com muitas letras largas, que com 0,5 quebrava em duas linhas;
 - o nome de projeto comprido quebra antes do disco: no desktop, a largura máxima é a da lista menos `26u`;
 - no celular, o disco começa abaixo da última linha do nome, com lugar para o bot inteiro.
 
