@@ -40,7 +40,11 @@ const LETREIRO: PropriedadesDoLetreiro = {
 
 // O jsdom não tem medida nem vigia de tela: o teste diz o que está à vista e o que está sob o mouse.
 type Entrada = { target: Element; isIntersecting: boolean };
-let vigias: { avisar: (entradas: Entrada[]) => void; alvos: Set<Element> }[];
+let vigias: {
+  avisar: (entradas: Entrada[]) => void;
+  alvos: Set<Element>;
+  contaOQueEstaAcima: boolean;
+}[];
 let sobOMouse: Element | null;
 
 function porNaTela(...aVista: Element[]): void {
@@ -56,6 +60,15 @@ function porNaTela(...aVista: Element[]): void {
   });
 }
 
+/** A seção inteira acima da tela: só a vê quem tem margem para cima. */
+function porAcimaDaTela(): void {
+  act(() => {
+    for (const { avisar, alvos, contaOQueEstaAcima } of [...vigias])
+      if (alvos.size > 0)
+        avisar([...alvos].map((target) => ({ target, isIntersecting: contaOQueEstaAcima })));
+  });
+}
+
 beforeEach(() => {
   vigias = [];
   sobOMouse = null;
@@ -63,8 +76,12 @@ beforeEach(() => {
     'IntersectionObserver',
     class {
       alvos = new Set<Element>();
-      constructor(avisar: (entradas: Entrada[]) => void) {
-        vigias.push({ avisar, alvos: this.alvos });
+      constructor(
+        avisar: (entradas: Entrada[]) => void,
+        { rootMargin = '0px' }: IntersectionObserverInit = {},
+      ) {
+        const contaOQueEstaAcima = parseInt(rootMargin) > 0;
+        vigias.push({ avisar, alvos: this.alvos, contaOQueEstaAcima });
       }
       observe(alvo: Element) {
         this.alvos.add(alvo);
@@ -93,9 +110,11 @@ afterEach(() => {
 
 async function abrir(): Promise<void> {
   porNaPagina(
-    <LugarDaIlha secao="projetos" propriedades={LETREIRO}>
-      <Letreiro projetos={LETREIRO.projetos} textos={LETREIRO.textos} />
-    </LugarDaIlha>,
+    <section>
+      <LugarDaIlha secao="projetos" propriedades={LETREIRO}>
+        <Letreiro projetos={LETREIRO.projetos} textos={LETREIRO.textos} />
+      </LugarDaIlha>
+    </section>,
   );
   const { montar } = await import('./Projetos.ilha');
   const lugar = document.querySelector<HTMLElement>('[data-ilha]');
@@ -330,6 +349,21 @@ it('sem o mouse, o link responde logo depois de o projeto abrir', async () => {
   });
   expect.assertions(1);
   link.click();
+});
+
+// No jsdom tudo mede zero: os detalhes aparecem com a página no alto, como na tela alta. As contas
+// estão em escolha.test.ts.
+it.each([
+  ['compensa a rolagem, fica só o primeiro aberto', true, ['Loja']],
+  ['não compensa a rolagem, tudo continua aberto', false, TODOS],
+])('na tela alta, com a seção acima dela, se o navegador %s', async (_, compensa, ficam) => {
+  vi.stubGlobal('CSS', { supports: () => compensa });
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
+  await abrir();
+
+  porAcimaDaTela();
+
+  expect(abertos()).toEqual(ficam);
 });
 
 it('não fecha o detalhe em que está o foco', async () => {

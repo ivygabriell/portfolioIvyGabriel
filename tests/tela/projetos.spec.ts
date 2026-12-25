@@ -410,7 +410,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
   });
 
   // Numa tela alta, os detalhes aparecem já com a página no alto: a lista nunca fica abaixo dela.
-  test('na tela alta, os projetos fecham quando a lista sai por cima, e nada à vista salta', async ({
+  test('na tela alta, os projetos fecham quando a seção sai por cima, e nada à vista salta', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -427,7 +427,8 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
 
     // Mede no mesmo passo da rolagem, antes de o vigia avisar.
     const antes = await habilidades.evaluate((titulo) => {
-      const pe = document.querySelector('.projetos-lista')?.getBoundingClientRect().bottom ?? NaN;
+      const secao = document.querySelector('.projetos-lista')?.closest('section');
+      const pe = secao?.getBoundingClientRect().bottom ?? NaN;
       window.scrollBy({ top: pe + 2, behavior: 'instant' });
       return titulo.getBoundingClientRect().top;
     });
@@ -476,8 +477,9 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // O arquivo só chega com o último projeto já na tela.
-    const { soltar } = await segurarOArquivo(page);
+    const { pedido, soltar } = await segurarOArquivo(page);
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await pedido;
     await levarAoMeio(page.locator(PROJETOS).nth(2));
     soltar();
     await expect(page.locator('.projetos-botao')).toHaveCount(4);

@@ -108,15 +108,17 @@ export function useEscolha(lista: Lista) {
     const [, segundo, ...resto] = achar(lista, '.projetos-item');
     const detalhe = segundo?.querySelector('.projetos-detalhe');
     if (detalhe) for (const alvo of [detalhe, ...resto]) vigia.observe(alvo);
-    // Na tela alta, a lista que sai da tela só pode ter saído por cima.
-    const vigiaDaLista = new IntersectionObserver(([entrada]) => {
+    // Na tela alta, a seção que sai da tela só pode ter saído por cima. É a seção inteira, e não só a
+    // lista: enquanto o pé dela está à vista, o navegador se guia por ela, e não compensa.
+    const vigiaDaSecao = new IntersectionObserver(([entrada]) => {
       if (entrada?.isIntersecting !== false || oFocoSumiria()) return;
       if (podeFecharAcima(medirAPagina(lista)) && oNavegadorCompensa()) setAberto(0);
     });
-    if (lista.current) vigiaDaLista.observe(lista.current);
+    const secao = lista.current?.closest('section');
+    if (secao) vigiaDaSecao.observe(secao);
     return () => {
       vigia.disconnect();
-      vigiaDaLista.disconnect();
+      vigiaDaSecao.disconnect();
     };
   }, [lista, aberto]);
 
