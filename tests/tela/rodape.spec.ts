@@ -195,13 +195,19 @@ test.describe('a decolagem (R-06)', () => {
     });
     await irAoRodape(page);
     await expect(voltar(page)).toHaveAttribute('data-pulando', 'false');
-    const antes = await rodape(page).boundingBox();
+    const altura = () => rodape(page).evaluate((raiz) => raiz.getBoundingClientRect().height);
+    const antes = await altura();
+    const mudou = async () => Math.abs((await altura()) - antes);
 
     soltar();
 
     await expect(voltar(page)).toHaveAttribute('data-pulando', 'true');
-    const depois = await rodape(page).boundingBox();
-    expect(depois?.height).toBe(antes?.height);
+    // No Firefox, a mesma altura já veio com 0,00003 px de diferença, que é arredondamento.
+    expect(await mudou()).toBeLessThan(0.01);
+
+    // Controle: com 1 px a mais, o teste acusa.
+    await acrescentarRegra(page, '.rodape { border-bottom: 1px solid !important }');
+    expect(await mudou()).toBeGreaterThan(0.9);
   });
 });
 
