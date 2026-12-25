@@ -204,6 +204,14 @@ const SINAL = /^[^\p{L}\p{N}]+$/u;
 const letraDeDesenho = (texto: string, pai: Element) =>
   /^.$/u.test(texto.trim()) && pai.closest('[aria-hidden="true"]') !== null;
 
+// A mensagem de quem constrói (R-38), que o destaque parte em pedaços.
+const MENSAGEM = '.quem-constroi-mensagem:has(> strong)';
+async function destaquesDaMensagem() {
+  const conteudo = await carregarConteudo(process.cwd(), FIXTURES, 'previa');
+  if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  return conteudo.valor.site.quemConstroi.destaque;
+}
+
 async function foraDaLista(pagina: Document): Promise<string[]> {
   const listas = { pt: await permitidos('pt'), en: await permitidos('en') };
   const fora = (texto: string, elemento: Element) => {
@@ -221,11 +229,21 @@ async function foraDaLista(pagina: Document): Promise<string[]> {
     const texto = titulo.textContent ?? '';
     if (texto.trim() !== '' && fora(texto, titulo)) achados.push(texto);
   }
+  // A mensagem também conta inteira, e o <strong> dela só pode ter o destaque do idioma.
+  const destaques = await destaquesDaMensagem();
+  for (const mensagem of pagina.querySelectorAll(MENSAGEM)) {
+    const texto = mensagem.textContent ?? '';
+    if (fora(texto, mensagem)) achados.push(texto);
+    const lang = mensagem.closest('[lang]')?.getAttribute('lang') ?? '';
+    const destaque = destaques?.[IDIOMA_DO_LANG[lang] ?? 'pt'];
+    for (const { textContent } of mensagem.querySelectorAll('strong'))
+      if (textContent !== destaque) achados.push(textContent ?? '');
+  }
   const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
   for (let no = caminhante.nextNode(); no; no = caminhante.nextNode()) {
     const pai = no.parentElement;
     const texto = no.textContent ?? '';
-    if (!pai || pai.closest('script, style, h1') || texto.trim() === '') continue;
+    if (!pai || pai.closest(`script, style, h1, ${MENSAGEM}`) || texto.trim() === '') continue;
     if (!letraDeDesenho(texto, pai) && fora(texto, pai)) achados.push(texto);
   }
   for (const elemento of pagina.querySelectorAll('[aria-label], [alt], [title]'))
@@ -275,6 +293,24 @@ describe('cada idioma só com o texto da lista dele (R-02)', () => {
     for (const letra of 'Olá') titulo?.append(pagina.createElement('span'), letra);
 
     expect(await foraDaLista(pagina)).toEqual(['Pessoa FictíciaOlá']);
+  });
+
+  it('controle: acusa a mensagem com destaque que está fora da lista', async () => {
+    const pagina = await abrir('en/index.html');
+    pagina.querySelector(`${MENSAGEM} > strong`)?.after(' em português');
+
+    expect(await foraDaLista(pagina)).toEqual([
+      'Sample message about how I work with AI em português.',
+    ]);
+  });
+
+  it('controle: acusa o destaque que não é o do idioma, com a mensagem certa', async () => {
+    const pagina = await abrir('en/index.html');
+    const marca = pagina.querySelector(`${MENSAGEM} > strong`);
+    marca?.before('work ');
+    if (marca) marca.textContent = 'with AI';
+
+    expect(await foraDaLista(pagina)).toEqual(['with AI']);
   });
 
   it('controle: acusa uma parte do título fora da lista', async () => {

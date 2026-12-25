@@ -57,6 +57,10 @@ export interface Textos {
     /** A palavra ao lado de cada tecnologia planejada. */
     readonly planejada: string;
   };
+  readonly quemConstroi: {
+    /** O botão que faz as letras do título caírem de novo (R-38). */
+    readonly derrubar: string;
+  };
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;

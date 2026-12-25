@@ -61,6 +61,7 @@ export const en: Textos = {
     tecnologias: 'Technologies',
     planejada: 'planned',
   },
+  quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
     categorias: 'Categories',
