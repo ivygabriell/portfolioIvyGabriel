@@ -386,3 +386,79 @@ test.describe('acessibilidade da seção', () => {
     expect(violations).toEqual([]);
   });
 });
+
+// TEMPORÁRIO (#201): diz por que a ilha não se move no WebKit do Linux. Sai no próximo commit.
+test('diagnóstico: a ilha que só monta na chegada', async ({ context }) => {
+  test.setTimeout(120_000);
+  if (test.info().project.name !== 'webkit-celular') return;
+  const vez = async (nome: string, preso: boolean, outra: boolean, topo: string) => {
+    const pagina = await context.newPage();
+    const inicio = Date.now();
+    const rede: string[] = [];
+    const anotar = (o: string, url: string) => {
+      if (url.includes('.ilha-')) rede.push(`${o} ${url.split('/').at(-1)} ${Date.now() - inicio}`);
+    };
+    pagina.on('request', (r) => anotar('pede', r.url()));
+    pagina.on('requestfinished', (r) => anotar('chega', r.url()));
+    pagina.on('requestfailed', (r) => anotar('falha', r.url()));
+    if (preso) await pagina.route(/Contato\.ilha/, () => undefined);
+    await pagina.addInitScript((comeco) => {
+      const trilha: string[] = [];
+      Object.assign(window, { trilha });
+      let antes = '';
+      const passo = () => {
+        const agora = `${Math.round(scrollY)}${document.hidden ? ' oculta' : ''}`;
+        if (agora !== antes) trilha.push(`${Date.now() - comeco}: ${agora}`);
+        antes = agora;
+        requestAnimationFrame(passo);
+      };
+      passo();
+      document.addEventListener('visibilitychange', () =>
+        trilha.push(`${Date.now() - comeco}: ${document.visibilityState}`),
+      );
+    }, inicio);
+    await pagina.goto(`${site()}/pt/`);
+    if (topo !== 'sem') {
+      const menu = pagina.locator('[data-ilha="menu"]');
+      await expect(menu.locator('[data-estado="fechado"]')).toBeVisible();
+      await menu.getByRole('button', { name: 'Menu' }).click();
+      await menu.getByRole('link').first().click();
+      await expect(pagina.getByRole('heading', { level: 2 }).first()).toBeFocused();
+      await expect(menu.locator('[data-estado="fechado"]')).toBeVisible();
+      await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
+      await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
+      if (topo === 'espera') await expect.poll(() => pagina.evaluate(() => scrollY)).toBe(0);
+    }
+    const chegou = Date.now() - inicio;
+    await entrar(pagina);
+    if (outra) {
+      const segunda = await context.newPage();
+      await segunda.goto(`${site()}/pt/`);
+      await segunda.close();
+    }
+    const move = await pagina
+      .locator('.certificacoes[data-anima]')
+      .waitFor({ timeout: 4000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    const fim = await pagina.evaluate(() => ({
+      y: Math.round(scrollY),
+      oculta: document.hidden,
+      montada: document.querySelector('[data-ilha="certificacoes"]')?.hasAttribute('data-montada'),
+      trilha: (window as unknown as { trilha: string[] }).trilha.slice(-14),
+    }));
+    await pagina.close();
+    return JSON.stringify({ nome, move, chegou, ...fim, rede });
+  };
+  const linhas: string[] = [];
+  for (const rodada of [1, 2]) {
+    linhas.push(await vez(`igual ao teste ${rodada}`, true, true, 'corre'));
+    linhas.push(await vez(`Contato livre ${rodada}`, false, true, 'corre'));
+    linhas.push(await vez(`sem segunda página ${rodada}`, true, false, 'corre'));
+    linhas.push(await vez(`espera o topo ${rodada}`, true, true, 'espera'));
+    linhas.push(await vez(`sem voltar ao topo ${rodada}`, true, true, 'sem'));
+  }
+  expect(linhas.join('\n')).toBe('');
+});
