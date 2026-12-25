@@ -65,6 +65,7 @@ export const en: Textos = {
     abertura: (quantos, planejada) =>
       `${NUMEROS[quantos - 1] ?? quantos} projects that work together.${planejada ? ' The link between them is planned.' : ''}`,
   },
+  quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
     contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),

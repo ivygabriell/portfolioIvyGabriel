@@ -1,1 +1,260 @@
-/* O desenho desta seção (R-38), com as classes .quem-constroi-*. Vazio até a tarefa dela. */
+/* Quem constrói (R-38). As linhas da grade são a fala, as duas palavras do título e a obra. No
+   celular a fala vem primeiro à vista; no HTML, o título vem antes. */
+.quem-constroi {
+  /* O tamanho das letras gigantes: no celular, a palavra maior ocupa a largura útil. */
+  --letra: calc(20.28 * var(--f));
+
+  display: grid;
+  grid-template-columns: 100%;
+  isolation: isolate;
+}
+
+/* Todos na mesma coluna: no desktop, o título e a fala dividem a primeira linha. */
+.quem-constroi > * {
+  grid-column: 1;
+}
+
+/* As letras passam na frente dos bots, que ficam na obra. O ponteiro passa por elas: no desktop, a
+   caixa do título cobre a fala, que a pessoa pode querer selecionar. */
+.quem-constroi > h2 {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-row: 2 / span 2;
+  grid-template-rows: subgrid;
+  font-size: var(--letra);
+  font-weight: var(--peso-nome);
+  letter-spacing: 0;
+  line-height: 0.88;
+  pointer-events: none;
+}
+
+.quem-constroi-palavra {
+  margin-left: -0.05em;
+  white-space: nowrap;
+}
+
+/* Cada letra é uma caixa, com a distância do desenho: o espaço entre letras que a pessoa pede ao
+   navegador (WCAG 1.4.12) empurraria a palavra para fora da tela. */
+.quem-constroi-letra {
+  display: inline-block;
+  margin-right: -0.045em;
+  letter-spacing: 0 !important;
+}
+
+.quem-constroi-letra::before {
+  content: attr(data-letra);
+}
+
+/* A mostarda não se lê sozinha sobre o papel: leva contorno, com metade do traço à vista. */
+.quem-constroi-letra[data-conserta='designer'] {
+  color: var(--bot-designer);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.6px var(--borda-forte);
+}
+
+.quem-constroi-letra[data-conserta='builder'] {
+  color: var(--bot-builder);
+}
+
+.quem-constroi-letra[data-conserta='revisao'] {
+  color: var(--bot-revisao);
+}
+
+.quem-constroi-fala {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1;
+  margin-bottom: min(9vw, 60px);
+  gap: 14px;
+}
+
+.quem-constroi-fala > p {
+  text-wrap: balance;
+}
+
+.quem-constroi-mensagem {
+  max-width: none;
+  font-size: max(min(8.1vw, 60px), 1.5rem);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.quem-constroi-mensagem > strong {
+  color: var(--texto-destaque-grande);
+  font-weight: inherit;
+}
+
+.quem-constroi-decide {
+  font-size: clamp(var(--tamanho-4), 2.6vw, 1.5rem);
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+}
+
+/* A obra, que é a ilha: o chão fica a 0,9 letra do título, para a letra que cai caber em pé. */
+.quem-constroi-obra {
+  --bot: calc(10.4 * var(--f));
+  --chao: calc(0.9 * var(--letra));
+}
+
+.quem-constroi > [data-ilha] {
+  grid-row: 4;
+}
+
+.quem-constroi-bots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 25%);
+  padding-top: calc(var(--chao) - var(--bot));
+}
+
+/* O chão, de margem a margem. */
+.quem-constroi-bots::before {
+  position: absolute;
+  top: var(--chao);
+  right: 0;
+  left: 0;
+  border-top: var(--traco-forte) solid var(--borda-forte);
+  content: '';
+}
+
+.quem-constroi-bots > li {
+  padding-right: var(--espaco-1);
+}
+
+.quem-constroi-bot {
+  display: block;
+  width: var(--bot);
+  margin-bottom: var(--espaco-3);
+  transform-origin: 50% 100%;
+}
+
+.quem-constroi-bot > svg {
+  --lado: 100%;
+}
+
+.quem-constroi-bots h3 {
+  margin: 0;
+  font-size: clamp(0.875rem, 4vw, 1.625rem);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.quem-constroi-bots p {
+  color: var(--texto-secundario);
+  font-size: clamp(0.8125rem, 3.5vw, 1.125rem);
+  line-height: max(1.2em, 20px);
+}
+
+/* O lugar do botão fica guardado no HTML: a ilha monta sem mexer a página. */
+.quem-constroi-acao {
+  min-height: 52px;
+  margin-top: var(--espaco-6);
+}
+
+.quem-constroi-derrubar {
+  min-height: 52px;
+  padding-inline: 22px;
+  color: var(--superficie-pagina);
+}
+
+/* Com o pedido de menos movimento, que pode chegar no meio da queda, tudo volta ao lugar. */
+@media (prefers-reduced-motion: reduce) {
+  .quem-constroi-letra,
+  .quem-constroi-bot {
+    transform: none !important;
+  }
+
+  .quem-constroi-derrubar {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .quem-constroi-derrubar:hover {
+    background: var(--acao-principal-fundo);
+    color: var(--acao-principal-texto);
+  }
+}
+
+@media (width >= 1000px) {
+  .quem-constroi {
+    --letra: calc(19.2 * var(--u));
+  }
+
+  /* As duas palavras podem não caber numa janela baixa: quem chega ao título vê a primeira. */
+  .quem-constroi > h2 {
+    scroll-margin-bottom: calc(-1 * var(--letra));
+    grid-row: 1 / span 2;
+    line-height: 0.84;
+  }
+
+  .quem-constroi-letra[data-conserta='designer'] {
+    -webkit-text-stroke-width: var(--traco-forte);
+  }
+
+  /* Ao lado da primeira palavra, da altura dela. Se a fala crescer, a segunda palavra desce. */
+  .quem-constroi-fala {
+    min-height: calc(0.72 * var(--letra));
+    justify-content: space-between;
+    margin: calc(0.06 * var(--letra)) 0 calc(0.06 * var(--letra)) calc(2.86 * var(--letra));
+  }
+
+  .quem-constroi-mensagem {
+    margin-top: -0.14em;
+    font-size: max(calc(3.1 * var(--u)), 1.5rem);
+  }
+
+  .quem-constroi-decide {
+    max-width: calc(19 * var(--u));
+    margin-bottom: -0.2em;
+    font-size: clamp(1rem, 1.5 * var(--u), 1.375rem);
+  }
+
+  .quem-constroi-obra {
+    --bot: calc(8.6 * var(--u));
+    --chao: calc(14.4 * var(--u));
+
+    /* Um quarto do chão para cada bot, e o botão no fim do último. Com a letra do navegador
+       maior, as colunas apertam até o texto delas, e nada passa por baixo do botão. */
+    display: grid;
+    grid-template-columns: repeat(3, minmax(min-content, 25%)) minmax(min-content, 1fr) auto;
+  }
+
+  .quem-constroi-bots {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  /* Na frente da lista, que ocupa a linha inteira e ficaria com o clique. O recuo guarda o lugar do
+     anel de foco. */
+  .quem-constroi-acao {
+    position: relative;
+    min-width: calc(max(12.3 * var(--u), 9.2rem) + var(--espaco-3));
+    grid-row: 1;
+    grid-column: 5;
+    padding-left: var(--espaco-3);
+    margin-top: calc(16 * var(--u));
+  }
+
+  .quem-constroi-derrubar {
+    min-height: 50px;
+    padding-inline: clamp(14px, 1.8 * var(--u), 26px);
+  }
+
+  .quem-constroi-bot {
+    margin-bottom: calc(1.4 * var(--u));
+  }
+
+  .quem-constroi-bots h3 {
+    font-size: clamp(1.0625rem, 2.3 * var(--u), 2rem);
+  }
+
+  .quem-constroi-bots p {
+    font-size: clamp(0.875rem, 1.35 * var(--u), 1.125rem);
+  }
+}
