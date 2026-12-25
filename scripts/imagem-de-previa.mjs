@@ -73,7 +73,11 @@ async function fotografar(navegador, html) {
       .map(({ family, weight }) => `${family} ${weight}`);
   });
   if (semFonte.length > 0)
-    throw new Error(`fonte que não carregou, ou que a imagem não usa: ${semFonte.join(', ')}.`);
+    throw new Error(
+      `fonte que não carregou, ou que a imagem não usa: ${semFonte.join(', ')}. ` +
+        'A imagem ainda tem o desenho antigo do site, e o novo vem na issue #202: até lá, ' +
+        'este comando não grava nada.',
+    );
 
   // Cada texto diz até onde pode ir, em data-ate: um conteúdo comprido não passa por cima da peça.
   const compridos = await pagina

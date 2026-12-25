@@ -1,0 +1,143 @@
+/* O bot: um círculo chapado, com um contorno da cor da página, que o solta do que estiver atrás. */
+.bot {
+  display: block;
+  width: var(--lado, 100%);
+  height: auto;
+}
+
+.bot-corpo {
+  fill: var(--corpo);
+  stroke: var(--bot-contorno);
+  stroke-width: 6;
+  transition: fill var(--duracao-cor);
+}
+
+.bot-olho {
+  fill: var(--olho);
+  transition: fill var(--duracao-cor);
+}
+
+/* As cores: o corpo e o olho que se lê sobre ele. */
+.bot-cor-lead {
+  --corpo: var(--bot-lead);
+  --olho: var(--bot-olho-claro);
+}
+
+.bot-cor-designer {
+  --corpo: var(--bot-designer);
+  --olho: var(--bot-olho-escuro);
+}
+
+.bot-cor-builder {
+  --corpo: var(--bot-builder);
+  --olho: var(--bot-olho-claro);
+}
+
+.bot-cor-revisao {
+  --corpo: var(--bot-revisao);
+  --olho: var(--bot-olho-claro);
+}
+
+.bot-cor-topo {
+  --corpo: var(--bot-topo);
+  --olho: var(--bot-olho-escuro);
+}
+
+.bot-cor-ferramentas {
+  --corpo: var(--habilidade-ferramentas);
+  --olho: var(--bot-olho-escuro);
+}
+
+.bot-cor-metodologias {
+  --corpo: var(--habilidade-metodologias);
+  --olho: var(--bot-olho-escuro);
+}
+
+.bot-cor-idiomas {
+  --corpo: var(--habilidade-idiomas);
+  --olho: var(--bot-olho-escuro);
+}
+
+/* Os tamanhos da tabela do catálogo: primeiro no celular, depois na unidade do desenho. */
+.bot-tamanho-topo {
+  --lado: 60px;
+}
+
+.bot-tamanho-topo-ivy {
+  --lado: 46px;
+}
+
+.bot-tamanho-projetos {
+  --lado: 44px;
+}
+
+.bot-tamanho-ecossistema {
+  --lado: 40px;
+}
+
+.bot-tamanho-quem-constroi {
+  --lado: 33px;
+}
+
+.bot-tamanho-habilidades {
+  --lado: 36px;
+}
+
+.bot-tamanho-experiencia {
+  --lado: 52px;
+}
+
+.bot-tamanho-cracha {
+  --lado: 88px;
+}
+
+.bot-tamanho-certificacoes {
+  --lado: 50px;
+}
+
+/* Em janela baixa, o 45svh deixa lugar para o link "Voltar ao topo" inteiro, com o anel. */
+.bot-tamanho-rodape {
+  --lado: min(38vw, 240px, 45svh);
+}
+
+@media (width >= 1000px) {
+  .bot-tamanho-topo {
+    --lado: calc(6.8 * var(--u));
+  }
+
+  .bot-tamanho-topo-ivy {
+    --lado: calc(4.8 * var(--u));
+  }
+
+  .bot-tamanho-projetos {
+    --lado: calc(5 * var(--u));
+  }
+
+  .bot-tamanho-ecossistema {
+    --lado: calc(4.6 * var(--u));
+  }
+
+  .bot-tamanho-quem-constroi {
+    --lado: calc(8.6 * var(--u));
+  }
+
+  .bot-tamanho-habilidades {
+    --lado: calc(3.5 * var(--u));
+  }
+
+  .bot-tamanho-experiencia {
+    --lado: calc(6.4 * var(--u));
+  }
+
+  .bot-tamanho-cracha {
+    --lado: calc(8 * var(--u));
+  }
+
+  .bot-tamanho-certificacoes {
+    --lado: calc(9.6 * var(--u));
+  }
+
+  .bot-tamanho-rodape {
+    --lado: min(17 * var(--u), 45svh);
+  }
+}

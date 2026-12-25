@@ -1,0 +1,23 @@
+/* Em px, e não em rem: é enfeite, e com a letra grande quem precisa do espaço é o texto. */
+.marca {
+  color: var(--texto-destaque-grande);
+  font-size: 28px;
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* O alvo de toque de 44 px. */
+.marca-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+}
+
+@media (width >= 1000px) {
+  .marca-do-celular {
+    display: none;
+  }
+}

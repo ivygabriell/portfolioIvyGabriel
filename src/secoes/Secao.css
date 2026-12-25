@@ -1,0 +1,36 @@
+/* O respiro e a frase de toda seção (design-system.md, "Medida da página"). */
+.secao {
+  /* A cor da frase, que a seção de fundo colorido troca na classe dela. */
+  --frase: var(--texto-secundario);
+
+  position: relative;
+  padding: 64px var(--margem) 120px;
+}
+
+.secao-frase {
+  margin-top: var(--espaco-3);
+  color: var(--frase);
+}
+
+@media (width < 1000px) {
+  .secao-frase-no-desktop {
+    display: none;
+  }
+}
+
+@media (width >= 1000px) {
+  .secao {
+    padding-block: calc(5 * var(--u)) calc(8 * var(--u));
+  }
+
+  /* Lado a lado, pela linha de base, como duas palavras: a frase que não cabe desce inteira, e o
+     text-align da seção vale para as duas. */
+  .secao > h2:has(+ .secao-frase),
+  .secao-frase {
+    display: inline-block;
+  }
+
+  .secao > h2:has(+ .secao-frase) {
+    margin-right: calc(3 * var(--u));
+  }
+}

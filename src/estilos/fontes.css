@@ -1,40 +1,19 @@
-/* As duas famílias do catálogo, servidas pelo próprio site, cada uma com a licença em
-   public/fontes/. Com swap, o texto aparece na hora com a fonte do sistema. */
+/* A letra do catálogo, servida pelo próprio site, com a licença em public/fontes/figtree/. É um
+   arquivo só, variável: um peso qualquer de 300 a 900 sai dele. Com swap, o texto aparece na hora
+   com a letra do sistema. */
 @font-face {
-  font-family: 'Bricolage Grotesque';
-  font-weight: 700;
+  font-family: 'Figtree';
+  font-weight: 300 900;
   font-display: swap;
-  src: url('/fontes/bricolage-grotesque/700.woff2') format('woff2');
+  src: url('/fontes/figtree/300-900.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fontes/bricolage-grotesque/800.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fontes/atkinson-hyperlegible-next/400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fontes/atkinson-hyperlegible-next/700.woff2') format('woff2');
-}
-
-/* Com JavaScript, a raiz quase sempre salta para o idioma, e o salto cancelaria as fontes que ela
+/* Com JavaScript, a raiz quase sempre salta para o idioma, e o salto cancelaria a letra que ela
    pedisse. Ela espera a decisão (src/idiomas/navegador.ts) com a letra do sistema, e só a que o
-   script manda ficar usa as do site. Sem JavaScript, usa as do site desde o começo. O .raiz abre
+   script manda ficar usa a do site. Sem JavaScript, usa a do site desde o começo. O .raiz abre
    antes de qualquer texto: a regra vale desde a primeira letra. */
 @media (scripting: enabled) {
   html:not([data-parada]) body:has(> .raiz) {
-    --fonte-nome: system-ui, sans-serif;
     --fonte-texto: system-ui, sans-serif;
   }
 }

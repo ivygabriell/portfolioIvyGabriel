@@ -1,59 +1,31 @@
-/* PT e EN. No cabeçalho, o atual fica em cinza e o outro, sublinhado; no rodapé, são caixas. */
+/* PT e EN, no cabeçalho e no rodapé: dois círculos de 44 px, com o atual cheio. */
 .idiomas {
   display: flex;
-  gap: var(--espaco-3);
+  gap: var(--espaco-1);
 }
 
 .idiomas-link {
-  display: inline-block;
-  min-width: 24px;
-  border-bottom: var(--traco-forte) solid var(--destaque-sinal);
-  font-weight: var(--peso-negrito);
-  text-align: center;
-  text-decoration: none;
-}
-
-.idiomas-link[aria-current] {
-  border-color: transparent;
-  color: var(--texto-secundario);
-}
-
-.idiomas-caixas {
-  gap: var(--espaco-2);
-}
-
-.idiomas-caixas .idiomas-link {
   display: inline-flex;
   box-sizing: border-box;
   min-width: 44px;
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  border: var(--traco-medio) solid var(--superficie-pagina);
-  border-radius: var(--raio-1);
+  border-radius: var(--raio-pilula);
+  color: var(--texto-secundario);
+  font-size: var(--tamanho-2);
+  font-weight: var(--peso-negrito);
+  text-decoration: none;
+}
+
+.idiomas-link[aria-current] {
+  background: var(--superficie-escura);
   color: var(--texto-inverso);
-}
-
-.idiomas-caixas .idiomas-link[aria-current] {
-  background: var(--superficie-pagina);
-  color: var(--texto-principal);
-}
-
-/* No celular, o cabeçalho só tem lugar para o outro idioma; o rodapé mostra os dois. */
-@media (width < 768px) {
-  .idiomas-no-cabecalho .idiomas-atual {
-    display: none;
-  }
 }
 
 /* No alto contraste, o navegador troca as cores, e o atual ficaria igual ao outro. */
 @media (forced-colors: active) {
   .idiomas-link[aria-current] {
-    border-color: Canvas;
-  }
-
-  .idiomas-caixas .idiomas-link[aria-current] {
-    border-color: Highlight;
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

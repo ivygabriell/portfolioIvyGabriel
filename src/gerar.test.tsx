@@ -52,7 +52,7 @@ describe('páginas geradas', () => {
 
     const paginas = await gerarPaginas(PREVIA, arquivos, FIXTURES);
 
-    expect(paginas.get('en/index.html')?.match(/href="\/curriculo\/en\.pdf"/g)).toHaveLength(3);
+    expect(paginas.get('en/index.html')?.match(/href="\/curriculo\/en\.pdf"/g)).toHaveLength(2);
     expect(paginas.get('en/index.html')).toContain('download="pessoa-ficticia-resume-en"');
     for (const arquivo of ['index.html', 'pt/index.html', '404.html', 'en/404.html'])
       expect(paginas.get(arquivo), arquivo).not.toContain('/curriculo/');
@@ -86,7 +86,7 @@ describe('páginas geradas', () => {
 
   it('o lugar do menu já traz os links, e o botão só vem com a ilha', async () => {
     const lugar = (await abrir('pt/index.html', PREVIA)).querySelector('[data-ilha="menu"]');
-    expect(lugar?.querySelectorAll('a')).toHaveLength(5);
+    expect(lugar?.querySelectorAll('li a')).toHaveLength(5);
     expect(lugar?.querySelector('button')).toBeNull();
   });
 });

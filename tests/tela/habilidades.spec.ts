@@ -20,8 +20,8 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
 // A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
 const LARGURAS = {
   celular: [320, 360, 767],
-  tablet: [768, 1023],
-  desktop: [1024, 1280, 1920],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 

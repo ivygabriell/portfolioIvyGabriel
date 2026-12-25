@@ -2,6 +2,7 @@
 // problema é acusado em cada motor. Cada teste consome só o aviso que afirmou; o
 // tests/metas/guarda-da-tela.test.ts prova que a guarda faz o teste falhar quando ninguém
 // o consome. Este é o único arquivo que importa o consumir (eslint.config.mjs).
+import type { Page } from '@playwright/test';
 import { consumir } from '../apoio/consumir';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test, type Guarda } from '../apoio/tela';
@@ -18,10 +19,16 @@ function inserirScriptEmLinha(texto: string): void {
   document.body.append(script);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto(`${enderecoDe('previa')}/pt/`);
-  // A ilha do menu montou: o JavaScript do site rodou antes do teste.
-  await expect(page.locator('[data-ilha="menu"] [data-estado]')).toBeVisible();
+// A ilha do menu montou: o JavaScript do site rodou antes do teste.
+async function abrirComAIlha(pagina: Page): Promise<void> {
+  await pagina.goto(`${enderecoDe('previa')}/pt/`);
+  await expect(pagina.locator('[data-ilha="menu"] [data-estado]')).toBeVisible();
+}
+
+// O teste com esta etiqueta abre a página ele mesmo, depois de preparar a falha.
+const ABRE_SOZINHO = '@abre-sozinho';
+test.beforeEach(async ({ page }, { tags }) => {
+  if (!tags.includes(ABRE_SOZINHO)) await abrirComAIlha(page);
 });
 
 test('acusa uma imagem de outro domínio, que a CSP bloqueia', async ({ page, guarda }) => {
@@ -75,21 +82,34 @@ test('acusa um erro no console', async ({ page, guarda }) => {
 });
 
 // A raiz que salta não pede as fontes, e por isso a guarda não tem exceção para elas (issue #153):
-// uma fonte do site que falha na página que fica é acusada nos três motores.
-test('acusa uma fonte do site que não carrega na página que fica', async ({ page, guarda }) => {
-  await page.route(/\/fontes\/bricolage-grotesque\/800\.woff2$/, (rota) =>
-    rota.fulfill({ status: 404, body: '' }),
+// uma fonte do site que falha na página que fica é acusada nos três motores. A falha vale desde a
+// primeira carga: numa recarga, o WebKit usa a cópia da memória e nem pede a fonte. Com e sem o
+// pedido antecipado do HTML (LetrasDoTexto.tsx), porque cada um falha por um caminho.
+for (const antecipado of [true, false])
+  test(
+    `acusa uma fonte do site que não carrega, ${antecipado ? 'com' : 'sem'} o pedido antecipado`,
+    { tag: ABRE_SOZINHO },
+    async ({ page, guarda }) => {
+      await page.route(/\/pt\/$/, async (rota) => {
+        const resposta = await rota.fetch();
+        const html = await resposta.text();
+        const semPedido = html.replace(/<link rel="preload"[^>]*as="font"[^>]*>/g, '');
+        expect(semPedido, 'o HTML tem o pedido antecipado').not.toBe(html);
+        await rota.fulfill({ response: resposta, body: antecipado ? html : semPedido });
+      });
+      await page.route(/\/fontes\/figtree\/300-900\.woff2$/, (rota) =>
+        rota.fulfill({ status: 404, body: '' }),
+      );
+
+      await abrirComAIlha(page);
+
+      await expect
+        .poll(() => guarda.errosNoConsole())
+        .toContainEqual(expect.stringContaining('/fontes/figtree/300-900.woff2'));
+      await guarda.esperarAvisos();
+      consumir(guarda, 'console', /\/fontes\/figtree\/300-900\.woff2/);
+    },
   );
-  // As da primeira carga chegam antes: o reload cancelaria as que faltassem.
-  await page.evaluate(() => document.fonts.ready);
-
-  await page.reload();
-
-  await expect
-    .poll(() => guarda.errosNoConsole())
-    .toContainEqual(expect.stringContaining('/fontes/bricolage-grotesque/800.woff2'));
-  consumir(guarda, 'console', /\/fontes\/bricolage-grotesque\/800\.woff2/);
-});
 
 test('acusa um erro não tratado da página', async ({ page, guarda }) => {
   await page.evaluate(() => {

@@ -1,10 +1,9 @@
-// A seção sobre mim (R-19): o texto, as soft skills, o prêmio e as certificações por emissor. O
-// que falta no conteúdo some.
+// A seção sobre mim (R-19): o texto, as soft skills e o prêmio. O que falta no conteúdo some.
 import { useId } from 'react';
-import type { Conteudo, Premio, Site } from '../../conteudo/esquemas';
+import type { Premio, Site } from '../../conteudo/esquemas';
 import { TEXTOS } from '../../idiomas/textos';
 import type { Idioma } from '../../idiomas/tipos';
-import { porEmissor, type Emissor, type Grupo } from './emissores';
+import { Secao, type PropriedadesDaSecao } from '../Secao';
 
 function SoftSkills({
   idioma,
@@ -53,63 +52,21 @@ function BlocoDoPremio({ idioma, premio }: { idioma: Idioma; premio: Premio }) {
   );
 }
 
-/** Um grupo de temas. O nome dele é o rótulo da lista (aria-labelledby), e não um título. */
-function GrupoDeTemas({ grupo }: { grupo: Grupo }) {
-  const nome = useId();
-  return (
-    <div>
-      <p id={nome}>{grupo.nome}</p>
-      <ul aria-labelledby={nome}>
-        {grupo.temas.map((tema) => (
-          <li key={tema}>{tema}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * As certificações de um emissor: a linha com o nome e as horas, e os grupos de temas. A linha dá
- * nome ao conjunto, para quem ouve saber de quem é cada grupo quando há dois emissores.
- */
-function CertificacoesDoEmissor({ idioma, emissor }: { idioma: Idioma; emissor: Emissor }) {
-  const linha = useId();
-  const textos = TEXTOS[idioma].sobre;
-  return (
-    <div className="sobre-emissor" role="group" aria-labelledby={linha}>
-      <p className="sobre-linha-do-emissor" id={linha}>
-        {emissor.emissor}
-        {emissor.horas !== undefined && ` · ${textos.horas(emissor.horas)}`}
-      </p>
-      {emissor.grupos.map((grupo) => (
-        <GrupoDeTemas key={grupo.nome} grupo={grupo} />
-      ))}
-    </div>
-  );
-}
-
-export function Sobre({ idioma, conteudo }: { idioma: Idioma; conteudo: Conteudo }) {
+export function Sobre({ idioma, conteudo }: PropriedadesDaSecao) {
   const { texto, softSkills, premio } = conteudo.site.sobreMim;
-  const emissores = porEmissor(conteudo.certificacoes, idioma);
   return (
-    <div className="sobre">
-      {texto && (
-        <div className="sobre-texto">
-          {texto.map((paragrafo) => (
-            <p key={paragrafo.pt}>{paragrafo[idioma]}</p>
-          ))}
-        </div>
-      )}
-      {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
-      {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
-      {emissores.length > 0 && (
-        <div className="sobre-certificacoes">
-          <h3>{TEXTOS[idioma].sobre.certificacoes}</h3>
-          {emissores.map((emissor) => (
-            <CertificacoesDoEmissor key={emissor.emissor} idioma={idioma} emissor={emissor} />
-          ))}
-        </div>
-      )}
-    </div>
+    <Secao id="sobre-mim" idioma={idioma}>
+      <div className="sobre inicio-simples">
+        {texto && (
+          <div className="sobre-texto">
+            {texto.map((paragrafo) => (
+              <p key={paragrafo.pt}>{paragrafo[idioma]}</p>
+            ))}
+          </div>
+        )}
+        {softSkills.length > 0 && <SoftSkills idioma={idioma} softSkills={softSkills} />}
+        {premio && <BlocoDoPremio idioma={idioma} premio={premio} />}
+      </div>
+    </Secao>
   );
 }

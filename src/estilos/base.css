@@ -1,23 +1,22 @@
-/* O que vale para toda página: as medidas da tela, o texto, os títulos e o foco. O celular
-   vem primeiro, e as telas maiores só acrescentam. */
+/* O que vale para toda página: as medidas da tela, o texto, os títulos, o foco e o movimento. O
+   celular vem primeiro, e só há uma quebra, em 1000 px (design-system.md, "Medida da página"). */
 :root {
-  /* A margem da página. */
-  --margem: var(--espaco-5);
-  /* O anel de foco; o rodapé, que é escuro, troca a cor. */
+  /* A unidade do desenho: 1% da largura da tela, até 1440 px. */
+  --u: min(1vw, 14.4px);
+  /* A margem da página, para quem ocupa a largura inteira. */
+  --margem: clamp(20px, 5vw, 64px);
+  /* 1% da largura útil do celular, entre as margens. */
+  --f: calc((100vw - 2 * var(--margem)) / 100);
+  /* O anel de foco; quem fica sobre cobalto, verdete ou tinta troca a cor. */
   --anel-de-foco: var(--acao-foco);
-  --sublinhado: var(--destaque-sinal);
+  /* O lugar do anel em volta de quem tem o foco: 3 px de traço, afastado 4 px. */
+  --folga-do-anel: calc(var(--traco-forte) + 4px);
 }
 
-@media (width >= 768px) {
+@media (width >= 1000px) {
   :root {
-    --margem: var(--espaco-6);
-  }
-}
-
-@media (width >= 1024px) {
-  :root {
-    /* Acima de 1280 px, o conteúdo fica no meio, com os mesmos 1152 px. */
-    --margem: max(var(--espaco-8), (100% - 1152px) / 2);
+    /* São 3,125u de cada lado; acima de 1440 px, o conteúdo fica no meio. */
+    --margem: calc((100% - 93.75 * var(--u)) / 2);
   }
 }
 
@@ -34,36 +33,19 @@ html {
   }
 }
 
-/* A âncora e o foco param abaixo do cabeçalho fixo, com lugar para o anel (WCAG 2.4.11): os
-   64 px do cabeçalho no html, que valem para tudo, e 2rem em quem recebe o foco, que crescem
-   com a letra do navegador. O rem fica nos elementos porque, no html, o WebKit o conta sempre
-   como 16 px. Juntos, dão os 96 px do desenho. */
-html {
-  scroll-padding-top: var(--espaco-8);
+/* A âncora para com um respiro acima do título. */
+h2[id] {
+  scroll-margin-top: var(--espaco-6);
 }
 
-/* Fixo, o cabeçalho está sempre à vista (quando ele rola com a página, ver Cabecalho.css). Com
-   o foco nele, a folga sai do html: senão, o navegador subiria a página para mostrar o próprio
-   cabeçalho, e a lista do menu aberto, que rola por dentro numa tela baixa, deixaria o link
-   focado pela metade. A folga passa para quem recebe o foco: o WebKit calcula o salto de um link
-   do menu com o foco ainda no link. */
-html:has(.cabecalho :focus) {
-  --folga-do-cabecalho: var(--espaco-8);
-
-  scroll-padding-top: 0;
+/* A do nome volta ao começo da página, com o cabeçalho. */
+h1[id] {
+  scroll-margin-top: 100vh;
 }
 
-:is(main, footer) :is(h1, h2, a, button, input, select, textarea, summary, [tabindex]) {
-  scroll-margin-top: calc(var(--folga-do-cabecalho, 0px) + 2rem);
-  /* No pé da tela, só o lugar do anel de foco. */
-  scroll-margin-bottom: calc(var(--traco-forte) + 3px);
-}
-
-/* O menu aberto cobre a tela: a página de trás não rola. */
-@media (width < 1024px) {
-  html:has([data-ilha='menu'] [data-estado='aberto']) {
-    overflow: hidden;
-  }
+/* Quem recebe o foco para longe da borda da tela, com lugar para o anel (WCAG 2.4.11). */
+:is(a, button, input, select, textarea, summary) {
+  scroll-margin-block: var(--folga-do-anel);
 }
 
 body {
@@ -71,8 +53,8 @@ body {
   background: var(--superficie-pagina);
   color: var(--texto-principal);
   font-family: var(--fonte-texto);
-  font-size: var(--tamanho-2);
-  line-height: 1.5;
+  font-size: var(--tamanho-4);
+  line-height: 1.55;
 }
 
 h1,
@@ -92,17 +74,17 @@ ul {
 
 h1,
 h2 {
-  font-family: var(--fonte-nome);
-  font-size: var(--tamanho-6);
-  font-weight: var(--peso-nome);
+  font-size: var(--tamanho-7);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.045em;
   line-height: 1.05;
   overflow-wrap: break-word;
 }
 
-@media (width >= 768px) {
+@media (width >= 1000px) {
   h1,
   h2 {
-    font-size: var(--tamanho-7);
+    font-size: clamp(1.875rem, 3.4 * var(--u), var(--tamanho-8));
   }
 }
 
@@ -110,8 +92,24 @@ a {
   color: inherit;
 }
 
-/* Só com teclado, nunca removido (design-system.md, "Componentes"). */
+/* Só com teclado, nunca removido (design-system.md, "Componentes"). O :where() não pesa: quem já
+   tem o próprio canto fica com ele. */
 :focus-visible {
   outline: var(--traco-forte) solid var(--anel-de-foco);
-  outline-offset: 3px;
+  outline-offset: 4px;
+}
+
+:where(:focus-visible) {
+  border-radius: var(--raio-1);
+}
+
+/* A rede de segurança do movimento reduzido: nada em CSS se mexe em página nenhuma. O que se move
+   por script pergunta ao useMovimento.ts. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

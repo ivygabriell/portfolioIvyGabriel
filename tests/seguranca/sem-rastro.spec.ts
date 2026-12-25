@@ -8,6 +8,8 @@
 // Na produção, o script da medição vem de verdade da rede, e o envio é interceptado aqui:
 // ele não sai do CI.
 // Apagar ou enfraquecer este teste é mudança de regra (CONSTRAINTS.md, piso).
+import { globSync, readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { afirmarQueAMedicaoRodou, ENVIO_DA_MEDICAO, SCRIPT_DA_MEDICAO } from '../apoio/medicao';
 import { rastrosDe, registrarRequisicoes, SEM_RASTRO } from '../apoio/rastros';
@@ -17,17 +19,86 @@ import { expect, test, type Guarda } from '../apoio/tela';
 const PAGINAS = ['/', '/pt/', '/en/'];
 const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 
+// O uso da ilha de uma seção, em tests/tela/ilhas/<pasta da seção>.json, com seletores que valem
+// dentro da ilha.
+interface UsoDaIlha {
+  /** O que clicar. Sem ele, a ilha responde só de chegar à tela. */
+  acionar?: string;
+  /** O que passa a existir na tela depois do uso, e que o HTML do build não traz. */
+  efeito: string;
+}
+
+// Quantas vezes o seletor aparece na página como o build a gerou: os scripts chegam vazios.
+async function contarNoHtml(pagina: Page, seletor: string): Promise<number> {
+  const parada = await pagina.context().newPage();
+  await parada.route('**/*', (rota) =>
+    rota.request().resourceType() === 'script'
+      ? rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
+      : rota.fallback(),
+  );
+  await parada.goto(pagina.url());
+  const quantos = await parada.locator(seletor).count();
+  await parada.close();
+  return quantos;
+}
+
+// Rola até a ilha, e só mais uma vez se a página sair de lá. Depois de um link de âncora, como o
+// "Voltar ao topo", o foco pode chegar antes do salto do WebKit, que então desfaz a primeira
+// rolagem; mais raro, ele salta outra vez com a página já no topo. A primeira rolagem solta a âncora
+// (trocarDeIdioma). Medido no WebKit do Playwright 1.66, no Mac: em 73 rolagens desfeitas, todas
+// caíram no quadro seguinte, e nenhuma segunda caiu. Os dois quadros são os do percorrer().
+async function rolarAteAIlha(ilha: Locator): Promise<void> {
+  const ficou = await ilha.evaluate(async (lugar) => {
+    const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
+    const naTela = () => {
+      const { top, bottom } = lugar.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    };
+    for (let vez = 0; vez < 2; vez += 1) {
+      lugar.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await quadro();
+      await quadro();
+      if (naTela()) return true;
+    }
+    return false;
+  });
+  expect(ficou, 'a página ficou na ilha').toBe(true);
+}
+
+// Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava lá: na
+// tela antes do clique ou, na ilha sem o que clicar, no HTML do build. Assim ele prova que a ilha
+// montou e respondeu.
+async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): Promise<void> {
+  await rolarAteAIlha(ilha);
+  if (acionar) {
+    await expect(ilha.locator(acionar).first(), 'a ilha montou').toBeVisible();
+    await expect(ilha.locator(efeito), 'o efeito antes do uso').toHaveCount(0);
+    await ilha.locator(acionar).first().click();
+  } else {
+    const nome = (await ilha.getAttribute('data-ilha')) ?? '';
+    const noHtml = await contarNoHtml(ilha.page(), `[data-ilha="${nome}"] :is(${efeito})`);
+    expect(noHtml, 'o efeito já está no HTML do build').toBe(0);
+  }
+  await expect(ilha.locator(efeito).first(), 'a ilha respondeu').toBeVisible();
+  // Uma ilha com botão não passa só por ter montado: o uso precisa dizer o que clicar.
+  if (!acionar)
+    await expect(
+      ilha.locator('a, button, input, select, textarea, summary'),
+      'a ilha tem o que acionar, e o uso não diz',
+    ).toHaveCount(0);
+}
+
 // Cada ilha do site, pelo valor do data-ilha, com a interação que a usa e o efeito que
-// precisa aparecer na tela. Uma ilha nova sem interação aqui faz o teste falhar.
+// precisa aparecer na tela. Uma ilha nova sem interação faz o teste falhar.
 const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
-  // Até 1023 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
+  // Até 999 px, abre o menu pelo botão. Em todas as larguras, escolhe a primeira seção e
   // confere o foco no título dela; depois volta ao topo, para o percurso seguinte ver a página
   // inteira.
   menu: async (ilha) => {
     const pagina = ilha.page();
     const links = ilha.getByRole('link');
     await expect(ilha.locator('[data-estado="fechado"]'), 'o menu montou').toBeVisible();
-    if ((pagina.viewportSize()?.width ?? 0) < 1024) {
+    if ((pagina.viewportSize()?.width ?? 0) < 1000) {
       await expect(links).toHaveCount(0);
       await ilha.getByRole('button', { name: 'Menu' }).click();
       await expect(ilha.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
@@ -38,19 +109,23 @@ const USAR_ILHA: Record<string, (ilha: Locator) => Promise<void>> = {
     await pagina.getByRole('contentinfo').locator('a[href="#topo"]').click();
     await expect(pagina.getByRole('heading', { level: 1 })).toBeFocused();
   },
-  // Copia o e-mail. Cada motor decide se deixa: vale a mensagem de copiado ou a alternativa.
-  'copiar-email': async (ilha) => {
-    await ilha.getByRole('button').click();
-    await expect(ilha.getByRole('status'), 'a ilha respondeu').toHaveAttribute(
-      'data-resultado',
-      /^(nao-)?copiado$/,
-    );
-  },
 };
+// As seções com ilha, pela pasta. Se a busca não acha nenhuma, o teste falha em vez de passar sem
+// medir.
+const DAS_SECOES = globSync('src/secoes/*/*.ilha.tsx').map((arquivo) => basename(dirname(arquivo)));
+if (DAS_SECOES.length === 0) throw new Error('nenhuma ilha em src/secoes/: nada a medir');
+for (const arquivo of globSync('tests/tela/ilhas/*.json')) {
+  const uso = JSON.parse(readFileSync(arquivo, 'utf8')) as UsoDaIlha;
+  const pasta = basename(arquivo, '.json');
+  // Um uso a mais trocaria o do menu, ou ficaria sem ilha para provar.
+  if (!DAS_SECOES.includes(pasta))
+    throw new Error(`${arquivo}: nenhuma ilha em src/secoes/${pasta}/`);
+  USAR_ILHA[pasta] = (ilha) => usarAIlhaDaSecao(ilha, uso);
+}
 
-// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e o copiar
-// e-mail, nesta ordem, e a raiz e as não encontradas não têm nenhuma.
-const ILHAS_DO_INICIO = ['menu', 'copiar-email'];
+// As ilhas de cada página, pelo caminho: o início dos dois idiomas tem o menu e uma por arquivo
+// src/secoes/<pasta>/<Nome>.ilha.tsx, e a raiz e as não encontradas não têm nenhuma.
+const ILHAS_DO_INICIO = ['menu', ...DAS_SECOES].sort();
 const ilhasEsperadas = (pagina: Page) =>
   /^\/(pt|en)\/$/.test(new URL(pagina.url()).pathname) ? ILHAS_DO_INICIO : [];
 
@@ -131,7 +206,8 @@ async function usarCadaIlha(pagina: Page): Promise<void> {
     nomes.filter((nome) => !Object.hasOwn(USAR_ILHA, nome)),
     'ilhas sem interação definida no teste',
   ).toEqual([]);
-  expect(nomes, 'ilhas na página').toEqual(ilhasEsperadas(pagina));
+  // A ordem das seções na página é conferida em src/idiomas/paginas.test.tsx.
+  expect(nomes.toSorted(), 'ilhas na página').toEqual(ilhasEsperadas(pagina));
   let usadas = 0;
   for (const [indice, nome] of nomes.entries()) {
     const usar = USAR_ILHA[nome];
@@ -506,6 +582,44 @@ test.describe('controle positivo', () => {
     await expect(usarCadaIlha(page)).rejects.toThrow('ilhas sem interação definida no teste');
   });
 
+  test('acusa a ilha cujo efeito não aparece, ou já estava lá', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    const contato = page.locator('[data-ilha="contato"]');
+
+    await expect(
+      usarAIlhaDaSecao(contato, { acionar: 'button', efeito: '.nunca-aparece' }),
+    ).rejects.toThrow('a ilha respondeu');
+    await expect(
+      usarAIlhaDaSecao(contato, { acionar: 'button', efeito: 'button' }),
+    ).rejects.toThrow('o efeito antes do uso');
+    // Uma ilha com o efeito já no HTML: o menu traz a lista de links do build.
+    await expect(
+      usarAIlhaDaSecao(page.locator('[data-ilha="menu"]'), { efeito: 'a' }),
+    ).rejects.toThrow('o efeito já está no HTML do build');
+    // O botão do contato só existe montado: conta como efeito, mas o uso precisa clicar nele.
+    await expect(usarAIlhaDaSecao(contato, { efeito: 'button' })).rejects.toThrow(
+      'a ilha tem o que acionar, e o uso não diz',
+    );
+  });
+
+  // O pedido do arquivo da ilha fica sem resposta: nada quebra na página, e ela só não monta.
+  test('acusa uma ilha que não monta', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    const pedidos: string[] = [];
+    await page.route(/\/assets\/Contato\.ilha-[\w-]+\.js$/, (rota) => {
+      pedidos.push(rota.request().url());
+    });
+    await abrir(page, guarda, 'previa', '/pt/');
+
+    await expect(usarCadaIlha(page)).rejects.toThrow('a ilha montou');
+    expect(pedidos).toHaveLength(1);
+  });
+
   test('acusa uma página que não rola até o fim', async ({ page, context, guarda }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
@@ -522,8 +636,13 @@ test.describe('controle positivo', () => {
   // Os dois lados do limite de duas tentativas seguidas: o navegador que volta à âncora uma vez
   // desfaz só a primeira rolagem, e o percurso segue até o fim; a página que desfaz as duas
   // primeiras é acusada.
-  async function desfazerAsPrimeiras(pagina: Page, quantas: number): Promise<void> {
-    await pagina.evaluate((limite) => {
+  async function desfazerAsPrimeiras(
+    pagina: Page,
+    quantas: number,
+    umQuadroDepois = false,
+  ): Promise<void> {
+    const pedido = [quantas, umQuadroDepois] as const;
+    await pagina.evaluate(([limite, depois]) => {
       const alto = document.createElement('div');
       alto.style.height = '5000px';
       document.body.append(alto);
@@ -532,9 +651,11 @@ test.describe('controle positivo', () => {
       window.addEventListener('scroll', () => {
         if (window.scrollY === 0 || registro.desfeitas === limite) return;
         registro.desfeitas += 1;
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        const desfazer = () => window.scrollTo({ top: 0, behavior: 'instant' });
+        if (depois) requestAnimationFrame(desfazer);
+        else desfazer();
       });
-    }, quantas);
+    }, pedido);
   }
   const desfeitas = (pagina: Page) =>
     pagina.evaluate(() => (window as unknown as { desfeitas: number }).desfeitas);
@@ -570,6 +691,40 @@ test.describe('controle positivo', () => {
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
     expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
+  });
+
+  // Os mesmos dois lados na chegada a uma ilha, com o salto um quadro depois, como o do WebKit: quem
+  // confere cedo demais não o vê.
+  test('não acusa a página que desfaz só a primeira rolagem até a ilha', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await desfazerAsPrimeiras(page, 1, true);
+
+    await usarAIlhaDaSecao(page.locator('[data-ilha="contato"]'), {
+      acionar: 'button',
+      efeito: '[data-resultado]',
+    });
+
+    expect(await desfeitas(page), 'a primeira rolagem foi desfeita').toBe(1);
+  });
+
+  test('acusa a página que sempre desfaz a rolagem até a ilha, na segunda vez', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await desfazerAsPrimeiras(page, Infinity, true);
+
+    await expect(
+      usarAIlhaDaSecao(page.locator('[data-ilha="contato"]'), { efeito: 'button' }),
+    ).rejects.toThrow('a página ficou na ilha');
+    expect(await desfeitas(page), 'só duas rolagens').toBe(2);
   });
 
   test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {

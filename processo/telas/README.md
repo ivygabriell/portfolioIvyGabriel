@@ -8,7 +8,7 @@ A pessoa aprovou a página inteira em 2026-12-24, do topo ao rodapé, e decidiu 
 
 - **Original:** `topo-ab/v1.html`, um protótipo em HTML na pasta de agentes do FigCraft (`~/Documents/ArtCraft/Agents/FigCraft`). Ele tem a foto e o conteúdo real, por isso não entra neste repositório.
 - **Regras, componentes, contraste e movimento:** `design-system.md`.
-- **Tokens:** `tokens-identidade-nova.json`. O `tokens.json` ainda é o da "Bancada", que o código de hoje usa; a base da identidade nova troca os dois.
+- **Tokens:** `tokens.json`, igual ao que o código usa. O da "Bancada" está em `historico-2026-12-24/`.
 - **Telas que faltavam:** 768, menu aberto, 404, imagem de prévia e estados, aprovadas pela pessoa no mesmo dia (issue #188).
 - **Desenho editável:** "Site Ivy Gabriel.figcraft", na mesma pasta de agentes, páginas `D3 · Identidade`, `D3 · Telas` e `D3 · Estados`. As variáveis da identidade nova são a coleção `Tokens`; as da "Bancada" ficaram em `Tokens da Bancada (histórico)`.
 

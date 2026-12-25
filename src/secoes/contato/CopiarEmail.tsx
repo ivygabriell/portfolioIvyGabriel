@@ -39,7 +39,7 @@ export function CopiarEmail({ copiar, copiado, naoCopiado }: PropriedadesDoCopia
 
   return (
     <>
-      <button type="button" className="botao copiar-email-botao" onClick={() => void aoClicar()}>
+      <button type="button" className="botao" onClick={() => void aoClicar()}>
         {copiar}
       </button>
       {/* A região existe antes da mensagem: o leitor de tela só anuncia o que muda dentro dela. */}

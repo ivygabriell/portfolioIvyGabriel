@@ -1,50 +1,84 @@
+/* Uma linha de 68 px no celular e de 80 no desktop, que cresce quando a letra é grande. As pontas
+   dividem a sobra em partes iguais, e o que está entre elas fica no meio. */
 .cabecalho {
-  position: sticky;
+  position: relative;
+  /* Acima das peças do topo, que podem passar por baixo do menu aberto. */
   z-index: 1;
-  top: 0;
   display: flex;
   box-sizing: border-box;
-  min-height: var(--espaco-8);
+  min-height: 68px;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--espaco-4);
-  padding: var(--espaco-2) var(--margem);
-  background: var(--superficie-pagina);
+  padding: var(--espaco-3) var(--margem) 0;
+  gap: 0 var(--espaco-3);
 }
 
-/* Sem a ilha do menu, até 1023 px, os links das seções ficam no cabeçalho. Com a letra do
-   navegador (16 px), cabem na altura do botão que a ilha traz, e montar a ilha não mexe a
-   página. Com a letra maior, ocupam mais linhas, e um cabeçalho fixo cobriria a tela: ali ele
-   rola com a página.
+.cabecalho-direita {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
 
-   O seletor: o lugar do menu ([data-ilha='menu']) cujo filho ainda não tem data-estado, que o
-   Menu.tsx só põe depois de montar.
+/* No celular, o contato fica na lista do menu (Menu.css), e a disponibilidade, fora (R-01). */
+.cabecalho-contato,
+.cabecalho-estado {
+  display: none;
+}
 
-   O top: 16px - 1rem vale 0 com a letra de 16 px e fica negativo com ela maior. Um top
-   negativo de N px só gruda o cabeçalho depois de N px de rolagem, já fora da tela. Vezes
-   100000, cada px a mais de letra dá 100 mil px, mais que qualquer página do site: na prática,
-   nunca gruda. O min() segura em 0 quem usa letra menor que 16 px; sem ele, o top ficaria
-   positivo e empurraria o cabeçalho para baixo. */
-@media (width < 1024px) {
-  .cabecalho:has([data-ilha='menu'] > :not([data-estado])) {
-    top: min(0px, (16px - 1rem) * 100000);
+@media (width >= 1000px) {
+  .cabecalho {
+    min-height: 80px;
+    padding-top: 18px;
+  }
+
+  /* Sem espaço, este texto usa duas linhas, que cabem na altura do cabeçalho: a letra de reserva,
+     mais larga, não faz a página saltar quando a do site chega. */
+  .cabecalho-estado {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    color: var(--texto-secundario);
+    gap: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  .cabecalho-estado::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--texto-destaque-grande);
+    content: '';
+  }
+
+  .cabecalho-estado strong {
+    color: var(--texto-principal);
+    font-weight: var(--peso-negrito);
+  }
+
+  .cabecalho-contato {
+    display: inline-flex;
+    box-sizing: border-box;
+    min-height: 46px;
+    align-items: center;
+    padding: 0 var(--espaco-1) 0 20px;
+    border: var(--traco-fino) solid var(--borda-controle);
+    border-radius: var(--raio-pilula);
+    font-size: var(--tamanho-2);
+    font-weight: var(--peso-negrito);
+    gap: var(--espaco-3);
+    text-decoration: none;
   }
 }
 
-/* Quando o cabeçalho rola com a página, o link dele que recebe o foco para a 6 px da borda da
-   tela: é o lugar do anel de foco (3 px de traço, afastado 3 px). Na lista do menu aberto, a
-   margem soma com o scroll-padding dela (Menu.css): o link para a 14 px da borda da lista. */
-.cabecalho :is(a, button) {
-  scroll-margin-block: calc(var(--traco-forte) + 3px);
-}
-
-.cabecalho-nome {
-  display: inline-flex;
-  min-height: 24px;
-  align-items: center;
-  font-family: var(--fonte-nome);
-  font-size: var(--tamanho-3);
-  font-weight: var(--peso-negrito);
-  line-height: 1.2;
-  text-decoration: none;
+/* Entre 1000 e 1180 px não cabem as duas partes: fica a modalidade. */
+@media (1000px <= width < 1180px) {
+  .cabecalho-aberto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

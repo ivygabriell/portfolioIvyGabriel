@@ -10,8 +10,8 @@ import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
 const site = () => enderecoDe('previa');
-// O anel de foco: 3 px de traço, afastado 3 px.
-const ANEL = 6;
+// O anel de foco: 3 px de traço, afastado 4 px.
+const ANEL = 7;
 
 // Cada projeto do Playwright roda um caso diferente, como em tests/tela/estrutura.spec.ts.
 type Tamanho = 'celular' | 'tablet' | 'desktop';
@@ -24,8 +24,8 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
 // A largura do projeto e as bordas das quebras do CSS perto dela, de 320 a 1920 px.
 const LARGURAS = {
   celular: [320, 360, 767],
-  tablet: [768, 1023],
-  desktop: [1024, 1280, 1920],
+  tablet: [768, 999],
+  desktop: [1000, 1280, 1920],
 } as const;
 const LETRAS = ['16px', '20px', '32px'] as const;
 const SECAO = 'section[aria-labelledby="projetos"]';
@@ -190,26 +190,25 @@ test.describe('botão "Detalhes"', () => {
     await expect(segundo.locator('details')).toHaveAttribute('open');
   });
 
-  // O foco que chega com o botão já à vista, perto do cabeçalho: o Firefox só rola quando sobra
-  // menos de uma linha dele abaixo da folga, e o anel ficaria embaixo do cabeçalho (WCAG 2.4.11).
-  // Devolve os lugares de onde o botão não saiu para baixo do cabeçalho com lugar para o anel.
+  // O foco que chega com o botão cortado no alto da tela: o Firefox só rola quando sobra menos de
+  // uma linha dele à vista, e o anel ficaria fora (WCAG 2.4.11). Devolve os lugares de onde o botão
+  // não desceu até caber com o anel.
   async function focosCobertos(pagina: Page): Promise<string[]> {
     return pagina
       .locator(`${PROJETOS} summary`)
       .first()
       .evaluate(async (botao: HTMLElement, anel) => {
-        const pe = document.querySelector('header')?.getBoundingClientRect().bottom ?? NaN;
         const topo = () => botao.getBoundingClientRect().top;
         // O WebKit só rola até quem recebeu o foco no quadro seguinte.
         const doisQuadros = () =>
           new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto)));
         const cobertos: string[] = [];
-        for (let lugar = pe - 48; lugar < pe + 32; lugar += 2) {
+        for (let lugar = -48; lugar < 32; lugar += 2) {
           botao.blur();
           window.scrollBy({ top: topo() - lugar, behavior: 'instant' });
           botao.focus();
           await doisQuadros();
-          if (topo() < pe + anel) cobertos.push(`de ${lugar} px parou em ${topo()} px`);
+          if (topo() < anel - 0.5) cobertos.push(`de ${lugar} px parou em ${topo()} px`);
         }
         return cobertos;
       }, ANEL);
@@ -224,7 +223,7 @@ test.describe('botão "Detalhes"', () => {
     await pagina.goto(`${site()}/pt/`);
   }
 
-  test('o botão que recebe o foco perto do cabeçalho aparece inteiro, com o anel', async ({
+  test('o botão que recebe o foco no alto da tela aparece inteiro, com o anel', async ({
     page,
   }) => {
     await abrirBaixo(page);
@@ -232,11 +231,8 @@ test.describe('botão "Detalhes"', () => {
     expect(await focosCobertos(page)).toEqual([]);
   });
 
-  test('controle: acusa o botão que recebe o foco e fica embaixo do cabeçalho', async ({
-    page,
-  }) => {
+  test('controle: acusa o botão que recebe o foco e fica cortado', async ({ page }) => {
     await abrirBaixo(page);
-    await acrescentarRegra(page, 'html { scroll-padding-top: 0 !important }');
     await acrescentarRegra(page, '.projetos-botao { scroll-margin-top: 0 !important }');
 
     expect(await focosCobertos(page)).not.toEqual([]);
@@ -283,7 +279,7 @@ type Caixa = { nome: string; x: number; y: number; largura: number; altura: numb
 async function caixasDaSecao(pagina: Page, folgaDoAnel = ANEL): Promise<Caixa[]> {
   return pagina
     .locator(
-      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .inicio-frase, .projetos-estado, .projetos-linha, .projetos-planejada, .projetos-sem-demonstracao)`,
+      `${SECAO} :is(h2, h3, li, dt, dd, summary, a, .secao-frase, .projetos-estado, .projetos-linha, .projetos-planejada, .projetos-sem-demonstracao)`,
     )
     .evaluateAll(
       (elementos, anel) =>
@@ -380,7 +376,7 @@ test.describe('nada transborda nem se cobre', () => {
 
   test('uma palavra longa quebra dentro do projeto', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 320, tablet: 768, desktop: 1024 }),
+      width: doProjeto({ celular: 320, tablet: 768, desktop: 1000 }),
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
@@ -398,7 +394,7 @@ test.describe('nada transborda nem se cobre', () => {
 
   test('controle: acusa o texto que passa da linha do projeto', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1024, tablet: 360, desktop: 768 }),
+      width: doProjeto({ celular: 1000, tablet: 360, desktop: 768 }),
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
@@ -412,7 +408,7 @@ test.describe('nada transborda nem se cobre', () => {
 
   test('controle: acusa o link embaixo do botão', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1280, tablet: 1023, desktop: 768 }),
+      width: doProjeto({ celular: 1280, tablet: 999, desktop: 768 }),
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
@@ -425,7 +421,7 @@ test.describe('nada transborda nem se cobre', () => {
 
   test('controle: acusa o link em que só o anel do foco encosta no do botão', async ({ page }) => {
     await page.setViewportSize({
-      width: doProjeto({ celular: 1280, tablet: 1023, desktop: 768 }),
+      width: doProjeto({ celular: 1280, tablet: 999, desktop: 768 }),
       height: 900,
     });
     await page.goto(`${site()}/pt/`);
@@ -488,7 +484,7 @@ test.describe('acessibilidade da seção', () => {
       desktop: '.projetos-rotulo',
     });
     await page.goto(`${site()}/pt/`);
-    await acrescentarRegra(page, `${classe} { color: var(--borda-linha) }`);
+    await acrescentarRegra(page, `${classe} { color: var(--superficie-recuo) }`);
 
     expect((await analisar(page)).violations.map(({ id }) => id)).toEqual(['color-contrast']);
   });

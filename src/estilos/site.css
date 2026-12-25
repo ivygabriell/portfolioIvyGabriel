@@ -4,14 +4,26 @@
 @import './fontes.css';
 @import './base.css';
 @import './comuns.css';
-@import '../ilhas/CopiarEmail.css';
+@import '../bots/Bot.css';
 @import '../ilhas/Menu.css';
 @import '../paginas/Cabecalho.css';
 @import '../paginas/Idiomas.css';
 @import '../paginas/Inicio.css';
+@import '../paginas/Marca.css';
 @import '../paginas/NaoEncontrada.css';
 @import '../paginas/Raiz.css';
 @import '../paginas/Rodape.css';
+@import '../secoes/Secao.css';
+@import '../secoes/topo/Topo.css';
+@import '../secoes/projetos/Projetos.css';
+@import '../secoes/ecossistema/Ecossistema.css';
+@import '../secoes/quem-constroi/QuemConstroi.css';
+@import '../secoes/habilidades/Habilidades.css';
+@import '../secoes/experiencia/Experiencia.css';
+@import '../secoes/sobre/Sobre.css';
+@import '../secoes/certificacoes/Certificacoes.css';
+@import '../secoes/contato/Contato.css';
+@import '../secoes/contato/CopiarEmail.css';
 /* Só a imagem de prévia do link usa estas duas, até a imagem nova (issue #202). */
 @import '../pecas/API.css';
 @import '../pecas/PecaTela.css';

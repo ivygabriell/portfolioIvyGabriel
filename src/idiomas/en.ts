@@ -32,11 +32,15 @@ export const en: Textos = {
   lang: 'en',
   secoes: {
     projetos: 'Projects',
+    ecossistema: 'Ecosystem',
+    'quem-constroi': 'Who builds',
     habilidades: 'Skills',
     experiencia: 'Experience',
     'sobre-mim': 'About me',
+    certificacoes: 'Certifications',
     contato: 'Contact',
   },
+  cabecalho: { aberto: 'Open to work' },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
   topo: { curriculo: 'Résumé (PDF)' },
@@ -70,7 +74,6 @@ export const en: Textos = {
     lugar: 'place',
     verPost: 'See the post',
     sobreOPremio: 'about the award',
-    certificacoes: 'Certifications',
     horas: (quantas) =>
       `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
   },

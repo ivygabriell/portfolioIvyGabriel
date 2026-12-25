@@ -1,7 +1,8 @@
 // A página não encontrada de um idioma (R-30). Não tem ilha: funciona igual sem JavaScript.
-import { INICIO, OUTRO, TEXTOS } from '../idiomas/textos';
+import { INICIO, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 import { Cabecalho } from './Cabecalho';
+import { LinkDaMarca } from './Marca';
 
 interface Propriedades {
   idioma: Idioma;
@@ -14,10 +15,8 @@ export function NaoEncontrada({ idioma, nome, temProjetos }: Propriedades) {
   const textos = TEXTOS[idioma].naoEncontrada;
   return (
     <>
-      <Cabecalho idioma={idioma} idiomas={[OUTRO[idioma]]}>
-        <a className="cabecalho-nome" href={INICIO[idioma]}>
-          {nome}
-        </a>
+      <Cabecalho idioma={idioma}>
+        <LinkDaMarca nome={nome} href={INICIO[idioma]} />
       </Cabecalho>
       <main className="nao-encontrada">
         <p className="nao-encontrada-numero" aria-hidden="true">

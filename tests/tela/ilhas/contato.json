@@ -1,0 +1,4 @@
+{
+  "acionar": "button",
+  "efeito": "[role='status']:is([data-resultado='copiado'], [data-resultado='nao-copiado'])"
+}

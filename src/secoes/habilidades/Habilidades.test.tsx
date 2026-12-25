@@ -104,7 +104,7 @@ describe('categorias e itens (R-11)', () => {
     const pagina = await abrir('pt', conteudo);
 
     expect(textos(pagina, 'h3')).toEqual(['Servidores', 'Interfaces']);
-    expect(pagina.querySelectorAll('section')).toHaveLength(2);
+    expect(pagina.querySelectorAll('section section')).toHaveLength(2);
   });
 
   it('mostra como texto um item que parece HTML', async () => {
@@ -119,15 +119,15 @@ describe('categorias e itens (R-11)', () => {
 });
 
 describe('estrutura de cada categoria', () => {
-  it('cada categoria é uma section com h3 e uma lista dos itens, sem nada que receba o foco', async () => {
+  it('cada categoria é uma section com h3 e uma lista dos itens, sem nada na ordem do Tab', async () => {
     const conteudo = await com([BACK], [['Java', 'back-end']]);
 
     const pagina = await abrir('pt', conteudo);
-    const categoria = pagina.querySelector('section');
+    const categoria = pagina.querySelector('section section');
 
     expect(categoria?.querySelector('h3')?.textContent).toBe('Servidores');
     expect(textos(categoria ?? pagina, 'ul > li')).toEqual(['Java']);
-    expect(pagina.querySelectorAll('a, button, input, [tabindex]')).toHaveLength(0);
+    expect(pagina.querySelectorAll('a, button, input, [tabindex]:not(h2)')).toHaveLength(0);
   });
 
   it.each([

@@ -107,14 +107,8 @@ test.describe('as fontes na raiz', () => {
     await page.goto(`${site()}/`);
 
     await expect.poll(() => [...new Set(pedidas)], 'páginas que pediram fontes').toEqual(['/']);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS(
-      'font-family',
-      /Bricolage Grotesque/,
-    );
-    await expect(page.getByRole('link', { name: 'English' })).toHaveCSS(
-      'font-family',
-      /Atkinson Hyperlegible Next/,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Figtree/);
+    await expect(page.getByRole('link', { name: 'English' })).toHaveCSS('font-family', /Figtree/);
   });
 });
 
@@ -160,10 +154,10 @@ async function afirmarASecaoNaTela(pagina: Page, ancora: string, titulo: string)
   await expect(pagina.getByRole('heading', { name: titulo })).toBeFocused();
   await expect(pagina.getByRole('heading', { name: titulo })).toBeInViewport();
   await expect(pagina.getByRole('heading', { level: 1 })).not.toBeInViewport();
-  await expect.poll(() => alturaNaTela(pagina, ancora), 'a seção no lugar da âncora').toBe(96);
+  await expect.poll(() => alturaNaTela(pagina, ancora), 'a seção no lugar da âncora').toBe(32);
 }
 
-// Os 96 px do desenho: 64 do cabeçalho e 32 de folga (base.css).
+// Os 32 px de respiro acima do título (base.css).
 const alturaNaTela = (pagina: Page, id: string) =>
   pagina.evaluate(
     (id) => Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? NaN),
@@ -216,7 +210,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
       await rota.fallback();
     });
     await pagina.addInitScript(() => {
-      const LETRAS = ['--fonte-nome', '--fonte-texto'];
+      const LETRAS = ['--fonte-texto'];
       const tirar = () => {
         for (const letra of LETRAS) document.documentElement.style.setProperty(letra, 'serif');
       };
@@ -242,7 +236,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     });
     return async () => {
       const altura = () => pagina.evaluate(() => document.documentElement.scrollHeight);
-      await expect.poll(() => pedidas.length, 'as quatro letras do site pedidas').toBe(4);
+      await expect.poll(() => pedidas.length, 'a letra do site pedida').toBe(1);
       await expect(pagina.locator('html'), 'nenhuma letra pedida antes da carga').toHaveAttribute(
         'data-letras-na-carga',
         'sem pedido',
