@@ -53,10 +53,19 @@ export function Bot({ cor, tamanho }: { cor: CorDoBot; tamanho: TamanhoDoBot }) 
   );
 }
 
-/** Só os olhos, para o rosto que é a seção inteira (Contato). Ocupa a largura de quem o contém. */
+/**
+ * Só os olhos, para o rosto que é a seção inteira (Contato). Ocupa a largura de quem o contém. O
+ * "slice" deixa o desenho do tamanho da largura, com os olhos no meio, quando a altura é menor.
+ */
 export function Olhos({ cor }: { cor: CorDoBot }) {
   return (
-    <svg className={`bot bot-cor-${cor}`} viewBox="0 0 200 200" aria-hidden="true" data-bot="">
+    <svg
+      className={`bot bot-cor-${cor}`}
+      viewBox="0 0 200 200"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      data-bot=""
+    >
       <ParDeOlhos />
     </svg>
   );
