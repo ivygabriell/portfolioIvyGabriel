@@ -13,6 +13,10 @@
   position: absolute;
   inset: 0;
   fill: var(--texto-principal);
+
+  /* Sem isto, o Chromium do Linux arredonda a largura de cada letra, e a conta que encolhe o nome
+     erra por alguns px. */
+  text-rendering: geometricprecision;
 }
 
 /* Quase sem apertar as letras, como no desenho desta imagem; no topo do site, elas são apertadas. */

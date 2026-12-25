@@ -1,6 +1,6 @@
 // Abre o desenho da imagem de prévia (R-07) no Chromium, com os tokens, a letra e o bot do site, e
-// confere se tudo cabe. Quem grava a foto é o scripts/imagem-de-previa.mjs. O HTML vem de
-// src/previa/desenhar.tsx.
+// confere se cada texto cabe na largura dele. Quem grava a foto é o scripts/imagem-de-previa.mjs. O
+// HTML vem de src/previa/desenhar.tsx.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALTURA, LARGURA } from './png-da-previa.mjs';
@@ -35,7 +35,7 @@ function responder(rota, html, publico) {
 
 /**
  * A página com o desenho pronto para a foto. Falha se a letra do site não carregar ou se um texto
- * não couber no lugar dele.
+ * não couber na largura dele.
  * @param {import('@playwright/test').Browser} navegador
  * @param {string} html
  * @param {string} publico a pasta de onde sai a letra
@@ -45,7 +45,7 @@ export async function abrirDesenho(navegador, html, publico = 'public') {
   await pagina.route('**/*', (rota) => responder(rota, html, publico));
   await pagina.goto(PAGINA);
 
-  // Sem esta conferência, a letra que falta seria trocada por outra sem aviso.
+  // Sem esta conferência, um arquivo de letra que falta seria trocado por outra letra sem aviso.
   const semLetra = await pagina.locator('html').evaluate(async ({ ownerDocument }) => {
     await ownerDocument.fonts.ready;
     return [...ownerDocument.fonts]

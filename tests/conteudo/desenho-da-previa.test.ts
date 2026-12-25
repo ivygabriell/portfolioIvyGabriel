@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { abrirDesenho } from '../../scripts/desenho-da-previa.mjs';
 import { lerImagensDaPrevia } from '../../scripts/png-da-previa.mjs';
 import type { Site } from '../../src/conteudo/esquemas';
@@ -14,7 +14,7 @@ import { htmlDaImagem } from '../../src/previa/desenhar';
 import { copiarProjeto } from '../apoio/projeto';
 
 const TOPO = {
-  nome: 'Ivi Gabriel',
+  nome: 'Ari Santos',
   titulo: { pt: 'Full Stack Developer', en: 'Full Stack Developer' },
   nivel: { pt: 'júnior', en: 'junior' },
   tecnologias: ['Java', 'React'],
@@ -43,10 +43,21 @@ const RESTO = '.imagem-de-previa-resto';
 
 describe('o nome na imagem', () => {
   it('um nome do tamanho do real fica com as medidas do desenho', async () => {
-    const pagina = await abrir({ nome: 'Ivi Gabriel' });
+    const pagina = await abrir({ nome: 'Ari Santos' });
 
     expect((await medir(pagina, PRIMEIRO)).letra).toBe(318);
     expect((await medir(pagina, RESTO)).letra).toBe(262);
+  });
+
+  it('as linhas ficam na altura do desenho, uma embaixo da outra', async () => {
+    const pagina = await abrir({});
+    const alturas = await pagina
+      .locator('.imagem-de-previa-textos text')
+      .evaluateAll((textos) =>
+        (textos as SVGTextElement[]).map((texto) => texto.getStartPositionOfChar(0).y),
+      );
+
+    expect(alturas).toEqual([290, 522, 580, 579]);
   });
 
   it('um nome curto não cresce além do desenho', async () => {
@@ -90,6 +101,14 @@ describe('o nome na imagem', () => {
     expect(separado.letra).toBeCloseTo(junto.letra, 1);
   });
 
+  it('uma letra que a fonte do site não tem também é medida, e a linha cabe', async () => {
+    const pagina = await abrir({ nome: 'Ari Владимирович' });
+    const resto = await medir(pagina, RESTO);
+
+    expect(resto.letra).toBeLessThan(262);
+    expect(resto.right).toBeLessThanOrEqual(1141);
+  });
+
   it('um nome de uma palavra só não deixa uma linha vazia', async () => {
     const pagina = await abrir({ nome: 'Ivo' });
 
@@ -114,17 +133,18 @@ describe('o que não cabe para o comando', () => {
 
   it('a letra do site que não chega, em vez de desenhar com outra', async () => {
     const semLetra = mkdtempSync(join(tmpdir(), 'sem-letra-'));
+    onTestFinished(() => rmSync(semLetra, { recursive: true }));
 
     await expect(abrirDesenho(navegador, htmlDaImagem(TOPO, 'pt'), semLetra)).rejects.toThrow(
       'a letra do site não carregou: Figtree',
     );
-    rmSync(semLetra, { recursive: true });
   });
 });
 
 describe('npm run imagem-de-previa', () => {
   it('grava a imagem de cada idioma, na medida e com até 300 KB', () => {
     const projeto = copiarProjeto();
+    onTestFinished(projeto.remover);
     cpSync('tests/fixtures/conteudo', join(projeto.raiz, 'conteudo'), { recursive: true });
     const velha = readFileSync(join(projeto.raiz, 'public/midia/previa-pt.png'));
 
@@ -137,6 +157,5 @@ describe('npm run imagem-de-previa', () => {
     expect(imagens.pt?.textos).toMatch(/^Pessoa Fictícia\n/);
     expect(imagens.en?.textos).toMatch(/remote or hybrid$/);
     expect(readFileSync(join(projeto.raiz, 'public/midia/previa-pt.png'))).not.toEqual(velha);
-    projeto.remover();
   });
 });
