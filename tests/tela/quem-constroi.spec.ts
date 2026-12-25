@@ -85,7 +85,7 @@ const acompanharAQueda = (pagina: Page) =>
       // Os quatro cantos da tinta, a partir do centro da letra, que não muda quando ela gira.
       const cantos = [-tinta.actualBoundingBoxLeft, tinta.actualBoundingBoxRight].flatMap((x) =>
         [linha - tinta.actualBoundingBoxAscent, linha + tinta.actualBoundingBoxDescent].map(
-          (y) => new DOMPoint(x - tinta.width / 2, y),
+          (y) => ({ x: x - tinta.width / 2, y }),
         ),
       );
       return { letra, cantos };
@@ -109,9 +109,10 @@ const acompanharAQueda = (pagina: Page) =>
         if (letra.style.transform.includes('rotate(90deg)')) deitadas.add(letra);
         const caixa = letra.getBoundingClientRect();
         const centro = caixa.x + caixa.width / 2;
-        const { a, b, c, d } = new DOMMatrix(getComputedStyle(letra).transform);
+        // Só o giro: o deslocamento já está no centro.
+        const { a, c } = new DOMMatrix(getComputedStyle(letra).transform);
         for (const canto of cantos) {
-          const x = centro + canto.matrixTransform(new DOMMatrix([a, b, c, d, 0, 0])).x;
+          const x = centro + a * canto.x + c * canto.y;
           cortada = Math.max(cortada, -x, x - documento.clientWidth);
         }
       }
