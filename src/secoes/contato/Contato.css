@@ -266,10 +266,15 @@
   pointer-events: none;
 }
 
+/* O desenho tem a largura do bot inteiro e só a altura daqui (o "slice" do Bot.tsx), e acaba no fim da
+   seção. Mais alto, ficaria por cima do rodapé: quem o cortaria é o clip da seção, que o axe não
+   conhece, e o contraste dos textos de lá ficaria sem medida. */
 .contato-olhos > svg {
   position: absolute;
-  top: calc(min(25vw, 140px) - var(--lado) / 2);
+  top: 0;
   left: calc(50% - var(--lado) / 2);
+  overflow: visible;
+  height: 100%;
 }
 
 /* O traço arredonda os cantos do contorno, que neste tamanho aparecem. */
@@ -340,6 +345,7 @@
   }
 
   .contato-olhos > svg {
-    top: calc(16 * var(--u) - var(--lado) / 2);
+    top: calc(2 * var(--u));
+    height: calc(28 * var(--u));
   }
 }
