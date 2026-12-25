@@ -42,7 +42,6 @@ const LETREIRO: PropriedadesDoLetreiro = {
 type Entrada = { target: Element; isIntersecting: boolean };
 let vigias: { avisar: (entradas: Entrada[]) => void; alvos: Set<Element> }[];
 let sobOMouse: Element | null;
-let compensaARolagem: boolean;
 
 function porNaTela(...aVista: Element[]): void {
   act(() => {
@@ -60,7 +59,6 @@ function porNaTela(...aVista: Element[]): void {
 beforeEach(() => {
   vigias = [];
   sobOMouse = null;
-  compensaARolagem = true;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -84,7 +82,6 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
-  vi.stubGlobal('CSS', { supports: () => compensaARolagem });
   document.elementFromPoint = () => sobOMouse;
 });
 
@@ -344,23 +341,6 @@ it('não fecha o detalhe em que está o foco', async () => {
 
   expect(abertos()).toEqual(TODOS);
 });
-
-it.each([
-  ['acima', -10, TODOS],
-  ['abaixo', 900, ['Loja']],
-] as const)(
-  'no navegador que não compensa a rolagem, com a lista %s da tela',
-  async (_, pe, ficam) => {
-    compensaARolagem = false;
-    await abrir();
-    const lista = document.querySelector('.projetos-lista') as HTMLElement;
-    lista.getBoundingClientRect = () => ({ bottom: pe }) as DOMRect;
-
-    porNaTela();
-
-    expect(abertos()).toEqual(ficam);
-  },
-);
 
 it('há sempre um disco só, com a ilustração e as cores do projeto aberto', async () => {
   const cores = () =>

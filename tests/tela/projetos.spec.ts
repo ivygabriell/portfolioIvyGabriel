@@ -322,88 +322,95 @@ test.describe('um aberto por vez', () => {
 });
 
 test.describe('o letreiro se arruma sem mover o que se lê', () => {
-  // Quem abre a página no contato e sobe. Devolve o maior salto de um texto à vista, em px, e se o
-  // letreiro fechou acima da tela.
-  async function subirDoContato(pagina: Page): Promise<{ salto: number; fechou: boolean }> {
-    await pagina.emulateMedia({ reducedMotion: 'reduce' });
-    await pagina.setViewportSize({ width: doProjeto(NO_PROJETO), height: 500 });
-    await pagina.goto(`${site()}/pt/#contato`, { waitUntil: 'load' });
-    await expect(pagina.locator('.projetos-botao'), 'a ilha ainda está longe').toHaveCount(0);
-    return pagina.evaluate(async () => {
-      const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
-      const lista = document.querySelector('.projetos-lista') as HTMLElement;
-      const pe = () => lista.getBoundingClientRect().bottom;
-      const textos = [...document.querySelectorAll('main :is(h2, h3, p, li, a)')];
-      const altura = lista.offsetHeight;
-      let salto = 0;
-      let fechou = false;
-      while (pe() < window.innerHeight) {
-        const texto = textos.find((um) => {
-          const { top, bottom } = um.getBoundingClientRect();
-          return top >= 0 && bottom <= window.innerHeight - 60 && um.checkVisibility();
-        });
-        const antes = texto?.getBoundingClientRect().top ?? 0;
-        window.scrollBy({ top: -60, behavior: 'instant' });
-        // A uma tela de distância, o arquivo é pedido: espera a ilha montar, ainda acima da tela.
-        if (pe() > 60 - window.innerHeight)
-          while (!lista.querySelector('.projetos-botao')) await quadro();
-        // O tempo de o vigia avisar e de o navegador compensar.
-        for (let vez = 0; vez < 3; vez += 1) await quadro();
-        const agora = texto?.getBoundingClientRect().top ?? 0;
-        if (texto) salto = Math.max(salto, Math.abs(agora - antes - 60));
-        fechou ||= pe() <= 0 && lista.offsetHeight < altura;
-      }
-      return { salto, fechou };
+  // O arquivo da seção fica preso até o teste soltar.
+  async function segurarOArquivo(
+    pagina: Page,
+  ): Promise<{ pedido: Promise<true>; soltar: () => void }> {
+    const { promise: solto, resolve: soltar } = Promise.withResolvers<true>();
+    const { promise: pedido, resolve: pedir } = Promise.withResolvers<true>();
+    await pagina.route(ARQUIVO, async (rota) => {
+      pedir(true);
+      await solto;
+      await rota.continue();
     });
+    return { pedido, soltar: () => soltar(true) };
+  }
+  // Os quadros de o vigia avisar, o React desenhar e o navegador rolar.
+  const assentar = async (pagina: Page) => {
+    for (let vez = 0; vez < 3; vez += 1) await quadros(pagina);
+  };
+  const alturaDoContato = (pagina: Page) =>
+    pagina.evaluate(() => document.getElementById('contato')?.getBoundingClientRect().top ?? NaN);
+
+  /**
+   * A rede lenta: o arquivo é pedido com a página no alto e só chega com a pessoa já no contato.
+   * Devolve onde o título dele estava na tela.
+   */
+  async function chegarAoContatoAntesDoArquivo(pagina: Page): Promise<number> {
+    await pagina.emulateMedia({ reducedMotion: 'reduce' });
+    await pagina.setViewportSize(
+      doProjeto({
+        celular: { width: 360, height: 740 },
+        tablet: { width: 768, height: 600 },
+        desktop: { width: 1280, height: 500 },
+      }),
+    );
+    const { pedido, soltar } = await segurarOArquivo(pagina);
+    // Sem esperar o load, que o arquivo preso segura.
+    await pagina.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await pedido;
+    // Pelo estado: antes do load, a promessa document.fonts.ready às vezes não termina no WebKit.
+    await expect.poll(() => pagina.evaluate(() => document.fonts.status)).toBe('loaded');
+    await pagina
+      .locator('#contato')
+      .evaluate((titulo) => titulo.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await assentar(pagina);
+    const antes = await alturaDoContato(pagina);
+    expect(antes, 'o contato está à vista').toBeGreaterThanOrEqual(0);
+    soltar();
+    await expect(pagina.locator('.projetos-botao')).toHaveCount(4);
+    await assentar(pagina);
+    return antes;
   }
 
-  test('ao subir do contato, os projetos fecham acima da tela, e nada à vista salta', async ({
-    page,
-  }) => {
-    const { salto, fechou } = await subirDoContato(page);
+  // O WebKit não compensa a página que encurta mais do que resta abaixo da tela: ele para no fim
+  // dela, e o contato sairia do lugar.
+  test('o arquivo que chega com a pessoa no contato não move o contato', async ({ page }) => {
+    const antes = await chegarAoContatoAntesDoArquivo(page);
 
-    expect(fechou).toBe(true);
-    expect(salto).toBeLessThanOrEqual(1);
-  });
-
-  // O Safari antigo não compensa a rolagem: aqui o navegador deixa de compensar, e o site ouve dele
-  // que sim ou que não.
-  const semAncora = (pagina: Page, oNavegadorDiz: boolean) =>
-    pagina.addInitScript((diz) => {
-      const supports = CSS.supports.bind(CSS) as (...partes: string[]) => boolean;
-      CSS.supports = (...partes: string[]) =>
-        partes[0] === 'overflow-anchor' ? diz : supports(...partes);
-      document.addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.setProperty('overflow-anchor', 'none');
-      });
-    }, oNavegadorDiz);
-
-  test('no navegador que não compensa a rolagem, eles esperam, e nada salta', async ({ page }) => {
-    await semAncora(page, false);
-
-    const { salto, fechou } = await subirDoContato(page);
-
-    expect(fechou).toBe(false);
-    expect(salto).toBeLessThanOrEqual(1);
+    expect(await alturaDoContato(page)).toBeCloseTo(antes, 1);
     expect(await abertos(page)).toEqual([0, 1, 2, 3]);
   });
 
-  test('controle: sem compensação nenhuma, o texto salta', async ({ page }) => {
-    await semAncora(page, true);
+  test('controle: a página que encurta acima da tela, sem compensação, move o contato', async ({
+    page,
+  }) => {
+    const antes = await chegarAoContatoAntesDoArquivo(page);
+    await acrescentarRegra(page, 'html { overflow-anchor: none }');
+    await acrescentarRegra(page, '.projetos-lista { height: 300px; overflow: hidden }');
+    await assentar(page);
 
-    expect((await subirDoContato(page)).salto).toBeGreaterThan(100);
+    expect(Math.abs((await alturaDoContato(page)) - antes)).toBeGreaterThan(50);
+  });
+
+  test('quem sobe do contato vê todos abertos, até passar acima da lista', async ({ page }) => {
+    await chegarAoContatoAntesDoArquivo(page);
+    const pe = (alvo: Locator) => alvo.evaluate((um) => um.getBoundingClientRect().bottom);
+    const ultimo = page.locator(PROJETOS).last();
+    await ultimo.evaluate((um) => um.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await assentar(page);
+    expect(await pe(ultimo), 'a lista está na tela').toBeGreaterThan(0);
+    expect(await abertos(page)).toEqual([0, 1, 2, 3]);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+
+    await expect.poll(() => abertos(page)).toEqual([0]);
   });
 
   test('quem chega com os detalhes na tela os lê até sair dela', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // O arquivo só chega com o último projeto já na tela.
-    let soltar = () => {};
-    const solto = new Promise<void>((pronto) => (soltar = pronto));
-    await page.route(ARQUIVO, async (rota) => {
-      await solto;
-      await rota.continue();
-    });
-    // Sem esperar o load, que o arquivo preso segura.
+    const { soltar } = await segurarOArquivo(page);
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
     await levarAoMeio(page.locator(PROJETOS).nth(2));
     soltar();
@@ -414,6 +421,10 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     expect((await analisar(page)).violations, 'com todos abertos').toEqual([]);
 
     await page.evaluate(() => window.scrollTo({ top: 1e6, behavior: 'instant' }));
+    await assentar(page);
+    expect(await abertos(page), 'acima da tela, eles esperam').toEqual([0, 1, 2, 3]);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect.poll(() => abertos(page)).toEqual([0]);
   });
 });

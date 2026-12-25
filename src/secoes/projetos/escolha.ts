@@ -34,19 +34,14 @@ function manterNaTela(lista: Lista, escolhido: number): void {
   if (topo < RESPIRO) window.scrollBy({ top: topo - RESPIRO });
 }
 
-/**
- * Fechar o que está acima da tela encurta a página por cima. O navegador compensa a rolagem, menos
- * o Safari antigo: nele, a lista espera ficar abaixo da tela.
- * https://developer.mozilla.org/docs/Web/CSS/overflow-anchor
- */
-function podeFechar(lista: HTMLElement): boolean {
-  const acima = lista.getBoundingClientRect().bottom <= 0;
-  // O link com o foco sumiria debaixo de quem anda pelo teclado.
-  const foco = document.activeElement?.closest(
-    '.projetos-item:not(:first-child) .projetos-detalhe',
-  );
-  return !foco && (!acima || CSS.supports('overflow-anchor', 'auto'));
-}
+// O link com o foco sumiria debaixo de quem anda pelo teclado.
+const oFocoSumiria = () =>
+  document.activeElement?.closest('.projetos-item:not(:first-child) .projetos-detalhe') != null;
+
+// Fechar o que está acima da tela encurta a página por cima, e o que se lê sai do lugar: o navegador
+// que compensa a rolagem erra perto do fim da página. Por isso o vigia conta como à vista também o
+// que está acima da tela.
+const DA_TELA_PARA_CIMA = { rootMargin: '99999px 0px 0px' };
 
 // O tempo em que um clique ainda é o que vinha para o nome, em ms.
 const ESPERA = 700;
@@ -66,16 +61,16 @@ export function useEscolha(lista: Lista) {
     setAberto(projeto);
   }
 
-  // De todos abertos a um só: espera o que vai fechar, e o que vem depois, sair da tela.
+  // De todos abertos a um só: espera o que vai fechar, e o que vem depois, ficar abaixo da tela.
   useEffect(() => {
     if (aberto !== undefined) return;
-    const naTela = new Set<Element>();
+    const aVista = new Set<Element>();
     const vigia = new IntersectionObserver((entradas) => {
       for (const { target, isIntersecting } of entradas)
-        if (isIntersecting) naTela.add(target);
-        else naTela.delete(target);
-      if (naTela.size === 0 && lista.current && podeFechar(lista.current)) setAberto(0);
-    });
+        if (isIntersecting) aVista.add(target);
+        else aVista.delete(target);
+      if (aVista.size === 0 && !oFocoSumiria()) setAberto(0);
+    }, DA_TELA_PARA_CIMA);
     const [, segundo, ...resto] = achar(lista, '.projetos-item');
     const detalhe = segundo?.querySelector('.projetos-detalhe');
     if (detalhe) for (const alvo of [detalhe, ...resto]) vigia.observe(alvo);
