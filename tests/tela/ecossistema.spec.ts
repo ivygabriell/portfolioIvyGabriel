@@ -310,12 +310,14 @@ test.describe('viagem', () => {
     await abrirAViagem(page);
     const onde = () => page.evaluate(() => window.scrollY);
     const comeco = await onde();
+    // Em px inteiros: o Firefox guarda a posição com um erro de milésimos.
+    const andado = async () => Math.round((await onde()) - comeco);
 
     await page.mouse.move(100, 300);
     await page.mouse.wheel(0, 400);
-    await expect.poll(onde).toBe(comeco + 400);
+    await expect.poll(andado).toBe(400);
     await page.mouse.wheel(0, -150);
-    await expect.poll(onde).toBe(comeco + 250);
+    await expect.poll(andado).toBe(250);
 
     // Cada tecla anda quase uma tela, e nunca mais do que uma, nos dois sentidos.
     const parar = async () => {
