@@ -64,8 +64,9 @@ export const en: Textos = {
   },
   habilidades: {
     abertura: 'The pieces I build with.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
-    rede: 'linked in a network',
+    categorias: 'Categories',
+    baguncar: 'Mess it up',
+    montar: 'Build it all',
   },
   sobre: {
     acessos: 'Access granted',
