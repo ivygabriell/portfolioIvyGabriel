@@ -51,11 +51,10 @@ export const pt: Textos = {
     montar: 'Montar tudo',
   },
   sobre: {
-    acessos: 'Acessos liberados',
-    liberado: 'liberado',
+    frase: 'Acesso liberado.',
     ordinal: (colocacao) => `${colocacao}º`,
     lugar: 'lugar',
-    verPost: 'Ver o post',
+    verPost: 'Ver a publicação',
     sobreOPremio: 'sobre o prêmio',
     horas: (quantas) =>
       `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos.`,

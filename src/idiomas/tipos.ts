@@ -67,10 +67,8 @@ export interface Textos {
     readonly montar: string;
   };
   readonly sobre: {
-    /** O título da lista das soft skills. */
-    readonly acessos: string;
-    /** O estado de cada acesso, depois do nome. */
-    readonly liberado: string;
+    /** Ao lado do título: o crachá libera o acesso. */
+    readonly frase: string;
     /** A colocação do prêmio: "1º", "1st". */
     readonly ordinal: (colocacao: number) => string;
     readonly lugar: string;
