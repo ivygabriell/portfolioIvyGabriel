@@ -125,7 +125,7 @@ Depois de publicar: R-39 (sons), R-09 e R-13 (atividade no GitHub), filtros de p
   - **Campos que podem faltar:** nome, estado e resumo são obrigatórios. Tecnologias, ilustração, links e data de início são opcionais: o que falta some, sem rótulo vazio nem texto inventado.
   - Cada projeto tem um estado visível: `em início`, `em construção`, `concluído` ou `arquivado`. Sem repositório público, o projeto diz "código em breve". Sem demonstração, o link dela não aparece.
   - O projeto não traz uma linha sobre código gerado com IA (decisão da pessoa em 2026-12-24). O fluxo com IA aparece em "Quem constrói" (R-38), e o `README.md` diz o que a IA gerou neste site.
-  - **Nicho financeiro:** a abertura da seção diz que os projetos formam um sistema financeiro (pagamento, risco e banco). Os projetos dessa área vêm primeiro entre os destaques.
+  - **Nicho financeiro:** a abertura da seção diz quantos projetos formam um sistema financeiro, com a contagem tirada do conteúdo, e cita o método quando ele é uma parada do Ecossistema, como na página aprovada em 2026-12-24. Sem projeto dessa área, a frase some. Os projetos dessa área vêm primeiro entre os destaques.
   - As tecnologias de cada projeto são só as que ele usa de fato, ou as que a Ivy estuda marcadas como "planejada". Nada de tecnologia de exemplo que ela não use, como o Kafka da prévia de 2026-12-19.
   - Destaques primeiro; depois, do mais recente ao mais antigo, com desempate pelo título. Projeto sem data de início vem depois dos que têm.
   - Trabalho de freelance só cita o nome do cliente com o registro da autorização (data e forma); sem ele, o build falha.
