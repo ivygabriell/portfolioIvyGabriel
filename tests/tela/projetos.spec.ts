@@ -426,8 +426,8 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await assentar(page);
     expect(await abertos(page), 'os detalhes já estão na tela').toEqual([0, 1, 2, 3]);
     await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
-    // Põe o pé da lista, ou o da seção, 2 px acima da tela, e mede no mesmo passo, antes de o vigia
-    // avisar.
+    // Põe o pé da lista, ou o da seção, 2 px acima da tela, e mede no mesmo passo, antes de a
+    // página saber que a rolagem parou.
     const passarDe = (qual: 'lista' | 'secao') =>
       page.evaluate((qual) => {
         const lista = document.querySelector('.projetos-lista');
