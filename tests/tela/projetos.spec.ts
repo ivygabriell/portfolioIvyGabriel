@@ -269,7 +269,10 @@ test.describe('botão "Detalhes"', () => {
     await botao.click();
     await expect(projeto(page, FECHADO).locator('details')).toHaveAttribute('open');
 
-    expect(await lugar()).toEqual(antes);
+    const depois = await lugar();
+    // O Firefox arredonda a fração de outro jeito conforme o lugar na página.
+    for (const medida of ['left', 'width', 'height', 'alto'] as const)
+      expect(depois[medida], medida).toBeCloseTo(antes[medida], 1);
   });
 });
 

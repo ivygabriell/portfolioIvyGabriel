@@ -201,7 +201,8 @@ test.describe('a decolagem (R-06)', () => {
 
     await expect(voltar(page)).toHaveAttribute('data-pulando', 'true');
     const depois = await rodape(page).boundingBox();
-    expect(depois?.height).toBe(antes?.height);
+    // O Firefox arredonda a fração de outro jeito conforme o lugar na página.
+    expect(depois?.height).toBeCloseTo(antes?.height ?? NaN, 1);
   });
 });
 
