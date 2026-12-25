@@ -1,8 +1,8 @@
 // Prova da divisão do CI em jobs (issues #141 e #226): as verificações e os builds num job, os
 // testes de tela num job por projeto do Playwright e um job final, com o nome do check
-// obrigatório do ruleset, que só passa se todos os outros passaram. No GitHub, um job pulado conta como
-// sucesso para um check obrigatório; por isso o job final roda sempre (if: always()) e
-// confere cada resultado.
+// obrigatório do ruleset, que só passa se todos os outros passaram. No GitHub, um job pulado
+// conta como sucesso para um check obrigatório; por isso o job final roda sempre (if: always())
+// e confere cada resultado.
 // https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
 // https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context
 import { spawnSync } from 'node:child_process';

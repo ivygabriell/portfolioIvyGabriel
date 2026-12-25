@@ -126,13 +126,14 @@ describe('relator da tela: com TELA_PROJETO no CI, exatamente esse projeto', () 
     expect(r.erros).toContain('projeto sem nenhum teste rodado: firefox-celular');
   });
 
-  it('falha quando roda um projeto a mais', async () => {
+  it.each([
+    ['do mesmo motor', 'firefox-tablet'],
+    ['do mesmo tamanho, em outro motor', 'webkit-celular'],
+  ])('falha quando roda um projeto a mais, %s', async (_caso, outro) => {
     vi.stubEnv('TELA_PROJETO', 'firefox-celular');
-    const r = await rodar(['firefox-celular', 'firefox-tablet']);
+    const r = await rodar(['firefox-celular', outro]);
     expect(r.status).toBe('failed');
-    expect(r.erros).toContain(
-      'projeto fora deste job (TELA_PROJETO=firefox-celular): firefox-tablet',
-    );
+    expect(r.erros).toContain(`projeto fora deste job (TELA_PROJETO=firefox-celular): ${outro}`);
   });
 
   // Com os nove rodados, a única falha possível é a do valor.
