@@ -181,15 +181,29 @@ test.describe('parada', () => {
   });
 
   test('a ilha monta sem mudar a altura da seção', async ({ page }) => {
-    await abrirNaObra(page);
-    await expect(botao(page)).toBeVisible();
-    const montada = await secao(page).boundingBox();
-
-    await semScripts(page);
-    await page.reload();
+    // O arquivo da ilha fica preso até a seção parada ser medida.
+    const arquivo = '**/QuemConstroi.ilha-*.js';
+    let soltar = () => {};
+    const solto = new Promise<void>((resolver) => {
+      soltar = resolver;
+    });
+    await page.route(arquivo, async (rota) => {
+      await solto;
+      await rota.continue();
+    });
+    const pedido = page.waitForRequest(arquivo);
+    // Com um arquivo preso, o Firefox segura o load.
+    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await obra(page).scrollIntoViewIfNeeded();
+    await pedido;
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await expect(secao(page).getByRole('button')).toHaveCount(0);
+    const parada = await secao(page).boundingBox();
 
-    expect((await secao(page).boundingBox())?.height).toBe(montada?.height);
+    soltar();
+    await expect(botao(page)).toBeVisible();
+
+    expect((await secao(page).boundingBox())?.height).toBe(parada?.height);
   });
 });
 
