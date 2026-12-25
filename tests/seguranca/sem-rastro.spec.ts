@@ -191,7 +191,7 @@ async function percorrer(pagina: Page): Promise<void> {
         paradas = window.scrollY === antes ? paradas + 1 : 0;
         if (falta() > perto) {
           prazo = Infinity;
-          if (paradas === 2) return { noFim: false, ...medidas() };
+          if (paradas >= 2) return { noFim: false, ...medidas() };
         } else if (falta() > 0) {
           prazo = Math.min(prazo, performance.now() + espera);
           if (performance.now() >= prazo) return { noFim: false, ...medidas() };
@@ -756,6 +756,16 @@ test.describe('controle positivo', () => {
       'vezes que a rolagem parou antes do fim',
     ).toBe(3);
     expect(await faltaParaOFim(page), 'px até o fim').toBeLessThanOrEqual(0);
+  });
+
+  // A 41 px, logo antes da faixa em que o percurso insiste: ali, duas tentativas paradas acusam.
+  test('acusa na hora a página que para a 41 px do fim', async ({ page, context, guarda }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await segurarAntesDoFim(page, 41, 3);
+
+    await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
+    expect(await faltaParaOFim(page), 'px até o fim').toBe(41);
   });
 
   // A 1 px, a menor folga possível: quem aceitasse qualquer folga no fim deixaria esta passar.
