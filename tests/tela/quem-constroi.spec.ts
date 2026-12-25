@@ -68,26 +68,66 @@ const quadrosComMovimento = (pagina: Page, ms: number) =>
     return mexeram;
   }, ms);
 
-// Da queda ao fim do conserto, quadro a quadro: as letras que deitaram e o máximo que a página passou
-// da tela e andou de lado, com uma tentativa de rolar em cada quadro.
+// Rola até a obra e acompanha, quadro a quadro, da chegada ao fim do conserto: as letras que deitaram;
+// o máximo que a página passou da tela e andou de lado, com uma tentativa de rolar em cada quadro; e o
+// máximo que a tinta de uma letra passou da borda, porque o corte da seção a esconderia.
 const acompanharAQueda = (pagina: Page) =>
   secao(pagina).evaluate(async (raiz) => {
+    await document.fonts.ready;
     const documento = document.documentElement;
-    const letras = [...raiz.querySelectorAll<HTMLElement>('[data-conserta]')];
+    const lapis = document.createElement('canvas').getContext('2d');
+    if (!lapis) throw new Error('sem canvas');
+    const letras = [...raiz.querySelectorAll<HTMLElement>('[data-conserta]')].map((letra) => {
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(letra);
+      lapis.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const tinta = lapis.measureText(letra.dataset.letra ?? '');
+      const linha = (tinta.fontBoundingBoxAscent - tinta.fontBoundingBoxDescent) / 2;
+      // Os quatro cantos da tinta, a partir do centro da letra, que não muda quando ela gira.
+      const cantos = [-tinta.actualBoundingBoxLeft, tinta.actualBoundingBoxRight].flatMap((x) =>
+        [linha - tinta.actualBoundingBoxAscent, linha + tinta.actualBoundingBoxDescent].map(
+          (y) => new DOMPoint(x - tinta.width / 2, y),
+        ),
+      );
+      return { letra, cantos };
+    });
+    const noAr = () => letras.some(({ letra }) => letra.style.transform);
+
     const deitadas = new Set<HTMLElement>();
     let sobra = 0;
     let rolou = 0;
-    while (deitadas.size < letras.length || letras.some((letra) => letra.style.transform)) {
+    let cortada = -Infinity;
+    let caiu = false;
+    // Direto: suave, a rolagem seria interrompida pela tentativa de rolar de lado.
+    raiz
+      .querySelector('.quem-constroi-obra')
+      ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Sem a queda, ou se ela não acaba, o laço para, e quem chama diz o que faltou.
+    for (const fim = performance.now() + 10_000; performance.now() < fim && (!caiu || noAr());) {
       await new Promise(requestAnimationFrame);
-      for (const letra of letras)
+      caiu ||= noAr();
+      for (const { letra, cantos } of letras) {
         if (letra.style.transform.includes('rotate(90deg)')) deitadas.add(letra);
+        const caixa = letra.getBoundingClientRect();
+        const centro = caixa.x + caixa.width / 2;
+        const { a, b, c, d } = new DOMMatrix(getComputedStyle(letra).transform);
+        for (const canto of cantos) {
+          const x = centro + canto.matrixTransform(new DOMMatrix([a, b, c, d, 0, 0])).x;
+          cortada = Math.max(cortada, -x, x - documento.clientWidth);
+        }
+      }
       sobra = Math.max(sobra, documento.scrollWidth - documento.clientWidth);
       scrollTo({ left: 1000, behavior: 'instant' });
       rolou = Math.max(rolou, scrollX);
       scrollTo({ left: 0, behavior: 'instant' });
     }
-    const deitaram = letras.filter((letra) => deitadas.has(letra));
-    return { deitaram: deitaram.map((letra) => letra.dataset.letra).join(''), sobra, rolou };
+    const deitaram = letras.filter(({ letra }) => deitadas.has(letra));
+    return {
+      deitaram: deitaram.map(({ letra }) => letra.dataset.letra).join(''),
+      acabou: !noAr(),
+      sobra,
+      rolou,
+      cortada,
+    };
   });
 
 async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
@@ -106,12 +146,15 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
+// A abertura do Topo (#192) cobre a tela na chegada, e o ponteiro não passaria dela.
+async function abrirNoAlto(pagina: Page, caminho = '/pt/'): Promise<void> {
+  await pagina.goto(`${site()}${caminho}`);
+  await expect(pagina.locator('.topo-abertura')).toBeHidden();
+}
+
 // O botão só chega quando a seção está perto (src/ilhas/carregador.ts).
 async function abrirNaObra(pagina: Page, caminho = '/pt/'): Promise<void> {
-  await pagina.goto(`${site()}${caminho}`);
-  // A abertura do topo cobre a tela na chegada, e o ponteiro não passaria dela. A espera vem antes da
-  // rolagem, para não perder o começo da queda.
-  await expect(pagina.locator('.topo-abertura')).toBeHidden();
+  await abrirNoAlto(pagina, caminho);
   await obra(pagina).scrollIntoViewIfNeeded();
 }
 
@@ -235,9 +278,10 @@ test('numa janela baixa, o foco no título mostra o começo dele', async ({ page
     await titulo(page).focus();
 
     await expect(async () => {
-      const alto = (await titulo(page).boundingBox())?.y;
-      expect(alto, `de ${deOnde} px`).toBeGreaterThanOrEqual(ANEL - 0.5);
-      expect(alto, `de ${deOnde} px`).toBeLessThan(300);
+      const palavra = await titulo(page).locator('.quem-constroi-palavra').first().boundingBox();
+      if (!palavra) throw new Error('o título não tem a primeira palavra');
+      expect(palavra.y, `de ${deOnde} px`).toBeGreaterThanOrEqual(ANEL - 0.5);
+      expect(palavra.y + palavra.height / 2, `de ${deOnde} px: metade à vista`).toBeLessThan(300);
     }).toPass({ timeout: 5000 });
   }
 });
@@ -302,23 +346,62 @@ test.describe('a queda', () => {
     }
   });
 
-  test('do primeiro ao último quadro, a página não rola de lado', async ({ page }) => {
+  test('do primeiro ao último quadro, a página não rola de lado, e nenhuma letra é cortada', async ({
+    page,
+  }) => {
     // Cada volta dura a queda inteira: as larguras se dividem entre os projetos.
-    const larguras = doProjeto({
+    const [emPortugues, emIngles] = doProjeto({
       celular: [360, 1000],
       tablet: [768, 1440],
-      desktop: [1100, 1280],
-    });
-    for (const width of larguras) {
+      desktop: [1280, 1100],
+    } as const);
+    for (const [caminho, width, caem] of [
+      ['/pt/', emPortugues, 'OSRI'],
+      ['/en/', emIngles, 'BILS'],
+    ] as const) {
       await page.setViewportSize({ width, height: 720 });
-      await abrirNaObra(page);
+      await abrirNoAlto(page, caminho);
 
-      const { deitaram, sobra, rolou } = await acompanharAQueda(page);
+      const { deitaram, acabou, sobra, rolou, cortada } = await acompanharAQueda(page);
 
-      expect(deitaram, `${width} px: as letras que deitaram no chão`).toBe('OSRI');
+      expect(deitaram, `${width} px: as letras que deitaram no chão`).toBe(caem);
+      expect(acabou, `${width} px: as letras voltaram ao lugar`).toBe(true);
       expect.soft(sobra, `${width} px: o que passa da largura da tela`).toBe(0);
       expect.soft(rolou, `${width} px: o quanto a página andou de lado`).toBe(0);
+      expect.soft(cortada, `${width} px: a tinta fora da tela`).toBeLessThanOrEqual(0);
     }
+  });
+
+  // De 1000 a 1440 px, a caixa da última letra passa da tela.
+  const LARGURA_DO_CONTROLE = { celular: 1000, tablet: 1440, desktop: 1280 };
+
+  test('controle: sem o corte, a página rola de lado, mas a tinta não sai da tela', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: doProjeto(LARGURA_DO_CONTROLE), height: 720 });
+    await abrirNoAlto(page);
+    await acrescentarRegra(page, '.quem-constroi { overflow-x: visible !important }');
+
+    const { deitaram, sobra, rolou, cortada } = await acompanharAQueda(page);
+
+    expect(deitaram).toBe('OSRI');
+    expect(sobra).toBeGreaterThan(0);
+    expect(rolou).toBeGreaterThan(0);
+    expect(cortada).toBeLessThanOrEqual(0);
+  });
+
+  test('controle: a letra que o corte esconde é acusada, mesmo sem a página rolar', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: doProjeto(LARGURA_DO_CONTROLE), height: 720 });
+    await abrirNoAlto(page);
+    await acrescentarRegra(page, '.quem-constroi > h2 { left: 6vw }');
+
+    const { deitaram, sobra, cortada } = await acompanharAQueda(page);
+
+    expect(deitaram).toBe('OSRI');
+    expect(sobra).toBe(0);
+    expect(cortada).toBeGreaterThan(0);
   });
 });
 
@@ -354,8 +437,8 @@ test.describe('"Derrubar letras"', () => {
 
 type Caixa = { nome: string; x: number; y: number; largura: number; altura: number };
 
-// A caixa de cada coisa da seção: as letras do título, pela tinta; os bots parados; os textos, pelas letras deles; e
-// o botão, pela borda, com o anel do foco.
+// A caixa de cada coisa da seção: as letras do título, pela tinta; os bots parados; os textos, pelas
+// letras deles; e o botão, pela borda, com o anel do foco.
 async function caixasDaSecao(pagina: Page): Promise<Caixa[]> {
   return secao(pagina).evaluate((raiz, anel) => {
     const lapis = document.createElement('canvas').getContext('2d');
@@ -563,7 +646,10 @@ test.describe('acessibilidade da seção', () => {
       };
     });
 
-  test('no alto contraste, as letras e o chão têm a cor de texto do sistema', async ({ page }) => {
+  test('no alto contraste, as letras e o chão têm a cor de texto do sistema', async ({
+    page,
+    browserName,
+  }) => {
     await abrirNaObra(page);
     const normais = await coresDaSecao(page);
     expect(normais.cores.length, 'controle: as cores do desenho').toBeGreaterThan(1);
@@ -576,6 +662,7 @@ test.describe('acessibilidade da seção', () => {
 
     // Na emulação, o WebKit não troca cor nenhuma, nem a do texto azul: ali a seção fica como estava.
     const oNavegadorTroca = azul !== normais.azul;
+    expect(oNavegadorTroca, 'o navegador troca as cores').toBe(browserName !== 'webkit');
     expect(cores).toEqual(oNavegadorTroca ? [doSistema] : normais.cores);
   });
 
