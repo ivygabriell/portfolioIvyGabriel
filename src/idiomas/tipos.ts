@@ -76,6 +76,17 @@ export interface Textos {
     readonly baguncar: string;
     readonly montar: string;
   };
+  readonly experiencia: {
+    /** A frase ao lado do título: quantas são e, se todas correm hoje, que é ao mesmo tempo. */
+    readonly abertura: (quantas: number, aoMesmoTempo: boolean) => string;
+    readonly clt: string;
+    /** O trabalho atual sem a data de início. */
+    readonly atual: string;
+    /** O período que ainda corre: "desde março de 2026". */
+    readonly desde: (inicio: string) => string;
+    /** O período terminado: "2021 a 2023". */
+    readonly entre: (inicio: string, fim: string) => string;
+  };
   readonly sobre: {
     /** Ao lado do título: o crachá libera o acesso. */
     readonly frase: string;

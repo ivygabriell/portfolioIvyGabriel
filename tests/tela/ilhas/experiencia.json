@@ -1,0 +1,4 @@
+{
+  "acionar": "[data-porta='da-vez']",
+  "efeito": "[data-porta='escolhida']"
+}

@@ -347,15 +347,15 @@ Como o projeto aparece:
 
 **Experiência** (`experiencias/`)
 
-| Campo           | Obrigatório | O que é                                                                                                    |
-| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `papel`         | sim         | o papel, nos dois idiomas                                                                                  |
-| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                         |
-| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                               |
-| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                   |
-| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, aparece "atual"                                    |
-| `atual`         | não         | `true` para o trabalho atual quando você não quer dizer desde quando; não vai junto com `inicio` nem `fim` |
-| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                  |
+| Campo           | Obrigatório | O que é                                                                                                                    |
+| --------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `papel`         | sim         | o papel, nos dois idiomas                                                                                                  |
+| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                                         |
+| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                                               |
+| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                                   |
+| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, o mês é publicado: "desde março de 2026"                           |
+| `atual`         | não         | `true` para o trabalho atual quando você não quer publicar o mês: aparece só "atual"; não vai junto com `inicio` nem `fim` |
+| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                                  |
 
 ```ts
 import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';
