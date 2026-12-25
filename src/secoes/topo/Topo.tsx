@@ -15,9 +15,11 @@ interface Propriedades {
   contato: Site['contato'];
   /** O PDF do currículo no idioma. Sem ele, o botão some (R-12). */
   curriculo?: Curriculo;
+  /** O endereço da foto. Sem ela, o lugar do retrato diz que falta. */
+  retrato?: string;
 }
 
-export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
+export function Topo({ idioma, topo, contato, curriculo, retrato }: Propriedades) {
   const textos = TEXTOS[idioma];
   const [titulo, frase, foco] = [topo.titulo[idioma], topo.frase[idioma], topo.foco[idioma]];
   const links = [
@@ -29,12 +31,19 @@ export function Topo({ idioma, topo, contato, curriculo }: Propriedades) {
     titulo,
     prompt: topo.prompt?.[idioma],
     avatar: textos.topo.avatar,
+    foto: retrato ? { endereco: retrato, alt: textos.topo.foto(topo.nome) } : undefined,
   };
 
   return (
     <div className="topo">
       <LugarDaIlha secao="topo" propriedades={cena}>
-        <Cena nome={cena.nome} titulo={cena.titulo} prompt={cena.prompt} avatar={cena.avatar} />
+        <Cena
+          nome={cena.nome}
+          titulo={cena.titulo}
+          prompt={cena.prompt}
+          avatar={cena.avatar}
+          foto={cena.foto}
+        />
       </LugarDaIlha>
       <div className="topo-apresentacao">
         <p className="topo-nivel rotulo">

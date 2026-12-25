@@ -227,6 +227,16 @@
   text-align: center;
 }
 
+/* A foto, no mesmo lugar. O recorte é em círculo, e a que não for quadrada perde as sobras. O
+   ponteiro a atravessa: arrastar a imagem pararia a lente. */
+.topo-foto {
+  width: 87.5%;
+  height: 87.5%;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 /* Em duas linhas, como no desenho. */
 .topo-avatar > span {
   max-width: 6.5em;

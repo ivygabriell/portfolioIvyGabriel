@@ -15,6 +15,7 @@ export interface PropriedadesDaCena {
   prompt?: string;
   /** O que o lugar do retrato diz enquanto a foto não existe. */
   avatar: string;
+  foto?: { endereco: string; alt: string };
 }
 
 // A letra de cada linha encolhe quando o nome não cabe. O CSS não conta letras: recebe quantas
@@ -60,7 +61,7 @@ function Prompt({ texto, anima }: { texto: string; anima: boolean }) {
   );
 }
 
-export function Cena({ nome, titulo, prompt, avatar }: PropriedadesDaCena) {
+export function Cena({ nome, titulo, prompt, avatar, foto }: PropriedadesDaCena) {
   const cena = useRef<HTMLDivElement>(null);
   const anima = useMovimento(cena);
   useAbertura(cena);
@@ -82,19 +83,31 @@ export function Cena({ nome, titulo, prompt, avatar }: PropriedadesDaCena) {
           <LetrasDoNome nome={nome} className="topo-vazado" />
           <span className="topo-lente" aria-hidden="true" />
         </div>
-        <div className="topo-volta" aria-hidden="true">
+        <div className="topo-volta">
           <div className="topo-retrato">
-            <div className="topo-avatar">
-              <span>{avatar}</span>
-            </div>
+            {/* As medidas dizem ao navegador que ela é quadrada; o tamanho na tela é do CSS. */}
+            {foto ? (
+              <img
+                className="topo-foto"
+                src={foto.endereco}
+                alt={foto.alt}
+                width={800}
+                height={800}
+                fetchPriority="high"
+              />
+            ) : (
+              <div className="topo-avatar" aria-hidden="true">
+                <span>{avatar}</span>
+              </div>
+            )}
           </div>
-          <div className="topo-bot topo-bot-designer">
+          <div className="topo-bot topo-bot-designer" aria-hidden="true">
             <Bot cor="designer" tamanho="topo" />
           </div>
-          <div className="topo-bot topo-bot-builder">
+          <div className="topo-bot topo-bot-builder" aria-hidden="true">
             <Bot cor="builder" tamanho="topo" />
           </div>
-          <div className="topo-bot topo-bot-revisao">
+          <div className="topo-bot topo-bot-revisao" aria-hidden="true">
             <Bot cor="revisao" tamanho="topo" />
           </div>
         </div>

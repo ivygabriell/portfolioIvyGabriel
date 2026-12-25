@@ -385,3 +385,25 @@ describe('bots (R-38)', () => {
     expect(animados).toHaveLength(2);
   });
 });
+
+describe('retrato', () => {
+  it('ao montar, a ilha fica com a mesma foto do build', async () => {
+    porNaPagina(
+      <Topo
+        idioma="pt"
+        topo={topo}
+        contato={{ email: 'a@exemplo.test' }}
+        retrato="/midia/retrato.webp"
+      />,
+    );
+    const doBuild = parte('.topo-retrato img');
+
+    await act(async () => {
+      montar(parte('[data-ilha="topo"]'));
+      await vi.advanceTimersByTimeAsync(50);
+    });
+
+    expect(parte('.topo-retrato img')).toBe(doBuild);
+    expect(doBuild.getAttribute('alt')).toBe('Foto de Ivo Teste');
+  });
+});

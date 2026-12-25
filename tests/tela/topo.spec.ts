@@ -8,6 +8,7 @@
 // - Sem JavaScript, o topo inteiro e o caminho até o contato.
 // - O movimento: a abertura, que sai sozinha ou no toque, os bots, a lente, e nada disso com menos
 //   movimento.
+// - A foto do retrato: o círculo, os bots por cima, e nada que salte quando ela chega.
 // - O axe, com o conteúdo inteiro.
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
@@ -679,6 +680,145 @@ test.describe('movimento (R-36)', () => {
       expect(await passa()).toBe(0);
       await page.waitForTimeout(250);
     }
+  });
+});
+
+test.describe('com a foto no retrato', () => {
+  // Um WebP de uma cor só, feito aqui: cada código tem um símbolo, e os pixels não ocupam nenhum bit.
+  // https://developers.google.com/speed/webp/docs/webp_lossless_bitstream_specification
+  function webpLaranja(largura: number, altura: number): Buffer {
+    const bits: number[] = [];
+    const por = (valor: number, quantos: number) => {
+      for (let i = 0; i < quantos; i += 1) bits.push((valor >> i) & 1);
+    };
+    por(largura - 1, 14);
+    por(altura - 1, 14);
+    por(0, 1 + 3); // Sem transparência, versão 0.
+    por(0, 1 + 1 + 1); // Sem transformação, sem cache de cores e com um grupo de códigos só.
+    // Verde, vermelho, azul e transparência: um símbolo de 8 bits cada. A distância não se usa.
+    for (const cor of [90, 200, 40, 255, 0]) {
+      por(1, 1);
+      por(0, 1);
+      por(1, 1);
+      por(cor, 8);
+    }
+    const dados = Buffer.alloc(1 + Math.ceil(bits.length / 8));
+    dados[0] = 0x2f;
+    for (const [i, bit] of bits.entries())
+      dados[1 + (i >> 3)] = (dados[1 + (i >> 3)] ?? 0) | (bit << (i & 7));
+    const corpo = Buffer.concat([dados, Buffer.alloc(dados.length % 2)]);
+    const cabeca = Buffer.from('RIFF\0\0\0\0WEBPVP8L\0\0\0\0', 'latin1');
+    cabeca.writeUInt32LE(12 + corpo.length, 4);
+    cabeca.writeUInt32LE(dados.length, 16);
+    return Buffer.concat([cabeca, corpo]);
+  }
+
+  // O build dos testes não tem foto: ela entra na página servida, como o build a escreve
+  // (tests/conteudo/retrato.test.ts). A imagem é deitada, para o recorte aparecer.
+  async function servirComFoto(pagina: Page, antesDaFoto = Promise.resolve()): Promise<void> {
+    await pagina.route('**/midia/retrato.webp', async (rota) => {
+      await antesDaFoto;
+      await rota.fulfill({ contentType: 'image/webp', body: webpLaranja(60, 30) });
+    });
+    await pagina.route(`${site()}/pt/`, async (rota) => {
+      const resposta = await rota.fetch();
+      const html = await resposta.text();
+      const alt = 'Foto de Pessoa Fictícia';
+      const body = html
+        .replace(
+          /<div class="topo-avatar".*?<\/div>/,
+          `<img class="topo-foto" src="/midia/retrato.webp" alt="${alt}" width="800" height="800" fetchPriority="high"/>`,
+        )
+        .replace(
+          'data-ilha="topo" data-propriedades="{',
+          `$&${JSON.stringify({ foto: { endereco: '/midia/retrato.webp', alt } })
+            .slice(1, -1)
+            .replaceAll('"', '&quot;')},`,
+        );
+      expect(body.split('/midia/retrato.webp')).toHaveLength(3);
+      await rota.fulfill({ response: resposta, body });
+    });
+  }
+
+  const fotoDe = (pagina: Page) => pagina.getByRole('img', { name: 'Foto de Pessoa Fictícia' });
+  const carregou = (pagina: Page) =>
+    expect
+      .poll(() => fotoDe(pagina).evaluate((foto: HTMLImageElement) => foto.naturalWidth))
+      .toBe(60);
+
+  test('ela enche um círculo no meio do disco laranja, sem deformar', async ({ page }) => {
+    await servirComFoto(page);
+    await abrirParado(page);
+    await carregou(page);
+    await esperarAIlha(page);
+
+    const disco = await caixaDe(page.locator('.topo-retrato'));
+    const foto = await caixaDe(fotoDe(page));
+    expect(foto.width).toBeCloseTo(0.875 * disco.width, 0);
+    expect(foto.height).toBeCloseTo(foto.width, 0);
+    expect(foto.x - disco.x).toBeCloseTo(disco.direita - foto.direita, 0);
+    expect(foto.y - disco.y).toBeCloseTo(disco.embaixo - foto.embaixo, 0);
+    await expect(fotoDe(page)).toHaveCSS('object-fit', 'cover');
+    await expect(fotoDe(page)).toHaveCSS('border-radius', '50%');
+    await expect(page.locator('.topo-avatar')).toHaveCount(0);
+  });
+
+  test('os bots continuam por cima dela', async ({ page }) => {
+    await servirComFoto(page);
+    await abrirParado(page);
+    await carregou(page);
+
+    // Parado, o bot da Builder fica na frente do retrato.
+    const bot = page.locator('.topo-bot-builder');
+    await bot.scrollIntoViewIfNeeded();
+    const naFrente = await bot.evaluate((elemento) => {
+      const { left, top, width, height } = elemento.getBoundingClientRect();
+      const disco = document.querySelector('.topo-retrato')?.getBoundingClientRect();
+      // O canto do bot que fica dentro do disco.
+      const [x, y] = [left + 0.75 * width, top + 0.3 * height];
+      if (!disco) return 'sem disco';
+      const raio = disco.width / 2;
+      if (Math.hypot(x - disco.left - raio, y - disco.top - raio) > raio) return 'fora do disco';
+      return elemento.contains(document.elementFromPoint(x, y)) ? 'o bot' : 'o retrato';
+    });
+    expect(naFrente).toBe('o bot');
+  });
+
+  test('a página não salta quando ela chega', async ({ page }) => {
+    const { promise: solta, resolve: soltar } = Promise.withResolvers<void>();
+    await servirComFoto(page, solta);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    const lugares = () =>
+      page
+        .locator('.topo-retrato, .topo-foto, .topo-prompt, .topo-apresentacao')
+        .evaluateAll((partes) =>
+          partes.map((parte) => {
+            const { x, y, width, height } = parte.getBoundingClientRect();
+            return [x, y, width, height].map(Math.round);
+          }),
+        );
+    const antes = await lugares();
+    expect(antes).toHaveLength(4);
+
+    soltar();
+    await carregou(page);
+
+    expect(await lugares()).toEqual(antes);
+  });
+
+  test('o axe não acusa nada; sem o texto alternativo, acusa (controle)', async ({ page }) => {
+    await servirComFoto(page);
+    await abrirParado(page);
+    await carregou(page);
+    await esperarAIlha(page);
+    const analisar = () => new AxeBuilder({ page }).include('.topo').withTags(TAGS).analyze();
+    expect((await analisar()).violations).toEqual([]);
+
+    await page.locator('.topo-foto').evaluate((foto) => foto.removeAttribute('alt'));
+
+    expect((await analisar()).violations.map(({ id }) => id)).toContain('image-alt');
   });
 });
 

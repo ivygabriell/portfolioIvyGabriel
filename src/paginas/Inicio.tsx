@@ -28,7 +28,12 @@ const COMPONENTES: Readonly<Record<Secao, (props: PropriedadesDaSecao) => React.
   contato: Contato,
 };
 
-export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDaSecao) {
+interface Propriedades extends PropriedadesDaSecao {
+  /** O endereço da foto do topo, se houver (R-01). */
+  retrato?: string;
+}
+
+export function Inicio({ idioma, conteudo, curriculo, retrato }: Propriedades) {
   const { topo, contato } = conteudo.site;
   const secoes = secoesExistentes(conteudo);
   return (
@@ -39,7 +44,13 @@ export function Inicio({ idioma, conteudo, curriculo }: PropriedadesDaSecao) {
         <Marca nome={topo.nome} />
       </Cabecalho>
       <main className="inicio">
-        <Topo idioma={idioma} topo={topo} contato={contato} curriculo={curriculo} />
+        <Topo
+          idioma={idioma}
+          topo={topo}
+          contato={contato}
+          curriculo={curriculo}
+          retrato={retrato}
+        />
         {secoes.map((secao) => {
           const Componente = COMPONENTES[secao];
           return (

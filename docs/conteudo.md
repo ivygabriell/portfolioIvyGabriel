@@ -104,6 +104,21 @@ npm run imagem-de-previa
 
 O título e a descrição da prévia, os mesmos que aparecem nos buscadores, saem do topo sozinhos: não há nada para escrever.
 
+## A foto do topo
+
+A foto do retrato é um arquivo só, sempre com este nome:
+
+```
+public/midia/
+  retrato.webp
+```
+
+- **Sem o arquivo**, o círculo laranja continua com "avatar a definir". Com ele, a foto aparece nas duas páginas, e o texto alternativo sai do `topo.nome`: "Foto de …" e "Photo of …".
+- **Tamanho:** quadrada, com 800 × 800 px e até 150 KB. O site a recorta em círculo: deixe o rosto no meio, com folga nos cantos, e sem margem vazia em volta. De uma foto que não é quadrada, só o meio aparece.
+- **O build falha**, dizendo o que fazer, se o arquivo não for um WebP de verdade, passar de 150 KB ou tiver outro nome, como `retrato.jpg` ou `Retrato.webp`.
+- **Tire os metadados antes de pôr o arquivo aqui.** Uma foto de celular guarda o lugar, a data e o aparelho, e o repositório é público: o histórico não se apaga. Exporte uma cópia sem essas informações e rode `npm run check:dados-pessoais` antes do commit. Ele acusa o lugar, mas não a data nem o aparelho: isso só você confere.
+- **Com o conteúdo das fixtures** (`CONTEUDO=tests/fixtures/conteudo`), o site mostra o marcador mesmo com o arquivo na pasta. Assim, a sua foto não entra nos testes nem nas capturas.
+
 ## A ordem na página
 
 Nas habilidades, nos projetos, nas experiências e no Ecossistema, a ordem não depende do nome dos arquivos. Nas certificações, depende.

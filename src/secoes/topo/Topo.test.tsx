@@ -223,6 +223,44 @@ describe('desenho', () => {
     expect(textoLido(pagina.querySelector('.topo'))).not.toContain(texto);
   });
 
+  it.each([
+    ['pt', 'Foto de Pessoa Fictícia'],
+    ['en', 'Photo of Pessoa Fictícia'],
+  ] as const)('em %s, com a foto, ela é lida e o marcador some', async (idioma, alt) => {
+    const pagina = await abrir(
+      <Topo idioma={idioma} topo={TOPO} contato={CONTATO} retrato="/midia/retrato.webp" />,
+    );
+
+    const foto = pagina.querySelector('.topo-retrato img');
+    expect(foto?.getAttribute('alt')).toBe(alt);
+    expect(foto?.closest('[aria-hidden="true"]')).toBeNull();
+    expect(pagina.querySelector('.topo-retrato')?.textContent).toBe('');
+  });
+
+  it('a foto vem com as medidas e com pressa, e não espera a rolagem', async () => {
+    const pagina = await abrir(
+      <Topo idioma="pt" topo={TOPO} contato={CONTATO} retrato="/midia/retrato.webp" />,
+    );
+
+    const foto = pagina.querySelector('.topo-retrato img');
+    expect(foto?.getAttribute('src')).toBe('/midia/retrato.webp');
+    expect(foto?.getAttribute('width')).toBe('800');
+    expect(foto?.getAttribute('height')).toBe('800');
+    expect(foto?.getAttribute('fetchpriority')).toBe('high');
+    expect(foto?.hasAttribute('loading')).toBe(false);
+  });
+
+  it('a ilha recebe a foto que o build escreveu', async () => {
+    const pagina = await abrir(
+      <Topo idioma="pt" topo={TOPO} contato={CONTATO} retrato="/midia/retrato.webp" />,
+    );
+
+    const lugar = pagina.querySelector<HTMLElement>('[data-ilha="topo"]');
+    expect(JSON.parse(lugar?.dataset.propriedades ?? '')).toMatchObject({
+      foto: { endereco: '/midia/retrato.webp', alt: 'Foto de Pessoa Fictícia' },
+    });
+  });
+
   it('no celular, a ordem é nome, retrato, prompt e apresentação', async () => {
     const pagina = await abrir(<Topo idioma="pt" topo={TOPO} contato={CONTATO} />);
 

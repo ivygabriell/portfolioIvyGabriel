@@ -40,6 +40,8 @@ export interface Textos {
     readonly curriculo: string;
     /** O lugar do retrato, enquanto a foto não existe. */
     readonly avatar: string;
+    /** O texto alternativo da foto. */
+    readonly foto: (nome: string) => string;
   };
   readonly projetos: {
     /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
