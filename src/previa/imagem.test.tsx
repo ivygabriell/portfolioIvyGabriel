@@ -1,6 +1,6 @@
 // O que se escreve na imagem de prévia (R-07) e a trava da produção, que não deixa sair a imagem
 // de outro conteúdo, como a do conteúdo de exemplo.
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,7 +96,7 @@ describe('o desenho', () => {
     ).toEqual(bots.map(() => [caminhoDoOlho(-1, paraONome), caminhoDoOlho(1, paraONome)]));
   });
 
-  // O catálogo: "sem foto e sem endereço". O que está escrito é só a lista do primeiro teste.
+  // O catálogo: "sem foto e sem endereço".
   it('não tem foto, link nem endereço de site', async () => {
     const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
 
@@ -104,6 +104,16 @@ describe('o desenho', () => {
       expect(lerHtml(html).querySelectorAll('img, image, a, use')).toHaveLength(0);
       expect(html).not.toMatch(/https?:|\.com|@/);
     }
+    expect(readFileSync('src/estilos/imagem-de-previa.css', 'utf8')).not.toContain('url(');
+  });
+
+  it('não escreve nada além dos textos dela', async () => {
+    const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
+
+    expect(imagens.map(({ html }) => lerHtml(html).body.textContent)).toEqual([
+      ['Pessoa', 'Fictícia', ...TEXTOS_PT.slice(1)].join(''),
+      ['Pessoa', 'Fictícia', ...TEXTOS_EN.slice(1)].join(''),
+    ]);
   });
 
   it('o título em inglês está marcado como inglês nas duas', async () => {

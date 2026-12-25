@@ -26,7 +26,7 @@ const TOPO = {
 let navegador: Browser;
 beforeAll(async () => {
   navegador = await chromium.launch();
-});
+}, 20_000);
 afterAll(() => navegador.close());
 
 const abrir = (topo: Partial<Site['topo']>) =>
@@ -35,8 +35,9 @@ const abrir = (topo: Partial<Site['topo']>) =>
 /** O tamanho da letra e as pontas de um texto da imagem, em px. */
 const medir = (pagina: Page, seletor: string) =>
   pagina.locator(seletor).evaluate((texto) => {
-    const { left, right } = texto.getBoundingClientRect();
-    return { letra: Number.parseFloat(getComputedStyle(texto).fontSize), left, right };
+    const { left, right, top, bottom } = texto.getBoundingClientRect();
+    const letra = Number.parseFloat(getComputedStyle(texto).fontSize);
+    return { letra, left, right, top, bottom };
   });
 const PRIMEIRO = '.imagem-de-previa-primeiro';
 const RESTO = '.imagem-de-previa-resto';
@@ -84,21 +85,55 @@ describe('o nome na imagem', () => {
     expect(resto.right).toBeGreaterThan(1139);
   });
 
-  it('uma linha comprida não diminui a outra', async () => {
+  it('uma linha um pouco maior que o lugar dela diminui, em vez de parar o comando', async () => {
+    const { left, right } = await medir(await abrir({}), PRIMEIRO);
+    const html = htmlDaImagem(TOPO, 'pt');
+    const apertado = html.replace('data-ate="608"', `data-ate="${left + (right - left) / 1.005}"`);
+    expect(apertado).not.toBe(html);
+
+    const pagina = await abrirDesenho(navegador, apertado);
+
+    expect((await medir(pagina, PRIMEIRO)).letra).toBeCloseTo(318 / 1.005, 0);
+  });
+
+  it('a primeira linha comprida não diminui a segunda', async () => {
     const pagina = await abrir({ nome: 'Wilhelmina Sá' });
 
     expect((await medir(pagina, PRIMEIRO)).letra).toBeLessThan(318);
     expect((await medir(pagina, RESTO)).letra).toBe(262);
   });
 
-  it('o acento e o espaço, escritos de outro jeito, não mudam o tamanho', async () => {
+  it('a segunda linha comprida não diminui a primeira', async () => {
+    const pagina = await abrir({ nome: 'Ari Albuquerque dos Santos' });
+
+    expect((await medir(pagina, PRIMEIRO)).letra).toBe(318);
+    expect((await medir(pagina, RESTO)).letra).toBeLessThan(262);
+  });
+
+  it('o acento separado da letra e os espaços a mais não mudam o tamanho', async () => {
     const junto = await medir(await abrir({ nome: 'Ângela Conceição' }), RESTO);
     const separado = await medir(
-      await abrir({ nome: ` Ângela\u00a0 ${'Conceição'.normalize('NFD')} ` }),
+      await abrir({ nome: ` Ângela  ${'Conceição'.normalize('NFD')} ` }),
       RESTO,
     );
 
     expect(separado.letra).toBeCloseTo(junto.letra, 1);
+  });
+
+  it('o espaço inseparável também separa o primeiro nome do resto', async () => {
+    const pagina = await abrir({ nome: 'Ari\u00a0Santos' });
+
+    expect(await pagina.locator(PRIMEIRO).textContent()).toBe('Ari');
+    expect(await pagina.locator(RESTO).textContent()).toBe('Santos');
+  });
+
+  it('as duas linhas ficam em caixa alta', async () => {
+    const pagina = await abrir({});
+    const caixas = await pagina
+      .locator('.imagem-de-previa-nome')
+      .evaluateAll((linhas) => linhas.map((linha) => getComputedStyle(linha).textTransform));
+
+    expect(caixas).toEqual(['uppercase', 'uppercase']);
   });
 
   it('uma letra que a fonte do site não tem também é medida, e a linha cabe', async () => {
@@ -116,6 +151,57 @@ describe('o nome na imagem', () => {
   });
 });
 
+describe('os bots e as cores na imagem', () => {
+  it('os três têm o tamanho do desenho, lado a lado, à direita do primeiro nome', async () => {
+    const pagina = await abrir({});
+    const lugares = await pagina.locator('svg[data-bot]').evaluateAll((bots) =>
+      bots.map((bot) => {
+        const { left, top, width, height } = bot.getBoundingClientRect();
+        return [left, top, width, height].map(Math.round);
+      }),
+    );
+
+    expect(lugares).toEqual([
+      [640, 118, 150, 150],
+      [812, 118, 150, 150],
+      [984, 118, 150, 150],
+    ]);
+  });
+
+  it('cada bot tem a cor dele, e os olhos se destacam do corpo', async () => {
+    const pagina = await abrir({});
+    const cores = await pagina
+      .locator('svg[data-bot]')
+      .evaluateAll((bots) =>
+        bots.map((bot) =>
+          [...bot.querySelectorAll('.bot-corpo, .bot-olho')].map(
+            (parte) => getComputedStyle(parte).fill,
+          ),
+        ),
+      );
+
+    expect(new Set(cores.map(([corpo]) => corpo)).size).toBe(3);
+    for (const [corpo, ...olhos] of cores) {
+      expect(olhos).toHaveLength(2);
+      expect(olhos).not.toContain(corpo);
+    }
+  });
+
+  it('nenhum texto tem a cor do fundo', async () => {
+    const pagina = await abrir({});
+    const fundo = await pagina
+      .locator('body')
+      .evaluate((corpo) => getComputedStyle(corpo).backgroundColor);
+    const textos = await pagina
+      .locator('text')
+      .evaluateAll((todos) => todos.map((texto) => getComputedStyle(texto).fill));
+
+    expect(fundo).toMatch(/^rgb\(/);
+    expect(textos).toHaveLength(4);
+    expect(textos).not.toContain(fundo);
+  });
+});
+
 describe('o que não cabe para o comando', () => {
   const COMPRIDO = 'Pessoa Desenvolvedora de Sistemas Financeiros';
 
@@ -129,6 +215,17 @@ describe('o que não cabe para o comando', () => {
     await expect(
       abrir({ tecnologias: ['Java', 'Spring Boot', 'TypeScript', 'React', 'PostgreSQL'] }),
     ).rejects.toThrow('não cabe na imagem: Júnior · Java, Spring Boot, TypeScript');
+  });
+
+  it('o lugar do título acaba antes de começar o da linha', async () => {
+    const pagina = await abrir({});
+    const lugar = (seletor: string, ponta: 'data-de' | 'data-ate') =>
+      pagina.locator(seletor).getAttribute(ponta).then(Number);
+
+    const fimDoTitulo = await lugar('.imagem-de-previa-titulo', 'data-ate');
+
+    expect(fimDoTitulo).toBeGreaterThan(60);
+    expect(await lugar('.imagem-de-previa-vaga', 'data-de')).toBeGreaterThan(fimDoTitulo);
   });
 
   it('a letra do site que não chega, em vez de desenhar com outra', async () => {
@@ -157,5 +254,33 @@ describe('npm run imagem-de-previa', () => {
     expect(imagens.pt?.textos).toMatch(/^Pessoa Fictícia\n/);
     expect(imagens.en?.textos).toMatch(/remote or hybrid$/);
     expect(readFileSync(join(projeto.raiz, 'public/midia/previa-pt.png'))).not.toEqual(velha);
+    // Só do desenho em diante: o campo de texto, que vem antes, já é diferente.
+    const [pt, en] = ['pt', 'en'].map((idioma) => {
+      const png = readFileSync(join(projeto.raiz, `public/midia/previa-${idioma}.png`));
+      return png.subarray(png.indexOf('IDAT')).toString('base64');
+    });
+    expect(pt).not.toBe(en);
+  });
+
+  it('com um texto que não cabe só em inglês, sai com código 1 e não grava nenhuma', () => {
+    const projeto = copiarProjeto();
+    onTestFinished(projeto.remover);
+    cpSync('tests/fixtures/conteudo', join(projeto.raiz, 'conteudo'), { recursive: true });
+    const COMPRIDO = 'Developer of Financial Systems and Services';
+    const site = readFileSync('tests/fixtures/conteudo/site.ts', 'utf8');
+    const comprido = site.replace("en: 'Full Stack Developer'", `en: '${COMPRIDO}'`);
+    expect(comprido).not.toBe(site);
+    projeto.escrever('conteudo/site.ts', comprido);
+    const imagens = () =>
+      ['pt', 'en'].map((idioma) =>
+        readFileSync(join(projeto.raiz, `public/midia/previa-${idioma}.png`)).toString('base64'),
+      );
+    const antes = imagens();
+
+    const { codigo, saida } = projeto.npmRun('imagem-de-previa');
+
+    expect(saida).toContain(`Imagem de prévia: não cabe na imagem: ${COMPRIDO}`);
+    expect(codigo).toBe(1);
+    expect(imagens()).toEqual(antes);
   });
 });

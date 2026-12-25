@@ -20,6 +20,10 @@ function doProjeto<T>(casos: Record<Tamanho, T>): T {
 async function abrir(pagina: Page, guarda: Guarda, caminho = '/pt/nao-existe'): Promise<void> {
   guarda.paginaNaoEncontrada(await pagina.goto(`${site()}${caminho}`));
   await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(
+    await pagina.evaluate(() => document.fonts.check('900 16px Figtree')),
+    'a letra do site carregou',
+  ).toBe(true);
 }
 
 // Uma regra a mais na folha do site, pelo CSSOM: um <style> novo a CSP bloquearia.
@@ -54,16 +58,36 @@ function medir(pagina: Page) {
   });
 }
 
+/** Os quatros são do tamanho do bot, com até um décimo a mais: juntos, leem-se como um número. */
+function afirmarOMesmoTamanho({ primeiro, bot, ultimo }: Awaited<ReturnType<typeof medir>>): void {
+  for (const quatro of [primeiro, ultimo]) {
+    expect(quatro.height).toBeGreaterThanOrEqual(bot.height);
+    expect(quatro.height).toBeLessThanOrEqual(bot.height * 1.1);
+  }
+}
+
 test.describe('o desenho', () => {
   test('o bot fica no meio dos quatros, do tamanho do catálogo', async ({ page, guarda }) => {
     await abrir(page, guarda);
-    const { primeiro, bot, ultimo } = await medir(page);
+    const medidas = await medir(page);
+    const { primeiro, bot, ultimo } = medidas;
 
     // 33% da largura da tela no celular; no desktop, 31 unidades do desenho.
     expect(bot.width).toBeCloseTo(doProjeto({ celular: 118.8, tablet: 253.4, desktop: 396.8 }), 0);
     expect(primeiro.right).toBeLessThanOrEqual(bot.left + 1);
     expect(bot.right).toBeLessThanOrEqual(ultimo.left + 1);
     expect(Math.abs(bot.y - primeiro.y)).toBeLessThanOrEqual(bot.height * 0.05);
+    afirmarOMesmoTamanho(medidas);
+  });
+
+  // O contorno do bot é da cor da página: com ele, o zero ficaria menor que os quatros.
+  test('o bot não tem contorno', async ({ page, guarda }) => {
+    await abrir(page, guarda);
+
+    await expect(page.locator('.nao-encontrada-numero circle')).toHaveCSS(
+      'stroke',
+      'rgba(0, 0, 0, 0)',
+    );
   });
 
   test('o bot olha para o texto, que fica embaixo e à esquerda', async ({ page, guarda }) => {
@@ -105,11 +129,13 @@ test.describe('o desenho', () => {
       }) => {
         await page.setViewportSize({ width, height });
         await abrir(page, guarda, caminho);
-        const { primeiro, bot, ultimo, frase, voltar } = await medir(page);
+        const medidas = await medir(page);
+        const { primeiro, bot, ultimo, frase, voltar } = medidas;
 
         expect(frase.top).toBeGreaterThan(bot.bottom);
         expect(voltar.bottom).toBeLessThanOrEqual(height);
-        // Os três continuam juntos, como um número só.
+        // Os três continuam do mesmo tamanho e juntos, como um número só.
+        afirmarOMesmoTamanho(medidas);
         expect(bot.left - primeiro.right).toBeLessThan(bot.width);
         expect(ultimo.left - bot.right).toBeLessThan(bot.width);
       });
