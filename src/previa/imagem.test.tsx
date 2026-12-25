@@ -1,12 +1,12 @@
 // O que se escreve na imagem de prévia (R-07) e a trava da produção, que não deixa sair a imagem
 // de outro conteúdo, como a do conteúdo de exemplo.
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lerHtml } from '../../scripts/ler-html.mjs';
+import { caminhoDoOlho } from '../bots/olhos';
 import { gerarPaginas } from '../gerar';
-import { TEXTOS } from '../idiomas/textos';
 import { imagensParaDesenhar } from './desenhar';
 import { descricaoDoSite, textosDaImagem, tituloDoSite } from './textos';
 
@@ -14,7 +14,8 @@ const FIXTURES = 'tests/fixtures/conteudo';
 const TOPO = {
   nome: 'Pessoa Fictícia',
   titulo: { pt: 'Full Stack Developer', en: 'Full Stack Developer' },
-  nivel: { pt: 'júnior · Java e React', en: 'junior · Java and React' },
+  nivel: { pt: 'júnior', en: 'junior' },
+  tecnologias: ['Java', 'React'],
   modalidade: { pt: 'remoto', en: 'remote' },
   frase: { pt: 'Frase.', en: 'Sentence.' },
   foco: { pt: 'sistemas financeiros', en: 'financial systems' },
@@ -22,27 +23,26 @@ const TOPO = {
 const TEXTOS_PT = [
   'Pessoa Fictícia',
   'Full Stack Developer',
-  'Júnior · foco em sistemas financeiros',
-  'ivygabriel.com',
+  'Júnior · Java e React · remoto ou híbrido',
 ];
 const TEXTOS_EN = [
   'Pessoa Fictícia',
   'Full Stack Developer',
-  'Junior · focused on financial systems',
-  'ivygabriel.com',
+  'Junior · Java and React · remote or hybrid',
 ];
 
 describe('os textos da imagem', () => {
-  it('são o nome, o título, a linha do nicho e o domínio, como no desenho', () => {
+  it('são o nome, o título e a linha com nível, tecnologias e modalidade, como no desenho', () => {
     expect(textosDaImagem(TOPO, 'pt')).toEqual([
       'Pessoa Fictícia',
       'Full Stack Developer',
-      'Júnior · Java e React · foco em sistemas financeiros',
-      'ivygabriel.com',
+      'Júnior · Java e React · remoto',
     ]);
-    expect(textosDaImagem(TOPO, 'en')[2]).toBe(
-      'Junior · Java and React · focused on financial systems',
-    );
+    expect(textosDaImagem(TOPO, 'en')[2]).toBe('Junior · Java and React · remote');
+  });
+
+  it('sem tecnologias no conteúdo, a linha fica com o nível e a modalidade', () => {
+    expect(textosDaImagem({ ...TOPO, tecnologias: undefined }, 'pt')[2]).toBe('Júnior · remoto');
   });
 });
 
@@ -74,25 +74,58 @@ describe('o desenho', () => {
     ]);
     const paginas = imagens.map(({ html }) => lerHtml(html));
     expect(paginas.map(({ documentElement }) => documentElement.lang)).toEqual(['pt-BR', 'en']);
+    // O nome vai em duas linhas, em caixa alta pelo CSS: o primeiro nome e o resto.
     expect(
       paginas.map((pagina) =>
-        [...pagina.querySelectorAll('[data-ate]')].map((texto) => texto.textContent),
+        [...pagina.querySelectorAll('text')].map((texto) => texto.textContent),
       ),
-    ).toEqual([TEXTOS_PT, TEXTOS_EN]);
+    ).toEqual([
+      ['Pessoa', 'Fictícia', ...TEXTOS_PT.slice(1)],
+      ['Pessoa', 'Fictícia', ...TEXTOS_EN.slice(1)],
+    ]);
   });
 
-  it('cada idioma tem a peça API com o nome dele, e o título em inglês marcado como inglês', async () => {
-    const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
-    const paginas = imagens.map(({ html }) => lerHtml(html));
+  it('tem os três bots do desenho, que olham para o nome', async () => {
+    const [imagem] = await imagensParaDesenhar(process.cwd(), FIXTURES);
+    const bots = [...lerHtml(imagem?.html ?? '').querySelectorAll('svg[data-bot]')];
+    const paraONome = { giro: -0.3, inclinacao: -0.1 };
 
-    expect(paginas.map((pagina) => pagina.querySelector('.api title')?.textContent)).toEqual([
-      TEXTOS.pt.pecas.api,
-      TEXTOS.en.pecas.api,
+    expect(bots.map((bot) => bot.getAttribute('class'))).toEqual([
+      'bot bot-cor-designer',
+      'bot bot-cor-builder',
+      'bot bot-cor-revisao',
     ]);
-    expect(TEXTOS.pt.pecas.api).not.toBe(TEXTOS.en.pecas.api);
     expect(
-      paginas.map((pagina) =>
-        pagina.querySelector('.imagem-de-previa-titulo')?.getAttribute('lang'),
+      bots.map((bot) => [...bot.querySelectorAll('path')].map((olho) => olho.getAttribute('d'))),
+    ).toEqual(bots.map(() => [caminhoDoOlho(-1, paraONome), caminhoDoOlho(1, paraONome)]));
+  });
+
+  // O catálogo: "sem foto e sem endereço".
+  it('não tem foto, link nem endereço de site', async () => {
+    const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
+
+    for (const { html } of imagens) {
+      expect(lerHtml(html).querySelectorAll('img, image, a, use')).toHaveLength(0);
+      expect(html).not.toMatch(/https?:|\.com|@/);
+    }
+    expect(readFileSync('src/estilos/imagem-de-previa.css', 'utf8')).not.toContain('url(');
+  });
+
+  it('não escreve nada além dos textos dela', async () => {
+    const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
+
+    expect(imagens.map(({ html }) => lerHtml(html).body.textContent)).toEqual([
+      ['Pessoa', 'Fictícia', ...TEXTOS_PT.slice(1)].join(''),
+      ['Pessoa', 'Fictícia', ...TEXTOS_EN.slice(1)].join(''),
+    ]);
+  });
+
+  it('o título em inglês está marcado como inglês nas duas', async () => {
+    const imagens = await imagensParaDesenhar(process.cwd(), FIXTURES);
+
+    expect(
+      imagens.map(({ html }) =>
+        lerHtml(html).querySelector('.imagem-de-previa-titulo')?.getAttribute('lang'),
       ),
     ).toEqual(['en', 'en']);
   });
@@ -140,10 +173,10 @@ describe('trava da produção: só a imagem do conteúdo publicado', () => {
   it.each([
     ['o nome', 'pt', ['Nome de Exemplo', ...TEXTOS_PT.slice(1)]],
     ['o título', 'pt', TEXTOS_PT.with(1, 'Outro título')],
-    ['o nível ou o foco', 'pt', TEXTOS_PT.with(2, 'Júnior · foco em saúde')],
-    ['o domínio', 'pt', TEXTOS_PT.with(3, 'outro.example.com')],
-    ['o nível ou o foco', 'en', TEXTOS_EN.with(2, 'Junior · focused on health')],
-  ])('para quando só %s da imagem %s é outro', async (_caso, idioma, textos) => {
+    ['o nível', 'pt', TEXTOS_PT.with(2, 'Pleno · Java e React · remoto ou híbrido')],
+    ['a modalidade', 'pt', TEXTOS_PT.with(2, 'Júnior · Java e React · presencial')],
+    ['as tecnologias', 'en', TEXTOS_EN.with(2, 'Junior · Java · remote or hybrid')],
+  ])('para quando só %s da imagem %s muda', async (_caso, idioma, textos) => {
     const certas = { pt: imagem('pt', TEXTOS_PT), en: imagem('en', TEXTOS_EN) };
     const imagens = { ...certas, [idioma]: imagem(idioma, textos) };
 

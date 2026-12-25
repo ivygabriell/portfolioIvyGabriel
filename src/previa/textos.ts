@@ -6,9 +6,6 @@ import type { Idioma } from '../idiomas/tipos';
 
 type Topo = Site['topo'];
 
-// O endereço que vai escrito na imagem, como no desenho. O domínio é uma decisão da pessoa (R-15).
-const DOMINIO = 'ivygabriel.com';
-
 /** O título da página do idioma, também na prévia: "Nome · Full Stack Developer". */
 export function tituloDoSite(topo: Pick<Topo, 'nome' | 'titulo'>, idioma: Idioma): string {
   return `${topo.nome} · ${topo.titulo[idioma]}`;
@@ -27,11 +24,19 @@ export function descricaoDoSite(topo: Topo, idioma: Idioma): string {
   return `${topo.titulo[idioma]} ${topo.frase[idioma]} ${vaga}.`;
 }
 
-/** O que está escrito na imagem, de cima para baixo: nome, título, nível com o foco e domínio. */
-export function textosDaImagem(topo: Topo, idioma: Idioma): [string, string, string, string] {
-  const nivel = comMaiuscula(topo.nivel[idioma], idioma);
-  const linha = `${nivel} · ${TEXTOS[idioma].rodape.focoEm} ${topo.foco[idioma]}`;
-  return [topo.nome, topo.titulo[idioma], linha, DOMINIO];
+/**
+ * O que está escrito na imagem, de cima para baixo: o nome, o título e a linha da vaga, como em
+ * "Júnior · Java e React · remoto". Sem tecnologias no conteúdo, a linha fica sem elas.
+ */
+export function textosDaImagem(topo: Topo, idioma: Idioma): [string, string, string] {
+  const { lang } = TEXTOS[idioma];
+  const nivel = topo.nivel[idioma];
+  const linha = [
+    nivel.charAt(0).toLocaleUpperCase(lang) + nivel.slice(1),
+    new Intl.ListFormat(lang).format(topo.tecnologias ?? []),
+    topo.modalidade[idioma],
+  ];
+  return [topo.nome, topo.titulo[idioma], linha.filter(Boolean).join(' · ')];
 }
 
 /** O mesmo, num texto só: o que fica guardado no arquivo da imagem e o que se compara com ele. */

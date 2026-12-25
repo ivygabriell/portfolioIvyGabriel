@@ -33,6 +33,26 @@ describe('bot (R-38)', () => {
     expect(bot?.parentElement?.querySelectorAll('[style]')).toHaveLength(0);
   });
 
+  // A página não encontrada e a imagem de prévia não têm quem mova os olhos: já saem do build virados.
+  it('com um olhar, já sai do build virado para lá', () => {
+    const olhar = { giro: -0.3, inclinacao: -0.1 };
+    const bot = abrir(<Bot cor="topo" tamanho="topo" olhar={olhar} />);
+    const olhos = [...(bot?.querySelectorAll('path') ?? [])];
+
+    expect(olhos.map((olho) => olho.getAttribute('d'))).toEqual([
+      caminhoDoOlho(-1, olhar),
+      caminhoDoOlho(1, olhar),
+    ]);
+    expect(caminhoDoOlho(1, olhar)).not.toBe(caminhoDoOlho(1));
+  });
+
+  it('sem tamanho, ocupa a largura de quem o contém, como só os olhos', () => {
+    const bot = abrir(<Bot cor="topo" />);
+
+    expect(bot?.getAttribute('class')).toBe('bot bot-cor-topo');
+    expect(css).toMatch(/\.bot \{[^}]*width: var\(--lado, 100%\)/);
+  });
+
   it('só os olhos: o rosto do contato não tem corpo', () => {
     const olhos = abrir(<Olhos cor="designer" />);
 

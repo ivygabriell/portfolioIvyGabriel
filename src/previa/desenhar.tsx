@@ -1,23 +1,28 @@
-// O desenho da imagem de prévia do link (R-07), como em processo/telas/tela-previa-1200x630-*.png.
-// Não é uma página do site: o scripts/imagem-de-previa.mjs abre este HTML e o fotografa. As
-// medidas são as do desenho, em pixels, e o CSS é o src/estilos/imagem-de-previa.css.
+// O desenho da imagem de prévia do link (R-07), como em processo/telas/13-previa-*-1200x630.png.
+// Não é uma página do site: o scripts/desenho-da-previa.mjs abre este HTML no Chromium, e o comando
+// o fotografa. As medidas são as do desenho, em pixels, e o CSS é o src/estilos/imagem-de-previa.css.
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Bot, type CorDoBot } from '../bots/Bot';
+import type { Olhar } from '../bots/olhos';
 import type { Site } from '../conteudo/esquemas';
 import { carregarConteudo } from '../conteudo/ler';
 import { langDoTexto, TEXTOS } from '../idiomas/textos';
 import type { Idioma } from '../idiomas/tipos';
 import { IDIOMAS } from '../paginas/Idiomas';
-import { API } from '../pecas/API';
-import { PecaTela } from '../pecas/PecaTela';
-import { escalaDoNome } from './escala';
+import { partesDoNome } from '../paginas/Marca';
 import { textoGuardado, textosDaImagem } from './textos';
 
-// Onde cada texto precisa acabar: o nome, antes da porta de sinal; os outros, antes das peças.
-const ATE_A_PORTA = 800;
-const ATE_AS_PECAS = 940;
+const BOTS: readonly CorDoBot[] = ['designer', 'builder', 'revisao'];
+/** O nome fica à esquerda dos bots, um pouco abaixo. */
+const PARA_O_NOME: Olhar = { giro: -0.3, inclinacao: -0.1 };
 
+/**
+ * Cada texto diz, em data-de e data-ate, entre que pontos da largura precisa caber. As duas linhas
+ * do nome, que têm data-encolhe, diminuem até caber; os outros param o comando.
+ */
 function ImagemDePrevia({ topo, idioma }: { topo: Site['topo']; idioma: Idioma }) {
-  const [nome, titulo, linha, dominio] = textosDaImagem(topo, idioma);
+  const [nome, titulo, linha] = textosDaImagem(topo, idioma);
+  const [primeiro, resto] = partesDoNome(nome);
   return (
     <html lang={TEXTOS[idioma].lang}>
       <head>
@@ -26,46 +31,55 @@ function ImagemDePrevia({ topo, idioma }: { topo: Site['topo']; idioma: Idioma }
         <link rel="stylesheet" href="/imagem.css" />
       </head>
       <body className="imagem-de-previa">
-        <svg className="imagem-de-previa-fundo" viewBox="0 0 1200 630">
-          <path
-            className="imagem-de-previa-linha"
-            d="M819 249H1136V630M1100 107H1136M1100 447H1136"
-          />
-          <circle className="imagem-de-previa-porta" cx="819" cy="249" r="12" />
+        <svg className="imagem-de-previa-textos" viewBox="0 0 1200 630">
           <text
-            className={`imagem-de-previa-nome imagem-de-previa-nome-${escalaDoNome(topo.nome).desktop}`}
-            x="64"
-            y="257"
-            data-ate={ATE_A_PORTA}
+            className="imagem-de-previa-nome imagem-de-previa-primeiro"
+            x="48"
+            y="290"
+            data-de="48"
+            data-ate="608"
+            data-encolhe=""
           >
-            {nome}
+            {primeiro}
           </text>
+          {resto && (
+            <text
+              className="imagem-de-previa-nome imagem-de-previa-resto"
+              x="50"
+              y="522"
+              data-de="50"
+              data-ate="1140"
+              data-encolhe=""
+            >
+              {resto}
+            </text>
+          )}
           <text
             className="imagem-de-previa-titulo"
-            x="64"
-            y="343"
+            x="60"
+            y="580"
             lang={langDoTexto(topo.titulo)}
-            data-ate={ATE_AS_PECAS}
+            data-de="60"
+            data-ate="520"
           >
             {titulo}
           </text>
-          <text className="imagem-de-previa-nicho" x="64" y="398" data-ate={ATE_AS_PECAS}>
+          <text className="imagem-de-previa-vaga" x="1140" y="579" data-de="544" data-ate="1140">
             {linha}
           </text>
-          <text className="imagem-de-previa-dominio" x="64" y="563" data-ate={ATE_AS_PECAS}>
-            {dominio}
-          </text>
-          <path className="imagem-de-previa-sublinhado" d="M64 576H250" />
         </svg>
-        <div className="imagem-de-previa-peca imagem-de-previa-tela">
-          <PecaTela pequenaAte={1023} />
-        </div>
-        <div className="imagem-de-previa-peca imagem-de-previa-api">
-          <API idioma={idioma} />
+        <div className="imagem-de-previa-bots">
+          {BOTS.map((cor) => (
+            <Bot key={cor} cor={cor} olhar={PARA_O_NOME} />
+          ))}
         </div>
       </body>
     </html>
   );
+}
+
+export function htmlDaImagem(topo: Site['topo'], idioma: Idioma): string {
+  return `<!DOCTYPE html>${renderToStaticMarkup(<ImagemDePrevia topo={topo} idioma={idioma} />)}`;
 }
 
 /** O HTML de cada imagem e o que está escrito nela, com o conteúdo da pasta. */
@@ -75,7 +89,7 @@ export async function imagensParaDesenhar(raiz: string, pasta = 'conteudo') {
   const { topo } = conteudo.valor.site;
   return IDIOMAS.map((idioma) => ({
     idioma,
-    html: `<!DOCTYPE html>${renderToStaticMarkup(<ImagemDePrevia topo={topo} idioma={idioma} />)}`,
+    html: htmlDaImagem(topo, idioma),
     textos: textoGuardado(topo, idioma),
   }));
 }
