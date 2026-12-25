@@ -715,7 +715,7 @@ test.describe('com a foto no retrato', () => {
 
   // O build dos testes não tem foto: ela entra na página servida, como o build a escreve
   // (tests/conteudo/retrato.test.ts). A imagem é deitada, para o recorte aparecer.
-  async function servirComFoto(pagina: Page, antesDaFoto = Promise.resolve()): Promise<void> {
+  async function servirComFoto(pagina: Page, antesDaFoto?: Promise<true>): Promise<void> {
     await pagina.route('**/midia/retrato.webp', async (rota) => {
       await antesDaFoto;
       await rota.fulfill({ contentType: 'image/webp', body: webpLaranja(60, 30) });
@@ -785,7 +785,7 @@ test.describe('com a foto no retrato', () => {
   });
 
   test('a página não salta quando ela chega', async ({ page }) => {
-    const { promise: solta, resolve: soltar } = Promise.withResolvers<void>();
+    const { promise: solta, resolve: soltar } = Promise.withResolvers<true>();
     await servirComFoto(page, solta);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
@@ -802,7 +802,7 @@ test.describe('com a foto no retrato', () => {
     const antes = await lugares();
     expect(antes).toHaveLength(4);
 
-    soltar();
+    soltar(true);
     await carregou(page);
 
     expect(await lugares()).toEqual(antes);
