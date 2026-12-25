@@ -1,6 +1,6 @@
 // A parte da viagem do Ecossistema que toca a página (R-37): lê as medidas da tela e põe o mapa e
 // os bots no lugar. A conta está em camera.ts. Nada aqui muda a rolagem: ela só é lida.
-import { rondaDo, type Camera, type Medidas, type Momento } from './camera';
+import { rondaDo, seAfasta, type Camera, type Medidas, type Momento } from './camera';
 
 interface Lugar {
   x: number;
@@ -25,7 +25,7 @@ export function acharPalco(cena: HTMLElement): Palco | undefined {
     secao,
     moldura,
     mapa,
-    bots: [...mapa.querySelectorAll<HTMLElement>('[class*="-bot-"]')],
+    bots: [...mapa.querySelectorAll<HTMLElement>('.ecossistema-bot')],
   };
 }
 
@@ -73,13 +73,18 @@ function porOBot(bot: HTMLElement | undefined, { x, y }: Lugar, pulo: number): v
 /** Quanto o bot está fora do chão, com tantos pulinhos no caminho. */
 const pulinho = (parte: number, quantos: number) => Math.abs(Math.sin(parte * Math.PI * quantos));
 
+/** Onde está o bot que viaja com a câmera. Na última parada, ele espera atrás do disco. */
+function viagemDo({ de, andou }: Momento, projetos: number) {
+  return de < projetos - 1 ? { linha: de, andou } : { linha: de - 1, andou: 1 };
+}
+
 /**
  * Põe os bots no lugar e devolve de qual projeto cada um saiu, que é a cor dele. O primeiro viaja
  * com a câmera, pela rolagem; no mapa, todos fazem a ronda, e o tempo passa só para eles.
  */
 export function porOsBots(
   { mapa, bots }: Palco,
-  { de, andou }: Momento,
+  momento: Momento,
   medidas: Medidas,
   segundos: number,
 ): number[] {
@@ -88,19 +93,26 @@ export function porOsBots(
   const anel = mapa.querySelector<SVGEllipseElement>(`.ecossistema-linhas-${tela} ellipse`);
   const projetos = medidas.discos.length;
 
-  if (anel) {
-    // 0,32 rad/s, e a elipse começa a ser medida na ponta direita.
-    const volta = (0.75 + (segundos * 0.32) / (2 * Math.PI)) % 1;
-    porOBot(bots[projetos], pontoDa(anel, volta, medidas), pulinho(segundos, 4 / Math.PI) * 4);
-  }
-  return medidas.discos.map((_, i) => {
-    const viaja = i === 0 && de < projetos - 1;
-    const { linha, andou: parte } = viaja ? { linha: de, andou } : rondaDo(i, segundos, projetos);
+  const caminhos = medidas.discos.map((_, i) => {
+    const viaja = i === 0 && !seAfasta(momento, projetos);
+    const { linha, andou } = viaja ? viagemDo(momento, projetos) : rondaDo(i, segundos, projetos);
     const desenhada = linhas[linha];
-    if (desenhada)
-      porOBot(bots[i], pontoDa(desenhada, parte, medidas), pulinho(parte, viaja ? 4 : 5) * 7);
-    return viaja && andou > 0.5 ? linha + 1 : linha;
+    return {
+      saiuDe: viaja && andou > 0.5 ? linha + 1 : linha,
+      lugar: desenhada && pontoDa(desenhada, andou, medidas),
+      pulo: pulinho(andou, viaja ? 4 : 5) * 7,
+    };
   });
+  // 0,32 rad/s, e a elipse começa a ser medida na ponta direita.
+  const volta = (0.75 + (segundos * 0.32) / (2 * Math.PI)) % 1;
+  const noAnel = anel && pontoDa(anel, volta, medidas);
+
+  // Primeiro se lê tudo, e só então se escreve: assim o navegador não refaz a conta a cada bot.
+  caminhos.forEach(({ lugar, pulo }, i) => {
+    if (lugar) porOBot(bots[i], lugar, pulo);
+  });
+  if (noAnel) porOBot(bots[projetos], noAnel, pulinho(segundos, 4 / Math.PI) * 4);
+  return caminhos.map(({ saiuDe }) => saiuDe);
 }
 
 /** Devolve tudo ao CSS, que tem o lugar de cada coisa no mapa parado. */

@@ -129,6 +129,23 @@ describe('a câmera', () => {
     expect(y + raio).toBeLessThanOrEqual(baixa.altura - baixa.frase);
   });
 
+  it('em tela baixa, o mapa usa o espaço dos textos e não some', () => {
+    const baixa = { ...CELULAR, altura: 600 };
+    const camera = cameraEm(em(2, 1), baixa);
+    const canto = naTela(camera, { x: baixa.largura, y: baixa.alturaDoMapa });
+
+    expect(camera.escala).toBeGreaterThan(0.45);
+    expect(camera.y).toBeGreaterThan(baixa.fimDoTitulo);
+    expect(canto.y).toBeLessThan(baixa.altura - baixa.fraseDoMapa);
+  });
+
+  it('sem o método, o mapa ocupa também o lugar da frase dele', () => {
+    const semMetodo = { ...CELULAR, fraseDoMapa: 0 };
+
+    expect(cameraEm(em(2, 1), CELULAR).escala).toBeCloseTo(0.55, 1);
+    expect(cameraEm(em(2, 1), semMetodo).escala).toBe(1);
+  });
+
   it('com dois projetos no caminho, o fim também é o mapa', () => {
     const dois = { ...DESKTOP, discos: [disco(DESKTOP, 0), disco(DESKTOP, 2)] };
 
@@ -144,6 +161,14 @@ describe('o que cabe na tela', () => {
 
   it('com a letra tão grande que a frase seria cortada, não cabe', () => {
     expect(cabeNaTela({ ...CELULAR, fimDoTitulo: 507, frase: 370 })).toBe(false);
+  });
+
+  it('com o mapa inteiro pequeno demais para se ver, não cabe', () => {
+    // O disco de uma parada caberia, mas os do mapa teriam 19 px.
+    const nomeLongo = { ...CELULAR, altura: 560, fraseDoMapa: 320 };
+
+    expect(cabeNaTela(nomeLongo)).toBe(false);
+    expect(cabeNaTela({ ...nomeLongo, altura: 640 })).toBe(true);
   });
 
   it('conta também a frase do mapa', () => {

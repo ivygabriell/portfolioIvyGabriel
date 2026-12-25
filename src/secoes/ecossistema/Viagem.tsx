@@ -35,8 +35,8 @@ function desenhar(palco: Palco, segundos: number): NaTela | undefined {
   if (!cabeNaTela(medidas)) return undefined;
   const projetos = medidas.discos.length;
   const momento = momentoDa(quantoRolou(palco), projetos);
-  porOMapa(palco, cameraEm(momento, medidas));
   const saiuDe = porOsBots(palco, momento, medidas, segundos);
+  porOMapa(palco, cameraEm(momento, medidas));
   return { ...quadroDe(momento, projetos), saiuDe };
 }
 

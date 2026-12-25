@@ -50,13 +50,20 @@ export function momentoDa(rolou: number, projetos: number): Momento {
   return { de, andou: suave(entre0e1((posicao - de - ESPERA) / ANDA)) };
 }
 
-// O espaço entre a cena e os textos, e o menor disco que ainda mostra a ilustração.
+// O espaço entre a cena e os textos, e o menor disco: numa parada, em que a ilustração tem de se
+// ver, e no mapa inteiro, em que basta reconhecer cada projeto pela cor.
 const FOLGA = 8;
 const DISCO_MINIMO = 96;
+const DISCO_MINIMO_NO_MAPA = 24;
+// Até onde o mapa encolhe para guardar em volta dele o espaço do desenho.
+const MAPA_FOLGADO = 0.5;
 
-/** Se o título, as frases e um disco pequeno cabem um embaixo do outro, sem cortar nenhum texto. */
-export function cabeNaTela({ altura, fimDoTitulo, frase, fraseDoMapa }: Medidas): boolean {
-  return fimDoTitulo + DISCO_MINIMO + Math.max(frase, fraseDoMapa) <= altura;
+/** Se os textos cabem inteiros, com um disco pequeno entre eles, e o mapa não fica minúsculo. */
+export function cabeNaTela(medidas: Medidas): boolean {
+  const { altura, raio, fimDoTitulo, frase, fraseDoMapa } = medidas;
+  const textos = fimDoTitulo + Math.max(frase, fraseDoMapa);
+  const noMapa = 2 * raio * longe(medidas).escala;
+  return textos + DISCO_MINIMO <= altura && noMapa >= DISCO_MINIMO_NO_MAPA;
 }
 
 /** Onde o disco de uma parada fica na tela, e de que tamanho: menor, se a janela for baixa. */
@@ -75,15 +82,23 @@ function alvoDaParada(medidas: Medidas): Camera {
 }
 
 /** O mapa inteiro, no meio da largura, entre o título e a frase. */
-function longe({ desktop, largura, altura, alturaDoMapa, ...textos }: Medidas): Camera {
+function longe(medidas: Medidas): Camera {
+  const { desktop, largura, altura, alturaDoMapa, fimDoTitulo, fraseDoMapa } = medidas;
   // A unidade do desenho: o mapa tem 93,75 delas de largura no desktop.
   const u = largura / 93.75;
-  const y = Math.max(desktop ? Math.max(92, 7.6 * u) : 150, textos.fimDoTitulo + FOLGA);
-  const embaixo = Math.max(desktop ? 78 : 290, textos.fraseDoMapa + FOLGA);
   // O nome do método desce um pouco do mapa.
   const doNome = desktop ? 6.2 * u : 44;
-  const escala = Math.min(1, (altura - y - embaixo) / (alturaDoMapa + doNome));
-  return { x: (largura - largura * escala) / 2, y, escala };
+  const entre = (y: number, embaixo: number): Camera => {
+    const escala = Math.min(1, (altura - y - embaixo) / (alturaDoMapa + doNome));
+    return { x: (largura - largura * escala) / 2, y, escala };
+  };
+  const [titulo, frase] = [fimDoTitulo + FOLGA, fraseDoMapa + FOLGA];
+  const doDesenho = desktop
+    ? entre(Math.max(92, 7.6 * u, titulo), Math.max(78, frase))
+    : entre(Math.max(150, titulo), Math.max(290, frase));
+  // Em tela baixa, ou sem a frase do método, o mapa usa todo o espaço que os textos deixam.
+  const apertado = doDesenho.escala < MAPA_FOLGADO || fraseDoMapa === 0;
+  return apertado ? entre(titulo, frase) : doDesenho;
 }
 
 export function cameraEm({ de, andou }: Momento, medidas: Medidas): Camera {
@@ -124,14 +139,17 @@ export interface Quadro {
   bots: boolean[];
 }
 
-export function quadroDe({ de, andou }: Momento, projetos: number): Quadro {
+/** Do último projeto ao mapa, a câmera já se afastou o bastante para os outros voltarem. */
+export const seAfasta = ({ de, andou }: Momento, projetos: number): boolean =>
+  de === projetos - 1 && andou > 0.25;
+
+export function quadroDe(momento: Momento, projetos: number): Quadro {
+  const { de, andou } = momento;
   const cena = de + (andou > 0.5 ? 1 : 0);
   const ultima = de === projetos - 1;
   const mapa = cena === projetos;
-  // Do último projeto ao mapa, os outros voltam logo que a câmera se afasta.
-  const seAfasta = ultima && andou > 0.25;
   const deCada = (aparece: (i: number) => boolean) =>
-    Array.from({ length: projetos }, (_, i) => seAfasta || aparece(i));
+    Array.from({ length: projetos }, (_, i) => seAfasta(momento, projetos) || aparece(i));
   return {
     cena,
     titulo: mapa || de + andou <= 0.12,

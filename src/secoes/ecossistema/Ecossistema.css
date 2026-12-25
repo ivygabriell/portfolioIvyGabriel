@@ -294,6 +294,12 @@
     opacity: 0;
   }
 
+  /* Do tamanho da tela: é por ela que a página sabe se a viagem está à vista. */
+  .ecossistema-cena[data-viagem='sim'] {
+    position: absolute;
+    inset: 0;
+  }
+
   .ecossistema-cena[data-viagem='sim'] .ecossistema-mapa {
     position: absolute;
     top: 0;
@@ -350,6 +356,8 @@
   }
 
   .ecossistema-cena[data-viagem='sim'] .ecossistema-parada[data-na-vez] {
+    /* À frente das transparentes, para o texto que se vê ser o que se seleciona. */
+    z-index: 1;
     opacity: 1;
     translate: 0;
   }

@@ -444,6 +444,43 @@ test.describe('viagem', () => {
     await expect.poll(mudou, 'de volta').toBe(true);
   });
 
+  test('passado o fim da viagem, os bots andam enquanto o mapa ainda se vê', async ({ page }) => {
+    await abrirAViagem(page);
+    await rolarAte(page, 1);
+    await page.evaluate(() => window.scrollBy({ top: 250, behavior: 'instant' }));
+    // O observador avisa um quadro depois.
+    await page.waitForTimeout(300);
+    const bot = () =>
+      page.locator('.ecossistema-bot-anel').evaluate((anel) => getComputedStyle(anel).transform);
+    const antes = await bot();
+
+    await expect.poll(bot).not.toBe(antes);
+    await expect(page.locator('.ecossistema-bot-anel')).not.toBeInViewport({ ratio: 1 });
+  });
+
+  test('quem salta para depois da seção e volta por baixo encontra a cena no mapa', async ({
+    page,
+  }) => {
+    await abrirAViagem(page);
+    await page.locator(SECAO).evaluate(async (secao) => {
+      // Sai do alto da página, com a seção já montada e longe da tela.
+      const quadros = async () => {
+        for (let quadro = 0; quadro < 5; quadro += 1)
+          await new Promise((pronto) => requestAnimationFrame(pronto));
+      };
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      await quadros();
+      const { bottom } = secao.getBoundingClientRect();
+      window.scrollBy({ top: bottom + 50, behavior: 'instant' });
+      await quadros();
+      // Só a metade de baixo da cena volta à tela.
+      window.scrollBy({ top: -50 - window.innerHeight / 2, behavior: 'instant' });
+      await quadros();
+    });
+
+    await expect(naVez(page)).toHaveText([NOMES.pt[2]]);
+  });
+
   test('com menos movimento, no meio da viagem, a seção volta a ser a lista', async ({ page }) => {
     await abrirAViagem(page);
     await rolarAte(page, 0.5);
@@ -543,10 +580,10 @@ test.describe('a frase cabe inteira', () => {
       [1280, 360],
     ],
   } as const;
-  // Onde há viagem, por letra. Nas outras janelas, a frase não caberia inteira.
+  // Onde há viagem, por letra. Nas outras janelas, a frase ou o mapa não caberia.
   const VIAJAM = {
     celular: {
-      '16px': ['320 × 568', '360 × 640', '360 × 740'],
+      '16px': ['360 × 640', '360 × 740'],
       '20px': ['360 × 740'],
       '32px': [],
     },

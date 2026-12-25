@@ -212,6 +212,17 @@ describe('ilha da viagem (R-37)', () => {
     expect(cor()).not.toBe(comeco);
   });
 
+  it('na última parada, o bot some atrás do disco a que chegou, sem pular para a ronda', async () => {
+    await viajar();
+    rolarAte(0.49);
+    const chegada = estilo('.ecossistema-bot-inicio');
+    rolarAte(0.55);
+
+    expect(estilo('.ecossistema-bot-inicio')).toBe(chegada);
+    rolarAte(1);
+    expect(estilo('.ecossistema-bot-inicio')).not.toBe(chegada);
+  });
+
   it('o disco dá o salto quando a câmera chega, e só com a seção à vista', async () => {
     const lugar = await abrir();
     act(() => montar(lugar));
