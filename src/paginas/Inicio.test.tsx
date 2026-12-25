@@ -285,7 +285,8 @@ describe('currículo (R-12)', () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
 
     expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
-    expect(textosDe(pagina, 'main .botao')).toEqual([]);
+    // Ficam os dois perfis, no Contato.
+    expect(textosDe(pagina, 'main .botao')).toEqual(['LinkedIn', 'GitHub']);
   });
 });
 

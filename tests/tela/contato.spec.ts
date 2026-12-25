@@ -81,6 +81,8 @@ async function abrirNoContato(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
   await pagina.locator('#contato').scrollIntoViewIfNeeded();
   await expect(secao(pagina).getByRole('button')).toBeVisible();
+  // A abertura do topo cobre a página por pouco mais de um segundo, e o mouse pararia nela.
+  await expect(pagina.locator('.topo-abertura')).toBeHidden();
 }
 
 async function copiar(pagina: Page): Promise<void> {
@@ -758,7 +760,12 @@ test.describe('o movimento', () => {
 
   test('com o ponteiro em qualquer opção, os olhos não cobrem nenhuma delas', async ({ page }) => {
     await abrirNoContato(page);
-    for (const nome of OPCOES) {
+    const [primeira, ...outras] = OPCOES;
+    // O primeiro gesto acaba com o passeio da cor. Ele não entra no laço: se os olhos já olhassem
+    // essa opção, não teriam para onde ir.
+    await opcao(page, primeira).hover();
+    await page.waitForTimeout(700);
+    for (const nome of [...outras, primeira]) {
       const antes = await olhos(page);
       await opcao(page, nome).hover();
       await expect.poll(() => olhos(page), 'os olhos se mexeram').not.toEqual(antes);
