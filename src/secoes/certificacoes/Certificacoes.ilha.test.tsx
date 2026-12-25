@@ -77,8 +77,11 @@ beforeEach(async () => {
       });
     return animacao;
   };
-  Element.prototype.getAnimations = function () {
-    return [...correndo].filter(([, dono]) => this.contains(dono)).map(([animacao]) => animacao);
+  // Como no navegador: sem o subtree, só as animações do próprio elemento.
+  Element.prototype.getAnimations = function (opcoes) {
+    return [...correndo]
+      .filter(([, dono]) => (opcoes?.subtree ? this.contains(dono) : dono === this))
+      .map(([animacao]) => animacao);
   };
 
   const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
