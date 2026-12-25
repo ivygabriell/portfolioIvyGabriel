@@ -227,7 +227,7 @@
   color: var(--superficie-pagina);
 }
 
-/* A troca só se move depois da primeira escolha: antes dela, o letreiro se arruma fora da tela. */
+/* A troca só se move depois da primeira escolha: antes dela, o letreiro se arruma de uma vez. */
 .projetos-lista[data-escolheu] .projetos-nome {
   transition:
     color var(--duracao-cor),

@@ -367,6 +367,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await assentar(pagina);
     const antes = await alturaDoContato(pagina);
     expect(antes, 'o contato está à vista').toBeGreaterThanOrEqual(0);
+    expect(antes, 'o contato está à vista').toBeLessThan(pagina.viewportSize()?.height ?? 0);
     soltar();
     await expect(pagina.locator('.projetos-botao')).toHaveCount(4);
     await assentar(pagina);
@@ -405,6 +406,34 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
     await expect.poll(() => abertos(page)).toEqual([0]);
+  });
+
+  test('os projetos que fecham abaixo da tela não movem o primeiro nem o nome do segundo', async ({
+    page,
+  }) => {
+    await chegarAoContatoAntesDoArquivo(page);
+    expect(await abertos(page)).toEqual([0, 1, 2, 3]);
+    // Rola, se for o caso, e mede no mesmo passo, antes de o vigia poder fechar os projetos.
+    const medir = (levarOSegundoParaBaixo: boolean) =>
+      page.evaluate((levar) => {
+        const topoDe = (seletor: string, qual: number) =>
+          document.querySelectorAll(seletor)[qual]?.getBoundingClientRect().top ?? NaN;
+        const top = topoDe('.projetos-detalhe', 1) - window.innerHeight - 2;
+        if (levar) window.scrollBy({ top, behavior: 'instant' });
+        return {
+          primeiroNome: topoDe('.projetos-nome', 0),
+          primeiroResumo: topoDe('.projetos-resumo', 0),
+          segundoNome: topoDe('.projetos-nome', 1),
+        };
+      }, levarOSegundoParaBaixo);
+    const antes = await medir(true);
+
+    await expect.poll(() => abertos(page)).toEqual([0]);
+
+    const depois = await medir(false);
+    expect(Math.abs(depois.primeiroNome - antes.primeiroNome)).toBeLessThanOrEqual(1);
+    expect(Math.abs(depois.primeiroResumo - antes.primeiroResumo)).toBeLessThanOrEqual(1);
+    expect(Math.abs(depois.segundoNome - antes.segundoNome)).toBeLessThanOrEqual(1);
   });
 
   test('quem chega com os detalhes na tela os lê até eles ficarem abaixo dela', async ({

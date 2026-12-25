@@ -342,6 +342,16 @@ it('não fecha o detalhe em que está o foco', async () => {
   expect(abertos()).toEqual(TODOS);
 });
 
+it('com o foco no primeiro projeto, que continua aberto, os outros fecham', async () => {
+  await abrir();
+  porNaTela(screen.getByText('O resumo de Risco.'));
+  act(() => screen.getByRole('link', { name: 'Código de Loja' }).focus());
+
+  porNaTela();
+
+  expect(abertos()).toEqual(['Loja']);
+});
+
 it('há sempre um disco só, com a ilustração e as cores do projeto aberto', async () => {
   const cores = () =>
     ['.projetos-disco', '.projetos-disco [data-bot]', 'article[data-aberto]'].map(
