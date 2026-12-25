@@ -387,7 +387,8 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     page,
   }) => {
     const antes = await chegarAoContatoAntesDoArquivo(page);
-    await acrescentarRegra(page, 'html { overflow-anchor: none }');
+    // Só no <html>, ela não desliga a compensação do Chromium e do Firefox no celular.
+    await acrescentarRegra(page, '* { overflow-anchor: none }');
     await acrescentarRegra(page, '.projetos-lista { height: 300px; overflow: hidden }');
     await assentar(page);
 
@@ -406,6 +407,40 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
     await expect.poll(() => abertos(page)).toEqual([0]);
+  });
+
+  // Numa tela alta, os detalhes aparecem já com a página no alto: a lista nunca fica abaixo dela.
+  test('na tela alta, os projetos fecham quando a lista sai por cima, e nada à vista salta', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(
+      doProjeto({
+        celular: { width: 1080, height: 1920 },
+        tablet: { width: 1024, height: 1366 },
+        desktop: { width: 2560, height: 1300 },
+      }),
+    );
+    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+    await expect(page.locator('.projetos-botao')).toHaveCount(4);
+    const habilidades = page.locator('#habilidades');
+
+    // Mede no mesmo passo da rolagem, antes de o vigia avisar.
+    const antes = await habilidades.evaluate((titulo) => {
+      const pe = document.querySelector('.projetos-lista')?.getBoundingClientRect().bottom ?? NaN;
+      window.scrollBy({ top: pe + 2, behavior: 'instant' });
+      return titulo.getBoundingClientRect().top;
+    });
+
+    await expect.poll(() => abertos(page)).toEqual([0]);
+    await assentar(page);
+    const depois = await habilidades.evaluate((titulo) => titulo.getBoundingClientRect().top);
+    expect(Math.abs(depois - antes)).toBeLessThanOrEqual(1);
+    // E o mouse volta a abrir o nome a que chega.
+    await levarAoMeio(nome(page, 1));
+    await page.mouse.move(1, 1);
+    await nome(page, 1).hover();
+    await expect.poll(() => abertos(page)).toEqual([1]);
   });
 
   test('os projetos que fecham abaixo da tela não movem o primeiro nem o nome do segundo', async ({

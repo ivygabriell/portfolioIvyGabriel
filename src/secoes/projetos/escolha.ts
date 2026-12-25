@@ -18,6 +18,8 @@ function achar(lista: Lista, seletor: string): HTMLElement[] {
 // Com a fração de px, que o offsetHeight arredonda: somada nome a nome, ela tiraria o disco do lugar.
 const alturaDe = (elemento: Element | null | undefined) =>
   elemento?.getBoundingClientRect().height ?? 0;
+const somarAlturas = (elementos: HTMLElement[]) =>
+  elementos.reduce((soma, elemento) => soma + alturaDe(elemento), 0);
 
 // O espaço entre o nome escolhido e o alto da tela.
 const RESPIRO = 16;
@@ -27,9 +29,7 @@ function manterNaTela(lista: Lista, escolhido: number): void {
   const nome = achar(lista, '.projetos-nome')[escolhido];
   if (!nome) return;
   // O que já está fechado mede zero.
-  const fecha = achar(lista, '.projetos-detalhe')
-    .slice(0, escolhido)
-    .reduce((soma, detalhe) => soma + alturaDe(detalhe), 0);
+  const fecha = somarAlturas(achar(lista, '.projetos-detalhe').slice(0, escolhido));
   const topo = nome.getBoundingClientRect().top - fecha;
   if (topo < RESPIRO) window.scrollBy({ top: topo - RESPIRO });
 }
@@ -42,6 +42,40 @@ const oFocoSumiria = () =>
 // antigo não compensa a rolagem, e o WebKit de hoje erra perto do fim da página. Por isso o vigia
 // conta como à vista também o que está acima da tela.
 const DA_TELA_PARA_CIMA = { rootMargin: '99999px 0px 0px' };
+
+/** As medidas da página, em px. */
+interface Medidas {
+  /** A altura da tela. */
+  tela: number;
+  /** Onde começa o que vai fechar, contado do alto da página. */
+  comeco: number;
+  /** Quanto a página ainda rola para baixo. */
+  resto: number;
+  /** A altura do que vai fechar. */
+  some: number;
+}
+
+/**
+ * A exceção é a tela alta: nela, o que vai fechar aparece já com a página no alto, e nunca fica
+ * abaixo da tela. Ali os projetos fecham acima dela, se o que resta para rolar cobre o que some: é
+ * quando o navegador compensa sem errar.
+ */
+export function podeFecharAcima({ tela, comeco, resto, some }: Medidas): boolean {
+  return comeco <= tela && resto > some;
+}
+
+function medirAPagina(lista: Lista): Medidas {
+  const vaoFechar = achar(lista, '.projetos-detalhe').slice(1);
+  return {
+    tela: window.innerHeight,
+    comeco: (vaoFechar[0]?.getBoundingClientRect().top ?? 0) + window.scrollY,
+    resto: document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+    some: somarAlturas(vaoFechar),
+  };
+}
+
+// https://developer.mozilla.org/docs/Web/CSS/overflow-anchor
+const oNavegadorCompensa = () => CSS.supports('overflow-anchor', 'auto');
 
 // O tempo em que um clique ainda é o que vinha para o nome, em ms.
 const ESPERA = 700;
@@ -74,7 +108,16 @@ export function useEscolha(lista: Lista) {
     const [, segundo, ...resto] = achar(lista, '.projetos-item');
     const detalhe = segundo?.querySelector('.projetos-detalhe');
     if (detalhe) for (const alvo of [detalhe, ...resto]) vigia.observe(alvo);
-    return () => vigia.disconnect();
+    // Na tela alta, a lista que sai da tela só pode ter saído por cima.
+    const vigiaDaLista = new IntersectionObserver(([entrada]) => {
+      if (entrada?.isIntersecting !== false || oFocoSumiria()) return;
+      if (podeFecharAcima(medirAPagina(lista)) && oNavegadorCompensa()) setAberto(0);
+    });
+    if (lista.current) vigiaDaLista.observe(lista.current);
+    return () => {
+      vigia.disconnect();
+      vigiaDaLista.disconnect();
+    };
   }, [lista, aberto]);
 
   // O mouse abre o nome a que chega. Quando é a página que se move, o nome passa a estar também no
@@ -135,11 +178,9 @@ export function useMedidas(lista: Lista, aberto: number | undefined): void {
     const nomes = achar(lista, '.projetos-nome');
     const detalhe = achar(lista, '.projetos-info')[aberto];
     const medir = () => {
-      const altura = (quais: HTMLElement[]) =>
-        quais.reduce((soma, nome) => soma + alturaDe(nome), 0);
-      style.setProperty('--projetos-antes', `${altura(nomes.slice(0, aberto))}px`);
+      style.setProperty('--projetos-antes', `${somarAlturas(nomes.slice(0, aberto))}px`);
       style.setProperty('--projetos-nome', `${alturaDe(nomes[aberto])}px`);
-      style.setProperty('--projetos-fim', `${altura(nomes) + alturaDe(detalhe)}px`);
+      style.setProperty('--projetos-fim', `${somarAlturas(nomes) + alturaDe(detalhe)}px`);
     };
     medir();
     const vigia = new ResizeObserver(medir);
