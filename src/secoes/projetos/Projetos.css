@@ -1,3 +1,343 @@
+/* A seção, com o título e a frase. */
+.projetos {
+  /* O diâmetro do disco no celular. */
+  --projetos-disco: min(54vw, 340px);
+}
+
+@media (width < 1000px) {
+  .projetos h2 {
+    font-size: 2.375rem;
+  }
+}
+
+.projetos-lista {
+  position: relative;
+  margin-top: 26px;
+}
+
+/* Os nomes gigantes. A classe do bot, no projeto, dá a cor dele, em --corpo. A conta do tamanho dá
+   a largura útil / 9 em 360 px e / 11,6 em 768, sem degrau no meio. O contorno, que só se vê no
+   projeto fechado, fica por trás do preenchimento: do traço, aparece a metade de fora. */
+.projetos-nome {
+  min-height: 44px;
+  padding-left: 0.02em;
+  margin: 0;
+  color: var(--corpo);
+  -webkit-text-stroke: calc(0.6 * var(--traco-contorno)) transparent;
+  font-size: calc(15px + 6.46 * var(--f));
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  paint-order: stroke fill;
+}
+
+/* A margem negativa abre lugar para o anel de foco dos links, que o corte esconderia. */
+.projetos-dentro {
+  overflow: hidden;
+  min-height: 0;
+  padding-inline: var(--folga-do-anel);
+  margin-inline: calc(-1 * var(--folga-do-anel));
+}
+
+.projetos-info {
+  padding: 6px 0 18px;
+}
+
+.projetos-estado {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--espaco-2);
+  gap: 9px;
+}
+
+.projetos-estado::before {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--texto-destaque-grande);
+  content: '';
+}
+
+.projetos-resumo {
+  font-size: 1.125rem;
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* A letra de código do sistema (design-system.md, "Letra"). */
+.projetos-tecnologias {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espaco-1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--tamanho-2);
+  font-weight: var(--peso-semi);
+  gap: 4px 18px;
+}
+
+.projetos-planejada {
+  color: var(--texto-secundario);
+  font-family: var(--fonte-texto);
+}
+
+/* O anel de foco não encosta nas tecnologias nem, quando a fila quebra, no link de baixo. */
+.projetos-links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--folga-do-anel);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  gap: 14px 22px;
+  line-height: 24px;
+}
+
+.projetos-link,
+.projetos-em-breve {
+  padding-block: 3px 10px;
+}
+
+.projetos-em-breve {
+  color: var(--texto-secundario);
+}
+
+/* O sublinhado é um traço no fundo, que encolhe com o mouse ou o foco. */
+.projetos-link {
+  background: linear-gradient(currentcolor, currentcolor) 0 29px / 100% 2.5px no-repeat;
+  text-decoration: none;
+  transition: background-size var(--duracao-cor) var(--curva-saida);
+}
+
+.projetos-link:is(:hover, :focus-visible) {
+  background-size: 40% 2.5px;
+}
+
+/* O disco, com a ilustração e o bot em cima. A cor também vem da classe do bot. */
+.projetos-disco {
+  position: relative;
+  width: var(--projetos-disco);
+  height: var(--projetos-disco);
+  border-radius: 50%;
+  margin: 44px auto 8px;
+  background: var(--corpo);
+  pointer-events: none;
+}
+
+.projetos-desenho {
+  position: absolute;
+  top: 7%;
+  left: -6%;
+  width: 112%;
+}
+
+.projetos-bot {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  translate: -50%;
+}
+
+@media (width >= 1000px) {
+  /* A frase vai até onde começa o bot, em cima do disco. A que não cabe desce inteira. */
+  .projetos > p {
+    margin-right: calc(15 * var(--u));
+  }
+
+  .projetos-lista {
+    margin-top: calc(3 * var(--u));
+  }
+
+  /* O nome comprido quebra antes do disco. */
+  .projetos-nome {
+    max-width: calc(100% - 26 * var(--u));
+    -webkit-text-stroke-width: var(--traco-contorno);
+    font-size: calc(7.6 * var(--u));
+    line-height: 1.1;
+  }
+
+  /* O resumo à esquerda; o estado, as tecnologias e os links à direita. */
+  .projetos-info {
+    display: grid;
+    width: calc(62 * var(--u));
+    min-height: max(9.6 * var(--u), 112px);
+    box-sizing: border-box;
+    align-content: start;
+    padding: calc(0.8 * var(--u)) 0 calc(0.8 * var(--u)) calc(0.5 * var(--u));
+    column-gap: calc(3 * var(--u));
+    grid-template-columns: calc(33 * var(--u)) 1fr;
+  }
+
+  .projetos-info > :is(p, ul, div) {
+    grid-column: 2;
+  }
+
+  .projetos-info > .projetos-resumo {
+    font-size: clamp(1.125rem, 1.5 * var(--u), 1.3125rem);
+    grid-column: 1;
+    grid-row: 1 / 5;
+  }
+
+  .projetos-estado {
+    margin-bottom: 0;
+  }
+
+  .projetos-disco {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: calc(25 * var(--u));
+    height: calc(25 * var(--u));
+    margin: 0;
+    translate: 0 calc(-3 * var(--u));
+  }
+
+  .projetos-bot {
+    bottom: calc(100% - 0.35 * var(--u));
+  }
+}
+
+/* No navegador, um projeto aberto por vez. O botão é o próprio nome, na linha inteira. */
+.projetos-botao {
+  display: block;
+  width: 100%;
+  min-height: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+}
+
+.projetos-detalhe {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.projetos-item:not([data-aberto]) .projetos-detalhe {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.projetos-item:not([data-aberto]) .projetos-nome {
+  -webkit-text-stroke-color: var(--texto-principal);
+  color: var(--superficie-pagina);
+}
+
+/* A troca só se move depois da primeira escolha: antes dela, o letreiro se arruma de uma vez. */
+.projetos-lista[data-escolheu] .projetos-nome {
+  transition:
+    color var(--duracao-cor),
+    -webkit-text-stroke-color var(--duracao-cor);
+}
+
+.projetos-lista[data-escolheu] .projetos-detalhe {
+  transition:
+    grid-template-rows var(--duracao-detalhe) var(--curva-saida),
+    visibility var(--duracao-detalhe);
+}
+
+.projetos-lista[data-escolheu] > .projetos-disco {
+  transition:
+    translate var(--duracao-disco) var(--curva-mola),
+    background-color var(--duracao-cor);
+}
+
+/* Um disco só, que anda até o projeto aberto. As medidas vêm do escolha.ts. No celular ele fica
+   embaixo do nome, no lugar que o detalhe guarda: o disco, com o bot e a folga. */
+.projetos-lista > .projetos-disco {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--projetos-disco) / 2);
+  margin: 0;
+  translate: 0 calc(var(--projetos-antes, 0px) + var(--projetos-nome, 0px) + 44px);
+}
+
+@media (width < 1000px) {
+  .projetos-lista[data-um-aberto] .projetos-info {
+    padding-top: calc(var(--projetos-disco) + 58px);
+  }
+}
+
+@media (width >= 1000px) {
+  /* Ao lado do nome, sem passar do pé da lista. */
+  .projetos-lista > .projetos-disco {
+    left: auto;
+    translate: 0
+      clamp(
+        -3 * var(--u),
+        var(--projetos-antes, 0px) - 5 * var(--u),
+        var(--projetos-fim, 0px) - 25 * var(--u)
+      );
+  }
+}
+
+/* A montagem: a peça cresce, a malha aparece e a cor chega na diagonal. Espera a seção na tela. */
+@media (prefers-reduced-motion: no-preference) {
+  .projetos-monta {
+    animation: projetos-cresce 450ms var(--curva-mola) backwards;
+  }
+
+  .projetos-monta .projetos-malha {
+    animation: projetos-some var(--duracao-peca-monta) 100ms backwards;
+  }
+
+  .projetos-monta :is(.projetos-chao, .projetos-cheia) {
+    animation: projetos-chega var(--duracao-peca-monta) 100ms linear backwards;
+  }
+
+  .projetos-lista:not([data-anima]) .projetos-monta,
+  .projetos-lista:not([data-anima]) .projetos-monta svg {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes projetos-cresce {
+  from {
+    scale: 0.7;
+  }
+}
+
+@keyframes projetos-some {
+  from,
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes projetos-chega {
+  from {
+    clip-path: polygon(0 0, 0 0, -22% 100%, -22% 100%);
+  }
+
+  to {
+    clip-path: polygon(0 0, 122% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* No alto contraste do sistema, os nomes são texto comum, o aberto é o sublinhado, e o disco guarda
+   a cor. */
+@media (forced-colors: active) {
+  .projetos-nome {
+    -webkit-text-stroke-width: 0;
+  }
+
+  .projetos-item:not([data-aberto]) .projetos-nome {
+    color: CanvasText;
+  }
+
+  .projetos-item[data-aberto] .projetos-nome {
+    text-decoration: underline;
+  }
+
+  .projetos-disco {
+    forced-color-adjust: none;
+  }
+}
+
 /* As ilustrações, que o Ecossistema também usa. Ocupam a largura de quem as contém. */
 .projetos-ilustracao {
   position: relative;

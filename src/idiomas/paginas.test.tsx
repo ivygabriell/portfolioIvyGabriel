@@ -176,7 +176,7 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     TEXTOS[idioma].ecossistema.abertura(conteudo.valor.site.ecossistema?.paradas.length ?? 0, true),
     ...conteudo.valor.projetos.flatMap(({ titulo }, i) => [
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
-      TEXTOS[idioma].projetos.abertura(i + 1),
+      TEXTOS[idioma].projetos.abertura(i + 1, true),
     ]),
     ...(premio
       ? [
