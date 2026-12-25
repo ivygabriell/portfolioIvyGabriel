@@ -2,7 +2,7 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema`, o `quemConstroi`, a `ilustracao` do projeto e as experiências, que por enquanto só têm o título da seção. As seções que os usam vêm nas próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema` e a `ilustracao` do projeto. As seções que os usam vêm nas próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
 
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
@@ -196,7 +196,7 @@ contato: {
 | `evento`    | sim         | o evento, nos dois idiomas, com a preposição, porque continua o título: `'no Evento de Exemplo'` e `'at the Sample Event'` |
 | `duracao`   | sim         | quanto durou, nos dois idiomas, como `'24 horas'`                                                                          |
 | `frase`     | sim         | o que foi feito, numa frase, nos dois idiomas; vem depois da duração e dos dois-pontos                                     |
-| `valor`     | sim         | o que foi ganho, nos dois idiomas, como `'Prêmio de exemplo'`                                                              |
+| `valor`     | sim         | o que foi ganho, nos dois idiomas, sem ponto no fim, como `'Prêmio de exemplo'`                                            |
 | `link`      | não         | a sua publicação sobre o prêmio, começando com `https://` e sem nada do `?` ou do `#` em diante                            |
 
 ```ts
@@ -213,7 +213,7 @@ premio: {
 - O nome do time não tem campo, porque a página não o mostra (R-19). Não o escreva nos outros textos nem nos comentários do arquivo, que também são públicos.
 - Abra a publicação antes e confira se ela não expõe colegas que não autorizaram.
 
-Como o sobre mim aparece: o que falta some, sem buraco. Sem `softSkills`, fica o texto; sem `texto`, a lista. Sem `premio`, o prêmio some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
+Como o sobre mim aparece: o que falta some, sem buraco. O crachá mostra o `topo.nome`, o `topo.titulo` e as `softSkills`; sem elas, fica com o rosto, o nome e o título. Sem `texto` ou sem `premio`, só aquela parte some; sem `link`, só o link. Sem nada disso e sem certificações, a seção e o item do menu somem.
 
 **Categoria de habilidades** (cada item de `habilidades.categorias`)
 
@@ -348,15 +348,15 @@ Como o projeto aparece:
 
 **Experiência** (`experiencias/`)
 
-| Campo           | Obrigatório | O que é                                                                                                    |
-| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `papel`         | sim         | o papel, nos dois idiomas                                                                                  |
-| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                         |
-| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                               |
-| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                   |
-| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, aparece "atual"                                    |
-| `atual`         | não         | `true` para o trabalho atual quando você não quer dizer desde quando; não vai junto com `inicio` nem `fim` |
-| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                  |
+| Campo           | Obrigatório | O que é                                                                                                                    |
+| --------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `papel`         | sim         | o papel, nos dois idiomas                                                                                                  |
+| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                                         |
+| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                                               |
+| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                                   |
+| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, o mês é publicado: "desde março de 2026"                           |
+| `atual`         | não         | `true` para o trabalho atual quando você não quer publicar o mês: aparece só "atual"; não vai junto com `inicio` nem `fim` |
+| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                                  |
 
 ```ts
 import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';

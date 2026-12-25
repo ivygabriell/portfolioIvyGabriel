@@ -1,1 +1,292 @@
-/* O desenho desta seção (R-05), com as classes .experiencia-*. Vazio até a tarefa dela. */
+/* As portas da experiência (R-05): uma cor cada uma, e o bot em cima da que se olha. Primeiro, uma
+   sobre a outra; de 1000 px para cima, até três ficam lado a lado. Com JavaScript, essas abrem uma
+   por vez. */
+.experiencia-portas {
+  /* A porta em que o bot está, e a borda de cima dela. O BotDasPortas mede as outras. */
+  --vez: 0;
+  --chao: 48px;
+  --vao: 58px;
+  --nome: min(13.6vw, 96px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Quando a janela muda de largura, o bot ainda está a caminho do lugar novo, e pode passar da tela:
+     a página não rola de lado por causa dele. */
+  overflow-x: clip;
+  margin-top: var(--espaco-4);
+  padding-top: var(--chao);
+  gap: var(--vao);
+}
+
+.experiencia-porta {
+  position: relative;
+  border-radius: var(--raio-4);
+  background: var(--fundo);
+  color: var(--letra);
+}
+
+.experiencia-porta-topo {
+  --fundo: var(--bot-topo);
+  --letra: var(--texto-principal);
+}
+
+.experiencia-porta-builder {
+  --fundo: var(--bot-builder);
+  --letra: var(--texto-inverso);
+}
+
+.experiencia-porta-revisao {
+  --fundo: var(--bot-revisao);
+  --letra: var(--texto-inverso);
+}
+
+/* A palavra que não cabe quebra, também dentro do botão: com break-word, ele ficaria da largura dela. */
+.experiencia-dentro {
+  overflow-wrap: anywhere;
+  padding: var(--espaco-5) 22px;
+}
+
+/* O nome pode passar um pouco do texto de baixo, dos dois lados, sem chegar à borda. */
+.experiencia-nome {
+  margin: 0 -14px 0 -0.05em;
+  font-size: var(--nome);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.experiencia-nome-comprido {
+  font-size: calc(var(--nome) / 2);
+}
+
+.experiencia-cargo {
+  margin-top: var(--espaco-2);
+  font-size: var(--tamanho-3);
+  line-height: 1.3;
+}
+
+.experiencia-papel {
+  margin-right: 0.5em;
+}
+
+.experiencia-papel b {
+  font-weight: var(--peso-titulo);
+}
+
+/* Não quebra no meio: se não couber ao lado do papel, desce inteiro. */
+.experiencia-periodo {
+  display: inline-block;
+}
+
+.experiencia-itens {
+  margin-top: var(--espaco-4);
+  font-size: 1.125rem;
+  font-weight: var(--peso-negrito);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.experiencia-item {
+  position: relative;
+  padding-block: calc(10px + var(--traco-medio)) 10px;
+}
+
+/* O traço entre os itens, da cor da letra e mais fraco. */
+.experiencia-item::before {
+  position: absolute;
+  height: var(--traco-medio);
+  background: currentcolor;
+  content: '';
+  inset: 0 0 auto;
+  opacity: 0.28;
+}
+
+/* Em cima da borda da porta, 3 px para dentro. */
+.experiencia-bot {
+  position: absolute;
+  top: calc(var(--topo, var(--chao)) - 49px);
+  left: 80%;
+  transition:
+    top var(--duracao-porta-salto) var(--curva-saida),
+    left var(--duracao-porta-salto) var(--curva-saida);
+  translate: -50% 0;
+}
+
+.experiencia-corpo {
+  /* No salto, a cor muda de uma vez, no meio do caminho. */
+  --duracao-cor: 0s calc(var(--duracao-porta-salto) / 2);
+
+  transform-origin: 50% 100%;
+}
+
+@media (width >= 1000px) {
+  .experiencia-portas {
+    --chao: calc(6.2 * var(--u));
+    --vao: calc(7 * var(--u));
+
+    margin-top: calc(1.6 * var(--u));
+  }
+
+  .experiencia-bot {
+    top: calc(var(--topo, var(--chao)) - 6.2 * var(--u));
+  }
+
+  .experiencia-portas[data-vez='1'] {
+    --vez: 1;
+  }
+
+  .experiencia-portas[data-vez='2'] {
+    --vez: 2;
+  }
+
+  .experiencia-lado-a-lado {
+    --vao: calc(1.2 * var(--u));
+    --nome: calc(7 * var(--u));
+    /* As portas somadas, sem os vãos entre elas. */
+    --portas: calc(93.75 * var(--u) - (var(--quantas) - 1) * var(--vao));
+
+    flex-direction: row;
+  }
+
+  .experiencia-lado-a-lado-1 {
+    --quantas: 1;
+  }
+
+  .experiencia-lado-a-lado-2 {
+    --quantas: 2;
+  }
+
+  .experiencia-lado-a-lado-3 {
+    --nome: calc(4.6 * var(--u));
+    --quantas: 3;
+  }
+
+  .experiencia-lado-a-lado .experiencia-porta {
+    min-width: 0;
+    flex: 1 1 0;
+    border-radius: var(--raio-5);
+  }
+
+  .experiencia-lado-a-lado .experiencia-dentro {
+    padding: calc(3 * var(--u)) calc(3.4 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-nome {
+    margin-right: calc(-1.5 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-cargo {
+    margin-top: calc(0.9 * var(--u));
+    font-size: clamp(var(--tamanho-3), 1.7 * var(--u), 1.5rem);
+  }
+
+  .experiencia-lado-a-lado .experiencia-itens {
+    margin-top: calc(2.2 * var(--u));
+    font-size: calc(2 * var(--u));
+  }
+
+  .experiencia-lado-a-lado .experiencia-item {
+    padding-block: calc(0.72 * var(--u) + var(--traco-medio)) calc(0.72 * var(--u));
+  }
+
+  /* No meio da porta da vez, com todas da mesma largura. */
+  .experiencia-lado-a-lado .experiencia-bot {
+    left: calc((var(--vez) + 0.5) * var(--portas) / var(--quantas) + var(--vez) * var(--vao));
+  }
+
+  /* Uma por vez: a aberta tem 2,9 vezes a largura de uma fechada. O conteúdo tem sempre a largura
+     da aberta: o texto não muda de linha enquanto a porta cresce, e a fechada o corta. */
+  .experiencia-uma-por-vez {
+    --nome: calc(10.6 * var(--u));
+    --fechada: calc(var(--portas) / (var(--quantas) + 1.9));
+  }
+
+  .experiencia-uma-por-vez.experiencia-lado-a-lado-3 {
+    --nome: calc(8 * var(--u));
+  }
+
+  .experiencia-uma-por-vez .experiencia-porta {
+    overflow: clip;
+    min-height: calc(42 * var(--u));
+    transition: flex-grow var(--duracao-porta) var(--curva-saida);
+  }
+
+  .experiencia-uma-por-vez .experiencia-porta[data-porta] {
+    flex-grow: 2.9;
+  }
+
+  .experiencia-uma-por-vez .experiencia-dentro {
+    box-sizing: border-box;
+    width: calc(2.9 * var(--fechada));
+  }
+
+  .experiencia-uma-por-vez .experiencia-itens {
+    font-size: calc(2.35 * var(--u));
+    transition: opacity var(--duracao-cor) var(--duracao-cor);
+  }
+
+  .experiencia-uma-por-vez[data-vez] .experiencia-porta:not([data-porta]) .experiencia-itens {
+    opacity: 0;
+    transition:
+      opacity var(--duracao-toque),
+      visibility 0s var(--duracao-toque);
+    visibility: hidden;
+  }
+
+  .experiencia-uma-por-vez[data-vez]
+    .experiencia-porta:not([data-porta]):is(:hover, :focus-within) {
+    filter: brightness(1.06);
+  }
+
+  /* No meio da porta aberta, depois das fechadas que vêm antes dela. */
+  .experiencia-uma-por-vez[data-vez] .experiencia-bot {
+    left: calc(var(--vez) * (var(--fechada) + var(--vao)) + 1.45 * var(--fechada));
+  }
+}
+
+/* A altura de quando abre uma por vez já fica guardada: a página não anda quando o JavaScript chega. */
+@media (width >= 1000px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .experiencia-lado-a-lado-2 .experiencia-porta,
+  .experiencia-lado-a-lado-3 .experiencia-porta {
+    min-height: calc(42 * var(--u));
+  }
+}
+
+/* O botão tem a letra do nome, e a área dele é a porta inteira, por cima dos itens. */
+.experiencia-botao {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+}
+
+.experiencia-botao::after {
+  position: absolute;
+  z-index: 1;
+  content: '';
+  inset: 0;
+}
+
+/* O anel é da porta, 10 px para dentro, da cor da letra dela. */
+.experiencia-botao:focus-visible {
+  outline: none;
+}
+
+.experiencia-porta:has(:focus-visible) {
+  outline: var(--traco-forte) solid var(--letra);
+  outline-offset: calc(-10px - var(--traco-forte));
+}
+
+/* No alto contraste o fundo some: a borda mostra a porta. */
+@media (forced-colors: active) {
+  .experiencia-porta {
+    border: var(--traco-medio) solid;
+  }
+}

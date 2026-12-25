@@ -66,20 +66,30 @@ export const en: Textos = {
     abertura: (quantos, planejada) =>
       `${NUMEROS[quantos - 1] ?? quantos} projects that work together.${planejada ? ' The link between them is planned.' : ''}`,
   },
+  quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} items`),
-    rede: 'linked in a network',
+    categorias: 'Categories',
+    baguncar: 'Mess it up',
+    montar: 'Build it all',
+  },
+  experiencia: {
+    abertura: (quantas, aoMesmoTempo) =>
+      `${NUMEROS[quantas - 1] ?? quantas} ${quantas === 1 ? 'job' : 'jobs'}${aoMesmoTempo ? ', at the same time' : ''}.`,
+    // CLT é o contrato de trabalho do Brasil: quem lê de fora entende "Employee".
+    clt: 'Employee',
+    atual: 'current',
+    desde: (inicio) => `since ${inicio}`,
+    entre: (inicio, fim) => `${inicio} to ${fim}`,
   },
   sobre: {
-    acessos: 'Access granted',
-    liberado: 'granted',
+    frase: 'Access granted.',
     ordinal,
     lugar: 'place',
     verPost: 'See the post',
     sobreOPremio: 'about the award',
     horas: (quantas) =>
-      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses`,
+      `${quantas.toLocaleString('en')} ${quantas === 1 ? 'hour' : 'hours'} of courses.`,
   },
   contato: {
     abertura: 'Shall we talk about a role?',
