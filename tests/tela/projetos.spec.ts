@@ -154,7 +154,8 @@ test.describe('cada projeto (R-03)', () => {
     await page.route(ARQUIVO, () => {
       pedidos += 1;
     });
-    await page.goto(`${site()}/pt/#projetos`);
+    // Sem esperar o load: no Firefox, o arquivo que não chega o segura.
+    await page.goto(`${site()}/pt/#projetos`, { waitUntil: 'domcontentloaded' });
 
     await expect.poll(() => pedidos).toBe(1);
     expect(await abertos(page)).toEqual([0, 1, 2, 3]);
