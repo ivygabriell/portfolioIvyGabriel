@@ -62,12 +62,14 @@ function simularONavegador({ larga = true, menosMovimento = false } = {}) {
   Element.prototype.getAnimations = () => [];
 }
 
-/** Quem vigia o elemento avisa que ele entrou na faixa da tela que interessa. */
-const entrarNaTela = (elemento: Element | null) =>
+/** Quem vigia o elemento avisa que ele entrou na faixa da tela que interessa, ou que saiu dela. */
+const avisar = (elemento: Element | null, isIntersecting: boolean) =>
   act(async () => {
     for (const { aoVer, alvos } of vigias)
-      if (elemento && alvos.includes(elemento)) aoVer([{ target: elemento, isIntersecting: true }]);
+      if (elemento && alvos.includes(elemento)) aoVer([{ target: elemento, isIntersecting }]);
   });
+const entrarNaTela = (elemento: Element | null) => avisar(elemento, true);
+const sairDaTela = (elemento: Element | null) => avisar(elemento, false);
 
 /** Monta a ilha e a põe na tela. Devolve as portas do HTML do build. */
 async function abrir(experiencias: readonly Registro[]): Promise<Element[]> {
@@ -98,9 +100,12 @@ beforeEach(() => {
   simularONavegador();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // A ilha continua montada: fora da tela, ela para, e não pede quadros durante o teste seguinte.
+  await sairDaTela(document.querySelector('.experiencia-portas'));
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('no desktop, uma porta aberta por vez', () => {
@@ -320,4 +325,15 @@ describe('uma sobre a outra, todas abertas', () => {
     expect(portas()).toHaveLength(experiencias.length);
     expect(botoes()).toEqual([]);
   });
+});
+
+// Os olhos do bot andam a cada quadro (src/bots/olhos.ts).
+it('fora da tela, nada continua rodando (R-36)', async () => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+  await abrir([UMA, DUAS]);
+  expect(vi.getTimerCount(), 'controle: na tela, os olhos pedem quadros').toBe(1);
+
+  await sairDaTela(document.querySelector('.experiencia-portas'));
+
+  expect(vi.getTimerCount()).toBe(0);
 });

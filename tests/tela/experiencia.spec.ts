@@ -320,10 +320,20 @@ test.describe('lado a lado, uma aberta por vez', () => {
     await conferirAberta(page, 0);
     await conferirOBot(page, 0, 0.5);
 
-    const { salto, subiu, porta } = await page.evaluate(async () => {
+    const { salto, subiu, porta, paraOLado, cor } = await page.evaluate(async () => {
+      const lugar = document.querySelector('.experiencia-bot');
       const corpo = document.querySelector('.experiencia-corpo');
+      const circulo = corpo?.querySelector('circle');
       const segunda = document.querySelectorAll('.experiencia-porta')[1];
-      if (!corpo || !segunda) throw new Error('sem bot ou sem porta');
+      if (!lugar || !corpo || !circulo || !segunda) throw new Error('sem bot ou sem porta');
+      const transicao = (elemento: Element, propriedade: string) => {
+        const estilo = getComputedStyle(elemento);
+        const qual = estilo.transitionProperty.split(', ').indexOf(propriedade);
+        const [duracao, atraso] = [estilo.transitionDuration, estilo.transitionDelay].map(
+          (tempos) => tempos.split(', ').at(qual % tempos.split(', ').length),
+        );
+        return qual < 0 ? 'nenhuma' : `${duracao}, depois de ${atraso}`;
+      };
       const chao = corpo.getBoundingClientRect().y;
       segunda.querySelector('button')?.click();
       while (corpo.getAnimations().length === 0) await new Promise(requestAnimationFrame);
@@ -336,11 +346,31 @@ test.describe('lado a lado, uma aberta por vez', () => {
         salto: subida?.effect?.getTiming().duration,
         subiu: Math.round(chao - corpo.getBoundingClientRect().y),
         porta: getComputedStyle(segunda).transitionDuration,
+        paraOLado: transicao(lugar, 'left'),
+        cor: transicao(circulo, 'fill'),
       };
     });
 
     expect({ salto, porta }).toEqual({ salto: 760, porta: '0.75s' });
     expect(subiu).toBeGreaterThan(50);
+    expect(paraOLado, 'o caminho para o lado dura o salto').toBe('0.76s, depois de 0s');
+    expect(cor, 'a cor muda de uma vez, no meio').toBe('0s, depois de 0.38s');
+  });
+
+  // Na aberta, o nome comprido também aparece inteiro: a fechada é que o corta.
+  test('a porta fechada corta o nome na borda', async ({ page }) => {
+    await chegar(page);
+    await botoes(page).nth(1).click();
+    await conferirAberta(page, 1);
+
+    const fechada = portas(page).first();
+    const sobra = await fechada.evaluate((porta) => {
+      const nome = document.createRange();
+      nome.selectNodeContents(porta.querySelector('h3') ?? porta);
+      return nome.getBoundingClientRect().right - porta.getBoundingClientRect().right;
+    });
+    expect(sobra, 'o nome é mais largo que a porta').toBeGreaterThan(1);
+    await expect(fechada).toHaveCSS('overflow-x', 'clip');
   });
 
   test('a porta que muda no meio do salto faz o bot partir de onde está', async ({ page }) => {
@@ -558,11 +588,45 @@ test.describe('com movimento reduzido', () => {
   });
 });
 
-// O texto que passa da porta ou cobre o de baixo. A porta fechada não conta: ela corta o nome no
-// desenho, e o nome inteiro está no botão.
+test('três paradas: cada nome cabe numa linha', async ({ page }) => {
+  const linhas = () =>
+    portas(page)
+      .getByRole('heading')
+      .evaluateAll((nomes) =>
+        nomes.map((nome) => {
+          const trecho = document.createRange();
+          // O texto está no botão, e a caixa do botão não é uma linha.
+          trecho.selectNodeContents(nome.querySelector('button') ?? nome);
+          return new Set([...trecho.getClientRects()].map(({ top }) => Math.round(top))).size;
+        }),
+      );
+  await alargar(page, LADO_A_LADO);
+  await comAsPortas(page, ['Freelance', 'CLT', 'Suporte']);
+  await chegarSemMovimento(page, 3);
+
+  expect(await linhas()).toEqual([1, 1, 1]);
+
+  await acrescentarRegra(page, '.experiencia-lado-a-lado-3 { --nome: calc(7 * var(--u)) }');
+  expect(await linhas(), 'controle: no tamanho de duas portas, quebram').toEqual([2, 1, 2]);
+});
+
+// O texto que passa da porta ou cobre o de baixo, e o que o bot parado cobre. A porta fechada não
+// conta: ela corta o nome no desenho, e o nome inteiro está no botão.
 async function defeitos(pagina: Page): Promise<string[]> {
-  return pagina.locator(SECAO).evaluate((secao) => {
+  return pagina.locator(SECAO).evaluate(async (secao) => {
     const achados: string[] = [];
+    const oBot = secao.querySelector('.experiencia-bot');
+    if (!oBot) throw new Error('sem bot');
+    // Ele mede a porta no quadro em que ela muda de tamanho, e só então vai para o lugar.
+    for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
+    await Promise.allSettled(oBot.getAnimations().map(({ finished }) => finished));
+    const doBot = oBot.getBoundingClientRect();
+    for (const texto of secao.querySelectorAll('h2, h3, p, li')) {
+      const { left, right, top, bottom } = texto.getBoundingClientRect();
+      const longe =
+        doBot.right <= left || doBot.left >= right || doBot.bottom <= top || doBot.top >= bottom;
+      if (!longe) achados.push(`o bot cobre ${texto.textContent}`);
+    }
     if (document.documentElement.scrollWidth > innerWidth) achados.push('a página rola de lado');
     const algumaTemAVez = secao.querySelector('.experiencia-uma-por-vez [data-porta]') !== null;
     for (const porta of secao.querySelectorAll('article')) {
@@ -656,6 +720,21 @@ test.describe('nada cortado nem coberto na porta aberta', () => {
     const achados = await defeitos(page);
     expect(achados).toContain('Freelance passa da porta');
     expect(achados).toContain('Exemplo de entrega 2 cobre o de cima');
+  });
+
+  test('controle: acusa o bot em cima do título e da porta de cima', async ({ page }) => {
+    await alargar(page, EMPILHADAS);
+    await chegarSemMovimento(page, 0);
+    await acrescentarRegra(page, '.experiencia-portas { --chao: 0px; --vao: 0px; margin-top: 0 }');
+
+    expect((await defeitos(page)).join()).toMatch(/^o bot cobre/);
+
+    await portas(page)
+      .nth(1)
+      .click({ position: { x: 30, y: 60 } });
+    await expect(portas(page).nth(1)).toHaveAttribute('data-porta', 'escolhida');
+    // O último item da porta de cima.
+    expect(await defeitos(page)).toContain('o bot cobre O que fiz e o resultado');
   });
 });
 
