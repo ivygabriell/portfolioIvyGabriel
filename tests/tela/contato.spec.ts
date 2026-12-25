@@ -734,7 +734,7 @@ test.describe('a subida da seção', () => {
 
 // O desenho dos olhos é bem maior que o lugar deles. Se a caixa dele passar do fim da seção, fica por
 // cima do rodapé para o axe, que deixa de medir o contraste de lá (tests/tela/rodape.spec.ts).
-test('o desenho dos olhos acaba no fim da seção, e nenhuma caixa os corta antes', async ({
+test('o desenho dos olhos acaba no fim da seção, e eles continuam grandes e inteiros', async ({
   page,
 }) => {
   await abrirNoContato(page);
@@ -744,6 +744,14 @@ test('o desenho dos olhos acaba no fim da seção, e nenhuma caixa os corta ante
       if (!desenho) throw new Error('sem os olhos');
       return desenho.getBoundingClientRect().bottom - inteira.getBoundingClientRect().bottom;
     });
+  // A altura de um olho, em relação à largura do desenho.
+  const tamanho = () =>
+    rosto(page).evaluate((inteira) => {
+      const [desenho, olho] = ['.contato-olhos > svg', '[data-olho]'].map((seletor) =>
+        inteira.querySelector(seletor)?.getBoundingClientRect(),
+      );
+      return (olho?.height ?? NaN) / (desenho?.width ?? NaN);
+    });
   const larguras = doProjeto<readonly number[]>({
     celular: [320, 360, 547, 767],
     tablet: [768, 999],
@@ -751,11 +759,15 @@ test('o desenho dos olhos acaba no fim da seção, e nenhuma caixa os corta ante
   });
   for (const width of larguras) {
     await page.setViewportSize({ width, height: 720 });
-    expect(await passaDoFim(), `${width} px`).toBeLessThan(0.1);
+    expect(Math.abs(await passaDoFim()), `${width} px`).toBeLessThan(0.1);
+    // Sem o "slice" do Bot.tsx, seriam um terço disto. Numa piscada também: por isso, a espera.
+    await expect.poll(tamanho, `${width} px`).toBeGreaterThan(0.2);
   }
-  // Virados para cima, os olhos passam um pouco do alto do desenho.
+  // Virados para cima, os olhos passam um pouco do alto do desenho. E o rosto, se cortasse o que
+  // passa dele, cortaria o anel de foco das opções no celular.
   await expect(secao(page).locator('.contato-olhos > svg')).toHaveCSS('overflow', 'visible');
   await expect(secao(page).locator('.contato-olhos')).toHaveCSS('overflow', 'visible');
+  await expect(secao(page).locator('.contato-rosto')).toHaveCSS('overflow', 'visible');
 
   // Controle: um desenho mais alto passa do fim.
   await acrescentarRegra(page, '.contato-olhos > svg { height: 150% !important }');
