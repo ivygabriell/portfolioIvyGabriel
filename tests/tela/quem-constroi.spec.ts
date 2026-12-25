@@ -109,6 +109,9 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
 // O botão só chega quando a seção está perto (src/ilhas/carregador.ts).
 async function abrirNaObra(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
+  // A abertura do topo cobre a tela na chegada, e o ponteiro não passaria dela. A espera vem antes da
+  // rolagem, para não perder o começo da queda.
+  await expect(pagina.locator('.topo-abertura')).toBeHidden();
   await obra(pagina).scrollIntoViewIfNeeded();
 }
 
