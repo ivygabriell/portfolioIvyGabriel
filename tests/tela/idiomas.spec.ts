@@ -66,7 +66,9 @@ test.describe('as fontes na raiz', () => {
 
   // A página que pediu a fonte, pelo referer: no Firefox, o pedido da página do idioma pode chegar
   // antes do aviso que troca a URL do quadro, que ainda diz / (#241). O pedido que vem do CSS leva o
-  // endereço da folha de estilo, que é a mesma nas duas páginas: aí, vale o quadro.
+  // endereço da folha de estilo, que é a mesma nas duas páginas: aí, vale o quadro. A página do
+  // idioma pede a letra já no HTML (LetrasDoTexto.tsx); uma que ela só pedisse pelo CSS traria a
+  // corrida de volta.
   function quemPediu(pedido: Request): string {
     const quadro = new URL(pedido.frame().url()).pathname;
     const referer = new URL(pedido.headers()['referer'] ?? quadro, site()).pathname;
@@ -132,7 +134,8 @@ test.describe('as fontes na raiz', () => {
       expect(pedidas).toEqual([]);
     });
 
-    // A ordem do Firefox na #241, sem depender da corrida: o quadro ainda diz /, e o pedido é de /en/.
+    // O que o Firefox mostra na #241, sem depender da corrida: o quadro diz /, e o referer, /en/. Quem
+    // imita o pedido é a própria raiz, com um fetch.
     test('o pedido da página do idioma é dela, mesmo com o quadro ainda na raiz', async ({
       page,
     }) => {
@@ -151,7 +154,7 @@ test.describe('as fontes na raiz', () => {
       await expect.poll(() => pedidas).toEqual(['/']);
     });
 
-    test('controle: acusa a raiz que pede a fonte já no HTML', async ({ page }) => {
+    test('controle: acusa a raiz que pede a fonte por preload', async ({ page }) => {
       await page.evaluate((href) => {
         const pedido = document.createElement('link');
         Object.assign(pedido, { rel: 'preload', as: 'font', type: 'font/woff2', href });
