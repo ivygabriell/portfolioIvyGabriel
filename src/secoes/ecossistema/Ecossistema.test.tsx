@@ -145,6 +145,11 @@ describe('o mapa', () => {
     expect(lidos(pagina, '.secao-frase')).toEqual([
       'Cinco projetos que trabalham juntos. A ligação entre eles é planejada.',
     ]);
-    expect(pagina.querySelectorAll('.ecossistema-mapa, [data-ilha]')).toHaveLength(0);
+    // Sem a classe que guarda a altura da viagem.
+    expect(
+      pagina.querySelectorAll('.ecossistema-com-mapa, .ecossistema-mapa, [data-ilha]'),
+    ).toHaveLength(0);
+    const comTres = await abrir(com([parada('a'), parada('b'), parada('c'), metodo('m')]));
+    expect(comTres.querySelectorAll('section.ecossistema-com-mapa'), 'controle').toHaveLength(1);
   });
 });

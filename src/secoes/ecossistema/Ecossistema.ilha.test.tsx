@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Conteudo } from '../../conteudo/esquemas';
 import { carregarConteudo } from '../../conteudo/ler';
 import { porNaPagina } from '../../ilhas/apoio-dos-testes';
 import { Ecossistema } from './Ecossistema';
@@ -86,9 +87,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function abrir(): Promise<HTMLElement> {
+type Paradas = NonNullable<Conteudo['site']['ecossistema']>['paradas'];
+
+/** A seção das fixtures: dois projetos no caminho e o do método, ou as paradas do teste. */
+async function abrir(trocar = (paradas: Paradas) => paradas): Promise<HTMLElement> {
   const conteudo = await carregarConteudo(process.cwd(), 'tests/fixtures/conteudo', 'previa');
   if (!conteudo.ok) throw new Error(conteudo.erros.join('\n'));
+  const { ecossistema } = conteudo.valor.site;
+  if (!ecossistema) throw new Error('as fixtures não têm o ecossistema');
+  ecossistema.paradas = trocar(ecossistema.paradas);
   porNaPagina(<Ecossistema idioma="pt" conteudo={conteudo.valor} />);
   const lugar = document.querySelector<HTMLElement>('[data-ilha="ecossistema"]');
   if (!lugar) throw new Error('a seção não tem o lugar da ilha');
@@ -117,8 +124,8 @@ const aVista = (seletor: string) =>
 const estilo = (seletor: string) =>
   document.querySelector<HTMLElement>(seletor)?.style.transform ?? '';
 
-async function viajar(): Promise<void> {
-  const lugar = await abrir();
+async function viajar(trocar?: (paradas: Paradas) => Paradas): Promise<void> {
+  const lugar = await abrir(trocar);
   act(() => montar(lugar));
   act(() => porNaTela(true));
   passar();
@@ -153,6 +160,33 @@ describe('ilha da viagem (R-37)', () => {
       expect(aVista('.ecossistema-disco'), `em ${parte}`).toBe(discos);
       expect(cena()?.dataset.titulo, `em ${parte}`).toBe(titulo);
     }
+  });
+
+  it('com três no caminho e o método no meio da lista, a viagem segue o caminho e acaba no método', async () => {
+    const minimo = { projeto: 'projeto-minimo', frase: { pt: 'fecha.', en: 'closes.' } };
+    await viajar(([primeira, segunda, metodo]) =>
+      [primeira, metodo, segunda, minimo].filter((parada) => parada !== undefined),
+    );
+
+    const vistos = [0, 0.4, 0.73, 1].map((parte) => {
+      rolarAte(parte);
+      return [...naVez(), aVista('.ecossistema-disco'), aVista('.ecossistema-bot')];
+    });
+    expect(vistos).toEqual([
+      ['Projeto fictício', 2, 1],
+      ['Projeto com planejada', 2, 1],
+      ['Projeto mínimo', 1, 0],
+      ['Outro projeto fictício', 4, 4],
+    ]);
+  });
+
+  it('sem o método, a viagem acaba no mapa inteiro, sem frase', async () => {
+    await viajar((paradas) => paradas.filter(({ metodo }) => !metodo));
+    rolarAte(1);
+
+    expect(naVez()).toEqual([]);
+    expect(aVista('.ecossistema-disco')).toBe(2);
+    expect(estilo('.ecossistema-mapa')).toContain('scale');
   });
 
   it('a lista continua inteira para o leitor de tela', async () => {
