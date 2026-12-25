@@ -217,7 +217,8 @@ test('com movimento reduzido, o salto é direto, sem decolagem, e o bot não se 
   await voltar(page).click();
 
   await expect(nome(page)).toBeFocused();
-  expect(await rolagem(page)).toBe(0);
+  // No WebKit, o foco pode chegar ao nome antes do salto.
+  await expect.poll(() => rolagem(page)).toBe(0);
   const vistos = await quadros();
   expect(vistos.filter(({ fase }) => fase !== undefined)).toEqual([]);
   expect(new Set(vistos.map(({ cor }) => cor)).size).toBe(1);
