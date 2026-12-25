@@ -348,8 +348,11 @@ test.describe('a ilha monta sem mexer a página', () => {
 
     segurar = false;
     await abrirMontada(page);
-    await page.reload();
-    await expect(botao(page, 'Bagunçar')).toBeVisible();
+    // A página inteira outra vez, numa visita nova. Num reload(), o WebKit devolve a rolagem que
+    // gravou, e ele grava com atraso: a página podia voltar ao topo, longe da seção, e a ilha não
+    // era pedida (#229).
+    await page.goto('about:blank');
+    await abrirMontada(page);
 
     expect(await pecas(page)).toEqual(semIlha);
     expect(await tamanhoDaSecao(page)).toEqual(tamanho);
