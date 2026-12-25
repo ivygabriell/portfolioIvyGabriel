@@ -208,10 +208,12 @@ test.describe('um aberto por vez', () => {
     else await escolher(page, 1);
 
     await expect(nome(page, 1)).toHaveAttribute('aria-expanded', 'true');
-    // O WebKit só rola px inteiros, e a fração que falta fica no nome.
+    // O WebKit só rola px inteiros, e a rolagem suave dele para até 3 px antes do alvo (medido em
+    // 2026-12-24). O anel de foco, de 7 px, cabe do mesmo jeito.
+    const folga = comToque ? 3 : 1;
     const longeDos16 = () =>
       nome(page, 1).evaluate((botao) => Math.abs(botao.getBoundingClientRect().top - 16));
-    await expect.poll(longeDos16).toBeLessThan(1);
+    await expect.poll(longeDos16).toBeLessThan(folga);
     // E continua ali, com tudo parado.
     await expect
       .poll(() =>
@@ -224,7 +226,7 @@ test.describe('um aberto por vez', () => {
       )
       .toBe(0);
     await quadros(page);
-    expect(await longeDos16()).toBeLessThan(1);
+    expect(await longeDos16()).toBeLessThan(folga);
   });
 
   /** A seção no alto da tela, com o mouse ao lado dela. */
