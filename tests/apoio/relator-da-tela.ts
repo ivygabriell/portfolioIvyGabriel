@@ -10,10 +10,10 @@
 // - algum teste trouxer a marca já na declaração (a anotação do test() ou do describe()), que
 //   só pode vir do fim do fixture.
 // O relator conta todos os projetos da configuração, e não só os escolhidos: com --project
-// ou --shard, a execução falha de propósito. A exceção é o CI, que roda um job por motor
-// (issue #141): no GitHub Actions, com TELA_MOTOR, o relator exige todos os projetos desse
-// motor, e recusa um projeto de outro motor e um motor que a configuração não tem. Fora dele,
-// a TELA_MOTOR não vale, e o check:tela local exige os nove.
+// ou --shard, a execução falha de propósito. A exceção é o CI, que roda um job por projeto
+// (issue #226): no GitHub Actions, com TELA_PROJETO, o relator exige exatamente esse projeto,
+// e recusa outro projeto e um valor que não é o nome inteiro de um projeto da configuração,
+// o vazio incluído. Fora dele, a TELA_PROJETO não vale, e o check:tela local exige os nove.
 // A preparação global tests/apoio/relator-presente.ts recusa a execução sem este relator.
 // https://playwright.dev/docs/api/class-reporter#reporter-on-end
 import { relative } from 'node:path';
@@ -56,9 +56,9 @@ function arquivoDoSpec(teste: TestCase): string {
 
 export default class RelatorDaTela implements Reporter {
   private readonly obrigatorios: string[];
-  // Os projetos deste job: todos, ou os do motor de TELA_MOTOR.
+  // Os projetos deste job: todos, ou só o de TELA_PROJETO.
   private projetos: string[] = [];
-  private motor = '';
+  private projetoDoJob: string | undefined;
   // Projeto → arquivos com pelo menos um teste que rodou.
   private readonly rodaram = new Map<string, Set<string>>();
   private readonly problemas: string[] = [];
@@ -68,15 +68,13 @@ export default class RelatorDaTela implements Reporter {
   }
 
   onBegin(config: FullConfig): void {
-    const motor = process.env.GITHUB_ACTIONS === 'true' ? (process.env.TELA_MOTOR ?? '') : '';
-    this.motor = motor;
-    // Os nomes são "<motor>-<tamanho>" (tests/metas/configuracao-dos-testes.test.ts); o
-    // ESLint não deixa os apoios da tela lerem o use do projeto.
-    const doJob = config.projects.filter(
-      ({ name }) => motor === '' || name.startsWith(`${motor}-`),
-    );
+    // Só a variável ausente quer dizer "todos": as provas das metas rodam o Playwright no
+    // GitHub Actions sem ela. Vazia, ela não é o nome de nenhum projeto, e a execução falha.
+    const doCi = process.env.GITHUB_ACTIONS === 'true' ? process.env.TELA_PROJETO : undefined;
+    this.projetoDoJob = doCi;
+    const doJob = config.projects.filter(({ name }) => doCi === undefined || name === doCi);
     if (doJob.length === 0)
-      this.problemas.push(`TELA_MOTOR=${motor} não é um motor da configuração`);
+      this.problemas.push(`TELA_PROJETO="${doCi}" não é um projeto da configuração`);
     this.projetos = doJob.map((projeto) => projeto.name);
   }
 
@@ -112,7 +110,7 @@ export default class RelatorDaTela implements Reporter {
     )
       this.problemas.push(`teste sem exatamente uma marca da guarda (${marcas.length}): ${titulo}`);
     if (!this.projetos.includes(nome))
-      this.problemas.push(`projeto fora deste job (TELA_MOTOR=${this.motor}): ${nome}`);
+      this.problemas.push(`projeto fora deste job (TELA_PROJETO=${this.projetoDoJob}): ${nome}`);
     const arquivos = this.rodaram.get(nome) ?? new Set<string>();
     arquivos.add(arquivo);
     this.rodaram.set(nome, arquivos);
