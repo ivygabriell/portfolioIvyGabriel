@@ -1,8 +1,8 @@
-// Prova da divisão do CI em jobs (issue #141): as verificações e os builds num job, os
-// testes de tela num job por motor e um job final, com o nome do check obrigatório do
-// ruleset, que só passa se todos os outros passaram. No GitHub, um job pulado conta como
-// sucesso para um check obrigatório; por isso o job final roda sempre (if: always()) e
-// confere cada resultado.
+// Prova da divisão do CI em jobs (issues #141 e #226): as verificações e os builds num job, os
+// testes de tela num job por projeto do Playwright e um job final, com o nome do check
+// obrigatório do ruleset, que só passa se todos os outros passaram. No GitHub, um job pulado
+// conta como sucesso para um check obrigatório; por isso o job final roda sempre (if: always())
+// e confere cada resultado.
 // https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
 // https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context
 import { spawnSync } from 'node:child_process';
@@ -61,7 +61,7 @@ describe('jobs do CI', () => {
   it('só o job final leva o nome do check obrigatório do ruleset', () => {
     expect(ci.match(/^ {4}name: .*$/gm)).toEqual([
       '    name: Verificações, unitários e builds',
-      '    name: Testes de tela (${{ matrix.motor }})',
+      '    name: Testes de tela (${{ matrix.projeto }})',
       `    name: ${CHECK_OBRIGATORIO}`,
     ]);
     expect(job('resultado')).toMatch(new RegExp(`^ {4}name: ${CHECK_OBRIGATORIO}$`, 'm'));
@@ -213,119 +213,139 @@ describe('a lógica do job final', () => {
   });
 });
 
-// Os projetos do Playwright que não rodam em exatamente um job de tela: o motor do projeto
-// (browserName) precisa estar uma vez na lista do CI, e o nome começar por ele, que é como o
-// relator da tela acha os projetos do job.
-function projetosForaDosJobs(
-  motoresDoCi: string[],
+// Os projetos do Playwright que não rodam em exatamente um job de tela, e os jobs que não são um
+// projeto. O nome começa pelo motor, que é como o job sabe que navegador instalar.
+function diferencasDosJobs(
+  doCi: string[],
   projetos: Array<{ name?: string; use?: { browserName?: string } }>,
 ): string[] {
-  return projetos
-    .filter(({ name = '', use }) => {
-      const jobs = motoresDoCi.filter(
-        (motor) => motor === use?.browserName && name.startsWith(`${motor}-`),
-      );
-      return jobs.length !== 1;
-    })
-    .map(({ name = '(sem nome)' }) => name);
+  const nomes = projetos.map(({ name = '(sem nome)' }) => name);
+  return [
+    ...projetos
+      .filter(({ name = '', use }) => {
+        const jobs = doCi.filter((projeto) => projeto === name);
+        return jobs.length !== 1 || name.replace(/-[^-]*$/, '') !== use?.browserName;
+      })
+      .map(({ name = '(sem nome)' }) => name),
+    ...doCi.filter((projeto) => !nomes.includes(projeto)),
+  ];
 }
 
-const motoresDoCi = JSON.parse(
-  /^ {8}motor: (\[.*\])$/m.exec(job('tela'))?.[1]?.replace(/(\w+)/g, '"$1"') ?? '[]',
-) as string[];
+const projetosDoCi = [
+  ...(/^ {8}projeto:\n((?: {10}- .*\n)+)/m.exec(job('tela'))?.[1]?.matchAll(/- (.*)/g) ?? []),
+].map(([, nome = '']) => nome);
 const projetos = playwright.projects ?? [];
 
-describe('motores dos jobs de tela', () => {
-  it('o CI tem um job por motor do playwright.config.ts, cada projeto em exatamente um', () => {
-    expect(motoresDoCi).toEqual(['chromium', 'firefox', 'webkit']);
-    expect(projetos).toHaveLength(9);
-    expect(projetosForaDosJobs(motoresDoCi, projetos)).toEqual([]);
-  });
-
-  it('controle: acusa os projetos de um motor que falta no CI', () => {
-    expect(projetosForaDosJobs(['chromium', 'firefox'], projetos)).toEqual([
+describe('projetos dos jobs de tela', () => {
+  it('o CI tem um job por projeto do playwright.config.ts, os nove', () => {
+    expect(projetosDoCi).toEqual([
+      'chromium-celular',
+      'chromium-tablet',
+      'chromium-desktop',
+      'firefox-celular',
+      'firefox-tablet',
+      'firefox-desktop',
       'webkit-celular',
       'webkit-tablet',
       'webkit-desktop',
     ]);
+    expect(diferencasDosJobs(projetosDoCi, projetos)).toEqual([]);
   });
 
-  it('controle: acusa os projetos de um motor repetido no CI', () => {
-    expect(projetosForaDosJobs(['chromium', 'firefox', 'webkit', 'firefox'], projetos)).toEqual([
+  it('controle: acusa um projeto que falta no CI', () => {
+    const semUm = projetosDoCi.filter((projeto) => projeto !== 'webkit-tablet');
+    expect(diferencasDosJobs(semUm, projetos)).toEqual(['webkit-tablet']);
+  });
+
+  it('controle: acusa um projeto repetido no CI', () => {
+    expect(diferencasDosJobs([...projetosDoCi, 'firefox-celular'], projetos)).toEqual([
       'firefox-celular',
-      'firefox-tablet',
-      'firefox-desktop',
     ]);
   });
 
-  it('controle: acusa um projeto novo cujo nome não começa pelo motor', () => {
-    const novo = { name: 'safari-celular', use: { browserName: 'webkit' as const } };
-    expect(projetosForaDosJobs(motoresDoCi, [...projetos, novo])).toEqual(['safari-celular']);
+  it('controle: acusa um job de um projeto que a configuração não tem', () => {
+    expect(diferencasDosJobs([...projetosDoCi, 'opera-celular'], projetos)).toEqual([
+      'opera-celular',
+    ]);
   });
 
-  // Um exclude, um include ou um max-parallel mudaria os jobs sem mudar a lista de motores. O
+  it('controle: acusa um projeto novo que o CI não roda', () => {
+    const novo = { name: 'webkit-relogio', use: { browserName: 'webkit' as const } };
+    expect(diferencasDosJobs(projetosDoCi, [...projetos, novo])).toEqual(['webkit-relogio']);
+  });
+
+  it('controle: acusa um projeto cujo nome não começa pelo motor', () => {
+    const novo = { name: 'safari-celular', use: { browserName: 'webkit' as const } };
+    expect(diferencasDosJobs([...projetosDoCi, 'safari-celular'], [...projetos, novo])).toEqual([
+      'safari-celular',
+    ]);
+  });
+
+  // Um exclude, um include ou um max-parallel mudaria os jobs sem mudar a lista de projetos. O
   // bloco vai até a próxima chave do job: uma linha vazia ou um comentário não o encerram,
   // como não encerram para o YAML.
-  const ESTRATEGIA =
-    '      fail-fast: false\n      matrix:\n        motor: [chromium, firefox, webkit]\n';
+  const LISTA = `        projeto:\n${projetosDoCi.map((nome) => `          - ${nome}\n`).join('')}`;
+  const ESTRATEGIA = `      fail-fast: false\n      matrix:\n${LISTA}`;
   const estrategiaDe = (textoDoJob: string) =>
     /^ {4}strategy:\n((?:(?! {4}[^\s#]).*\n)*)/m.exec(textoDoJob)?.[1];
 
-  it('um job por motor, sem parar os outros quando um falha, e nada mais na matriz', () => {
+  it('um job por projeto, sem parar os outros quando um falha, e nada mais na matriz', () => {
     expect(estrategiaDe(job('tela'))).toBe(ESTRATEGIA);
   });
 
   it.each([
-    ['um exclude', '        exclude:\n          - motor: webkit\n'],
-    ['um include', '        include:\n          - motor: chromium\n'],
+    ['um exclude', '        exclude:\n          - projeto: webkit-celular\n'],
+    ['um include', '        include:\n          - projeto: chromium-celular\n'],
     ['um max-parallel', '      max-parallel: 1\n'],
-    ['um exclude depois de uma linha vazia', '\n        exclude:\n          - motor: webkit\n'],
+    [
+      'um exclude depois de uma linha vazia',
+      '\n        exclude:\n          - projeto: webkit-celular\n',
+    ],
     ['um max-parallel depois de uma linha vazia', '\n      max-parallel: 1\n'],
     [
       'um exclude depois de um comentário com 4 espaços',
-      '    # x\n        exclude:\n          - motor: webkit\n',
+      '    # x\n        exclude:\n          - projeto: webkit-celular\n',
     ],
     [
       'um include depois de uma linha vazia e de um comentário',
-      '\n        # x\n        include:\n          - motor: chromium\n',
+      '\n        # x\n        include:\n          - projeto: chromium-celular\n',
     ],
     [
       'um exclude depois de um comentário na coluna 0',
-      '# x\n        exclude:\n          - motor: webkit\n',
+      '# x\n        exclude:\n          - projeto: webkit-celular\n',
     ],
   ])('controle: acusa %s na matriz', (_caso, trecho) => {
-    const linha = '        motor: [chromium, firefox, webkit]\n';
-    const trocado = trocarNoJob('tela', linha, `${linha}${trecho}`);
+    const trocado = trocarNoJob('tela', LISTA, `${LISTA}${trecho}`);
     expect(estrategiaDe(job('tela', trocado))).toContain(trecho);
   });
 
-  // O motor do job vem só da matriz: nenhum passo o redefine, pelo $GITHUB_ENV ou por um env
+  // O projeto do job vem só da matriz: nenhum passo o redefine, pelo $GITHUB_ENV ou por um env
   // próprio, com a chave escrita de qualquer jeito.
-  const CHAVE_TELA_MOTOR = /TELA_MOTOR["']?[ \t]*:/g;
+  const CHAVE_TELA_PROJETO = /TELA_PROJETO["']?[ \t]*:/g;
 
-  it('o TELA_MOTOR vem só da matriz, no env do job de tela', () => {
-    expect(ci.match(CHAVE_TELA_MOTOR)).toEqual(['TELA_MOTOR:']);
-    expect(job('tela')).toMatch(/^ {6}TELA_MOTOR: \$\{\{ matrix\.motor \}\}$/m);
+  it('o TELA_PROJETO vem só da matriz, no env do job de tela', () => {
+    expect(ci.match(CHAVE_TELA_PROJETO)).toEqual(['TELA_PROJETO:']);
+    expect(job('tela')).toMatch(/^ {6}TELA_PROJETO: \$\{\{ matrix\.projeto \}\}$/m);
     expect(job('tela')).not.toMatch(/GITHUB_ENV|GITHUB_PATH/);
   });
 
   it.each([
-    'TELA_MOTOR: chromium',
-    '"TELA_MOTOR": chromium',
-    "'TELA_MOTOR': chromium",
-    'TELA_MOTOR : chromium',
+    'TELA_PROJETO: chromium-celular',
+    '"TELA_PROJETO": chromium-celular',
+    "'TELA_PROJETO': chromium-celular",
+    'TELA_PROJETO : chromium-celular',
   ])('controle: acusa "%s" no env do passo dos testes', (linha) => {
     const env = '          TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa\n';
     const trocado = trocarNoJob('tela', env, `${env}          ${linha}\n`);
-    expect(trocado.match(CHAVE_TELA_MOTOR)).toHaveLength(2);
+    expect(trocado.match(CHAVE_TELA_PROJETO)).toHaveLength(2);
   });
 
-  it('cada job instala só o navegador do seu motor e roda só os projetos dele', () => {
+  it('cada job instala só o navegador do seu motor e roda só o seu projeto', () => {
     const blocos = passosDe(job('tela')).map(blocoRun);
     expect(blocos).toContain(
-      'npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"\n',
+      'npx --no-install playwright install --with-deps --only-shell "${TELA_PROJETO%-*}"\n',
     );
-    expect(blocos).toContain('npm run check:tela -- --project="$TELA_MOTOR-*"\n');
+    expect(blocos).toContain('npm run check:tela -- --project="$TELA_PROJETO"\n');
   });
 
   // A lista inteira: entre a conferência das somas e os testes não entra nada, nem um build.
@@ -343,7 +363,7 @@ describe('motores dos jobs de tela', () => {
       'Conferir a soma da prévia das fixtures baixada (pela cópia)',
       'node_modules igual ao do npm ci (pela cópia)',
       'Conferir a soma da produção baixada (pela cópia)',
-      'Testes de tela, neste motor',
+      'Testes de tela, neste projeto',
       'Nenhum arquivo do repositório mudou',
     ]);
     expect(job('tela')).not.toContain('npm run build');
@@ -355,9 +375,9 @@ describe('motores dos jobs de tela', () => {
     const passo = passosDe(job('tela')).find((p) => p.startsWith('name: Testes de tela, '));
     expect(semComentarios(passo ?? '')).toBe(
       [
-        'name: Testes de tela, neste motor',
+        'name: Testes de tela, neste projeto',
         '        run: |',
-        '          npm run check:tela -- --project="$TELA_MOTOR-*"',
+        '          npm run check:tela -- --project="$TELA_PROJETO"',
         '        env:',
         '          TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa',
         '          TELA_DIST_PRODUCAO: ${{ runner.temp }}/dist-producao',
@@ -475,12 +495,12 @@ const BLOCOS_DA_TELA = [
   [
     'Instalar o navegador deste motor',
     '(o padrão)',
-    'npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"\n',
+    'npx --no-install playwright install --with-deps --only-shell "${TELA_PROJETO%-*}"\n',
   ],
   [
-    'Testes de tela, neste motor',
+    'Testes de tela, neste projeto',
     '(o padrão)',
-    'npm run check:tela -- --project="$TELA_MOTOR-*"\n',
+    'npm run check:tela -- --project="$TELA_PROJETO"\n',
   ],
   ['Nenhum arquivo do repositório mudou', 'bash', NENHUM_ARQUIVO_MUDOU],
 ];
