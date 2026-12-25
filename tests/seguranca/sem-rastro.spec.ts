@@ -710,42 +710,42 @@ test.describe('controle positivo', () => {
     expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
   });
 
-  // Os dois lados da espera perto do fim (issue #232): a rolagem para a 1 px do fim, que é a menor
-  // folga possível, nas primeiras vezes que chegaria a ele ou sempre. Ela é cortada antes de andar:
-  // desfeita depois, a página tocaria o fim por um instante. O fim fica longe das seções, que se
-  // mexem ao entrar na tela.
-  async function segurarAntesDoFim(pagina: Page, vezes: number): Promise<void> {
-    await pagina.evaluate((limite) => {
+  // Os dois lados da espera perto do fim (issue #232): a rolagem para a alguns px do fim nas
+  // primeiras vezes que chegaria a ele, ou sempre. Ela é cortada antes de andar: desfeita depois, a
+  // página tocaria o fim por um instante. O fim fica longe das seções, que se mexem ao entrar.
+  async function segurarAntesDoFim(pagina: Page, px: number, vezes: number): Promise<void> {
+    const pedido = [px, vezes] as const;
+    await pagina.evaluate(([distancia, limite]) => {
       const alto = document.createElement('div');
       alto.style.height = '5000px';
       document.body.append(alto);
       const registro = window as unknown as { segurou: number };
       registro.segurou = 0;
       const rolar = window.scrollBy.bind(window);
-      window.scrollBy = ((pedido: ScrollToOptions) => {
+      window.scrollBy = ((rolagem: ScrollToOptions) => {
         const ateOFim = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-        const chegaria = (pedido.top ?? 0) >= ateOFim;
-        if (!chegaria || registro.segurou === limite) return rolar(pedido);
+        const chegaria = (rolagem.top ?? 0) >= ateOFim;
+        if (!chegaria || registro.segurou === limite) return rolar(rolagem);
         registro.segurou += 1;
-        rolar({ ...pedido, top: ateOFim - 1 });
+        rolar({ ...rolagem, top: ateOFim - distancia });
       }) as typeof window.scrollBy;
-    }, vezes);
+    }, pedido);
   }
   const faltaParaOFim = (pagina: Page) =>
     pagina.evaluate(
       () => document.documentElement.scrollHeight - Math.ceil(window.scrollY + window.innerHeight),
     );
 
-  // Na terceira vez, a página já ficou parada em duas tentativas seguidas, que longe do fim bastam
-  // para acusar.
-  test('não acusa a página que para a 1 px do fim e depois chega a ele', async ({
+  // A 18 px, o maior recuo medido no WebKit. Na terceira vez, a página já ficou parada em duas
+  // tentativas seguidas, que longe do fim bastam para acusar.
+  test('não acusa a página que para a 18 px do fim e depois chega a ele', async ({
     page,
     context,
     guarda,
   }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
-    await segurarAntesDoFim(page, 3);
+    await segurarAntesDoFim(page, 18, 3);
 
     await percorrer(page);
 
@@ -756,10 +756,11 @@ test.describe('controle positivo', () => {
     expect(await faltaParaOFim(page), 'px até o fim').toBeLessThanOrEqual(0);
   });
 
+  // A 1 px, a menor folga possível: quem aceitasse qualquer folga no fim deixaria esta passar.
   test('acusa a página que fica parada de vez a 1 px do fim', async ({ page, context, guarda }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
-    await segurarAntesDoFim(page, Infinity);
+    await segurarAntesDoFim(page, 1, Infinity);
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
     expect(await faltaParaOFim(page), 'px até o fim').toBe(1);
