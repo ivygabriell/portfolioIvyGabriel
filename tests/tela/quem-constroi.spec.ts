@@ -68,6 +68,28 @@ const quadrosComMovimento = (pagina: Page, ms: number) =>
     return mexeram;
   }, ms);
 
+// Da queda ao fim do conserto, quadro a quadro: as letras que deitaram e o máximo que a página passou
+// da tela e andou de lado, com uma tentativa de rolar em cada quadro.
+const acompanharAQueda = (pagina: Page) =>
+  secao(pagina).evaluate(async (raiz) => {
+    const documento = document.documentElement;
+    const letras = [...raiz.querySelectorAll<HTMLElement>('[data-conserta]')];
+    const deitadas = new Set<HTMLElement>();
+    let sobra = 0;
+    let rolou = 0;
+    while (deitadas.size < letras.length || letras.some((letra) => letra.style.transform)) {
+      await new Promise(requestAnimationFrame);
+      for (const letra of letras)
+        if (letra.style.transform.includes('rotate(90deg)')) deitadas.add(letra);
+      sobra = Math.max(sobra, documento.scrollWidth - documento.clientWidth);
+      scrollTo({ left: 1000, behavior: 'instant' });
+      rolou = Math.max(rolou, scrollX);
+      scrollTo({ left: 0, behavior: 'instant' });
+    }
+    const deitaram = letras.filter((letra) => deitadas.has(letra));
+    return { deitaram: deitaram.map((letra) => letra.dataset.letra).join(''), sobra, rolou };
+  });
+
 async function mudarALetra(pagina: Page, raiz: string): Promise<void> {
   await pagina.evaluate(async (tamanho) => {
     document.documentElement.style.fontSize = tamanho;
@@ -260,6 +282,25 @@ test.describe('a queda', () => {
     for (const { doChao, passa } of deitadas) {
       expect(Math.abs(doChao), 'a tinta encosta no chão').toBeLessThan(3);
       expect(passa, 'dentro da tela').toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('do primeiro ao último quadro, a página não rola de lado', async ({ page }) => {
+    // Cada volta dura a queda inteira: as larguras se dividem entre os projetos.
+    const larguras = doProjeto({
+      celular: [360, 1000],
+      tablet: [768, 1440],
+      desktop: [1100, 1280],
+    });
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 720 });
+      await abrirNaObra(page);
+
+      const { deitaram, sobra, rolou } = await acompanharAQueda(page);
+
+      expect(deitaram, `${width} px: as letras que deitaram no chão`).toBe('OSRI');
+      expect.soft(sobra, `${width} px: o que passa da largura da tela`).toBe(0);
+      expect.soft(rolou, `${width} px: o quanto a página andou de lado`).toBe(0);
     }
   });
 });

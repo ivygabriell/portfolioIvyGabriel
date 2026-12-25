@@ -1,10 +1,13 @@
 /* Quem constrói (R-38). As linhas da grade são a fala, as duas palavras do título e a obra. No
-   celular a fala vem primeiro à vista; no HTML, o título vem antes. */
+   celular a fala vem primeiro à vista; no HTML, o título vem antes.
+   O clip: a letra que gira leva junto a caixa da linha dela, mais alta do que a letra. Essa sobra,
+   que não se vê, passaria da tela e faria a página rolar de lado. */
 .quem-constroi {
   /* O tamanho das letras gigantes: no celular, a palavra maior ocupa a largura útil. */
   --letra: calc(20.28 * var(--f));
 
   display: grid;
+  overflow-x: clip;
   grid-template-columns: 100%;
   isolation: isolate;
 }
