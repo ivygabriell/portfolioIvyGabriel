@@ -3,9 +3,9 @@
 # como mudar o CONSTRAINTS.md (continue-on-error ou "|| true" num passo de
 # verificação incluídos).
 #
-# Três jobs (issue #141): as verificações e os builds; os testes de tela, um job por
-# motor, sobre os dist/ que as verificações aprovaram; e o job final, que só passa se
-# todos os outros passaram.
+# Três partes (issues #141 e #226): as verificações e os builds; os testes de tela, um job
+# por projeto do Playwright (motor e tamanho), sobre os dist/ que as verificações
+# aprovaram; e o job final, que só passa se todos os outros passaram.
 name: CI
 
 # Roda em todo push de qualquer branch, menos a de produção: a branch é checada no
@@ -405,21 +405,30 @@ jobs:
           retention-days: 1
 
   # CONSTRAINTS.md, "Testes de tela", "Acessibilidade", "Sem rastro de quem visita" e
-  # "Redirecionamentos fixos": os nove projetos, três em cada job, sobre a prévia e a
+  # "Redirecionamentos fixos": os nove projetos, um em cada job, sobre a prévia e a
   # produção com as fixtures, os mesmos dist/ que as verificações aprovaram. A preparação
   # global do Playwright serve cada um com o wrangler dev e, no CI, recusa refazer o build.
-  # O relator da tela exige todos os projetos do motor de TELA_MOTOR.
+  # O relator da tela exige exatamente o projeto de TELA_PROJETO.
   tela:
-    name: Testes de tela (${{ matrix.motor }})
+    name: Testes de tela (${{ matrix.projeto }})
     needs: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        motor: [chromium, firefox, webkit]
+        projeto:
+          - chromium-celular
+          - chromium-tablet
+          - chromium-desktop
+          - firefox-celular
+          - firefox-tablet
+          - firefox-desktop
+          - webkit-celular
+          - webkit-tablet
+          - webkit-desktop
     env:
-      TELA_MOTOR: ${{ matrix.motor }}
+      TELA_PROJETO: ${{ matrix.projeto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -461,15 +470,16 @@ jobs:
         run: |
           node "$RUNNER_TEMP/verificadores/node-modules.mjs" >> "$GITHUB_OUTPUT"
 
-      # Só o navegador deste motor; do Chromium, só o modo sem janela. Vem antes das
-      # conferências das somas, que ficam logo antes dos testes; sem --no-install, o npx
-      # baixaria e rodaria o Playwright do registro se ele faltasse no node_modules. O tempo
-      # limite é do passo, como na instalação dos navegadores das verificações; aqui são 8
-      # minutos, porque um run verde já levou 6:58 neste passo (run 51089207281).
+      # Só o navegador deste motor, que é o nome do projeto sem o tamanho; do Chromium, só o
+      # modo sem janela. Vem antes das conferências das somas, que ficam logo antes dos
+      # testes; sem --no-install, o npx baixaria e rodaria o Playwright do registro se ele
+      # faltasse no node_modules. O tempo limite é do passo, como na instalação dos
+      # navegadores das verificações; aqui são 8 minutos, porque um run verde já levou 6:58
+      # neste passo (run 51089207281).
       - name: Instalar o navegador deste motor
         timeout-minutes: 8
         run: |
-          npx --no-install playwright install --with-deps --only-shell "$TELA_MOTOR"
+          npx --no-install playwright install --with-deps --only-shell "${TELA_PROJETO%-*}"
 
       - name: node_modules igual ao do npm ci (pela cópia)
         run: node "$RUNNER_TEMP/verificadores/node-modules.mjs" conferir
@@ -493,9 +503,9 @@ jobs:
           PASTA_DO_DIST: ${{ runner.temp }}/dist-producao
           SOMA_DO_DIST: ${{ needs.verificar.outputs.soma-producao }}
 
-      - name: Testes de tela, neste motor
+      - name: Testes de tela, neste projeto
         run: |
-          npm run check:tela -- --project="$TELA_MOTOR-*"
+          npm run check:tela -- --project="$TELA_PROJETO"
         env:
           TELA_DIST_PREVIA: ${{ runner.temp }}/dist-previa
           TELA_DIST_PRODUCAO: ${{ runner.temp }}/dist-producao
