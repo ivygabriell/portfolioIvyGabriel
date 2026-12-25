@@ -732,6 +732,36 @@ test.describe('a subida da seção', () => {
   });
 });
 
+// O desenho dos olhos é bem maior que o lugar deles. Se a caixa dele passar do fim da seção, fica por
+// cima do rodapé para o axe, que deixa de medir o contraste de lá (tests/tela/rodape.spec.ts).
+test('o desenho dos olhos acaba no fim da seção, e nenhuma caixa os corta antes', async ({
+  page,
+}) => {
+  await abrirNoContato(page);
+  const passaDoFim = () =>
+    rosto(page).evaluate((inteira) => {
+      const desenho = inteira.querySelector('.contato-olhos > svg');
+      if (!desenho) throw new Error('sem os olhos');
+      return desenho.getBoundingClientRect().bottom - inteira.getBoundingClientRect().bottom;
+    });
+  const larguras = doProjeto<readonly number[]>({
+    celular: [320, 360, 547, 767],
+    tablet: [768, 999],
+    desktop: [1000, 1280, 1920],
+  });
+  for (const width of larguras) {
+    await page.setViewportSize({ width, height: 720 });
+    expect(await passaDoFim(), `${width} px`).toBeLessThan(0.1);
+  }
+  // Virados para cima, os olhos passam um pouco do alto do desenho.
+  await expect(secao(page).locator('.contato-olhos > svg')).toHaveCSS('overflow', 'visible');
+  await expect(secao(page).locator('.contato-olhos')).toHaveCSS('overflow', 'visible');
+
+  // Controle: um desenho mais alto passa do fim.
+  await acrescentarRegra(page, '.contato-olhos > svg { height: 150% !important }');
+  expect(await passaDoFim()).toBeGreaterThan(50);
+});
+
 test.describe('o movimento', () => {
   /** Quanto os olhos já viraram: o desenho deles muda a cada quadro. */
   const olhos = (pagina: Page) =>
@@ -748,70 +778,6 @@ test.describe('o movimento', () => {
       };
       const dosOlhos = [...raiz.querySelectorAll('[data-olho]')].map(meio);
       return dosOlhos.reduce((soma, um) => soma + um, 0) / dosOlhos.length - meio(raiz);
-    });
-
-  // Quem corta os olhos é a caixa deles, que fica dentro da seção (Contato.css): ela só pode cortar
-  // o que a seção já cortava. Isto é o maior corte dela, em px, em 20 quadros, porque numa piscada
-  // os olhos ficam mais baixos. O getBBox não inclui o traço, que a conta soma.
-  const corteDosOlhos = (pagina: Page) =>
-    rosto(pagina).evaluate(async (inteira) => {
-      const caixa = inteira.querySelector('.contato-olhos');
-      const desenho = caixa?.querySelector('svg');
-      if (!caixa || !desenho) throw new Error('sem os olhos');
-      const MEIO_TRACO = 1.5;
-      let maior = -Infinity;
-      for (let quadro = 0; quadro < 20; quadro += 1) {
-        await new Promise(requestAnimationFrame);
-        const daSecao = inteira.getBoundingClientRect();
-        const daCaixa = caixa.getBoundingClientRect();
-        const lugar = desenho.getBoundingClientRect();
-        const escala = lugar.width / desenho.viewBox.baseVal.width;
-        for (const olho of desenho.querySelectorAll<SVGPathElement>('[data-olho]')) {
-          const { x, y, width } = olho.getBBox();
-          const topo = lugar.top + (y - MEIO_TRACO) * escala;
-          const esquerda = lugar.left + (x - MEIO_TRACO) * escala;
-          const direita = lugar.left + (x + width + MEIO_TRACO) * escala;
-          maior = Math.max(
-            maior,
-            daCaixa.top - topo,
-            daCaixa.left - Math.max(esquerda, daSecao.left),
-            Math.min(direita, daSecao.right) - daCaixa.right,
-          );
-        }
-      }
-      return maior;
-    });
-
-  // Com o ponteiro num canto de cima da tela, os olhos viram o máximo. Em 547 px, eles já estão no
-  // maior tamanho, e a caixa ainda não chegou ao dela.
-  for (const lado of ['esquerda', 'direita'] as const)
-    test(`virados para a ${lado}, a caixa não corta nada dos olhos dentro da seção`, async ({
-      page,
-    }) => {
-      const altura = page.viewportSize()?.height ?? 0;
-      const larguras = doProjeto({ celular: [320, 547], tablet: [768], desktop: [1000, 1280] });
-      const sinal = lado === 'esquerda' ? -1 : 1;
-      for (const largura of larguras) {
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrirNoContato(page);
-        // O ponteiro se mexe a cada tentativa: os olhos só o ouvem um pouco depois de o botão
-        // aparecer. Quem olha para uma opção vira menos que um sexto da largura.
-        let y = 1;
-        await expect
-          .poll(async () => {
-            y = 3 - y;
-            await page.mouse.move(lado === 'esquerda' ? 1 : largura - 2, y);
-            return sinal * (await paraADireita(page));
-          }, `${largura} px, viraram`)
-          .toBeGreaterThan(largura / 6);
-        // O tempo de os olhos chegarem: eles andam cada vez menos até o alvo.
-        await page.waitForTimeout(700);
-        expect(await corteDosOlhos(page), `${largura} px`).toBeLessThan(0.1);
-      }
-
-      // Controle: numa caixa mais estreita, a conta acusa.
-      await acrescentarRegra(page, '.contato-olhos { margin-inline: 40% !important }');
-      expect(await corteDosOlhos(page)).toBeGreaterThan(5);
     });
 
   test('a cor passeia sozinha enquanto ninguém mexe, e os olhos vão com ela', async ({ page }) => {

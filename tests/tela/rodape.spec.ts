@@ -132,17 +132,18 @@ test.describe('a decolagem (R-06)', () => {
   // O gesto sai da própria página, num quadro do meio da subida: vindo do teste, poderia chegar tarde.
   test('rolar no meio da subida para ali, e a página fica onde está', async ({ page }) => {
     await esperarOsPulinhos(page);
-    const partida = await rolagem(page);
-    const parou = page.evaluate(
-      (comeco) =>
+    // A partida é o lugar da página quando o voo começa: antes disso, ela ainda pode assentar.
+    const parou = voltar(page).evaluate(
+      (link: HTMLElement) =>
         new Promise<number>((pronto) => {
+          let partida = window.scrollY;
           requestAnimationFrame(function esperar() {
-            if (window.scrollY > comeco - 100) return requestAnimationFrame(esperar);
+            if (link.dataset.fase !== 'voa') partida = window.scrollY;
+            if (window.scrollY > partida - 100) return requestAnimationFrame(esperar);
             document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 40 }));
             pronto(window.scrollY);
           });
         }),
-      partida,
     );
     await voltar(page).click();
     const onde = await parou;
@@ -335,14 +336,21 @@ test.describe('nada se cobre nem passa da tela', () => {
   // O ponto mais alto do salto, parado: 14,5% da volta de 2,3 s.
   test('no alto do pulinho, o bot também não cobre nada', async ({ page }) => {
     await irAoRodape(page);
-    const alturaDoBot = async () =>
-      (await caixasDoRodape(page)).find(({ nome }) => nome === 'bot')?.y ?? NaN;
+    // Do alto do rodapé, e não da tela: uma ilha que chega acima dele o tira do lugar.
+    const alturaDoBot = () =>
+      rodape(page).evaluate((raiz) => {
+        const bot = raiz.querySelector('[data-bot]');
+        if (!bot) throw new Error('sem o bot');
+        return bot.getBoundingClientRect().top - raiz.getBoundingClientRect().top;
+      });
     const noChao = await alturaDoBot();
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // A regra vem antes do movimento: o pulinho que já corre guarda o tempo dele, e a pausa cairia
+    // depois do alto.
     await acrescentarRegra(
       page,
       '.rodape-bot svg { animation: rodape-pulinho 2300ms -333.5ms paused !important }',
     );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await alturaDoBot(), 'o bot está no ar').toBeLessThan(noChao - 10);
 
     for (const width of doProjeto<readonly number[]>(LARGURAS)) {
@@ -441,16 +449,32 @@ test.describe('acessibilidade do rodapé', () => {
       .filter(({ id }) => id === 'color-contrast')
       .flatMap(({ nodes }) => nodes.map(({ html, any }) => `${html}: ${any[0]?.message}`));
 
+  // O axe reparte a página em células de 200 px, e o que passa por cima de um texto pode ficar fora
+  // da conta numa altura de janela e dentro dela em outra.
   test('o axe não acusa nada no rodapé, e mede o contraste de todos os textos', async ({
     page,
   }) => {
-    await irAoRodape(page);
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    const alturas = doProjeto<readonly number[]>({
+      celular: [height, 500, 740],
+      tablet: [height, 720, 900],
+      desktop: [height, 500, 900],
+    });
+    for (const altura of alturas) {
+      await page.setViewportSize({ width, height: altura });
+      await irAoRodape(page);
 
-    const resultado = await analisar(page);
+      const resultado = await analisar(page);
 
-    expect(resultado.violations).toEqual([]);
-    expect(semMedida(resultado)).toEqual([]);
-    expect(resultado.passes.map(({ id }) => id)).toContain('color-contrast');
+      expect(resultado.violations, `${altura} px`).toEqual([]);
+      expect(semMedida(resultado), `${altura} px`).toEqual([]);
+      // O nome, o título, os três contatos, os dois idiomas e o "Voltar ao topo".
+      const medidos = resultado.passes.filter(({ id }) => id === 'color-contrast');
+      expect(
+        medidos.flatMap(({ nodes }) => nodes),
+        `${altura} px`,
+      ).toHaveLength(8);
+    }
   });
 
   test('controle: acusa os textos que o axe não consegue medir', async ({ page }) => {
