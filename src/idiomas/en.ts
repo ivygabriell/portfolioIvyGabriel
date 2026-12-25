@@ -67,6 +67,15 @@ export const en: Textos = {
     baguncar: 'Mess it up',
     montar: 'Build it all',
   },
+  experiencia: {
+    abertura: (quantas, aoMesmoTempo) =>
+      `${NUMEROS[quantas - 1] ?? quantas} ${quantas === 1 ? 'job' : 'jobs'}${aoMesmoTempo ? ', at the same time' : ''}.`,
+    // CLT é o contrato de trabalho do Brasil: quem lê de fora entende "Employee".
+    clt: 'Employee',
+    atual: 'current',
+    desde: (inicio) => `since ${inicio}`,
+    entre: (inicio, fim) => `${inicio} to ${fim}`,
+  },
   sobre: {
     frase: 'Access granted.',
     ordinal,

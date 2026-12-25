@@ -50,6 +50,14 @@ export const pt: Textos = {
     baguncar: 'Bagunçar',
     montar: 'Montar tudo',
   },
+  experiencia: {
+    abertura: (quantas, aoMesmoTempo) =>
+      `${NUMEROS[quantas - 1] ?? quantas} ${quantas === 1 ? 'trabalho' : 'trabalhos'}${aoMesmoTempo ? ', ao mesmo tempo' : ''}.`,
+    clt: 'CLT',
+    atual: 'atual',
+    desde: (inicio) => `desde ${inicio}`,
+    entre: (inicio, fim) => `${inicio} a ${fim}`,
+  },
   sobre: {
     frase: 'Acesso liberado.',
     ordinal: (colocacao) => `${colocacao}º`,

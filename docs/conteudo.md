@@ -2,7 +2,7 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema`, o `quemConstroi` e as experiências, que por enquanto só têm o título da seção. As seções que os usam vêm nas próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema` e o `quemConstroi`. As seções que os usam vêm nas próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
 
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
@@ -347,15 +347,15 @@ Como o projeto aparece:
 
 **Experiência** (`experiencias/`)
 
-| Campo           | Obrigatório | O que é                                                                                                    |
-| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `papel`         | sim         | o papel, nos dois idiomas                                                                                  |
-| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                         |
-| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                               |
-| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                   |
-| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, aparece "atual"                                    |
-| `atual`         | não         | `true` para o trabalho atual quando você não quer dizer desde quando; não vai junto com `inicio` nem `fim` |
-| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                  |
+| Campo           | Obrigatório | O que é                                                                                                                    |
+| --------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `papel`         | sim         | o papel, nos dois idiomas                                                                                                  |
+| `area`          | sim         | `'desenvolvimento'` ou `'suporte'`                                                                                         |
+| `itens`         | sim         | o que você faz ou fez: de 1 a 4 frases, com até 90 caracteres em cada idioma                                               |
+| `vinculo`       | não         | `'freelance'` ou `'clt'`                                                                                                   |
+| `inicio`, `fim` | não         | meses no formato `'2024-01'`; com `inicio` e sem `fim`, o mês é publicado: "desde março de 2026"                           |
+| `atual`         | não         | `true` para o trabalho atual quando você não quer publicar o mês: aparece só "atual"; não vai junto com `inicio` nem `fim` |
+| `empresa`       | não         | a empresa ou o cliente, com a autorização                                                                                  |
 
 ```ts
 import type { ArquivoDeExperiencia } from '../../src/conteudo/esquemas';
