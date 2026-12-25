@@ -18,7 +18,7 @@ function ehWebp(bytes: Buffer): boolean {
 export function lerRetrato(raiz: string): string | undefined {
   const pasta = join(raiz, PASTA);
   const nomes = existsSync(pasta)
-    ? readdirSync(pasta).filter((nome) => /^retrato\./i.test(nome))
+    ? readdirSync(pasta).filter((nome) => /^retrato/i.test(nome))
     : [];
   const errado = nomes.find((nome) => nome !== NOME);
   if (errado)

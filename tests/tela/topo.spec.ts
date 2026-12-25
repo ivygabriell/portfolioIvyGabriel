@@ -10,6 +10,7 @@
 //   movimento.
 // - A foto do retrato: o círculo, os bots por cima, e nada que salte quando ela chega.
 // - O axe, com o conteúdo inteiro.
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { TAGS_DO_AXE as TAGS } from '../apoio/axe';
@@ -713,8 +714,14 @@ test.describe('com a foto no retrato', () => {
     return Buffer.concat([cabeca, corpo]);
   }
 
-  // O build dos testes não tem foto: ela entra na página servida, como o build a escreve
-  // (tests/conteudo/retrato.test.ts). A imagem é deitada, para o recorte aparecer.
+  const FOTO = { endereco: '/midia/retrato.webp', alt: 'Foto de Pessoa Fictícia' };
+  const NO_HTML = JSON.parse(readFileSync('tests/tela/foto-do-retrato.json', 'utf8')) as {
+    pedidoAntecipado: string;
+    foto: string;
+  };
+
+  // O build dos testes não tem foto: ela entra na página servida, com o mesmo HTML que o
+  // src/gerar.test.tsx confere no build. A imagem é deitada, para o recorte aparecer.
   async function servirComFoto(pagina: Page, antesDaFoto?: Promise<true>): Promise<void> {
     await pagina.route('**/midia/retrato.webp', async (rota) => {
       await antesDaFoto;
@@ -723,24 +730,20 @@ test.describe('com a foto no retrato', () => {
     await pagina.route(`${site()}/pt/`, async (rota) => {
       const resposta = await rota.fetch();
       const html = await resposta.text();
-      const alt = 'Foto de Pessoa Fictícia';
       const body = html
-        .replace(
-          /<div class="topo-avatar".*?<\/div>/,
-          `<img class="topo-foto" src="/midia/retrato.webp" alt="${alt}" width="800" height="800" fetchPriority="high"/>`,
-        )
+        .replace('<head>', `$&${NO_HTML.pedidoAntecipado}`)
+        .replace(/<div class="topo-avatar".*?<\/div>/, NO_HTML.foto)
         .replace(
           'data-ilha="topo" data-propriedades="{',
-          `$&${JSON.stringify({ foto: { endereco: '/midia/retrato.webp', alt } })
-            .slice(1, -1)
-            .replaceAll('"', '&quot;')},`,
+          `$&${JSON.stringify({ foto: FOTO }).slice(1, -1).replaceAll('"', '&quot;')},`,
         );
-      expect(body.split('/midia/retrato.webp')).toHaveLength(3);
+      // No <head>, no <img> e nas propriedades da ilha.
+      expect(body.split(FOTO.endereco)).toHaveLength(4);
       await rota.fulfill({ response: resposta, body });
     });
   }
 
-  const fotoDe = (pagina: Page) => pagina.getByRole('img', { name: 'Foto de Pessoa Fictícia' });
+  const fotoDe = (pagina: Page) => pagina.getByRole('img', { name: FOTO.alt });
   const carregou = (pagina: Page) =>
     expect
       .poll(() => fotoDe(pagina).evaluate((foto: HTMLImageElement) => foto.naturalWidth))
@@ -760,6 +763,8 @@ test.describe('com a foto no retrato', () => {
     expect(foto.y - disco.y).toBeCloseTo(disco.embaixo - foto.embaixo, 0);
     await expect(fotoDe(page)).toHaveCSS('object-fit', 'cover');
     await expect(fotoDe(page)).toHaveCSS('border-radius', '50%');
+    // Arrastar a imagem pararia a lente.
+    await expect(fotoDe(page)).toHaveCSS('pointer-events', 'none');
     await expect(page.locator('.topo-avatar')).toHaveCount(0);
   });
 
@@ -771,6 +776,8 @@ test.describe('com a foto no retrato', () => {
     // Parado, o bot da Builder fica na frente do retrato.
     const bot = page.locator('.topo-bot-builder');
     await bot.scrollIntoViewIfNeeded();
+    // O ponteiro atravessa a foto: sem isto, uma foto por cima do bot não apareceria aqui.
+    await acrescentarRegra(page, '.topo-foto { pointer-events: auto !important }');
     const naFrente = await bot.evaluate((elemento) => {
       const { left, top, width, height } = elemento.getBoundingClientRect();
       const disco = document.querySelector('.topo-retrato')?.getBoundingClientRect();
@@ -804,6 +811,10 @@ test.describe('com a foto no retrato', () => {
         );
     const antes = await lugares();
     expect(antes).toHaveLength(4);
+    expect(
+      await fotoDe(page).evaluate((foto: HTMLImageElement) => foto.naturalWidth),
+      'a foto ainda não chegou',
+    ).toBe(0);
 
     soltar(true);
     await carregou(page);

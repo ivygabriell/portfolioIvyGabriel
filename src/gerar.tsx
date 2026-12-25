@@ -175,7 +175,7 @@ async function gerarHtml(documento: ReactNode, scripts: string[]): Promise<strin
 }
 
 // Os valores da CONTEUDO que levam à pasta conteudo/, que é a única da produção real.
-const PASTA_DO_REPOSITORIO: ReadonlySet<string | undefined> = new Set([
+const CONTEUDO_DO_REPOSITORIO: ReadonlySet<string | undefined> = new Set([
   undefined,
   '',
   'conteudo',
@@ -197,7 +197,7 @@ function enderecoDeTeste(siteUrl: string): boolean {
  */
 function conferirPastaDaProducao(site: Site, variavel: string | undefined): void {
   if (site.ambiente !== 'producao' || enderecoDeTeste(site.siteUrl)) return;
-  if (PASTA_DO_REPOSITORIO.has(variavel)) return;
+  if (CONTEUDO_DO_REPOSITORIO.has(variavel)) return;
   throw new Error(
     `CONTEUDO="${variavel}" não vale na produção de ${site.siteUrl}: ela só lê a pasta conteudo/. Apague a variável CONTEUDO do build da produção, ou deixe-a vazia.`,
   );
@@ -242,7 +242,7 @@ export async function gerarPaginas(
     siteUrl: site.siteUrl,
     curriculos: arquivos.curriculos ?? {},
     imagens: arquivos.imagens ?? {},
-    retrato: PASTA_DO_REPOSITORIO.has(pastaDoConteudo) ? retrato : undefined,
+    retrato: CONTEUDO_DO_REPOSITORIO.has(pastaDoConteudo) ? retrato : undefined,
   };
   conferirImagens(site, conteudo.valor.site.topo, partes.imagens);
   const paginas = new Map<string, string>();

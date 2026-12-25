@@ -1,5 +1,5 @@
 // O arquivo do retrato (R-01), numa pasta temporária: nada aqui é gravado em public/midia/.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -51,7 +51,14 @@ describe('o arquivo do retrato', () => {
   });
 
   // Sem isto, a foto ficaria de fora sem nenhum aviso; no Mac, a de outra caixa abriria.
-  it.each(['retrato.jpg', 'Retrato.webp', 'retrato.WEBP'])('o nome %s falha', (nome) => {
+  it.each([
+    'retrato.jpg',
+    'Retrato.webp',
+    'retrato.WEBP',
+    'retrato (1).webp',
+    'retrato-final.webp',
+    'retrato',
+  ])('o nome %s falha', (nome) => {
     gravar(nome, webp());
 
     expect(() => lerRetrato(raiz)).toThrow(
@@ -61,6 +68,14 @@ describe('o arquivo do retrato', () => {
 
   it('uma pasta com o nome do retrato falha', () => {
     mkdirSync(join(raiz, 'public/midia/retrato.webp'), { recursive: true });
+
+    expect(() => lerRetrato(raiz)).toThrow('public/midia/retrato.webp: não é um arquivo comum');
+  });
+
+  it('um link simbólico no lugar da foto falha', () => {
+    writeFileSync(join(raiz, 'fora.webp'), webp());
+    mkdirSync(join(raiz, 'public/midia'), { recursive: true });
+    symlinkSync(join(raiz, 'fora.webp'), join(raiz, 'public/midia/retrato.webp'));
 
     expect(() => lerRetrato(raiz)).toThrow('public/midia/retrato.webp: não é um arquivo comum');
   });
