@@ -42,11 +42,33 @@ async function contarNoHtml(pagina: Page, seletor: string): Promise<number> {
   return quantos;
 }
 
+// Rola até a ilha, e só mais uma vez se a página sair de lá. Depois de um link de âncora, como o
+// "Voltar ao topo", o WebKit às vezes salta de novo até ela e desfaz a primeira rolagem, que solta
+// a âncora (trocarDeIdioma). Medido no WebKit do Playwright 1.66, no Mac: em 73 rolagens desfeitas, todas
+// caíram no quadro seguinte, e nenhuma segunda caiu. Os dois quadros são os do percorrer().
+async function rolarAteAIlha(ilha: Locator): Promise<void> {
+  const ficou = await ilha.evaluate(async (lugar) => {
+    const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
+    const naTela = () => {
+      const { top, bottom } = lugar.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    };
+    for (let vez = 0; vez < 2; vez += 1) {
+      lugar.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await quadro();
+      await quadro();
+      if (naTela()) return true;
+    }
+    return false;
+  });
+  expect(ficou, 'a página ficou na ilha').toBe(true);
+}
+
 // Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava lá: na
 // tela antes do clique ou, na ilha sem o que clicar, no HTML do build. Assim ele prova que a ilha
 // montou e respondeu.
 async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): Promise<void> {
-  await ilha.evaluate((lugar) => lugar.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await rolarAteAIlha(ilha);
   if (acionar) {
     await expect(ilha.locator(acionar).first(), 'a ilha montou').toBeVisible();
     await expect(ilha.locator(efeito), 'o efeito antes do uso').toHaveCount(0);
@@ -661,6 +683,39 @@ test.describe('controle positivo', () => {
 
     await expect(percorrer(page)).rejects.toThrow('a página parou de rolar antes do fim');
     expect(await desfeitas(page), 'as duas rolagens foram desfeitas').toBe(2);
+  });
+
+  // Os mesmos dois lados na chegada a uma ilha.
+  test('não acusa a página que desfaz só a primeira rolagem até a ilha', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await desfazerAsPrimeiras(page, 1);
+
+    await usarAIlhaDaSecao(page.locator('[data-ilha="contato"]'), {
+      acionar: 'button',
+      efeito: '[data-resultado]',
+    });
+
+    expect(await desfeitas(page), 'a primeira rolagem foi desfeita').toBe(1);
+  });
+
+  test('acusa a página que sempre desfaz a rolagem até a ilha, na segunda vez', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await desfazerAsPrimeiras(page, Infinity);
+
+    await expect(
+      usarAIlhaDaSecao(page.locator('[data-ilha="contato"]'), { efeito: 'button' }),
+    ).rejects.toThrow('a página ficou na ilha');
+    expect(await desfeitas(page), 'só duas rolagens').toBe(2);
   });
 
   test('acusa uma página sem nenhuma ilha', async ({ page, context, guarda }) => {
