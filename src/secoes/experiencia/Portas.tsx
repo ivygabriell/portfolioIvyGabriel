@@ -74,6 +74,7 @@ interface Vez {
 
 export function Portas({ portas }: PropriedadesDasPortas) {
   const cena = useRef<HTMLDivElement>(null);
+  // Onde o mouse estava no último aviso. Fora da seção, undefined.
   const mouse = useRef<string>(undefined);
   // Sem a vez, todas abertas: no HTML do build e até a seção aparecer ou alguém escolher.
   const [vez, setVez] = useState<Vez>();
@@ -115,11 +116,8 @@ export function Portas({ portas }: PropriedadesDasPortas) {
   // só conta o mouse que mudou de lugar. O primeiro aviso, ao entrar na seção, ainda não diz se ele
   // andou.
   function aoPassar({ pointerType, clientX, clientY }: PointerEvent, porta: number) {
-    if (pointerType !== 'mouse') return;
-    const onde = `${clientX} ${clientY}`;
-    const andou = mouse.current !== undefined && onde !== mouse.current;
-    mouse.current = onde;
-    if (andou && umaPorVez && anima && porta !== qual) escolher(porta);
+    const andou = mouse.current !== undefined && mouse.current !== `${clientX} ${clientY}`;
+    if (pointerType === 'mouse' && andou && umaPorVez && anima && porta !== qual) escolher(porta);
   }
 
   const arranjo = [
@@ -132,6 +130,7 @@ export function Portas({ portas }: PropriedadesDasPortas) {
       ref={cena}
       className={arranjo.filter(Boolean).join(' ')}
       data-vez={vez?.qual}
+      onPointerMove={({ clientX, clientY }) => (mouse.current = `${clientX} ${clientY}`)}
       onPointerLeave={() => (mouse.current = undefined)}
     >
       {portas.map((porta, indice) => (
@@ -140,7 +139,7 @@ export function Portas({ portas }: PropriedadesDasPortas) {
           className={`experiencia-porta experiencia-porta-${corDa(indice)}`}
           data-porta={vez?.qual === indice ? (vez.escolhida ? 'escolhida' : 'da-vez') : undefined}
           onPointerMove={(evento) => aoPassar(evento, indice)}
-          onPointerDown={comBotao ? undefined : () => escolher(indice)}
+          onPointerUp={comBotao ? undefined : () => escolher(indice)}
         >
           <div className="experiencia-dentro">
             <h3

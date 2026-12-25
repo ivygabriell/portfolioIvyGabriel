@@ -176,6 +176,46 @@ describe('frase da seção', () => {
   });
 });
 
+// O tamanho, o lugar e a cor vêm destas classes. Em tests/tela/experiencia.spec.ts elas são refeitas no
+// HTML das fixtures, que só têm duas: aqui se confere que o componente dá as mesmas.
+describe('arranjo e cor de cada porta', () => {
+  const classes = async (quantas: number) => {
+    const registros = Array.from({ length: quantas }, (_, i) => ({ ...MINIMO, id: `porta-${i}` }));
+    const pagina = await abrir('pt', registros);
+    return {
+      arranjo: pagina.querySelector('.experiencia-portas')?.className,
+      cores: [...pagina.querySelectorAll('article')].map(({ className }) => className),
+    };
+  };
+  const [LARANJA, AZUL, VERDE] = ['topo', 'builder', 'revisao'].map(
+    (cor) => `experiencia-porta experiencia-porta-${cor}`,
+  );
+
+  it('uma, duas e três ficam lado a lado no desktop, cada uma de uma cor', async () => {
+    const lado = 'experiencia-portas experiencia-lado-a-lado experiencia-lado-a-lado';
+
+    expect(await classes(1)).toEqual({ arranjo: `${lado}-1`, cores: [LARANJA] });
+    expect(await classes(2)).toEqual({ arranjo: `${lado}-2`, cores: [LARANJA, AZUL] });
+    expect(await classes(3)).toEqual({ arranjo: `${lado}-3`, cores: [LARANJA, AZUL, VERDE] });
+  });
+
+  it('quatro ficam uma sobre a outra, e as cores recomeçam', async () => {
+    expect(await classes(4)).toEqual({
+      arranjo: 'experiencia-portas',
+      cores: [LARANJA, AZUL, VERDE, LARANJA],
+    });
+  });
+
+  it.each([
+    ['com 9 letras fica no tamanho cheio', 'NoveLetra', 'experiencia-nome'],
+    ['com 10 fica com metade', 'DezLetrass', 'experiencia-nome experiencia-nome-comprido'],
+  ])('o nome %s', async (_caso, nome, classe) => {
+    const pagina = await abrir('pt', [{ ...MINIMO, empresa: { ...EMPRESA, nome } }]);
+
+    expect(pagina.querySelector('h3')?.className).toBe(classe);
+  });
+});
+
 describe('bot', () => {
   it('há um bot só, que o leitor de tela não anuncia', async () => {
     const pagina = await abrir('pt');

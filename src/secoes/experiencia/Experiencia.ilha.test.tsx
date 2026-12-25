@@ -156,10 +156,21 @@ describe('no desktop, uma porta aberta por vez', () => {
   it('o dedo que arrasta a página não abre porta', async () => {
     await abrir([UMA, DUAS]);
 
+    fireEvent.pointerDown(portas()[1] as Element, { pointerType: 'touch' });
     passarOPonteiro(portas()[1], 900, 'touch');
     passarOPonteiro(portas()[1], 910, 'touch');
+    fireEvent.pointerCancel(portas()[1] as Element, { pointerType: 'touch' });
 
     expect(abertas()).toEqual(['Uma']);
+  });
+
+  it('quem rola para longe e volta encontra a porta que escolheu', async () => {
+    await abrir([UMA, DUAS]);
+    await userEvent.click(screen.getByRole('button', { name: 'Duas' }));
+
+    await entrarNaTela(portas()[0] ?? null);
+
+    expect(abertas()).toEqual(['Duas']);
   });
 
   // Quem rola a página com a roda leva a porta até o mouse: o primeiro aviso só diz onde ele está.
@@ -176,6 +187,16 @@ describe('no desktop, uma porta aberta por vez', () => {
     await abrir([UMA, DUAS]);
     passarOPonteiro(portas()[0], 300);
     fireEvent.pointerLeave(document.querySelector('.experiencia-portas') as Element);
+
+    passarOPonteiro(portas()[1], 900);
+
+    expect(abertas()).toEqual(['Uma']);
+  });
+
+  it('o mouse parado na faixa do bot, em que a porta chega com a rolagem, também não abre', async () => {
+    await abrir([UMA, DUAS]);
+    passarOPonteiro(portas()[0], 300);
+    passarOPonteiro(document.querySelector('.experiencia-portas') as Element, 900);
 
     passarOPonteiro(portas()[1], 900);
 
@@ -200,10 +221,10 @@ describe('no desktop, uma porta aberta por vez', () => {
     await abrir([UMA, DUAS]);
     const bot = document.querySelector('[data-bot]') as Element;
 
-    fireEvent.pointerDown(bot);
+    fireEvent.pointerUp(bot);
     expect(abertas()).toEqual(['Duas']);
 
-    fireEvent.pointerDown(bot);
+    fireEvent.pointerUp(bot);
     expect(abertas()).toEqual(['Uma']);
   });
 });
@@ -227,6 +248,16 @@ describe('com movimento reduzido', () => {
 
     expect(abertas()).toEqual(['Uma']);
   });
+
+  it('depois da escolha, o mouse que passa continua sem trocar', async () => {
+    await abrir([UMA, DUAS]);
+    await userEvent.click(screen.getByRole('button', { name: 'Uma' }));
+
+    passarOPonteiro(portas()[1], 900);
+    passarOPonteiro(portas()[1], 910);
+
+    expect(abertas()).toEqual(['Uma']);
+  });
 });
 
 describe('uma sobre a outra, todas abertas', () => {
@@ -245,9 +276,30 @@ describe('uma sobre a outra, todas abertas', () => {
     simularONavegador({ larga: false });
     await abrir([UMA, DUAS]);
 
-    fireEvent.pointerDown(portas()[1] as Element);
+    fireEvent.pointerUp(portas()[1] as Element);
 
     expect(daVez()).toBe('Duas');
+  });
+
+  it('numa janela estreita, o mouse que passa não chama o bot', async () => {
+    simularONavegador({ larga: false });
+    await abrir([UMA, DUAS]);
+
+    passarOPonteiro(portas()[1], 100);
+    passarOPonteiro(portas()[1], 110);
+
+    expect(daVez()).toBe('Uma');
+  });
+
+  // Quando o dedo começa a rolar a página, o navegador troca o pointerup por um pointercancel.
+  it('no celular, o dedo que rola a página a partir de uma porta não chama o bot', async () => {
+    simularONavegador({ larga: false });
+    await abrir([UMA, DUAS]);
+
+    fireEvent.pointerDown(portas()[1] as Element);
+    fireEvent.pointerCancel(portas()[1] as Element);
+
+    expect(daVez()).toBe('Uma');
   });
 
   it('com movimento reduzido, o bot do celular não anda com a leitura', async () => {

@@ -56,8 +56,8 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
   }, regra);
 }
 
-// Uma porta por nome, no HTML e nas propriedades da ilha, com o conteúdo das duas das fixtures. O
-// React confere um com o outro ao montar: se não baterem, avisa no console, e a guarda acusa.
+// Uma porta por nome, no HTML e nas propriedades da ilha, com o conteúdo das duas das fixtures. Ao
+// montar, o React só confere o texto; que as classes são as do componente, prova o Experiencia.test.tsx.
 const CORES = ['topo', 'builder', 'revisao'];
 async function comAsPortas(pagina: Page, nomes: readonly string[]): Promise<void> {
   await pagina.route(`${site()}/pt/`, async (rota) => {
@@ -163,25 +163,50 @@ async function conferirOBot(pagina: Page, porta: number, onde: number): Promise<
 }
 
 test.describe('sem JavaScript', () => {
-  test('todas as portas ficam abertas, inteiras e sem botão, com a altura do conteúdo', async ({
-    page,
-  }) => {
-    const bloqueados: string[] = [];
-    await page.route(`${site()}/**`, (rota) => {
-      if (rota.request().resourceType() !== 'script') return rota.fallback();
-      bloqueados.push(rota.request().url());
-      return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  // Os scripts chegam vazios, e a folha, como a vê quem desligou o JavaScript.
+  async function semJavaScript(pagina: Page): Promise<void> {
+    await pagina.route(`${site()}/**`, async (rota) => {
+      const tipo = rota.request().resourceType();
+      if (tipo === 'script')
+        return rota.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+      if (tipo !== 'stylesheet') return rota.fallback();
+      const resposta = await rota.fetch();
+      const folha = await resposta.text();
+      const body = folha.replaceAll(/\(scripting: ?enabled\)/g, '(width < 0px)');
+      if (body === folha) throw new Error('a folha do site não pergunta por scripting');
+      return rota.fulfill({ response: resposta, body });
     });
-    await page.goto(`${site()}/pt/`, { waitUntil: 'load' });
+  }
 
-    expect(bloqueados.length, 'scripts bloqueados').toBeGreaterThan(0);
-    await expect(portas(page).getByRole('heading', { level: 3 })).toHaveText(['Freelance', 'CLT']);
-    await expect(portas(page).getByRole('listitem')).toHaveCount(7);
-    for (const item of await portas(page).getByRole('listitem').all())
-      await expect(item).toBeVisible();
-    await expect(botoes(page)).toHaveCount(0);
-    expect(await defeitos(page)).toEqual([]);
-  });
+  for (const [arranjo, larguraDaTela] of [
+    ['lado a lado', LADO_A_LADO],
+    ['uma sobre a outra', EMPILHADAS],
+  ] as const)
+    test(`${arranjo}, todas abertas, inteiras e sem botão, com a altura do conteúdo`, async ({
+      page,
+    }) => {
+      await alargar(page, larguraDaTela);
+      await semJavaScript(page);
+      await page.goto(`${site()}/pt/`);
+
+      await expect(portas(page).getByRole('heading', { level: 3 })).toHaveText([
+        'Freelance',
+        'CLT',
+      ]);
+      await expect(portas(page).getByRole('listitem')).toHaveCount(7);
+      for (const item of await portas(page).getByRole('listitem').all())
+        await expect(item).toBeVisible();
+      await expect(botoes(page)).toHaveCount(0);
+      expect(await defeitos(page)).toEqual([]);
+      const sobra = await portas(page).evaluateAll((todas) => {
+        const altura = (e: Element | null) => e?.getBoundingClientRect().height ?? 0;
+        return (
+          Math.max(...todas.map(altura)) -
+          Math.max(...todas.map((porta) => altura(porta.firstElementChild)))
+        );
+      });
+      expect(Math.abs(sobra)).toBeLessThan(1);
+    });
 });
 
 test.describe('lado a lado, uma aberta por vez', () => {
@@ -318,6 +343,35 @@ test.describe('lado a lado, uma aberta por vez', () => {
     expect(subiu).toBeGreaterThan(50);
   });
 
+  test('a porta que muda no meio do salto faz o bot partir de onde está', async ({ page }) => {
+    await comAsPortas(page, ['Primeira', 'Segunda', 'Terceira']);
+    await chegar(page);
+    await conferirAberta(page, 0);
+
+    const { subida, partida } = await page.evaluate(async () => {
+      const corpo = document.querySelector('.experiencia-corpo');
+      const abrir = document.querySelectorAll<HTMLElement>('.experiencia-botao');
+      if (!corpo) throw new Error('sem bot');
+      const saltoNovo = async (antigo?: Animation) => {
+        while (!corpo.getAnimations()[0] || corpo.getAnimations()[0] === antigo)
+          await new Promise(requestAnimationFrame);
+        return corpo.getAnimations()[0] as Animation;
+      };
+      abrir[1]?.click();
+      const primeiro = await saltoNovo();
+      primeiro.pause();
+      primeiro.currentTime = 380;
+      const noAlto = getComputedStyle(corpo).translate;
+      abrir[2]?.click();
+      const segundo = await saltoNovo(primeiro);
+      const [inicio] = (segundo.effect as KeyframeEffect).getKeyframes();
+      return { subida: noAlto, partida: inicio?.translate };
+    });
+
+    expect(subida, 'o bot está no alto').toMatch(/^0px -\d/);
+    expect(partida).toBe(subida);
+  });
+
   // O conteúdo das fixtures passa um pouco da altura guardada, a do desenho.
   test('a ilha chega sem mexer a página', async ({ page }) => {
     const altura = () => page.locator(SECAO).evaluate((e) => e.getBoundingClientRect().height);
@@ -369,6 +423,7 @@ test.describe('com o toque', () => {
 
     await portas(page).nth(1).tap();
 
+    await expect(portas(page).nth(1)).toHaveAttribute('data-porta', 'escolhida');
     await conferirOBot(page, 1, 0.8);
   });
 });
@@ -407,6 +462,55 @@ test.describe('uma sobre a outra, todas abertas', () => {
   });
 });
 
+test('a tela que gira troca de arranjo com a seção montada', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await chegar(page);
+  await expect(botoes(page)).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(botoes(page)).toHaveCount(2);
+  await botoes(page).nth(1).click();
+  await conferirAberta(page, 1);
+  await conferirOBot(page, 1, 0.5);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(botoes(page)).toHaveCount(0);
+  for (const item of await portas(page).getByRole('listitem').all())
+    await expect(item).toBeVisible();
+});
+
+test.describe('olhos do bot', () => {
+  /** Se os olhos mudaram de desenho depois de o mouse andar pela seção. */
+  async function osOlhosSeguem(pagina: Page): Promise<boolean> {
+    const olhos = () =>
+      bot(pagina)
+        .locator('[data-olho]')
+        .evaluateAll((todos) => todos.map((olho) => olho.getAttribute('d')).join());
+    const caixa = await bot(pagina).boundingBox();
+    if (!caixa) throw new Error('sem bot');
+    const antes = await olhos();
+    await pagina.mouse.move(caixa.x - 100, caixa.y + 20);
+    await pagina.mouse.move(caixa.x - 110, caixa.y + 20);
+    // Tempo de sobra para os olhos chegarem ao mouse: eles andam a cada quadro.
+    await pagina.waitForTimeout(500);
+    return (await olhos()) !== antes;
+  }
+
+  test('com movimento reduzido, ficam parados', async ({ page }) => {
+    await alargar(page, LADO_A_LADO);
+    await chegarSemMovimento(page, 2);
+
+    expect(await osOlhosSeguem(page)).toBe(false);
+  });
+
+  test('controle: sem o pedido, seguem o mouse', async ({ page }) => {
+    await alargar(page, LADO_A_LADO);
+    await chegar(page);
+
+    expect(await osOlhosSeguem(page)).toBe(true);
+  });
+});
+
 test.describe('com movimento reduzido', () => {
   test('lado a lado, todas chegam abertas, o mouse não troca, e a escolha abre na hora', async ({
     page,
@@ -418,7 +522,14 @@ test.describe('com movimento reduzido', () => {
     const [primeira, segunda] = await larguras(page);
     expect(primeira).toBe(segunda);
 
-    await portas(page).nth(1).hover();
+    // Dois avisos em cada porta: o primeiro só diz onde o mouse está.
+    const passarPelaPorta = async (qual: number) => {
+      const caixa = await portas(page).nth(qual).boundingBox();
+      if (!caixa) throw new Error('sem porta');
+      await page.mouse.move(caixa.x + 60, caixa.y + 200);
+      await page.mouse.move(caixa.x + 70, caixa.y + 200);
+    };
+    await passarPelaPorta(1);
     await expect(botoes(page).nth(0)).toHaveAttribute('aria-expanded', 'true');
 
     // Cada clique cai na porta dele, também com todas abertas.
@@ -426,6 +537,8 @@ test.describe('com movimento reduzido', () => {
       await portas(page).nth(i).click();
       await conferirAberta(page, i);
     }
+    await passarPelaPorta(0);
+    await conferirAberta(page, 1);
     const mexendo = await page
       .locator(SECAO)
       .evaluate((secao) => secao.getAnimations({ subtree: true }).length);
@@ -511,6 +624,15 @@ test.describe('nada cortado nem coberto na porta aberta', () => {
       page,
       `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
     );
+    await acrescentarRegra(page, `${SECAO} p { margin-bottom: 2em !important }`);
+    const aplicado = await portas(page)
+      .getByRole('listitem')
+      .first()
+      .evaluate((item) => {
+        const { letterSpacing, fontSize } = getComputedStyle(item);
+        return parseFloat(letterSpacing) / parseFloat(fontSize);
+      });
+    expect(aplicado, 'o espaçamento foi aplicado').toBeCloseTo(0.12, 2);
 
     for (const escolhida of [-1, 0, 1]) {
       if (escolhida >= 0)

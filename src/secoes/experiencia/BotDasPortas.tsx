@@ -60,7 +60,7 @@ export function BotDasPortas({ cor, qual, ladoALado, anima, aoTocar }: Proprieda
   }, [qual, ladoALado, anima]);
 
   return (
-    <div ref={lugar} className="experiencia-bot" aria-hidden="true" onPointerDown={aoTocar}>
+    <div ref={lugar} className="experiencia-bot" aria-hidden="true" onPointerUp={aoTocar}>
       <div ref={corpo} className="experiencia-corpo">
         <Bot cor={cor} tamanho="experiencia" />
       </div>

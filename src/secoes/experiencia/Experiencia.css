@@ -115,14 +115,10 @@
 }
 
 .experiencia-corpo {
-  transform-origin: 50% 100%;
-}
+  /* No salto, a cor muda de uma vez, no meio do caminho. */
+  --duracao-cor: 0s calc(var(--duracao-porta-salto) / 2);
 
-/* No salto, a cor muda de uma vez, no meio do caminho. */
-@media (prefers-reduced-motion: no-preference) {
-  .experiencia-corpo {
-    --duracao-cor: 0s calc(var(--duracao-porta-salto) / 2);
-  }
+  transform-origin: 50% 100%;
 }
 
 @media (width >= 1000px) {
