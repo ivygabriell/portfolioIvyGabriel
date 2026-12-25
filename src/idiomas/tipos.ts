@@ -80,7 +80,7 @@ export interface Textos {
     readonly verPost: string;
     /** O fim do nome do link do prêmio, só para quem ouve. */
     readonly sobreOPremio: string;
-    /** O total de um emissor: "60 horas de cursos". */
+    /** O total de um emissor, que fecha a frase: "60 horas de cursos." */
     readonly horas: (quantas: number) => string;
   };
   readonly contato: {
