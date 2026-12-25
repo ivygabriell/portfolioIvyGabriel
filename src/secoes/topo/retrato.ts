@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const PASTA = 'public/midia';
 const NOME = 'retrato.webp';
 // A foto é a maior coisa da primeira tela: pesada, ela atrasa o LCP (CONSTRAINTS.md).
-const MAXIMO_DE_KB = 150;
+const MAXIMO_DE_KB = 100;
 
 /** Todo WebP começa com "RIFF", quatro bytes de tamanho e "WEBP". */
 function ehWebp(bytes: Buffer): boolean {

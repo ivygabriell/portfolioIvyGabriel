@@ -65,11 +65,11 @@ describe('o arquivo do retrato', () => {
     expect(() => lerRetrato(raiz)).toThrow('public/midia/retrato.webp: não é um arquivo comum');
   });
 
-  it('com 150 KB passa, e com um byte a mais falha: a foto atrasaria a abertura', () => {
-    gravar('retrato.webp', webp(150 * 1024));
+  it('com 100 KB passa, e com um byte a mais falha: a foto atrasaria a abertura', () => {
+    gravar('retrato.webp', webp(100 * 1024));
     expect(lerRetrato(raiz)).toBe('/midia/retrato.webp');
 
-    gravar('retrato.webp', webp(150 * 1024 + 1));
-    expect(() => lerRetrato(raiz)).toThrow('public/midia/retrato.webp: passa de 150 KB');
+    gravar('retrato.webp', webp(100 * 1024 + 1));
+    expect(() => lerRetrato(raiz)).toThrow('public/midia/retrato.webp: passa de 100 KB');
   });
 });
