@@ -1,1 +1,345 @@
-/* O desenho desta seção (R-06), com as classes .contato-*. Vazio até a tarefa dela. */
+/* O contato (R-06): a seção inteira é o rosto de um bot. São duas cores por vez, a do fundo e a do
+   que está nele, e as duas mudam com a opção ligada. */
+.contato {
+  --fundo: var(--bot-topo);
+  --frase: currentcolor;
+  --traco: var(--bot-olho-escuro);
+  --anel-de-foco: var(--traco);
+  --meio-da-troca: calc(var(--duracao-contato-cor) / 2);
+
+  overflow: clip;
+  padding-block: var(--espaco-8) 0;
+  border-radius: 50% 50% 0 0 / 70px 70px 0 0;
+  background: var(--fundo);
+  color: var(--traco);
+  text-align: center;
+  /* O fundo esmaece de uma cor à outra. O que está nele troca de uma vez, no meio do caminho: de
+     todos os instantes, é o que menos perde contraste. */
+  transition:
+    background-color var(--duracao-contato-cor) linear,
+    color 0s var(--meio-da-troca);
+}
+
+/* A cor de cada opção. Com a ilha, a ligada é a que o Rosto.tsx diz; sem JavaScript, a que está com
+   o ponteiro ou o foco. O copiar é o laranja de cima. */
+.contato:has([data-opcao='curriculo'][data-ligada='true']),
+.contato:has([data-opcao='curriculo']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-designer);
+}
+
+.contato:has([data-opcao='linkedin'][data-ligada='true']),
+.contato:has([data-opcao='linkedin']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-builder);
+  --traco: var(--bot-olho-claro);
+}
+
+.contato:has([data-opcao='github'][data-ligada='true']),
+.contato:has([data-opcao='github']:not([data-ligada]):is(:hover, :focus-within)) {
+  --fundo: var(--bot-lead);
+  --traco: var(--bot-olho-claro);
+}
+
+/* Quanto a seção está abaixo do lugar dela. A subida muda este número, e não o translate direto:
+   assim o WebKit não a passa para a placa de vídeo, onde a página parava 1 px antes do fim. */
+@property --subida {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* A seção sobe uma vez, quando chega à tela. No fim, o Rosto.tsx tira o data-sobe: com um translate,
+   mesmo de 0, o aviso do copiar ficaria preso à seção, e não à tela. */
+.contato:has([data-sobe]) {
+  translate: 0 var(--subida);
+  animation: contato-sobe var(--duracao-contato-entrada) var(--curva-saida);
+}
+
+/* Quem chega pelo teclado ou por uma âncora já a encontra no lugar: a página rola até o foco, e a
+   conta sairia errada com a seção no meio do caminho. O atraso negativo leva a subida ao fim. */
+.contato:has([data-sobe]):focus-within {
+  animation-delay: calc(-1 * var(--duracao-contato-entrada));
+}
+
+@keyframes contato-sobe {
+  from {
+    --subida: 12%;
+  }
+
+  75% {
+    --subida: -1%;
+  }
+}
+
+/* Centrados na largura toda, e não na da linha de leitura. */
+.contato > p {
+  max-width: none;
+}
+
+.contato-testa {
+  margin-top: calc(2.4 * var(--u));
+}
+
+/* O e-mail fica numa linha só: cada letra ocupa perto de meio em, e a conta divide a largura útil
+   pelo número delas. O build escreve o número em dois algarismos (Contato.tsx). O piso, de 12 px,
+   só vale com mais de 51 letras no celular, ou com a letra do navegador aumentada. */
+.contato-email {
+  --letras: calc(10 * var(--dezenas) + var(--unidades));
+  --cabe: calc(100 * var(--f) / (0.52 * var(--letras)));
+
+  display: inline-block;
+  background: linear-gradient(currentcolor, currentcolor) 0 100% / 100% 0.055em no-repeat;
+  font-size: max(var(--tamanho-1), min(11.4vw, var(--cabe)));
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  text-decoration: none;
+  transition: background-size var(--duracao-cor) var(--curva-saida);
+}
+
+@media (hover: hover) {
+  .contato-email:hover {
+    background-size: 40% 0.055em;
+  }
+}
+
+.contato-email[data-dezenas='0'] {
+  --dezenas: 0;
+}
+
+.contato-email[data-dezenas='1'] {
+  --dezenas: 1;
+}
+
+.contato-email[data-dezenas='2'] {
+  --dezenas: 2;
+}
+
+.contato-email[data-dezenas='3'] {
+  --dezenas: 3;
+}
+
+.contato-email[data-dezenas='4'] {
+  --dezenas: 4;
+}
+
+.contato-email[data-dezenas='5'] {
+  --dezenas: 5;
+}
+
+.contato-email[data-dezenas='6'] {
+  --dezenas: 6;
+}
+
+.contato-email[data-dezenas='7'] {
+  --dezenas: 7;
+}
+
+.contato-email[data-dezenas='8'] {
+  --dezenas: 8;
+}
+
+.contato-email[data-dezenas='9'] {
+  --dezenas: 9;
+}
+
+.contato-email[data-unidades='0'] {
+  --unidades: 0;
+}
+
+.contato-email[data-unidades='1'] {
+  --unidades: 1;
+}
+
+.contato-email[data-unidades='2'] {
+  --unidades: 2;
+}
+
+.contato-email[data-unidades='3'] {
+  --unidades: 3;
+}
+
+.contato-email[data-unidades='4'] {
+  --unidades: 4;
+}
+
+.contato-email[data-unidades='5'] {
+  --unidades: 5;
+}
+
+.contato-email[data-unidades='6'] {
+  --unidades: 6;
+}
+
+.contato-email[data-unidades='7'] {
+  --unidades: 7;
+}
+
+.contato-email[data-unidades='8'] {
+  --unidades: 8;
+}
+
+.contato-email[data-unidades='9'] {
+  --unidades: 9;
+}
+
+/* No celular, duas por linha; com a letra grande, uma. */
+.contato-opcoes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  max-width: 520px;
+  margin: var(--espaco-5) auto 0;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 50% - 7px)), 1fr));
+}
+
+/* Quando sobra uma, a primeira ocupa a linha toda. */
+.contato-opcao:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.contato-botao {
+  width: 100%;
+  min-height: 52px;
+  padding: var(--espaco-1);
+  border-color: var(--traco);
+  background: transparent;
+  color: var(--traco);
+  letter-spacing: -0.02em;
+  transition:
+    scale var(--duracao-toque) var(--curva-saida),
+    background-color 0s var(--meio-da-troca),
+    border-color 0s var(--meio-da-troca),
+    color 0s var(--meio-da-troca);
+}
+
+/* A ligada troca as duas cores: não é só a cor do fundo que diz qual é. */
+.contato-opcao[data-ligada='true'] > .contato-botao,
+.contato-opcao:not([data-ligada]):is(:hover, :focus-within) > .contato-botao {
+  background: var(--traco);
+  color: var(--fundo);
+}
+
+/* Quem responde ao ponteiro é a cor: a opção não sobe como os outros botões. */
+.contato-botao:hover {
+  translate: none;
+}
+
+/* A seta de quem sai do site, fina, com o espaço antes dela. */
+.contato-botao::after {
+  font-weight: var(--peso-regular);
+  white-space: pre;
+}
+
+/* O lugar do copiar, que só chega com a ilha: assim, montá-la não mexe a página. */
+.contato-vaga::before {
+  display: block;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: var(--espaco-1);
+  border: var(--traco-medio) solid transparent;
+  content: attr(data-texto);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  letter-spacing: -0.02em;
+  visibility: hidden;
+}
+
+/* Sem JavaScript o copiar não vem, e a primeira das que sobram faz as vezes dele. */
+@media (scripting: none) {
+  .contato-vaga {
+    display: none;
+  }
+
+  .contato-opcao:nth-child(2):nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Os olhos são os de um bot bem maior que a tela: o corpo dele é a seção. */
+.contato-olhos {
+  --lado: min(150vw, 820px);
+
+  position: relative;
+  height: min(50vw, 280px);
+  margin-top: 20px;
+  pointer-events: none;
+}
+
+.contato-olhos > svg {
+  position: absolute;
+  top: calc(min(25vw, 140px) - var(--lado) / 2);
+  left: calc(50% - var(--lado) / 2);
+}
+
+/* O traço arredonda os cantos do contorno, que neste tamanho aparecem. */
+.contato-olhos path {
+  fill: var(--traco);
+  stroke: var(--traco);
+  stroke-linejoin: round;
+  stroke-width: 3;
+  transition:
+    fill 0s var(--meio-da-troca),
+    stroke 0s var(--meio-da-troca);
+}
+
+/* Copiou: os olhos dão um pulo. */
+.contato-rosto:has([data-resultado='copiado']) > .contato-olhos {
+  animation: contato-pula 620ms ease-out;
+}
+
+@keyframes contato-pula {
+  33% {
+    transform: translateY(6%) scale(1.03, 0.9);
+  }
+
+  67% {
+    transform: translateY(-14%) scale(0.98, 1.05);
+  }
+}
+
+@media (forced-colors: active) {
+  .contato-olhos path {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+}
+
+@media (width >= 1000px) {
+  .contato {
+    padding-top: calc(8 * var(--u));
+    border-radius: 50% 50% 0 0 / calc(13 * var(--u)) calc(13 * var(--u)) 0 0;
+  }
+
+  .contato-email {
+    --cabe: calc(93.75 * var(--u) / (0.52 * var(--letras)));
+
+    font-size: max(var(--tamanho-1), min(9 * var(--u), var(--cabe)));
+  }
+
+  .contato-opcoes {
+    display: flex;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: calc(2.4 * var(--u));
+  }
+
+  .contato-botao,
+  .contato-vaga::before {
+    min-height: calc(4.4 * var(--u));
+    padding-inline: calc(2.2 * var(--u));
+    font-size: clamp(1rem, 1.5 * var(--u), 1.3125rem);
+  }
+
+  .contato-olhos {
+    --lado: calc(92 * var(--u));
+
+    height: calc(30 * var(--u));
+    margin-top: var(--u);
+  }
+
+  .contato-olhos > svg {
+    top: calc(16 * var(--u) - var(--lado) / 2);
+  }
+}

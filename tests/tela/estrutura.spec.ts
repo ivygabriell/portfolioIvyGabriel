@@ -309,6 +309,8 @@ for (const comJavaScript of [true, false]) {
 test('controle: uma linha à vista basta sem script, e o alvo todo escondido ou só com uma beirada falha', async ({
   page,
 }) => {
+  // A subida do contato mudaria o e-mail de lugar no meio da medida.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await abrirComAIlha(page);
   await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
   await aumentarALetra(page, '32px');
@@ -1434,11 +1436,11 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    for (const lugar of ['main', 'footer'])
-      expect(
-        await page.locator(`${lugar} .botao`).filter({ visible: true }).count(),
-        `botões à vista no ${lugar}`,
-      ).toBeGreaterThan(0);
+    // "Voltar ao topo" não é um .botao: o contraste dele está em tests/tela/rodape.spec.ts.
+    expect(
+      await page.locator('main .botao').filter({ visible: true }).count(),
+      'botões à vista no main',
+    ).toBeGreaterThan(0);
     expect(await semContraste(page)).toEqual([]);
   });
 
