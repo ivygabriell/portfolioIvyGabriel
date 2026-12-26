@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { iniciar, type Janela } from './navegador';
 
 interface JanelaDeTeste extends Janela {
@@ -7,13 +7,21 @@ interface JanelaDeTeste extends Janela {
   readonly destinos: string[];
   /** Muda a âncora e avisa, como o navegador. */
   trocarAncora: (nova: string) => void;
+  /** Avisa que a página rolou. */
+  rolar: () => void;
 }
 
 function janela(linguas: readonly string[], hash = ''): JanelaDeTeste {
   const destinos: string[] = [];
-  const ouvintes: Array<() => void> = [];
+  const ouvintes: Array<[tipo: string, ouvinte: () => void]> = [];
+  const avisar = (qual: string) => {
+    for (const [tipo, ouvinte] of ouvintes) if (tipo === qual) ouvinte();
+  };
   const location = {
     hash,
+    get href() {
+      return `https://portfolio.test/pt/${location.hash}`;
+    },
     replace: (destino: string) => {
       destinos.push(destino);
     },
@@ -22,13 +30,23 @@ function janela(linguas: readonly string[], hash = ''): JanelaDeTeste {
     destinos,
     navigator: { languages: linguas },
     location,
-    addEventListener: (_tipo, ouvinte) => {
-      ouvintes.push(ouvinte);
+    history: {
+      state: null,
+      replaceState: (_estado, _titulo, endereco) => {
+        location.hash = new URL(endereco ?? '').hash;
+      },
+    },
+    innerHeight: 800,
+    addEventListener: (tipo, ouvinte) => {
+      ouvintes.push([tipo, ouvinte]);
     },
     trocarAncora: (nova) => {
       location.hash = nova;
-      for (const ouvinte of ouvintes) ouvinte();
+      avisar('hashchange');
     },
+    rolar: () => avisar('scroll'),
+    requestAnimationFrame: (aoDesenhar) => window.requestAnimationFrame(aoDesenhar),
+    cancelAnimationFrame: (pedido) => window.cancelAnimationFrame(pedido),
   };
 }
 
@@ -162,6 +180,142 @@ describe('link de idioma', () => {
     iniciar(document, janela(['pt-BR'], '#//evil.com'));
 
     expect(cabecalho?.getAttribute('href')).toBe('/en/');
+  });
+});
+
+// O jsdom não desenha nem rola: aqui a página é uma lista de alturas. Com o navegador de verdade, a roda
+// e o menu, está em tests/tela/idiomas.spec.ts.
+describe('depois de a página rolar (#247 e #239)', () => {
+  let rolagem = 0;
+  let link: HTMLAnchorElement;
+
+  // Cada parte tem o alto num ponto da página, e o título 60 px abaixo dele, com 40 px de altura.
+  function parte(main: HTMLElement, id: string, alto: number): void {
+    const caixa = (topo: number, altura: number) => () =>
+      ({ top: topo - rolagem, bottom: topo + altura - rolagem }) as DOMRect;
+    const lugar = document.createElement('section');
+    const titulo = document.createElement('h2');
+    titulo.id = id;
+    lugar.getBoundingClientRect = caixa(alto, 1000);
+    titulo.getBoundingClientRect = caixa(alto + 60, 40);
+    lugar.append(titulo);
+    main.append(lugar);
+  }
+
+  function abrir(ancora = ''): JanelaDeTeste {
+    const main = document.createElement('main');
+    parte(main, 'topo', 0);
+    parte(main, 'projetos', 480);
+    parte(main, 'contato', 3000);
+    link = document.createElement('a');
+    link.href = '/en/';
+    link.dataset.trocarIdioma = '';
+    document.body.append(main, link);
+    const j = janela(['pt-BR'], ancora);
+    iniciar(document, j);
+    return j;
+  }
+
+  function rolarAte(j: JanelaDeTeste, onde: number): void {
+    rolagem = onde;
+    j.rolar();
+    vi.advanceTimersByTime(1000);
+  }
+
+  beforeEach(() => {
+    rolagem = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sem âncora, o link leva à última seção que passou do meio da tela', () => {
+    const j = abrir();
+
+    rolarAte(j, 2700);
+
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  it('com o nome do topo na tela, o link leva ao início', () => {
+    const j = abrir();
+    rolarAte(j, 2700);
+
+    // A seção seguinte já passou do meio: a tela é alta, e o nome ainda aparece.
+    rolarAte(j, 80);
+    expect(link.getAttribute('href')).toBe('/en/');
+    rolarAte(j, 700);
+    expect(link.getAttribute('href')).toBe('/en/#projetos');
+  });
+
+  it('na seção do endereço, a âncora fica', () => {
+    const j = abrir();
+    j.trocarAncora('#contato');
+
+    rolarAte(j, 3028);
+
+    expect(j.location.hash).toBe('#contato');
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  it('longe da seção do endereço, a âncora sai dele e do link', () => {
+    const j = abrir();
+    j.trocarAncora('#contato');
+    rolarAte(j, 3028);
+
+    rolarAte(j, 0);
+
+    expect(j.location.hash).toBe('');
+    expect(link.getAttribute('href')).toBe('/en/');
+  });
+
+  it('no caminho até a seção, com a página ainda andando, a âncora fica', () => {
+    const j = abrir();
+    j.trocarAncora('#contato');
+
+    rolagem = 1500;
+    j.rolar();
+    vi.advanceTimersByTime(50);
+    expect(j.location.hash).toBe('#contato');
+    rolarAte(j, 3028);
+
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  it('quem para antes de chegar à seção tira a âncora', () => {
+    const j = abrir('#contato');
+
+    rolarAte(j, 0);
+
+    expect(j.location.hash).toBe('');
+    expect(link.getAttribute('href')).toBe('/en/');
+  });
+
+  it('a página que para no meio da seção também chegou', () => {
+    const j = abrir('#projetos');
+
+    rolarAte(j, 1200);
+
+    expect(j.location.hash).toBe('#projetos');
+  });
+
+  it('a página que muda um pouco de altura não tira a âncora', () => {
+    const j = abrir('#contato');
+    rolarAte(j, 3028);
+
+    rolarAte(j, 3028 - 32);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
+  it('a âncora que não é de seção fica no endereço', () => {
+    const j = abrir('#menu-lista');
+
+    rolarAte(j, 1500);
+
+    expect(j.location.hash).toBe('#menu-lista');
+    expect(link.getAttribute('href')).toBe('/en/#projetos');
   });
 });
 

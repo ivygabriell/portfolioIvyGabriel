@@ -1,16 +1,27 @@
 // Ponto de entrada do navegador para o idioma (R-02), sem React: na raiz, leva ao idioma do
-// navegador; nas outras páginas, faz o link do outro idioma levar à mesma seção. Sem
+// navegador; nas outras páginas, faz o link do outro idioma levar à seção que se vê. Sem
 // JavaScript, os links do HTML continuam funcionando: a raiz mostra os dois idiomas, e o
 // link leva ao início do outro.
-import { comASecao, idiomaDoNavegador } from './escolher';
+import { comASecao, ehAncora, idiomaDoNavegador } from './escolher';
 import { INICIO } from './textos';
+import { SECOES } from './tipos';
 
 /** O que o script usa da janela: injetado, para o teste trocar a navegação de verdade. */
 export interface Janela {
   readonly navigator: { readonly languages: readonly string[] };
-  readonly location: { hash: string; replace: (destino: string) => void };
-  addEventListener: (tipo: 'hashchange', ouvinte: () => void) => void;
+  readonly location: { hash: string; href: string; replace: (destino: string) => void };
+  readonly history: Pick<History, 'state' | 'replaceState'>;
+  readonly innerHeight: number;
+  addEventListener: (tipo: 'hashchange' | 'scroll', ouvinte: () => void) => void;
+  requestAnimationFrame: (aoDesenhar: () => void) => number;
+  cancelAnimationFrame: (pedido: number) => void;
 }
+
+// Com tantos quadros seguidos sem rolagem, a página parou. Em quadros, e não em ms: uma ilha que monta
+// no meio do caminho atrasa os dois juntos. O Safari só tem o scrollend desde a versão 26.2.
+const PAROU = 10;
+// Em px: até aqui, quem saiu do lugar foi a página, que muda de altura quando uma ilha monta.
+const FOLGA = 32;
 
 export function iniciar(documento: Document, janela: Janela): void {
   if (documento.querySelector('[data-escolher-idioma]')) {
@@ -22,12 +33,59 @@ export function iniciar(documento: Document, janela: Janela): void {
   }
 
   const links = [...documento.querySelectorAll<HTMLAnchorElement>('a[data-trocar-idioma]')];
-  const acompanhar = () => {
+  const apontar = (ancora: string) => {
     for (const link of links)
-      link.setAttribute('href', comASecao(link.getAttribute('href') ?? '', janela.location.hash));
+      link.setAttribute('href', comASecao(link.getAttribute('href') ?? '', ancora));
   };
-  acompanhar();
-  janela.addEventListener('hashchange', acompanhar);
+
+  const titulo = (id: string) => documento.getElementById(id)?.getBoundingClientRect();
+  // Da seção, e não do título: o do ecossistema fica preso na tela enquanto a página anda.
+  const altoDaSecao = (id: string) =>
+    documento.getElementById(id)?.closest('main > *')?.getBoundingClientRect().top ?? NaN;
+  // Com o nome do topo na tela, a pessoa está no alto. Dali para baixo, vale a última seção que passou
+  // do meio da tela: no rodapé, que não é seção, é o contato.
+  const secaoAVista = () =>
+    (titulo('topo')?.bottom ?? 0) > 0
+      ? undefined
+      : SECOES.findLast((id) => altoDaSecao(id) <= janela.innerHeight / 2);
+
+  // Quem rola para longe da seção do endereço a tira dele (#247 e #239): com ela ali, o link do idioma
+  // e, no Chromium e no WebKit, a recarga levariam a pessoa de volta. O replaceState não rola a
+  // página, não cria entrada no histórico e não muda o :target, que segura a abertura do topo.
+  let chegada: number | undefined;
+  function aoParar(): void {
+    const { hash, href } = janela.location;
+    const vista = secaoAVista();
+    if (ehAncora(hash)) {
+      const id = hash.slice(1);
+      const alto = altoDaSecao(id);
+      const { top = NaN } = titulo(id) ?? {};
+      const chegou = id === vista || (top >= 0 && top < janela.innerHeight);
+      chegada ??= chegou ? alto : NaN;
+      if (Math.abs(alto - chegada) <= FOLGA) return apontar(hash);
+      janela.history.replaceState(janela.history.state, '', href.slice(0, -hash.length));
+    }
+    apontar(`#${vista ?? ''}`);
+  }
+
+  let quadro = 0;
+  function esperarParar(): void {
+    let parados = 0;
+    janela.cancelAnimationFrame(quadro);
+    quadro = janela.requestAnimationFrame(function contar() {
+      parados += 1;
+      if (parados < PAROU) quadro = janela.requestAnimationFrame(contar);
+      else aoParar();
+    });
+  }
+  function irParaAAncora(): void {
+    chegada = undefined;
+    apontar(janela.location.hash);
+    esperarParar();
+  }
+  if (janela.location.hash) irParaAAncora();
+  janela.addEventListener('hashchange', irParaAAncora);
+  janela.addEventListener('scroll', esperarParar);
 }
 
 iniciar(document, window);

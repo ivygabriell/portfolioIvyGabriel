@@ -224,12 +224,20 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await page.setViewportSize({ width: 360, height: 300 });
   });
 
+  // O cabeçalho fica no alto, fora da tela: o click() da página escolhe o link sem rolar até ele, como
+  // o comando de voz e o leitor de tela. O do Playwright rolaria, e quem está no alto fica no alto.
+  const escolherSemRolar = (pagina: Page) =>
+    pagina
+      .getByRole('banner')
+      .getByRole('link', { name: 'English' })
+      .evaluate((link: HTMLAnchorElement) => link.click());
+
   test('no cabeçalho, /pt/#projetos leva a /en/#projetos, com a seção na tela', async ({
     page,
   }) => {
     await page.goto(`${site()}/pt/#projetos`);
 
-    await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
+    await escolherSemRolar(page);
 
     await expect(page).toHaveURL(`${site()}/en/#projetos`);
     await afirmarASecaoNaTela(page, 'projetos', 'Projects');
@@ -349,9 +357,158 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     // O hashchange chega numa tarefa à parte: espera o link acompanhar antes de clicar.
     await expect(link).toHaveAttribute('href', '/en/#habilidades');
 
-    await link.click();
+    await escolherSemRolar(page);
 
     await expect(page).toHaveURL(`${site()}/en/#habilidades`);
+  });
+});
+
+// O que a pessoa faz: escolhe a seção no menu, rola com a roda e troca de idioma ou recarrega.
+test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
+  const rolagem = (pagina: Page) => pagina.evaluate(() => Math.round(scrollY));
+
+  /** Espera a página parar: a mesma rolagem por 300 ms. O WebKit só a guarda para a recarga depois. */
+  async function esperarParar(pagina: Page): Promise<void> {
+    let antes = NaN;
+    await expect
+      .poll(
+        async () => {
+          const agora = await rolagem(pagina);
+          const parou = agora === antes;
+          antes = agora;
+          return parou;
+        },
+        { intervals: [300] },
+      )
+      .toBe(true);
+  }
+
+  // Abaixo de 1000 px, a lista fica atrás do botão, que só existe com a ilha montada.
+  async function irPeloMenu(pagina: Page, secao: string, ancora: string): Promise<void> {
+    const cabecalho = pagina.getByRole('banner');
+    if ((pagina.viewportSize()?.width ?? 0) < 1000)
+      await cabecalho.getByRole('button', { name: 'Menu' }).click();
+    await cabecalho.getByRole('link', { name: secao }).click();
+    await expect(pagina).toHaveURL(`${site()}/pt/#${ancora}`);
+    await expect.poll(() => secaoNoMeio(pagina), 'chegou à seção').toBe(ancora);
+    await esperarParar(pagina);
+  }
+
+  // A seção que está no meio da tela.
+  const secaoNoMeio = (pagina: Page) =>
+    pagina.evaluate(() => {
+      const secoes = [...document.querySelectorAll('main > section')];
+      const noMeio = secoes.find((secao) => {
+        const { top, bottom } = secao.getBoundingClientRect();
+        return top <= innerHeight / 2 && bottom > innerHeight / 2;
+      });
+      return noMeio?.getAttribute('aria-labelledby') ?? null;
+    });
+
+  async function girarARoda(pagina: Page, quanto: number): Promise<void> {
+    const { width, height } = pagina.viewportSize() ?? { width: 0, height: 0 };
+    await pagina.mouse.move(width / 2, height / 2);
+    await pagina.mouse.wheel(0, quanto);
+    await esperarParar(pagina);
+  }
+
+  const trocar = (pagina: Page, onde: 'banner' | 'contentinfo') =>
+    pagina.getByRole(onde).getByRole('link', { name: 'English' }).click();
+
+  test('quem foi ao Contato e voltou ao alto fica no alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Contato', 'contato');
+    await girarARoda(page, -30_000);
+    expect(await rolagem(page)).toBe(0);
+
+    await trocar(page, 'banner');
+
+    await expect(page).toHaveURL(`${site()}/en/`);
+    await page.waitForLoadState('load');
+    await esperarParar(page);
+    expect(await rolagem(page)).toBe(0);
+  });
+
+  test('no rodapé, quem só rolou a página chega ao Contato', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await girarARoda(page, 30_000);
+
+    await trocar(page, 'contentinfo');
+
+    await expect(page).toHaveURL(`${site()}/en/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contact');
+  });
+
+  test('no rodapé, quem veio dos Projetos chega ao Contato', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Projetos', 'projetos');
+    await girarARoda(page, 30_000);
+
+    await trocar(page, 'contentinfo');
+
+    await expect(page).toHaveURL(`${site()}/en/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contact');
+  });
+
+  // Nos Projetos: mais abaixo, a página ainda muda de altura quando uma ilha de cima monta, e a recarga
+  // sai do lugar por outro motivo.
+  test('recarregar deixa a pessoa onde estava', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Projetos', 'projetos');
+    await girarARoda(page, 400);
+    const antes = await rolagem(page);
+    expect(await alturaNaTela(page, 'projetos'), 'longe da âncora').toBeLessThan(-300);
+
+    await page.reload();
+    await esperarParar(page);
+
+    expect(await rolagem(page)).toBe(antes);
+  });
+
+  test('a seção que continua no lugar continua no endereço', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Projetos', 'projetos');
+
+    await page.reload();
+    await esperarParar(page);
+
+    await expect(page).toHaveURL(`${site()}/pt/#projetos`);
+    expect(await alturaNaTela(page, 'projetos')).toBe(32);
+  });
+
+  test('a seção sai do endereço sem mexer na página, e o Voltar leva ao alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Projetos', 'projetos');
+    const entradas = await page.evaluate(() => history.length);
+    await girarARoda(page, 400);
+    const depois = await rolagem(page);
+
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    expect(await page.evaluate(() => history.length)).toBe(entradas);
+    expect(await rolagem(page)).toBe(depois);
+
+    await page.goBack();
+    await expect.poll(() => rolagem(page), 'o Voltar').toBe(0);
+    await page.goForward();
+    await expect.poll(() => rolagem(page), 'o Avançar').toBe(depois);
+  });
+
+  test('o menu leva de novo à mesma seção', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Contato', 'contato');
+    await girarARoda(page, -30_000);
+
+    await irPeloMenu(page, 'Contato', 'contato');
+  });
+
+  test('quem chegou com #contato e rolou até o alto não vê a abertura', async ({ page }) => {
+    await page.goto(`${site()}/pt/#contato`);
+    await expect.poll(() => alturaNaTela(page, 'contato')).toBe(32);
+
+    await girarARoda(page, -30_000);
+
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    await expect(page.locator('.topo-abertura')).toBeHidden();
   });
 });
 
