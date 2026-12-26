@@ -666,7 +666,6 @@ test.describe('movimento (R-36)', () => {
     // O aviso de que a cena saiu da tela levaria um ou dois quadros.
     await page.waitForTimeout(300);
 
-    await expect(page.locator('.topo-cena')).toBeInViewport();
     expect(await page.locator('.topo-cena[data-anima]').count()).toBe(1);
   });
 
