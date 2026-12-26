@@ -406,7 +406,7 @@ test.describe('lado a lado, uma aberta por vez', () => {
     expect(partida).toBe(subida);
   });
 
-  // O conteúdo das fixtures passa um pouco da altura guardada, a do desenho.
+  // O texto das fixtures ocupa um pouco da folga de baixo, e a porta fica com a altura guardada (#261).
   test('a ilha chega sem mexer a página', async ({ page }) => {
     const altura = () => page.locator(SECAO).evaluate((e) => e.getBoundingClientRect().height);
     let soltar: () => void = () => undefined;
@@ -424,7 +424,7 @@ test.describe('lado a lado, uma aberta por vez', () => {
     soltar();
     await conferirAberta(page, 0);
 
-    expect(Math.abs((await altura()) - antes)).toBeLessThan(12);
+    expect(await altura()).toBeCloseTo(antes, 0);
   });
 
   test('uma porta só ocupa a largura toda e não tem botão', async ({ page }) => {

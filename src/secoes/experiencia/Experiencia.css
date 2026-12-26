@@ -217,9 +217,12 @@
     flex-grow: 2.9;
   }
 
+  /* Embaixo, a folga pode encolher: o texto que passa um pouco usa o espaço dela, e a porta fica com
+     a altura guardada. */
   .experiencia-uma-por-vez .experiencia-dentro {
     box-sizing: border-box;
     width: calc(2.9 * var(--fechada));
+    padding-bottom: calc(1.5 * var(--u));
   }
 
   .experiencia-uma-por-vez .experiencia-itens {
