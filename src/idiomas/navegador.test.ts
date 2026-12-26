@@ -17,10 +17,11 @@ function janela(linguas: readonly string[], hash = ''): JanelaDeTeste {
   const avisar = (qual: string) => {
     for (const [tipo, ouvinte] of ouvintes) if (tipo === qual) ouvinte();
   };
+  let semAncora = 'https://portfolio.test/pt/?de=cv';
   const location = {
     hash,
     get href() {
-      return `https://portfolio.test/pt/${location.hash}`;
+      return `${semAncora}${location.hash}`;
     },
     replace: (destino: string) => {
       destinos.push(destino);
@@ -31,6 +32,7 @@ function janela(linguas: readonly string[], hash = ''): JanelaDeTeste {
     replaceState: (estado: { de: string }, _titulo: string, endereco: string) => {
       history.state = estado;
       location.hash = new URL(endereco).hash;
+      semAncora = endereco.replace(location.hash, '');
     },
   };
   return {
@@ -522,6 +524,35 @@ describe('depois de a página rolar (#247 e #239)', () => {
 
     expect(j.location.hash).toBe('#contato');
     expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  // No fim da página, a seção escolhida fica abaixo do meio da tela: a que se vê seria outra.
+  it('o clique no idioma de quem continua na seção escolhida leva a ela', () => {
+    const j = abrir('#contato');
+    andarSozinha(j, 2400);
+
+    link.click();
+
+    expect(j.location.hash).toBe('#contato');
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  // O link "Voltar ao topo" do rodapé põe esta âncora no endereço.
+  it('quem voltou ao topo pelo link e rolou tira o #topo do endereço', () => {
+    const j = abrir('#topo');
+    vi.advanceTimersByTime(1000);
+
+    rolarAte(j, 700);
+
+    expect(j.location.hash).toBe('');
+  });
+
+  it('tirar a âncora deixa o resto do endereço como estava', () => {
+    const j = abrir('#contato');
+
+    rolarAte(j, 0);
+
+    expect(j.location.href).toBe('https://portfolio.test/pt/?de=cv');
   });
 
   it('tirar a âncora guarda o estado que o histórico tinha', () => {
