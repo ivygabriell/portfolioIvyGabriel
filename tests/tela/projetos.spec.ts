@@ -62,9 +62,58 @@ async function acrescentarRegra(pagina: Page, regra: string): Promise<void> {
 }
 
 const quadros = (pagina: Page) =>
-  pagina.evaluate(
-    () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+  comPrazo(
+    pagina,
+    'os quadros',
+    pagina.evaluate(
+      () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+    ),
   );
+
+// Quanto espera cada passo que, sozinho, só pararia no prazo do teste, sem dizer onde (#248).
+const PRAZO_MS = 10_000;
+
+/** O que a página mostra quando uma espera estoura: diz se a seção está perto e quem já montou. */
+async function ondeEsta(pagina: Page): Promise<string> {
+  const medida = pagina.evaluate((secao) => {
+    const topoDe = (seletor: string) =>
+      Math.round(document.querySelector(seletor)?.getBoundingClientRect().top ?? NaN);
+    const ilhas = [...document.querySelectorAll<HTMLElement>('[data-ilha]')];
+    return {
+      rolagem: Math.round(window.scrollY),
+      tela: window.innerHeight,
+      topoDaSecao: topoDe(secao),
+      topoDaIlha: topoDe(`${secao} [data-ilha]`),
+      montadas: ilhas.filter((ilha) => 'montada' in ilha.dataset).map((ilha) => ilha.dataset.ilha),
+      faltam: ilhas.filter((ilha) => !('montada' in ilha.dataset)).map((ilha) => ilha.dataset.ilha),
+      pedidos: performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name.split('/').at(-1))
+        .filter((arquivo) => arquivo?.endsWith('.js')),
+      letras: document.fonts.status,
+      readyState: document.readyState,
+      visivel: document.visibilityState,
+    };
+  }, SECAO);
+  // A página que não responde também é uma resposta.
+  const semResposta = new Promise<string>((pronto) =>
+    setTimeout(() => pronto('a página não responde'), 2000),
+  );
+  return JSON.stringify(await Promise.race([medida.catch(String), semResposta]));
+}
+
+/** Espera o passo até o prazo; depois dele, falha dizendo qual foi e como estava a página. */
+async function comPrazo<T>(pagina: Page, passo: string, espera: Promise<T>): Promise<T> {
+  let relogio: NodeJS.Timeout | undefined;
+  const estourou = new Promise<'estourou'>((pronto) => {
+    relogio = setTimeout(() => pronto('estourou'), PRAZO_MS);
+  });
+  const resultado = await Promise.race([espera.then((valor) => ({ valor })), estourou]).finally(
+    () => clearTimeout(relogio),
+  );
+  if (resultado !== 'estourou') return resultado.valor;
+  throw new Error(`${passo}: ${PRAZO_MS} ms sem resposta. ${await ondeEsta(pagina)}`);
+}
 
 const nome = (pagina: Page, qual: number) =>
   pagina.locator(`${PROJETOS} .projetos-botao`).nth(qual);
@@ -80,6 +129,17 @@ const abertos = (pagina: Page) =>
           : [],
       ),
     );
+
+/**
+ * Abre a página sem esperar o load, que o arquivo preso segura. Os scripts são async: o
+ * domcontentloaded não espera a folha do site, e sem ela a seção fica bem mais abaixo.
+ * Quem rolasse antes dela ficaria longe da seção quando ela chegasse (#248).
+ */
+async function abrirSemOLoad(pagina: Page): Promise<void> {
+  await pagina.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+  // Como em ecossistema.spec.ts: ela já vale quando o cabeçalho tem a caixa dele.
+  await expect(pagina.getByRole('banner'), 'a folha do site').toHaveCSS('display', 'flex');
+}
 
 /** A seção logo abaixo da tela: perto o bastante para o arquivo dela ser pedido. */
 async function chegarPerto(pagina: Page): Promise<void> {
@@ -361,10 +421,9 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
       }),
     );
     const { pedido, soltar } = await segurarOArquivo(pagina);
-    // Sem esperar o load, que o arquivo preso segura.
-    await pagina.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await abrirSemOLoad(pagina);
     await chegarPerto(pagina);
-    await pedido;
+    await comPrazo(pagina, 'o pedido do arquivo da seção', pedido);
     // Pelo estado: antes do load, a promessa document.fonts.ready às vezes não termina no WebKit.
     await expect.poll(() => pagina.evaluate(() => document.fonts.status)).toBe('loaded');
     await pagina
@@ -379,6 +438,22 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await assentar(pagina);
     return antes;
   }
+
+  // A ordem que parava este grupo no CI (#248): o HTML inteiro chega antes da folha do site.
+  test('com a folha do site atrasada, a seção ainda pede o arquivo dela', async ({ page }) => {
+    const atrasadas: string[] = [];
+    await page.route(`${site()}/assets/*.css`, async (rota) => {
+      atrasadas.push(rota.request().url());
+      await page.waitForFunction(() => document.readyState !== 'loading');
+      await page.waitForTimeout(500);
+      await rota.continue();
+    });
+
+    await chegarAoContatoAntesDoArquivo(page);
+
+    expect(atrasadas, 'a folha atrasou').toHaveLength(1);
+    expect(await abertos(page)).toEqual([0, 1, 2, 3]);
+  });
 
   // O WebKit não compensa a página que encurta mais do que resta abaixo da tela: ele para no fim
   // dela, e o contato sairia do lugar.
@@ -534,9 +609,9 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // O arquivo só chega com o último projeto já na tela.
     const { pedido, soltar } = await segurarOArquivo(page);
-    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await abrirSemOLoad(page);
     await levarAoMeio(page.locator(PROJETOS).nth(2));
-    await pedido;
+    await comPrazo(page, 'o pedido do arquivo da seção', pedido);
     soltar();
     await expect(page.locator('.projetos-botao')).toHaveCount(4);
     await quadros(page);
