@@ -7,7 +7,7 @@ import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 
-/** As medidas do desenho (tela-previa-1200x630-*.png), em pixels. */
+/** As medidas do desenho (processo/telas/13-previa-*-1200x630.png), em pixels. */
 export const LARGURA = 1200;
 export const ALTURA = 630;
 // O WhatsApp costuma não mostrar uma imagem maior (R-07).
