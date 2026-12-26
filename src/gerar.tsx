@@ -21,6 +21,7 @@ import type { ImagensDaPrevia } from './previa/imagem';
 import { PreviaDoLink } from './previa/PreviaDoLink';
 import { descricaoDoSite, textoGuardado, tituloDoSite } from './previa/textos';
 import { secoesExistentes } from './secoes/existentes';
+import { lerRetrato } from './secoes/topo/retrato';
 
 // O scripts/build.mjs confere a CONTEUDO por aqui, para achar a pasta do currículo ao lado dela.
 export { pastaDoConteudo } from './conteudo/ler';
@@ -50,6 +51,7 @@ interface Partes {
   siteUrl: string;
   curriculos: EnderecosDosCurriculos;
   imagens: ImagensDaPrevia;
+  retrato?: string;
 }
 
 interface Pagina {
@@ -83,7 +85,7 @@ function previaDoLink(idioma: Idioma, caminho: string, { conteudo, siteUrl, imag
 
 /** O início de um idioma. */
 function inicio(idioma: Idioma, partes: Partes): Pagina {
-  const { conteudo, siteUrl, curriculos } = partes;
+  const { conteudo, siteUrl, curriculos, retrato } = partes;
   const { topo, contato } = conteudo.site;
   return {
     lang: TEXTOS[idioma].lang,
@@ -101,6 +103,7 @@ function inicio(idioma: Idioma, partes: Partes): Pagina {
         idioma={idioma}
         conteudo={conteudo}
         curriculo={curriculoDo(idioma, topo.nome, curriculos)}
+        retrato={retrato}
       />
     ),
   };
@@ -172,7 +175,7 @@ async function gerarHtml(documento: ReactNode, scripts: string[]): Promise<strin
 }
 
 // Os valores da CONTEUDO que levam à pasta conteudo/, que é a única da produção real.
-const CONTEUDO_DA_PRODUCAO: ReadonlySet<string | undefined> = new Set([
+const CONTEUDO_DO_REPOSITORIO: ReadonlySet<string | undefined> = new Set([
   undefined,
   '',
   'conteudo',
@@ -194,7 +197,7 @@ function enderecoDeTeste(siteUrl: string): boolean {
  */
 function conferirPastaDaProducao(site: Site, variavel: string | undefined): void {
   if (site.ambiente !== 'producao' || enderecoDeTeste(site.siteUrl)) return;
-  if (CONTEUDO_DA_PRODUCAO.has(variavel)) return;
+  if (CONTEUDO_DO_REPOSITORIO.has(variavel)) return;
   throw new Error(
     `CONTEUDO="${variavel}" não vale na produção de ${site.siteUrl}: ela só lê a pasta conteudo/. Apague a variável CONTEUDO do build da produção, ou deixe-a vazia.`,
   );
@@ -231,11 +234,15 @@ export async function gerarPaginas(
   const conteudo = await carregarConteudo(process.cwd(), pastaDoConteudo, site.ambiente);
   if (!conteudo.ok) throw new Error(`o conteúdo tem problemas:\n${conteudo.erros.join('\n')}`);
 
+  // Conferido sempre, porque o Vite o copia; mostrado só com o conteúdo do repositório. Com o das
+  // fixtures, a foto de verdade não entra nos testes nem nas capturas.
+  const retrato = lerRetrato(process.cwd());
   const partes: Partes = {
     conteudo: conteudo.valor,
     siteUrl: site.siteUrl,
     curriculos: arquivos.curriculos ?? {},
     imagens: arquivos.imagens ?? {},
+    retrato: CONTEUDO_DO_REPOSITORIO.has(pastaDoConteudo) ? retrato : undefined,
   };
   conferirImagens(site, conteudo.valor.site.topo, partes.imagens);
   const paginas = new Map<string, string>();

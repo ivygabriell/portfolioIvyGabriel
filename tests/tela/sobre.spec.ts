@@ -297,10 +297,13 @@ test.describe('o crachá se mexe (R-19 e R-36)', () => {
       const { a, b } = new DOMMatrix(getComputedStyle(cracha).transform);
       return (Math.atan2(b, a) * 180) / Math.PI;
     });
-  const levarATela = (pagina: Page) =>
-    pagina
+  const levarATela = async (pagina: Page) => {
+    // A abertura do topo cobre a página por pouco mais de um segundo, e o mouse pararia nela.
+    await expect(pagina.locator('.topo-abertura')).toBeHidden();
+    await pagina
       .locator('.sobre-gancho')
       .evaluate((gancho) => gancho.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  };
   const rolagemParaOLado = (pagina: Page) =>
     pagina.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

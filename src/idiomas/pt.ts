@@ -28,7 +28,11 @@ export const pt: Textos = {
   cabecalho: { aberto: 'Aberto a vagas' },
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
-  topo: { curriculo: 'Currículo (PDF)' },
+  topo: {
+    curriculo: 'Currículo (PDF)',
+    avatar: 'avatar a\u00a0definir',
+    foto: (nome) => `Foto de ${nome}`,
+  },
   projetos: {
     abertura: aberturaDosProjetos,
     estados: {

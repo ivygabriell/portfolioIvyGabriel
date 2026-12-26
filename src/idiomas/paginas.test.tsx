@@ -535,7 +535,11 @@ describe('início de cada idioma (R-02)', () => {
     const caminhante = pagina.createTreeWalker(pagina.body, 4 /* NodeFilter.SHOW_TEXT */);
     const langs = [];
     for (let no = caminhante.nextNode(); no; no = caminhante.nextNode())
-      if (no.textContent === 'Full Stack Developer')
+      // O título da abertura é desenho: o leitor de tela não o lê.
+      if (
+        no.textContent === 'Full Stack Developer' &&
+        !no.parentElement?.closest('[aria-hidden="true"]')
+      )
         langs.push(no.parentElement?.closest('[lang]')?.getAttribute('lang'));
 
     expect(langs).toEqual(esperados);

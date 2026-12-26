@@ -38,6 +38,10 @@ export interface Textos {
   readonly topo: {
     /** O botão do currículo em PDF do idioma (R-12). */
     readonly curriculo: string;
+    /** O lugar do retrato, enquanto a foto não existe. */
+    readonly avatar: string;
+    /** O texto alternativo da foto. */
+    readonly foto: (nome: string) => string;
   };
   readonly projetos: {
     /**

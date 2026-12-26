@@ -1,0 +1,4 @@
+{
+  "pedidoAntecipado": "<link rel=\"preload\" as=\"image\" href=\"/midia/retrato.webp\" fetchPriority=\"high\"/>",
+  "foto": "<img class=\"topo-foto\" src=\"/midia/retrato.webp\" alt=\"Foto de Pessoa Fictícia\" width=\"800\" height=\"800\" fetchPriority=\"high\"/>"
+}

@@ -2,8 +2,6 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, e o site mostra todos. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
-
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
 ## Onde fica cada coisa
@@ -103,6 +101,21 @@ npm run imagem-de-previa
 - **Mantenha os dois arquivos.** Se faltar um, o teste falha. O build ainda funciona: a prévia daquele idioma sai só com o título e a descrição, sem imagem quebrada.
 
 O título e a descrição da prévia, os mesmos que aparecem nos buscadores, saem do topo sozinhos: não há nada para escrever.
+
+## A foto do topo
+
+A foto do retrato é um arquivo só, sempre com este nome:
+
+```
+public/midia/
+  retrato.webp
+```
+
+- **Sem o arquivo**, o círculo laranja continua com "avatar a definir". Com ele, a foto aparece nas duas páginas, e o texto alternativo sai do `topo.nome`: "Foto de …" e "Photo of …".
+- **Tamanho:** quadrada, com 800 × 800 px e até 100 KB. O site a recorta em círculo: deixe o rosto no meio, com folga nos cantos, e sem margem vazia em volta. De uma foto que não é quadrada, só o meio aparece.
+- **O build falha**, dizendo o que fazer, se o arquivo não for um WebP de verdade, passar de 100 KB ou tiver outro nome que comece com "retrato", como `retrato.jpg` ou `retrato (1).webp`. Um arquivo com um nome bem diferente, como `foto.webp`, não é reconhecido: o círculo continua com o marcador.
+- **Tire os metadados antes de pôr o arquivo aqui.** Uma foto de celular guarda o lugar, a data e o aparelho, e o repositório é público: o histórico não se apaga. Exporte uma cópia sem essas informações e rode `npm run check:dados-pessoais` antes do commit. Ele acusa o lugar, mas não a data nem o aparelho: isso só você confere.
+- **Com o conteúdo das fixtures** (`CONTEUDO=tests/fixtures/conteudo`), o site mostra o marcador mesmo com o arquivo na pasta. Assim, a sua foto não entra nos testes nem nas capturas.
 
 ## A ordem na página
 
