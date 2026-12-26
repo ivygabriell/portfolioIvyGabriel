@@ -391,7 +391,8 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     if ((pagina.viewportSize()?.width ?? 0) < 1000)
       await cabecalho.getByRole('button', { name: 'Menu' }).click();
     await cabecalho.getByRole('link', { name: secao }).click();
-    await expect(pagina).toHaveURL(`${site()}/pt/#${ancora}`);
+    // Pelo :target, e não pelo endereço: se a chegada errar o título (#250), a âncora já pode ter saído.
+    await expect(pagina.locator(':target')).toHaveId(ancora);
     await expect.poll(() => secaoNoMeio(pagina), 'chegou à seção').toBe(ancora);
     await esperarParar(pagina);
   }
