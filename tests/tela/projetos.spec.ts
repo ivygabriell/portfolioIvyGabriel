@@ -424,6 +424,10 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     await abrirSemOLoad(pagina);
     await chegarPerto(pagina);
     await comPrazo(pagina, 'o pedido do arquivo da seção', pedido);
+    const topoDaSecao = await pagina
+      .locator(SECAO)
+      .evaluate((secao) => secao.getBoundingClientRect().top);
+    expect(topoDaSecao, 'a página não passou da seção').toBeGreaterThan(0);
     // Pelo estado: antes do load, a promessa document.fonts.ready às vezes não termina no WebKit.
     await expect.poll(() => pagina.evaluate(() => document.fonts.status)).toBe('loaded');
     await pagina
@@ -439,12 +443,15 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     return antes;
   }
 
-  // A ordem que parava este grupo no CI (#248): o HTML inteiro chega antes da folha do site.
+  // A causa provável das paradas no CI (#248): o HTML inteiro chega antes da folha do site. Quem
+  // rola sem ela acaba abaixo da seção: no desktop, tão longe que ela não pede o arquivo.
   test('com a folha do site atrasada, a seção ainda pede o arquivo dela', async ({ page }) => {
     const atrasadas: string[] = [];
+    const html = page.waitForEvent('domcontentloaded');
     await page.route(`${site()}/assets/*.css`, async (rota) => {
       atrasadas.push(rota.request().url());
-      await page.waitForFunction(() => document.readyState !== 'loading');
+      await html;
+      // O tempo de uma rolagem apressada acontecer antes da folha.
       await page.waitForTimeout(500);
       await rota.continue();
     });
