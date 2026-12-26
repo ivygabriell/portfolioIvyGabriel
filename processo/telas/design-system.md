@@ -165,7 +165,7 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 
 ### 1 · Topo (R-01)
 - **Mostra:** estado e modalidade, menu, idioma, nome gigante, prompt, frase, currículo, LinkedIn, GitHub e o retrato redondo sobre um disco laranja. No celular, o botão Menu fica no lugar da lista.
-- **Move:** a abertura é uma tela tinta com o nome, que se abre em círculo (650 ms de espera e 650 ms de abertura). Qualquer toque ou tecla a fecha. Ela não aparece com `#seção` no endereço. Depois, as letras sobem (700 ms, 45 ms entre uma e outra) e o prompt se digita (58 ms por letra).
+- **Move:** a abertura é uma tela tinta com o nome, que se abre em círculo (650 ms de espera e 650 ms de abertura). Qualquer toque ou tecla a fecha. Ela cobre a primeira tela da página e rola com ela: quem recarrega longe do topo não a vê. Também não aparece com `#seção` no endereço. Depois, as letras sobem (700 ms, 45 ms entre uma e outra) e o prompt se digita (58 ms por letra).
 - **Lente:** dentro de um círculo que segue o ponteiro, o nome fica só no contorno.
 - **Bots:** três giram em volta do retrato (0,34 rad/s). O do IVY descansa de 4 a 7 s e atravessa o nome, de letra em letra.
 - **Até 999 px,** o retrato vem antes do texto, sem modalidade e sem botão Contato no topo (decisão da pessoa em 2026-12-24). Por isso, em 360 × 640, a frase e o currículo ficam abaixo da dobra.
