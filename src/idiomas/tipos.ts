@@ -61,6 +61,10 @@ export interface Textos {
     /** A palavra ao lado de cada tecnologia planejada. */
     readonly planejada: string;
   };
+  readonly ecossistema: {
+    /** Quantos projetos são e, enquanto for assim, que a ligação entre eles é planejada (R-37). */
+    readonly abertura: (quantos: number, planejada: boolean) => string;
+  };
   readonly quemConstroi: {
     /** O botão que faz as letras do título caírem de novo (R-38). */
     readonly derrubar: string;
