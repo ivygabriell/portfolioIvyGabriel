@@ -82,9 +82,6 @@ export const pt: Textos = {
     copiado: 'E-mail copiado.',
     naoCopiado: 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.',
   },
-  pecas: {
-    api: 'API em Java com Spring Boot: recebe e valida o pagamento',
-  },
   rodape: {
     focoEm: 'foco em',
     email: 'E-mail',

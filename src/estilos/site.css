@@ -24,6 +24,3 @@
 @import '../secoes/certificacoes/Certificacoes.css';
 @import '../secoes/contato/Contato.css';
 @import '../secoes/contato/CopiarEmail.css';
-/* Só a imagem de prévia do link usa estas duas, até a imagem nova (issue #202). */
-@import '../pecas/API.css';
-@import '../pecas/PecaTela.css';
