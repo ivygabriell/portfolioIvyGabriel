@@ -30,6 +30,8 @@
 @media (width >= 1000px) {
   .cabecalho {
     min-height: 80px;
+    /* A margem da página cede até os 5vw se os 980 px de que a linha precisa não couberem. */
+    padding-inline: max(5vw, min(var(--margem), (100% - 980px) / 2));
     padding-top: 18px;
   }
 

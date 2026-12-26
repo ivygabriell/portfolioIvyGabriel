@@ -19,7 +19,7 @@ No mesmo dia, a pessoa aprovou o que faltava: 768, menu aberto, 404, imagem de p
 - **`u`** é a unidade da composição. A partir de 1000 px, `min(0.85vw, 12.24px)`: tudo cresce junto até 1440 px e para. Em 1280, `u` = 10,88 px. Abaixo de 1000, é 1% da largura (`1vw`).
 - **15% menor no computador** (decisão da pessoa em 2026-12-25, issue #236): a unidade era `min(1vw, 14.4px)` em toda largura. As capturas registradas continuam valendo na disposição; a partir de 1000 px, só a escala mudou. O que tem medida fixa ou mínima em px ou rem (botões, texto corrido, alvos) não encolhe, e o menor texto continua com 12 px. O celular não mudou.
 - **Uma quebra só, em 1000 px.** De 1000 para cima, a composição do desktop. Abaixo, uma coluna.
-- **Margem lateral:** no desktop, a composição tem `93.75u` (1020 px em 1280) e fica no meio da tela: a margem é metade do que sobra (130 px em 1280); `clamp(20px, 5vw, 64px)` abaixo de 1000.
+- **Margem lateral:** no desktop, a composição tem `93.75u` (1020 px em 1280) e fica no meio da tela: a margem é metade do que sobra (130 px em 1280); `clamp(20px, 5vw, 64px)` abaixo de 1000. O cabeçalho tem a mesma margem, mas precisa de 980 px para ficar numa linha: se não couber, a margem dele diminui, até `5vw`.
 - **Respiro da seção:** `5u` em cima e `8u` embaixo; no celular, 64 e 120 px.
 - Sem rolagem lateral em 360, 768 e 1280 (medido).
 
@@ -59,7 +59,7 @@ Cada par de texto foi medido na página renderizada, em 360, 768 e 1280. Texto g
 | sinal.700 / papel.50 | 6,49 | `>` do prompt e barras `/` | |
 | cobalto.500 / papel.50 | 6,24 | nome de projeto | |
 | verdete.600 / papel.50 | 4,94 | nome de projeto, letra I | |
-| **sinal.500 / papel.50** | **3,41** | IVY, IvyRisk, "com IA" | **só em texto grande**; o menor uso é 28 px |
+| **sinal.500 / papel.50** | **3,41** | IVY, IvyRisk, "com IA" | **só em texto grande**; o menor uso é 26 px, na frase de Quem constrói em 1000 px |
 | **mostarda.400 / papel.50** | **1,76** | letra de "Quem constrói", título da categoria | **nunca sozinha**: leva contorno tinta.900 (16,80) |
 
 Fora do texto, o limite é 3 para o que é preciso ver para usar ou entender:

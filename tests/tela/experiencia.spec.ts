@@ -306,8 +306,10 @@ test.describe('lado a lado, uma aberta por vez', () => {
     await conferirAberta(page, 0);
     // No alto da página, o mouse para onde a segunda porta vai chegar.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.mouse.move(doProjeto(LADO_A_LADO) * 0.8, 450);
     const segunda = portas(page).nth(1);
+    const caixa = await segunda.boundingBox();
+    if (!caixa) throw new Error('a segunda porta não está na página');
+    await page.mouse.move(caixa.x + caixa.width / 2, 450);
     await segunda.evaluate((porta) => {
       porta.scrollIntoView({ block: 'center', behavior: 'instant' });
     });

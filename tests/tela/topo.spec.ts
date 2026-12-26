@@ -109,6 +109,17 @@ async function porOTamanhoReal(pagina: Page, idioma: Idioma): Promise<void> {
   await expect(topoDe(pagina).getByRole('link', { name: CURRICULO[idioma] })).toBeVisible();
 }
 
+// A unidade do desenho, em px. O valor dela é conferido em tests/tela/medida.spec.ts.
+const unidade = (pagina: Page) =>
+  pagina.evaluate(() => {
+    const regua = document.createElement('div');
+    Object.assign(regua.style, { position: 'fixed', width: 'calc(100 * var(--u))' });
+    document.body.append(regua);
+    const cem = regua.getBoundingClientRect().width;
+    regua.remove();
+    return cem / 100;
+  });
+
 async function caixaDe(alvo: Locator) {
   const caixa = await alvo.boundingBox();
   if (!caixa) throw new Error('o elemento não está na página');
@@ -195,9 +206,9 @@ test('as partes ficam na ordem e no tamanho do desenho', async ({ page }) => {
   const curriculo = await caixaDe(topoDe(page).getByRole('link', { name: CURRICULO.pt }));
   const links = await caixaDe(page.locator('.topo-links'));
 
-  // 62% da largura no celular; 26u no desktop, com u = 12,8 px em 1280.
+  // 62% da largura no celular; 26 unidades no desktop.
   expect(retrato.width).toBeCloseTo(
-    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 332.8 }),
+    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 26 * (await unidade(page)) }),
     0,
   );
   expect(retrato.height).toBeCloseTo(retrato.width, 0);
@@ -247,11 +258,14 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
   const ESPACAMENTO =
     '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }';
 
-  // As letras desenhadas fora da tela, sem contar o espaço depois de cada uma, e as que cobrem o
-  // texto ao lado.
+  // As letras desenhadas fora da tela ou da largura do nome, sem contar o espaço depois de cada uma,
+  // e as que cobrem o texto ao lado.
   const letrasForaDoLugar = (pagina: Page) =>
     pagina.locator('.topo-cheio .topo-letra').evaluateAll((letras) => {
       const aoLado = document.querySelector('.topo-frase')?.getBoundingClientRect();
+      const doNome = document.querySelector('.topo-nome')?.getBoundingClientRect();
+      if (!doNome) throw new Error('sem o nome');
+      const borda = Math.min(window.innerWidth, doNome.right + 1);
       return letras
         .filter((letra) => {
           const texto = document.createRange();
@@ -264,7 +278,7 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
             left < aoLado.right - 1 &&
             aoLado.top < bottom &&
             top < aoLado.bottom;
-          return left < 0 || fim > window.innerWidth || cobre;
+          return left < 0 || fim > borda || cobre;
         })
         .map((letra) => letra.textContent);
     });

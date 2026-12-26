@@ -332,7 +332,7 @@
 
   .contato-botao,
   .contato-vaga::before {
-    min-height: calc(4.4 * var(--u));
+    min-height: max(4.4 * var(--u), 44px);
     padding-inline: calc(2.2 * var(--u));
     font-size: clamp(1rem, 1.5 * var(--u), 1.3125rem);
   }
