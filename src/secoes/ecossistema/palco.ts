@@ -37,6 +37,9 @@ export function medir({ moldura, mapa }: Palco): Medidas {
   const discos = todos('.ecossistema-no:not(.ecossistema-no-metodo)');
   const sobe = (seletor: string) =>
     Math.max(0, ...todos(seletor).map((frase) => altura - frase.offsetTop));
+  // O disco do método tem o centro no offset, pelo translate, e o nome se mede a partir dele.
+  const [metodo] = todos('.ecossistema-no-metodo');
+  const [nome] = todos('.ecossistema-no-metodo .ecossistema-rotulo');
   return {
     desktop: matchMedia('(width >= 1000px)').matches,
     largura: mapa.offsetWidth,
@@ -48,6 +51,10 @@ export function medir({ moldura, mapa }: Palco): Medidas {
     fimDoTitulo: Math.max(...todos(':scope > :is(h2, p)').map(pe)),
     frase: sobe('.ecossistema-parada:not([data-metodo])'),
     fraseDoMapa: sobe('.ecossistema-parada[data-metodo]'),
+    nomeDoMetodo:
+      metodo && nome
+        ? metodo.offsetTop - metodo.offsetHeight / 2 + pe(nome) - mapa.offsetHeight
+        : 0,
   };
 }
 

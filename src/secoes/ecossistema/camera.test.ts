@@ -26,6 +26,7 @@ const DESKTOP: Medidas = {
   fimDoTitulo: 85,
   frase: 290,
   fraseDoMapa: 65,
+  nomeDoMetodo: 84,
 };
 const CELULAR: Medidas = {
   desktop: false,
@@ -41,6 +42,7 @@ const CELULAR: Medidas = {
   fimDoTitulo: 125,
   frase: 230,
   fraseDoMapa: 212,
+  nomeDoMetodo: 16,
 };
 const em = (de: number, andou = 0): Momento => ({ de, andou });
 /** Onde um ponto do mapa aparece na tela. */
@@ -117,6 +119,15 @@ describe('a câmera', () => {
       expect(camera.y).toBeGreaterThan(medidas.fimDoTitulo);
       expect(canto.y).toBeLessThan(medidas.altura - medidas.fraseDoMapa);
     }
+  });
+
+  it('no fim, o nome do método fica acima da frase, também quando desce mais do que no desenho', () => {
+    // 1280 × 800 com a letra em 32 px.
+    const letraGrande = { ...DESKTOP, fimDoTitulo: 171, fraseDoMapa: 82, nomeDoMetodo: 96 };
+    const camera = cameraEm(em(2, 1), letraGrande);
+    const peDoNome = naTela(camera, { x: 0, y: letraGrande.alturaDoMapa + 96 }).y;
+
+    expect(peDoNome).toBeLessThan(letraGrande.altura - letraGrande.fraseDoMapa);
   });
 
   it('em janela baixa, o disco encolhe para não cobrir o título nem a frase', () => {

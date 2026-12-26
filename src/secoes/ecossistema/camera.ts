@@ -27,6 +27,8 @@ export interface Medidas {
   /** Quanto a maior das frases sobe do pé da tela, e quanto sobe a que acompanha o mapa. */
   frase: number;
   fraseDoMapa: number;
+  /** Quanto o nome do método desce abaixo do mapa. Cresce com a letra de quem lê. */
+  nomeDoMetodo: number;
 }
 
 /** Onde o mapa fica: deslocado em px e aumentado, a partir do canto de cima à esquerda. */
@@ -83,11 +85,12 @@ function alvoDaParada(medidas: Medidas): Camera {
 
 /** O mapa inteiro, no meio da largura, entre o título e a frase. */
 function longe(medidas: Medidas): Camera {
-  const { desktop, largura, altura, alturaDoMapa, fimDoTitulo, fraseDoMapa } = medidas;
+  const { desktop, largura, altura, alturaDoMapa, fimDoTitulo, fraseDoMapa, nomeDoMetodo } =
+    medidas;
   // A unidade do desenho: o mapa tem 93,75 delas de largura no desktop.
   const u = largura / 93.75;
-  // O nome do método desce um pouco do mapa.
-  const doNome = desktop ? 6.2 * u : 44;
+  // O espaço do desenho para o nome do método, ou mais, se a letra for maior.
+  const doNome = Math.max(desktop ? 6.2 * u : 44, nomeDoMetodo);
   const entre = (y: number, embaixo: number): Camera => {
     const escala = Math.min(1, (altura - y - embaixo) / (alturaDoMapa + doNome));
     return { x: (largura - largura * escala) / 2, y, escala };
