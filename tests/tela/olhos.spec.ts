@@ -104,8 +104,8 @@ test('a seção que entra na tela pelo foco do teclado olha para ele, e não par
     expect(await page.locator('.projetos-lista[data-anima]').count(), 'Projetos na tela').toBe(0);
     expect(Math.abs(await paraBaixo(page)), 'olhos de frente').toBeLessThan(0.01);
   }).toPass({ timeout: 10_000 });
-  // O clique no texto diz de onde o Tab sai.
-  await ecossistema.locator('p').first().click();
+  // O foco no título, que não aparece, diz de onde o Tab sai.
+  await ecossistema.locator('h2').evaluate((titulo) => titulo.focus({ preventScroll: true }));
 
   // 3. O Tab leva ao botão da seção, que fica embaixo dos bots. No Safari, é com Option que ele passa
   // pelos links e botões.
