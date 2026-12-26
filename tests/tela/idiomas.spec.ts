@@ -4,7 +4,7 @@
 // endereços maliciosos, em tests/seguranca/redirecionamentos.spec.ts.
 // "Sem JavaScript" é como em tests/tela/acessibilidade.spec.ts: os scripts do site chegam
 // vazios. Desligar o JavaScript do navegador também desligaria a guarda, que roda na página.
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
 
@@ -62,12 +62,24 @@ test.describe('a raiz leva ao idioma do navegador (R-02)', () => {
 // erro no console para cada fonte cancelada (issue #153). A raiz que fica as usa.
 test.describe('as fontes na raiz', () => {
   const FONTES = /\/fontes\/.+\.woff2$/;
+  const FIGTREE = '/fontes/figtree/300-900.woff2';
+
+  // A página que pediu a fonte, pelo referer: no Firefox, o pedido da página do idioma pode chegar
+  // antes do aviso que troca a URL do quadro, que ainda diz / (#241). O pedido que vem do CSS leva o
+  // endereço da folha de estilo, que é a mesma nas duas páginas: aí, vale o quadro. A página do
+  // idioma pede a letra já no HTML (LetrasDoTexto.tsx); uma que ela só pedisse pelo CSS traria a
+  // corrida de volta.
+  function quemPediu(pedido: Request): string {
+    const quadro = new URL(pedido.frame().url()).pathname;
+    const referer = new URL(pedido.headers()['referer'] ?? quadro, site()).pathname;
+    return referer.endsWith('.css') ? quadro : referer;
+  }
 
   // As fontes que cada página pediu, pelo caminho da página.
   function anotarFontes(pagina: Page): string[] {
     const pedidas: string[] = [];
     pagina.on('request', (pedido) => {
-      if (FONTES.test(pedido.url())) pedidas.push(new URL(pedido.frame().url()).pathname);
+      if (FONTES.test(pedido.url())) pedidas.push(quemPediu(pedido));
     });
     return pedidas;
   }
@@ -109,6 +121,49 @@ test.describe('as fontes na raiz', () => {
     await expect.poll(() => [...new Set(pedidas)], 'páginas que pediram fontes').toEqual(['/']);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Figtree/);
     await expect(page.getByRole('link', { name: 'English' })).toHaveCSS('font-family', /Figtree/);
+  });
+
+  // Com o script do idioma vazio, a raiz nem salta nem pede fonte: o único pedido é o do caso.
+  test.describe('de quem é o pedido', () => {
+    let pedidas: string[] = [];
+    test.beforeEach(async ({ page }) => {
+      await semJavaScript(page);
+      pedidas = anotarFontes(page);
+      await page.goto(`${site()}/`, { waitUntil: 'load' });
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /^system-ui/);
+      expect(pedidas).toEqual([]);
+    });
+
+    // O que o Firefox mostra na #241, sem depender da corrida: o quadro diz /, e o referer, /en/. Quem
+    // imita o pedido é a própria raiz, com um fetch.
+    test('o pedido da página do idioma é dela, mesmo com o quadro ainda na raiz', async ({
+      page,
+    }) => {
+      await page.evaluate(async (fonte) => {
+        await fetch(fonte, { referrer: '/en/', cache: 'no-store' });
+      }, FIGTREE);
+
+      await expect.poll(() => pedidas).toEqual(['/en/']);
+    });
+
+    test('controle: acusa a raiz que pede a fonte pelo CSS', async ({ page }) => {
+      await page.evaluate(() => {
+        document.documentElement.dataset.parada = '';
+      });
+
+      await expect.poll(() => pedidas).toEqual(['/']);
+    });
+
+    test('controle: acusa a raiz que pede a fonte por preload', async ({ page }) => {
+      await page.evaluate((href) => {
+        const pedido = document.createElement('link');
+        Object.assign(pedido, { rel: 'preload', as: 'font', type: 'font/woff2', href });
+        pedido.crossOrigin = 'anonymous';
+        document.head.append(pedido);
+      }, FIGTREE);
+
+      await expect.poll(() => pedidas).toEqual(['/']);
+    });
   });
 });
 

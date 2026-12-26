@@ -81,13 +81,18 @@ const abertos = (pagina: Page) =>
       ),
     );
 
-/** A página com o letreiro já arrumado: a seção chega perto, ainda fora da tela, e fica um aberto. */
-async function abrirOLetreiro(pagina: Page, idioma = 'pt'): Promise<void> {
-  await pagina.goto(`${site()}/${idioma}/`, { waitUntil: 'load' });
+/** A seção logo abaixo da tela: perto o bastante para o arquivo dela ser pedido. */
+async function chegarPerto(pagina: Page): Promise<void> {
   await pagina.locator(SECAO).evaluate((secao) => {
     const topo = secao.getBoundingClientRect().top - window.innerHeight - 10;
     window.scrollBy({ top: topo, behavior: 'instant' });
   });
+}
+
+/** A página com o letreiro já arrumado: a seção chega perto, ainda fora da tela, e fica um aberto. */
+async function abrirOLetreiro(pagina: Page, idioma = 'pt'): Promise<void> {
+  await pagina.goto(`${site()}/${idioma}/`, { waitUntil: 'load' });
+  await chegarPerto(pagina);
   await expect(pagina.locator('[data-um-aberto]')).toHaveCount(1);
 }
 
@@ -343,7 +348,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     pagina.evaluate(() => document.getElementById('contato')?.getBoundingClientRect().top ?? NaN);
 
   /**
-   * A rede lenta: o arquivo é pedido com a página no alto e só chega com a pessoa já no contato.
+   * A rede lenta: o arquivo é pedido com a seção abaixo da tela e só chega com a pessoa no contato.
    * Devolve onde o título dele estava na tela.
    */
   async function chegarAoContatoAntesDoArquivo(pagina: Page): Promise<number> {
@@ -358,6 +363,7 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     const { pedido, soltar } = await segurarOArquivo(pagina);
     // Sem esperar o load, que o arquivo preso segura.
     await pagina.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    await chegarPerto(pagina);
     await pedido;
     // Pelo estado: antes do load, a promessa document.fonts.ready às vezes não termina no WebKit.
     await expect.poll(() => pagina.evaluate(() => document.fonts.status)).toBe('loaded');
@@ -529,8 +535,8 @@ test.describe('o letreiro se arruma sem mover o que se lê', () => {
     // O arquivo só chega com o último projeto já na tela.
     const { pedido, soltar } = await segurarOArquivo(page);
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
-    await pedido;
     await levarAoMeio(page.locator(PROJETOS).nth(2));
+    await pedido;
     soltar();
     await expect(page.locator('.projetos-botao')).toHaveCount(4);
     await quadros(page);

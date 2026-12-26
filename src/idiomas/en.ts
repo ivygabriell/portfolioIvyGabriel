@@ -45,7 +45,11 @@ export const en: Textos = {
   cabecalho: { aberto: 'Open to work' },
   idioma: { rotulo: 'Language' },
   menu: { rotulo: 'Sections', fechar: 'Close' },
-  topo: { curriculo: 'Résumé (PDF)' },
+  topo: {
+    curriculo: 'Résumé (PDF)',
+    avatar: 'avatar to\u00a0be\u00a0defined',
+    foto: (nome) => `Photo of ${nome}`,
+  },
   projetos: {
     abertura: aberturaDosProjetos,
     estados: {

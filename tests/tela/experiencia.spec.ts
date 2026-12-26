@@ -101,9 +101,13 @@ async function comAsPortas(pagina: Page, nomes: readonly string[]): Promise<void
   });
 }
 
-/** Chega à seção e espera a ilha: só ela põe a vez numa porta. */
+/**
+ * Chega à seção e espera a ilha: só ela põe a vez numa porta. A abertura do topo cobre a página na
+ * chegada, e o mouse não passaria dela.
+ */
 async function chegar(pagina: Page, caminho = '/pt/'): Promise<void> {
   await pagina.goto(`${site()}${caminho}`);
+  await expect(pagina.locator('.topo-abertura')).toBeHidden();
   await pagina.locator(SECAO).scrollIntoViewIfNeeded();
   await expect(pagina.locator('[data-porta="da-vez"]')).toHaveCount(1);
 }
