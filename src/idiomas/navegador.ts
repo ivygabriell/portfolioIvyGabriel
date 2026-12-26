@@ -17,8 +17,9 @@ export interface Janela {
   cancelAnimationFrame: (pedido: number) => void;
 }
 
-// Com tantos quadros seguidos sem rolagem (167 ms a 60 Hz), a página parou. Em quadros, e não em ms: uma ilha que monta
-// no meio do caminho atrasa os dois juntos. O Safari só tem o scrollend desde a versão 26.2.
+// Com tantos quadros seguidos sem rolagem (167 ms a 60 Hz), a página parou. Em quadros, e não em
+// ms: uma ilha que monta no meio do caminho atrasa os dois juntos. O Safari só tem o scrollend desde
+// a versão 26.2.
 const PAROU = 10;
 // Em px: até aqui, quem saiu do lugar foi a página, que muda de altura quando uma ilha monta.
 const FOLGA = 32;
