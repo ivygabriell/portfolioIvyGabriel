@@ -187,6 +187,15 @@ describe('os bots e as cores na imagem', () => {
     }
   });
 
+  it('o nome tem o traço grosso do desenho, nas duas linhas', async () => {
+    const pagina = await abrir({});
+    const pesos = await pagina
+      .locator(`${PRIMEIRO}, ${RESTO}`)
+      .evaluateAll((linhas) => linhas.map((linha) => getComputedStyle(linha).fontWeight));
+
+    expect(pesos).toEqual(['900', '900']);
+  });
+
   it('nenhum texto tem a cor do fundo', async () => {
     const pagina = await abrir({});
     const fundo = await pagina

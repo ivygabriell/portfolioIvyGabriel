@@ -41,6 +41,18 @@ describe('os textos da imagem', () => {
     expect(textosDaImagem(TOPO, 'en')[2]).toBe('Junior · Java and React · remote');
   });
 
+  it.each([
+    [['Java'], 'Júnior · Java · remoto', 'Junior · Java · remote'],
+    [
+      ['Java', 'Spring', 'React'],
+      'Júnior · Java, Spring e React · remoto',
+      'Junior · Java, Spring, and React · remote',
+    ],
+  ])('com %j, a linha as junta como numa frase', (tecnologias, pt, en) => {
+    expect(textosDaImagem({ ...TOPO, tecnologias }, 'pt')[2]).toBe(pt);
+    expect(textosDaImagem({ ...TOPO, tecnologias }, 'en')[2]).toBe(en);
+  });
+
   it('sem tecnologias no conteúdo, a linha fica com o nível e a modalidade', () => {
     expect(textosDaImagem({ ...TOPO, tecnologias: undefined }, 'pt')[2]).toBe('Júnior · remoto');
   });

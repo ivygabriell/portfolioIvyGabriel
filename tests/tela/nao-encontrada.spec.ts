@@ -90,6 +90,22 @@ test.describe('o desenho', () => {
     );
   });
 
+  // Quem ouve não recebe os quatros, e o axe não os confere.
+  test('os quatros têm o traço grosso e não são da cor do fundo', async ({ page, guarda }) => {
+    await abrir(page, guarda);
+    const fundo = await page
+      .locator('body')
+      .evaluate((corpo) => getComputedStyle(corpo).backgroundColor);
+    const quatros = page.locator('.nao-encontrada-numero > span');
+
+    expect(fundo).toMatch(/^rgb\(/);
+    await expect(quatros).toHaveCount(2);
+    await expect(quatros.first()).toHaveCSS('font-weight', '900');
+    await expect(quatros.last()).toHaveCSS('font-weight', '900');
+    await expect(quatros.first()).not.toHaveCSS('color', fundo);
+    await expect(quatros.last()).not.toHaveCSS('color', fundo);
+  });
+
   test('o bot olha para o texto, que fica embaixo e à esquerda', async ({ page, guarda }) => {
     await abrir(page, guarda);
     const { bot, olhoEsquerdo, olhoDireito, frase } = await medir(page);
@@ -117,10 +133,11 @@ test.describe('o desenho', () => {
     expect(projetos.left - voltar.right).toBeGreaterThanOrEqual(14);
   });
 
-  // O celular deitado, e 1280 x 800 com o zoom em 200%.
+  // O celular deitado, 1280 x 800 com o zoom em 200% e um notebook com as barras do navegador.
   for (const [width, height] of [
     [844, 390],
     [640, 400],
+    [1366, 625],
   ] as const)
     for (const caminho of ['/pt/nao-existe', '/en/nao-existe'])
       test(`em ${width} x ${height}, ${caminho} mostra a frase e a volta sem rolar`, async ({

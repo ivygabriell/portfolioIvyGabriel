@@ -7,7 +7,8 @@
 // Uso: npm run imagem-de-previa, depois de mudar o nome, o título, o nível, as tecnologias ou a
 // modalidade do topo.
 // Precisa do Chromium dos testes de tela: npm run navegadores, uma vez por máquina.
-// Código 0: gravou as duas. Código 1: não gravou nenhuma.
+// Código 0: gravou as duas. Código 1: falhou. As imagens só são gravadas depois que as duas ficam
+// prontas; se a própria gravação falhar, o Git tem as anteriores.
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { mensagem } from './apoio.mjs';
