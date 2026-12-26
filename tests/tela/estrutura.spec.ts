@@ -409,6 +409,8 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
 // deixou: a rolagem só muda por ação dela (R-36).
 test('voltar para a janela não puxa a página até o link que tem o foco', async ({ page }) => {
   await abrirComAIlha(page);
+  // O arquivo de uma seção só chega com ela perto, e o topo deixa Projetos longe da abertura.
+  await page.locator('#projetos').scrollIntoViewIfNeeded();
   // Os projetos fecham ao chegar o arquivo deles, e a página fica mais curta.
   await expect(page.locator('[data-um-aberto]')).toHaveCount(1);
   await page.keyboard.press('Shift');
@@ -936,6 +938,8 @@ for (const abrir of ['Enter', 'mouse'] as const)
   test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
     await abrirComAIlha(page);
+    // O primeiro toque só fecha a tela de abertura do topo: aqui, ela já saiu.
+    await expect(page.locator('.topo-abertura')).toBeHidden();
     // Pouco, para o botão continuar inteiro na tela, com o anel.
     await page.evaluate(() => window.scrollTo({ top: 5, behavior: 'instant' }));
     if (abrir === 'Enter') {
