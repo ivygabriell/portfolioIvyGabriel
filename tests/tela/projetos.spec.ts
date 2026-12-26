@@ -849,12 +849,16 @@ test.describe('nada transborda nem se cobre', () => {
       height: 900,
     });
     await abrirOLetreiro(page);
-    const alto = () =>
+    // A altura da caixa não serve: no desktop, o resumo estica até a coluna ao lado.
+    const espacamento = () =>
       page
         .locator('.projetos-resumo')
         .first()
-        .evaluate((texto) => texto.clientHeight);
-    const antes = await alto();
+        .evaluate((texto) => {
+          const { lineHeight, letterSpacing } = getComputedStyle(texto);
+          return { linha: parseFloat(lineHeight), letras: parseFloat(letterSpacing) };
+        });
+    const antes = await espacamento();
     await acrescentarRegra(
       page,
       `${SECAO} * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }`,
@@ -868,7 +872,9 @@ test.describe('nada transborda nem se cobre', () => {
       expect(await transbordam(page), `projeto ${qual}`).toEqual([]);
     }
     await escolher(page, 0);
-    expect(await alto(), 'o espaçamento valeu').toBeGreaterThan(antes);
+    const depois = await espacamento();
+    expect(depois.linha, 'o espaçamento das linhas valeu').toBeGreaterThan(antes.linha);
+    expect(depois.letras, 'o espaçamento das letras valeu').toBeGreaterThan(antes.letras);
   });
 
   test('um nome comprido e uma palavra longa quebram antes do disco', async ({ page }) => {

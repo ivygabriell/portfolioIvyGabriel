@@ -91,7 +91,7 @@ test.describe('o menor texto tem 12 px', () => {
   });
 
   // As ilhas trocam textos por botões, que o HTML parado não tem.
-  test('com as seções montadas, no menor desktop', async ({ page }) => {
+  test('com as seções montadas', async ({ page }) => {
     await page.setViewportSize({
       width: doProjeto({ celular: 360, tablet: 1000, desktop: 1100 }),
       height: 800,
@@ -106,6 +106,8 @@ test.describe('o menor texto tem 12 px', () => {
       });
       await expect(lugares.nth(i)).toHaveAttribute('data-montada');
     }
+    // A última seção é marcada antes de os botões dela aparecerem.
+    await expect(page.getByRole('button', { name: 'Copiar e-mail' })).toBeVisible();
 
     expect(await menores(page)).toEqual({ lidos: true, tamanhos: {} });
   });

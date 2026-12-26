@@ -1179,7 +1179,12 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
 
     // Em 1000 px, o que segue a unidade tem o menor tamanho do desktop.
     await page.setViewportSize({ width: 1000, height: 800 });
-    expect((await alvosPequenos(page)).pequenos).toEqual([]);
+    await montarAsSecoes(page);
+    const noMenorDesktop = await alvosPequenos(page);
+    expect(noMenorDesktop.pequenos).toEqual([]);
+    expect(Object.keys(noMenorDesktop.lugares)).toEqual(
+      expect.arrayContaining(['topo', 'projetos', 'sobre-mim', 'contato', 'rodapé']),
+    );
 
     await page.setViewportSize({
       width: doProjeto({ celular: 360, tablet: 390, desktop: 320 }),
@@ -1563,6 +1568,7 @@ test.describe('a frase da seção', () => {
       desktop: [{ width: 1280, vao: 32.6, ancoras: ['projetos', 'habilidades', 'contato'] }],
     })) {
       await page.setViewportSize({ width, height: 720 });
+      await letrasProntas(page);
       for (const ancora of ancoras) {
         const { visivel, entre, bases } = await partes(page, ancora);
         expect(visivel, ancora).toBe(true);
