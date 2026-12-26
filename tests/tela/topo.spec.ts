@@ -678,16 +678,21 @@ test.describe('movimento (R-36)', () => {
         { nome: tipo, dados: evento },
       );
 
-    // Dois pontos do nome, longe um do outro e do lugar da lente parada.
+    // Dois pontos do nome, longe um do outro e do lugar da lente parada. Inteiros: um motor pode
+    // cortar a fração do ponteiro.
     async function abrirComOPonteiro(pagina: Page): Promise<{ inicio: Ponto; fim: Ponto }> {
       await pagina.goto(`${site()}/pt/`);
       await expect(abertura(pagina)).toBeHidden();
       await expect(pagina.locator('.topo-cena[data-anima]')).toHaveCount(1);
       const nome = await caixaDe(pagina.getByRole('heading', { level: 1 }));
-      const inicio = { x: nome.x + 10, y: nome.y + 10 };
+      const inicio = { x: Math.round(nome.x + 10), y: Math.round(nome.y + 10) };
       await pagina.mouse.move(inicio.x, inicio.y);
       await expect.poll(async () => longe(await daLente(pagina), inicio)).toBeLessThan(1);
-      return { inicio, fim: { x: nome.x + 0.6 * nome.width, y: nome.y + 0.8 * nome.height } };
+      const fim = {
+        x: Math.round(nome.x + 0.6 * nome.width),
+        y: Math.round(nome.y + 0.8 * nome.height),
+      };
+      return { inicio, fim };
     }
 
     test('com o mouse em movimento, ela não fica para trás', async ({ page }) => {
