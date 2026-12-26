@@ -65,6 +65,17 @@ async function rolarAteAIlha(ilha: Locator): Promise<void> {
   expect(ficou, 'a página ficou na ilha').toBe(true);
 }
 
+// Leva o mouse até o alvo e clica onde ele está. Chegar já pode ser o uso: o mouse abre o projeto, e o
+// botão do aberto fica com aria-disabled, que o click() do Playwright esperaria sair até o prazo
+// (issue #256). O hover() confere que o alvo está à vista, parado e debaixo do mouse; o segundo vai
+// atrás do que a primeira chegada moveu.
+async function clicarComoAPessoa(alvo: Locator): Promise<void> {
+  await alvo.hover();
+  await alvo.hover();
+  await alvo.page().mouse.down();
+  await alvo.page().mouse.up();
+}
+
 // Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava lá: na
 // tela antes do clique ou, na ilha sem o que clicar, no HTML do build. Assim ele prova que a ilha
 // montou e respondeu.
@@ -73,7 +84,7 @@ async function usarAIlhaDaSecao(ilha: Locator, { acionar, efeito }: UsoDaIlha): 
   if (acionar) {
     await expect(ilha.locator(acionar).first(), 'a ilha montou').toBeVisible();
     await expect(ilha.locator(efeito), 'o efeito antes do uso').toHaveCount(0);
-    await ilha.locator(acionar).first().click();
+    await clicarComoAPessoa(ilha.locator(acionar).first());
   } else {
     const nome = (await ilha.getAttribute('data-ilha')) ?? '';
     const noHtml = await contarNoHtml(ilha.page(), `[data-ilha="${nome}"] :is(${efeito})`);
@@ -587,6 +598,43 @@ test.describe('controle positivo', () => {
       'https://rastro.test/pixel',
     ]);
     expect(rede.bloqueadas).toEqual(['https://rastro.test/pixel']);
+  });
+
+  // O mouse que chega ao nome já abre o projeto (R-03), e o botão do aberto fica com aria-disabled.
+  // Com menos movimento, o detalhe abre de uma vez e tira o nome de baixo do mouse, antes de o botão
+  // do mouse descer: o click() do Playwright esperaria para sempre o botão habilitar (issue #256).
+  test('acusa o pedido que sai do clique num projeto que o mouse já abriu', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    const rede = await vigiarRede(context, enderecoDe('previa'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, guarda, 'previa', '/pt/');
+    const ilha = page.locator('[data-ilha="projetos"]');
+    const botao = ilha.locator('.projetos-item:nth-child(2) .projetos-botao');
+    // A ilha monta, e o letreiro só fica com um aberto quando os outros estão abaixo da tela.
+    await rolarAteAIlha(ilha);
+    await expect(botao, 'a ilha montou').toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(botao, 'só o primeiro está aberto').toHaveAttribute('aria-expanded', 'false');
+    // O nome só abre com o mouse que vem de outro lugar.
+    await page.mouse.move(1, 1);
+    await botao.evaluate((nome) => {
+      const pedir = (gesto: string) =>
+        void fetch(`https://rastro.test/${gesto}?aberto=${nome.ariaExpanded}`, { mode: 'no-cors' });
+      nome.addEventListener('pointerdown', () => pedir('aperto'));
+      nome.addEventListener('click', () => pedir('clique'));
+    });
+
+    await USAR_ILHA.projetos?.(ilha);
+
+    const pedidos = [
+      'https://rastro.test/aperto?aberto=true',
+      'https://rastro.test/clique?aberto=true',
+    ];
+    await expect.poll(() => rede.bloqueadas).toEqual(pedidos);
+    expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual(pedidos);
   });
 
   test('acusa uma ilha sem interação definida no teste', async ({ page, context, guarda }) => {
