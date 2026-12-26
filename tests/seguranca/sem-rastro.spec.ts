@@ -19,6 +19,54 @@ import { expect, test, type Guarda } from '../apoio/tela';
 const PAGINAS = ['/', '/pt/', '/en/'];
 const NAO_ENCONTRADAS = ['/nao-existe', '/en/nao-existe'];
 
+// Quanto espera uma ação do Playwright, ou uma promessa da página, que sozinha só pararia no prazo do
+// teste, às vezes sem dizer onde (issue #258). Medido no WebKit do Playwright 1.66: de 10 cliques
+// parados até o prazo do teste, 6 saíram no erro sem o passo. Com o prazo da ação, o erro traz o alvo
+// e o motivo. A navegação fica sem prazo próprio: na produção, ela espera a rede de verdade.
+const PRAZO_MS = 10_000;
+test.use({ actionTimeout: PRAZO_MS });
+
+/** O que a página mostra quando uma espera estoura. */
+async function ondeEsta(pagina: Page): Promise<string> {
+  const medida = pagina.evaluate(() => {
+    const ilhas = [...document.querySelectorAll<HTMLElement>('[data-ilha]')];
+    const nomes = (quais: HTMLElement[]) => quais.map((ilha) => ilha.dataset.ilha);
+    return {
+      endereco: location.href,
+      rolagem: window.scrollY,
+      tela: window.innerHeight,
+      altura: document.documentElement.scrollHeight,
+      // O menu não é do carregador, e nunca diz que montou.
+      montadas: nomes(ilhas.filter((ilha) => 'montada' in ilha.dataset)),
+      faltam: nomes(ilhas.filter((ilha) => !('montada' in ilha.dataset))),
+      readyState: document.readyState,
+      visivel: document.visibilityState,
+    };
+  });
+  // A página que não responde também é uma resposta.
+  const semResposta = new Promise<string>((pronto) =>
+    setTimeout(() => pronto('a página não responde'), 2000),
+  );
+  return JSON.stringify(await Promise.race([medida.catch(String), semResposta]));
+}
+
+/** Espera uma promessa da página ou do teste; depois do prazo, falha dizendo qual e o estado. */
+async function comPrazo<T>(pagina: Page, passo: string, espera: Promise<T>): Promise<T> {
+  let relogio: NodeJS.Timeout | undefined;
+  const estourou = new Promise<'estourou'>((pronto) => {
+    relogio = setTimeout(() => pronto('estourou'), PRAZO_MS);
+  });
+  const resultado = await Promise.race([espera.then((valor) => ({ valor })), estourou]).finally(
+    () => clearTimeout(relogio),
+  );
+  if (resultado !== 'estourou') return resultado.valor;
+  throw new Error(`${passo}: ${PRAZO_MS} ms sem resposta. ${await ondeEsta(pagina)}`);
+}
+
+// O pedido do script da medição, que se espera desde antes de a página abrir: até ele sair há uma
+// navegação e, às vezes, um percurso, e por isso ele não tem o prazo de uma ação.
+const pedidoDaMedicao = (pagina: Page) => pagina.waitForRequest(SCRIPT_DA_MEDICAO, { timeout: 0 });
+
 // O uso da ilha de uma seção, em tests/tela/ilhas/<pasta da seção>.json, com seletores que valem
 // dentro da ilha.
 interface UsoDaIlha {
@@ -48,7 +96,8 @@ async function contarNoHtml(pagina: Page, seletor: string): Promise<number> {
 // (trocarDeIdioma). Medido no WebKit do Playwright 1.66, no Mac: em 73 rolagens desfeitas, todas
 // caíram no quadro seguinte, e nenhuma segunda caiu. Os dois quadros são os do percorrer().
 async function rolarAteAIlha(ilha: Locator): Promise<void> {
-  const ficou = await ilha.evaluate(async (lugar) => {
+  const nome = (await ilha.getAttribute('data-ilha')) ?? '';
+  const rolagem = ilha.evaluate(async (lugar) => {
     const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
     const naTela = () => {
       const { top, bottom } = lugar.getBoundingClientRect();
@@ -62,18 +111,32 @@ async function rolarAteAIlha(ilha: Locator): Promise<void> {
     }
     return false;
   });
+  const ficou = await comPrazo(ilha.page(), `a rolagem até a ilha ${nome}`, rolagem);
   expect(ficou, 'a página ficou na ilha').toBe(true);
 }
 
 // Leva o mouse até o alvo e clica onde ele está. Chegar já pode ser o uso: o mouse abre o projeto, e o
 // botão do aberto fica com aria-disabled, que o click() do Playwright esperaria sair até o prazo
 // (issue #256). O hover() confere que o alvo está à vista, parado e debaixo do mouse; o segundo vai
-// atrás do que a primeira chegada moveu.
+// atrás do que a primeira chegada moveu. Como o efeito pode vir só da chegada, o clique também
+// precisa cair no alvo: é ele que prova o que o site faz ao clicar.
 async function clicarComoAPessoa(alvo: Locator): Promise<void> {
+  const pagina = alvo.page();
   await alvo.hover();
   await alvo.hover();
-  await alvo.page().mouse.down();
-  await alvo.page().mouse.up();
+  const escuta = await alvo.evaluateHandle((elemento) => ({
+    noAlvo: new Promise<boolean>((pronto) => {
+      const ouvir = ({ target }: MouseEvent) => pronto(elemento.contains(target as Node));
+      window.addEventListener('click', ouvir, { capture: true, once: true });
+    }),
+  }));
+  await pagina.mouse.down();
+  await pagina.mouse.up();
+  const clique = escuta.evaluate(({ noAlvo }) => noAlvo);
+  expect(
+    await comPrazo(pagina, `o clique em ${alvo.toString()}`, clique),
+    'o clique caiu no alvo',
+  ).toBe(true);
 }
 
 // Chega à ilha, que só então pede o arquivo dela, e a usa. O efeito não conta se já estava lá: na
@@ -181,7 +244,7 @@ const ESPERA_NO_FIM_MS = 1000;
 // refaz a página, e desfaz uma só rolagem por script (PR #133). Perto do fim, falha se não chegar
 // a ele no prazo. O fim é exato: estar perto só dá mais tempo.
 async function percorrer(pagina: Page): Promise<void> {
-  const fim = await pagina.evaluate(
+  const percurso = pagina.evaluate(
     async ([perto, espera]) => {
       const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto));
       const medidas = () => ({
@@ -213,6 +276,7 @@ async function percorrer(pagina: Page): Promise<void> {
     },
     [PERTO_DO_FIM_PX, ESPERA_NO_FIM_MS] as const,
   );
+  const fim = await comPrazo(pagina, 'o percurso até o fim da página', percurso);
   const { scrollY, innerHeight, scrollHeight } = fim;
   expect(
     fim,
@@ -383,12 +447,12 @@ test.describe('na produção', () => {
       guarda,
     }) => {
       const rede = await vigiarRede(context, enderecoDe('producao'));
-      const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+      const carga = pedidoDaMedicao(page);
 
       await abrir(page, guarda, 'producao', caminho);
       await percorrerEUsarAsIlhas(page);
 
-      await afirmarQueAMedicaoRodou(carga, rede.envios);
+      await comPrazo(page, 'a medição', afirmarQueAMedicaoRodou(carga, rede.envios));
       expect(
         await rastrosDe(page, rede.requisicoes, [SCRIPT_DA_MEDICAO, ENVIO_DA_MEDICAO]),
       ).toEqual(SEM_RASTRO);
@@ -402,13 +466,13 @@ test.describe('na produção', () => {
   }) => {
     const site = enderecoDe('producao');
     const rede = await vigiarRede(context, site);
-    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    const carga = pedidoDaMedicao(page);
     await semIdiomaNoNavegador(page);
 
     expect((await page.goto(`${site}/`))?.status()).toBe(200);
     await usarARaizEEscolherOIdioma(page, site);
 
-    await afirmarQueAMedicaoRodou(carga, rede.envios);
+    await comPrazo(page, 'a medição', afirmarQueAMedicaoRodou(carga, rede.envios));
     expect(await rastrosDe(page, rede.requisicoes, [SCRIPT_DA_MEDICAO, ENVIO_DA_MEDICAO])).toEqual(
       SEM_RASTRO,
     );
@@ -519,17 +583,17 @@ test.describe('a chegada em cada página', () => {
     const site = enderecoDe('producao');
     const rede = await vigiarRede(context, site);
     const soltar = await segurarAMedicao(page);
-    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    const carga = pedidoDaMedicao(page);
 
     await page.goto(`${site}/`, { waitUntil: 'commit' });
     const salto = afirmarOSaltoDaRaiz(page, site, [`${site}/`], null).then(() => 'a raiz saltou');
-    await carga;
+    await comPrazo(page, 'o pedido do script da medição', carga);
     expect(await terminouOuPreso(salto)).toBe(PRESO);
     soltar();
 
     expect(await salto).toBe('a raiz saltou');
     await percorrerEUsarAsIlhas(page);
-    await afirmarQueAMedicaoRodou(carga, rede.envios);
+    await comPrazo(page, 'a medição', afirmarQueAMedicaoRodou(carga, rede.envios));
   });
 
   test('a escolha do idioma na raiz só termina depois do load da página escolhida', async ({
@@ -539,17 +603,17 @@ test.describe('a chegada em cada página', () => {
     const site = enderecoDe('producao');
     const rede = await vigiarRede(context, site);
     const soltar = await segurarAMedicao(page);
-    const carga = page.waitForRequest(SCRIPT_DA_MEDICAO);
+    const carga = pedidoDaMedicao(page);
     await semIdiomaNoNavegador(page);
     await page.goto(`${site}/`);
 
     const escolha = escolherOInglesNaRaiz(page, site).then(() => 'o idioma foi escolhido');
-    await carga;
+    await comPrazo(page, 'o pedido do script da medição', carga);
     expect(await terminouOuPreso(escolha)).toBe(PRESO);
     soltar();
 
     expect(await escolha).toBe('o idioma foi escolhido');
-    await afirmarQueAMedicaoRodou(carga, rede.envios);
+    await comPrazo(page, 'a medição', afirmarQueAMedicaoRodou(carga, rede.envios));
   });
 });
 
@@ -637,6 +701,23 @@ test.describe('controle positivo', () => {
     expect((await rastrosDe(page, rede.requisicoes)).foraDoSite).toEqual(pedidos);
   });
 
+  // O botão some debaixo do mouse que já desceu: o clique cai em quem o contém.
+  test('acusa o clique que não cai no que a ilha manda acionar', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    const contato = page.locator('[data-ilha="contato"]');
+    await rolarAteAIlha(contato);
+    await contato.getByRole('button').evaluate((botao) => {
+      botao.addEventListener('pointerdown', () => (botao.style.visibility = 'hidden'));
+    });
+
+    await expect(USAR_ILHA.contato?.(contato)).rejects.toThrow('o clique caiu no alvo');
+  });
+
   test('acusa uma ilha sem interação definida no teste', async ({ page, context, guarda }) => {
     await vigiarRede(context, enderecoDe('previa'));
     await abrir(page, guarda, 'previa', '/pt/');
@@ -685,6 +766,29 @@ test.describe('controle positivo', () => {
 
     await expect(usarCadaIlha(page)).rejects.toThrow('a ilha montou');
     expect(pedidos).toHaveLength(1);
+  });
+
+  // Os dois jeitos de parar: a promessa da página, com o estado dela, e a ação do Playwright.
+  test('o passo parado falha dizendo qual é, antes do prazo do teste', async ({
+    page,
+    context,
+    guarda,
+  }) => {
+    await vigiarRede(context, enderecoDe('previa'));
+    await abrir(page, guarda, 'previa', '/pt/');
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+      document.querySelector('a[data-trocar-idioma]')?.setAttribute('aria-disabled', 'true');
+    });
+
+    await Promise.all([
+      expect(percorrer(page)).rejects.toThrow(
+        /^o percurso até o fim da página: 10000 ms sem resposta\. \{"endereco":".+\/pt\/","rolagem":/,
+      ),
+      expect(trocarDeIdioma(page)).rejects.toThrow(/locator\.click: Timeout 10000ms exceeded/),
+    ]);
+    // A página nova traz de volta os quadros, que a guarda espera no fim do teste.
+    await page.reload();
   });
 
   test('acusa uma página que não rola até o fim', async ({ page, context, guarda }) => {
