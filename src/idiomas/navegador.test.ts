@@ -26,16 +26,18 @@ function janela(linguas: readonly string[], hash = ''): JanelaDeTeste {
       destinos.push(destino);
     },
   };
+  const history = {
+    state: { de: 'antes' },
+    replaceState: (estado: { de: string }, _titulo: string, endereco: string) => {
+      history.state = estado;
+      location.hash = new URL(endereco).hash;
+    },
+  };
   return {
     destinos,
     navigator: { languages: linguas },
     location,
-    history: {
-      state: null,
-      replaceState: (_estado, _titulo, endereco) => {
-        location.hash = new URL(endereco ?? '').hash;
-      },
-    },
+    history,
     innerHeight: 800,
     addEventListener: (tipo, ouvinte) => {
       ouvintes.push([tipo, ouvinte]);
@@ -222,6 +224,14 @@ describe('depois de a página rolar (#247 e #239)', () => {
     vi.advanceTimersByTime(1000);
   }
 
+  // Um passo por quadro, como a rolagem suave do navegador.
+  function rolarSemParar(j: JanelaDeTeste, ate: number): void {
+    for (; rolagem < ate; rolagem += 50) {
+      j.rolar();
+      vi.advanceTimersByTime(16);
+    }
+  }
+
   beforeEach(() => {
     rolagem = 0;
     vi.useFakeTimers();
@@ -236,6 +246,14 @@ describe('depois de a página rolar (#247 e #239)', () => {
     rolarAte(j, 2700);
 
     expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  it('sem âncora, a seção que ainda não chegou ao meio da tela não conta', () => {
+    const j = abrir();
+
+    rolarAte(j, 2500);
+
+    expect(link.getAttribute('href')).toBe('/en/#projetos');
   });
 
   it('com o nome do topo na tela, o link leva ao início', () => {
@@ -270,16 +288,13 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(link.getAttribute('href')).toBe('/en/');
   });
 
-  it('no caminho até a seção, com a página ainda andando, a âncora fica', () => {
+  it('com a página ainda andando, a âncora fica', () => {
     const j = abrir();
     j.trocarAncora('#contato');
 
-    rolagem = 1500;
-    j.rolar();
-    vi.advanceTimersByTime(50);
-    expect(j.location.hash).toBe('#contato');
-    rolarAte(j, 3028);
+    rolarSemParar(j, 2000);
 
+    expect(j.location.hash).toBe('#contato');
     expect(link.getAttribute('href')).toBe('/en/#contato');
   });
 
@@ -307,6 +322,53 @@ describe('depois de a página rolar (#247 e #239)', () => {
     rolarAte(j, 3028 - 32);
 
     expect(j.location.hash).toBe('#contato');
+  });
+
+  it('longe de onde chegou, mas ainda na seção, a âncora sai só do endereço', () => {
+    const j = abrir('#projetos');
+    rolarAte(j, 508);
+
+    rolarAte(j, 908);
+
+    expect(j.location.hash).toBe('');
+    expect(link.getAttribute('href')).toBe('/en/#projetos');
+  });
+
+  it('a página que abre já na seção, sem rolar, conta como chegada', () => {
+    rolagem = 508;
+    const j = abrir('#projetos');
+    vi.advanceTimersByTime(1000);
+
+    rolarAte(j, 908);
+
+    expect(j.location.hash).toBe('');
+  });
+
+  it('a segunda seção escolhida tem o próprio lugar de chegada', () => {
+    const j = abrir('#projetos');
+    rolarAte(j, 508);
+    j.trocarAncora('#contato');
+
+    rolarAte(j, 2900);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
+  // O fim da página para antes: a seção aparece embaixo, e outra ainda ocupa o meio.
+  it('a seção que o fim da página deixa abaixo do meio também chegou', () => {
+    const j = abrir('#contato');
+
+    rolarAte(j, 2400);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
+  it('tirar a âncora guarda o estado que o histórico tinha', () => {
+    const j = abrir('#contato');
+
+    rolarAte(j, 0);
+
+    expect(j.history.state).toEqual({ de: 'antes' });
   });
 
   it('a âncora que não é de seção fica no endereço', () => {

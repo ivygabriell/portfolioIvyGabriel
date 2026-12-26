@@ -62,7 +62,7 @@ export function iniciar(documento: Document, janela: Janela): void {
       const { top = NaN } = titulo(id) ?? {};
       const chegou = id === vista || (top >= 0 && top < janela.innerHeight);
       chegada ??= chegou ? alto : NaN;
-      if (Math.abs(alto - chegada) <= FOLGA) return apontar(hash);
+      if (Math.abs(alto - chegada) <= FOLGA) return;
       janela.history.replaceState(janela.history.state, '', href.slice(0, -hash.length));
     }
     apontar(`#${vista ?? ''}`);

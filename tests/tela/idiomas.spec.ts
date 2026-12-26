@@ -219,18 +219,18 @@ const alturaNaTela = (pagina: Page, id: string) =>
     id,
   );
 
+// O cabeçalho fica no alto, fora da tela: o click() da página escolhe o link sem rolar até ele, como
+// o comando de voz e o leitor de tela. O do Playwright rolaria, e quem está no alto fica no alto.
+const escolherSemRolar = (pagina: Page) =>
+  pagina
+    .getByRole('banner')
+    .getByRole('link', { name: 'English' })
+    .evaluate((link: HTMLAnchorElement) => link.click());
+
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 300 });
   });
-
-  // O cabeçalho fica no alto, fora da tela: o click() da página escolhe o link sem rolar até ele, como
-  // o comando de voz e o leitor de tela. O do Playwright rolaria, e quem está no alto fica no alto.
-  const escolherSemRolar = (pagina: Page) =>
-    pagina
-      .getByRole('banner')
-      .getByRole('link', { name: 'English' })
-      .evaluate((link: HTMLAnchorElement) => link.click());
 
   test('no cabeçalho, /pt/#projetos leva a /en/#projetos, com a seção na tela', async ({
     page,
@@ -394,16 +394,14 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await esperarParar(pagina);
   }
 
-  // A seção que está no meio da tela.
+  // A última seção que passou do meio da tela, e não o lugar exato do título: a seção Projetos muda de
+  // altura quando a ilha dela monta, e a chegada às de baixo pode parar mais adiante.
   const secaoNoMeio = (pagina: Page) =>
-    pagina.evaluate(() => {
-      const secoes = [...document.querySelectorAll('main > section')];
-      const noMeio = secoes.find((secao) => {
-        const { top, bottom } = secao.getBoundingClientRect();
-        return top <= innerHeight / 2 && bottom > innerHeight / 2;
-      });
-      return noMeio?.getAttribute('aria-labelledby') ?? null;
-    });
+    pagina.evaluate(() =>
+      [...document.querySelectorAll('main > section')]
+        .findLast((secao) => secao.getBoundingClientRect().top <= innerHeight / 2)
+        ?.getAttribute('aria-labelledby'),
+    );
 
   async function girarARoda(pagina: Page, quanto: number): Promise<void> {
     const { width, height } = pagina.viewportSize() ?? { width: 0, height: 0 };
@@ -412,8 +410,13 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await esperarParar(pagina);
   }
 
-  const trocar = (pagina: Page, onde: 'banner' | 'contentinfo') =>
-    pagina.getByRole(onde).getByRole('link', { name: 'English' }).click();
+  // O site conta quadros para saber que a página parou: numa máquina lenta, ele pode demorar mais que o
+  // esperarParar. Quem prova que ele já viu é o link.
+  async function trocar(pagina: Page, onde: 'banner' | 'contentinfo', destino: string) {
+    const link = pagina.getByRole(onde).getByRole('link', { name: 'English' });
+    await expect(link).toHaveAttribute('href', destino);
+    await link.click();
+  }
 
   test('quem foi ao Contato e voltou ao alto fica no alto', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
@@ -421,7 +424,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await girarARoda(page, -30_000);
     expect(await rolagem(page)).toBe(0);
 
-    await trocar(page, 'banner');
+    await trocar(page, 'banner', '/en/');
 
     await expect(page).toHaveURL(`${site()}/en/`);
     await page.waitForLoadState('load');
@@ -429,11 +432,23 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     expect(await rolagem(page)).toBe(0);
   });
 
+  test('no meio de uma seção, sem âncora no endereço, chega ao começo dela', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irPeloMenu(page, 'Projetos', 'projetos');
+    await girarARoda(page, 400);
+    await expect(page).toHaveURL(`${site()}/pt/`);
+
+    await escolherSemRolar(page);
+
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
+    await afirmarASecaoNaTela(page, 'projetos', 'Projects');
+  });
+
   test('no rodapé, quem só rolou a página chega ao Contato', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await girarARoda(page, 30_000);
 
-    await trocar(page, 'contentinfo');
+    await trocar(page, 'contentinfo', '/en/#contato');
 
     await expect(page).toHaveURL(`${site()}/en/#contato`);
     await afirmarASecaoNaTela(page, 'contato', 'Contact');
@@ -444,22 +459,24 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await irPeloMenu(page, 'Projetos', 'projetos');
     await girarARoda(page, 30_000);
 
-    await trocar(page, 'contentinfo');
+    await trocar(page, 'contentinfo', '/en/#contato');
 
     await expect(page).toHaveURL(`${site()}/en/#contato`);
     await afirmarASecaoNaTela(page, 'contato', 'Contact');
   });
 
-  // Nos Projetos: mais abaixo, a página ainda muda de altura quando uma ilha de cima monta, e a recarga
-  // sai do lugar por outro motivo.
+  // Nos Projetos: mais abaixo, a recarga ainda sai do lugar por outro motivo, a altura desta seção, que
+  // muda quando a ilha dela monta.
   test('recarregar deixa a pessoa onde estava', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await irPeloMenu(page, 'Projetos', 'projetos');
     await girarARoda(page, 400);
     const antes = await rolagem(page);
-    expect(await alturaNaTela(page, 'projetos'), 'longe da âncora').toBeLessThan(-300);
+    expect(await alturaNaTela(page, 'projetos'), 'longe da âncora').toBeLessThan(-100);
+    await expect(page).toHaveURL(`${site()}/pt/`);
 
     await page.reload();
+    await expect.poll(() => rolagem(page), 'o navegador devolveu a rolagem').toBe(antes);
     await esperarParar(page);
 
     expect(await rolagem(page)).toBe(antes);
