@@ -83,15 +83,18 @@ export function useLente(cena: Cena, anima: boolean): void {
     const lente = topo?.querySelector('.topo-lente');
     if (!anima || !topo || !nome || !lente) return;
 
-    function seguir({ clientX, clientY }: PointerEvent) {
+    function seguir({ clientX, clientY, pointerType }: PointerEvent) {
       if (!nome) return;
       const { left, top } = nome.getBoundingClientRect();
       // Quem mexe o ponteiro dispensa o passeio da lente.
       nome.dataset.guiada = '';
+      // Junto do mouse, sem transição; no toque, ela vai devagar até o dedo.
+      nome.toggleAttribute('data-junto', pointerType !== 'touch');
       nome.style.setProperty('--lente-x', `${clientX - left}px`);
       nome.style.setProperty('--lente-y', `${clientY - top}px`);
     }
     function voltar() {
+      nome?.removeAttribute('data-junto');
       nome?.style.removeProperty('--lente-x');
       nome?.style.removeProperty('--lente-y');
     }
