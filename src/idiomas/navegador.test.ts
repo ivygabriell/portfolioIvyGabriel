@@ -346,13 +346,12 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(j.location.hash).toBe('');
   });
 
-  // O toque na barra de status do iPhone leva ao alto sem gesto nenhum na página.
+  // O toque na barra de status do iPhone e o leitor de tela movem a página sem gesto nenhum nela.
   it('quem foi ao alto sem gesto, e então clica, fica no alto', () => {
     const j = abrir('#contato');
     andarSozinha(j, 3028);
     andarSozinha(j, 0);
 
-    j.avisar('pointerdown');
     link.click();
 
     expect(link.getAttribute('href')).toBe('/en/');

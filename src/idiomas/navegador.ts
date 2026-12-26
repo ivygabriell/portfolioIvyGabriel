@@ -15,6 +15,7 @@ export interface Janela {
   addEventListener: (
     tipo: 'hashchange' | 'scroll' | (typeof GESTOS)[number],
     ouvinte: () => void,
+    opcoes?: AddEventListenerOptions,
   ) => void;
   requestAnimationFrame: (aoDesenhar: () => void) => number;
   cancelAnimationFrame: (pedido: number) => void;
@@ -100,12 +101,16 @@ export function iniciar(documento: Document, janela: Janela): void {
   if (janela.location.hash) irParaAAncora();
   janela.addEventListener('hashchange', irParaAAncora);
   janela.addEventListener('scroll', esperarParar);
-  for (const gesto of GESTOS)
-    janela.addEventListener(gesto, () => {
-      tocou = true;
+  const tocar = () => {
+    tocou = true;
+  };
+  for (const gesto of GESTOS) janela.addEventListener(gesto, tocar, { passive: true });
+  // Quem clica com a página ainda andando, ou sem gesto nenhum antes, como o leitor de tela.
+  for (const link of links)
+    link.addEventListener('click', () => {
+      tocar();
+      aoParar();
     });
-  // Quem clica com a página ainda andando.
-  for (const link of links) link.addEventListener('click', aoParar);
 }
 
 iniciar(document, window);

@@ -236,6 +236,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     page,
   }) => {
     await page.goto(`${site()}/pt/#projetos`);
+    await expect(page.getByRole('heading', { name: 'Projetos' })).toBeInViewport();
 
     await escolherSemRolar(page);
 
