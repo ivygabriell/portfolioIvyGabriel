@@ -420,6 +420,53 @@ describe('os olhos na página', () => {
     expect(direito().y).toBeLessThan(90);
   });
 
+  it('o pointermove no lugar do último toque também não ganha do foco', () => {
+    render(<Cena ativos />);
+    apontar('pointerdown', 100, -1000);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+
+    apontar('pointermove', 100, -1000);
+    passar(1000);
+
+    expect(direito().y).toBeGreaterThan(110);
+  });
+
+  // No Safari, o título para onde um link clicado leva fica com :focus-visible (#240).
+  it('o foco que vem de um clique não ganha do ponteiro, nem com :focus-visible', () => {
+    render(<Cena ativos />);
+    apontar('pointerdown', 100, -1000);
+    focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+
+    passar(1000);
+
+    expect(direito().y).toBeLessThan(90);
+  });
+
+  it('antes da primeira seção com bots, ninguém ouve o ponteiro', () => {
+    const { rerender } = render(<Cena ativos={false} />);
+    apontar('pointermove', 1000, 1000);
+
+    rerender(<Cena ativos />);
+    passar(1000);
+
+    expect(olhos()).toEqual(DE_FRENTE_NOS_DOIS);
+  });
+
+  // Como os ouvintes não saem, um novo a cada entrada se acumularia.
+  it('a seção que entra de novo não acrescenta ouvinte', () => {
+    const ouvir = vi.spyOn(document, 'addEventListener');
+    const { rerender } = render(<Cena ativos />);
+    rerender(<Cena ativos={false} />);
+    rerender(<Cena ativos />);
+
+    const doPonteiro = ouvir.mock.calls.filter(([tipo]) => tipo === 'pointermove');
+    expect(doPonteiro, 'controle: ligou nas duas entradas').toHaveLength(2);
+    expect(new Set(doPonteiro.map(([, funcao]) => funcao)).size).toBe(1);
+  });
+
   it('o clique sem mexer o ponteiro ganha do foco', () => {
     render(<Cena ativos />);
     apontar('pointermove', 100, -1000);

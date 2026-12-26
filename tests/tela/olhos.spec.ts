@@ -45,7 +45,7 @@ test('quando a seção de cima sai da tela, os olhos do Contato continuam a segu
   await expect(opcoes, 'a subida acabou').not.toHaveAttribute('data-sobe');
 
   // 2. O Contato perto do alto da tela: a de cima sai. O bot do rodapé não pode ter entrado, porque
-  // ele traria um ouvinte novo e esconderia o defeito.
+  // ele ligaria os ouvintes de novo e esconderia o defeito.
   await contato.evaluate((secao) => {
     scrollBy({ top: secao.getBoundingClientRect().top - 60, behavior: 'instant' });
   });
@@ -90,9 +90,17 @@ test('a seção que entra na tela pelo foco do teclado olha para ele, e não par
   await obra.evaluate((secao) => secao.scrollIntoView({ behavior: 'instant' }));
   await expect(derrubar).toBeVisible();
   await derrubar.evaluate((botao) => botao.scrollIntoView({ block: 'end', behavior: 'instant' }));
-  await page.mouse.move(9, 9);
+  // Antes ele passa por baixo: sem ponteiro nenhum, os bots já olham para cima, para a letra.
+  await page.mouse.move(9, 390);
+  await page.mouse.move(5, 395);
+  await expect.poll(() => paraBaixo(page), 'olham para baixo').toBeGreaterThan(0.01);
   await page.mouse.move(5, 5);
   await expect.poll(() => paraBaixo(page), 'olham para o ponteiro').toBeLessThan(-0.05);
+
+  await expect(
+    ecossistema.locator('[data-bot]'),
+    'controle: o Ecossistema não tem bots, e este teste depende disso',
+  ).toHaveCount(0);
 
   // 2. No Ecossistema, nenhuma seção com bots está na tela: a de cima está fora, e os olhos da de baixo
   // param, de frente. Quando a rolagem acaba, Projetos pode fechar e mudar tudo de lugar: rola de novo.

@@ -85,16 +85,24 @@ let pessoa: Ponto | Element | undefined;
 // O último lugar do ponteiro ou do toque, também depois de o foco tomar a vez dele.
 let ponteiro: Ponto | undefined;
 
+// O último gesto foi um clique ou um toque, e não uma tecla.
+let clicou = false;
+
 function aoApontar({ type, clientX: x, clientY: y }: PointerEvent) {
   const antes = ponteiro;
   ponteiro = { x, y };
   // Quando a página rola, o Safari repete o pointermove com o ponteiro parado. Por isso ele só conta
   // se o lugar mudou. O primeiro ainda não diz se mudou: só vale se não há mais ninguém para olhar.
   const andou = antes && (antes.x !== x || antes.y !== y);
+  if (type === 'pointerdown') clicou = true;
   if (type === 'pointerdown' || andou || !pessoa) pessoa = ponteiro;
 }
+function aoTeclar() {
+  clicou = false;
+}
 function aoReceberOFoco({ target }: FocusEvent) {
-  if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;
+  // O link clicado leva o foco ao título da seção, e o Safari dá :focus-visible a ele também.
+  if (!clicou && target instanceof Element && target.matches(':focus-visible')) pessoa = target;
 }
 
 /**
@@ -108,6 +116,7 @@ function ouvirAPessoa() {
   if (!pessoa && focado?.matches(':focus-visible')) pessoa = focado;
   document.addEventListener('pointermove', aoApontar, { passive: true });
   document.addEventListener('pointerdown', aoApontar, { passive: true });
+  document.addEventListener('keydown', aoTeclar);
   document.addEventListener('focusin', aoReceberOFoco);
 }
 
