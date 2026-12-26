@@ -109,8 +109,6 @@ export interface Textos {
     readonly copiado: string;
     readonly naoCopiado: string;
   };
-  /** O nome da peça que a imagem de prévia do link ainda desenha (src/previa/desenhar.tsx). */
-  readonly pecas: { readonly api: string };
   readonly rodape: {
     /** Vem antes do foco do conteúdo, como em "foco em sistemas financeiros". */
     readonly focoEm: string;

@@ -156,16 +156,14 @@ describe('cores', () => {
 });
 
 // Um token que não existe vira o valor inicial, sem erro nenhum: um nome antigo ou digitado errado
-// passaria calado. A imagem de prévia ainda é a da identidade antiga, até a issue #202.
+// passaria calado.
 const propriedadesUsadas = (css: string) =>
   [...semComentarios(css).matchAll(/var\(\s*(--[\w-]+)/g)].map(([, nome = '']) => nome);
 const propriedadesDefinidas = (css: string) =>
   [...semComentarios(css).matchAll(/(?<=[{;]\s*)(--[\w-]+)\s*:/g)].map(([, nome = '']) => nome);
 
 describe('propriedades', () => {
-  const folhas = globSync('src/**/*.css').filter(
-    (arquivo) => !/^src\/pecas\/|imagem-de-previa\.css$/.test(arquivo),
-  );
+  const folhas = globSync('src/**/*.css');
   // As posições que só o navegador sabe são escritas pelo script, com setProperty.
   const scripts = globSync('src/**/*.{ts,tsx}').filter((arquivo) => !arquivo.includes('.test.'));
   const definidas = new Set([
