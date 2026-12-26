@@ -85,6 +85,12 @@
   text-transform: uppercase;
 }
 
+/* Com o mouse ou a caneta, a lente anda junto: a transição recomeçaria a cada movimento, e ela ficaria
+   para trás. Quando o ponteiro sai, a transição a leva de volta. */
+.topo-nome[data-junto] {
+  transition: none;
+}
+
 .topo-linha {
   --letras: 3;
 
