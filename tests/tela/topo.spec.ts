@@ -591,6 +591,61 @@ test.describe('movimento (R-36)', () => {
     await expect(abertura(page)).toBeHidden();
   });
 
+  // Em cada quadro da carga: onde a página está, e se a abertura cobre o meio da tela. O navegador
+  // devolve a rolagem numa hora diferente em cada motor, e a abertura dura pouco: só assim se vê
+  // tudo o que apareceu (#243).
+  interface Quadro {
+    rolagem: number;
+    coberta: boolean;
+  }
+  const anotarQuadros = (pagina: Page) =>
+    pagina.addInitScript(() => {
+      const quadros: Quadro[] = [];
+      Object.assign(window, { quadros });
+      requestAnimationFrame(function anotar() {
+        const noMeio = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        if (noMeio)
+          quadros.push({ rolagem: scrollY, coberta: noMeio.closest('.topo-abertura') !== null });
+        requestAnimationFrame(anotar);
+      });
+    });
+  /** Recarrega com a página nessa rolagem e devolve os quadros até a abertura acabar. */
+  async function recarregarEm(pagina: Page, rolagem: number): Promise<Quadro[]> {
+    await anotarQuadros(pagina);
+    await pagina.goto(`${site()}/pt/`);
+    await expect(abertura(pagina)).toBeHidden();
+    await pagina.evaluate((top) => scrollTo({ top, behavior: 'instant' }), rolagem);
+    await expect.poll(() => pagina.evaluate(() => scrollY)).toBe(rolagem);
+    await pagina.reload();
+    await expect(abertura(pagina)).toBeHidden();
+    return pagina.evaluate(() => (window as unknown as { quadros: Quadro[] }).quadros);
+  }
+
+  test('recarregar longe do topo não mostra a abertura por cima da seção', async ({ page }) => {
+    const quadros = await recarregarEm(page, 4000);
+
+    const naSecao = quadros.filter(({ rolagem }) => rolagem > 2000);
+    expect(naSecao.length, 'o navegador devolveu a rolagem').toBeGreaterThan(0);
+    expect(naSecao.filter(({ coberta }) => coberta)).toEqual([]);
+  });
+
+  test('controle: recarregar no alto mostra a abertura', async ({ page }) => {
+    const quadros = await recarregarEm(page, 0);
+
+    expect(quadros.filter(({ coberta }) => coberta).length).toBeGreaterThan(0);
+  });
+
+  test('com o alto ainda à vista, a abertura fica nele, e um toque a fecha', async ({ page }) => {
+    await reabrir(page);
+    await page.evaluate(() => scrollTo({ top: 200, behavior: 'instant' }));
+    await expect.poll(async () => (await caixaDe(abertura(page))).y).toBe(-200);
+
+    await page.mouse.click(180, 40);
+
+    // Sem o toque, ela levaria 13 s.
+    await expect(abertura(page)).toBeHidden({ timeout: 2000 });
+  });
+
   test('os bots dão a volta, e os olhos seguem o ponteiro', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await expect(abertura(page)).toBeHidden();
