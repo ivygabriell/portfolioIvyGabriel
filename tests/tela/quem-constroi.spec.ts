@@ -375,7 +375,7 @@ test.describe('a queda', () => {
     }
   });
 
-  // A caixa da última letra é maior que a tinta dela: com a obra a 2 unidades da borda da direita,
+  // A caixa da última letra é maior que a tinta dela: com a obra a 2,2 unidades da borda da direita,
   // em vez da margem inteira, a caixa passa da tela.
   const LARGURA_DO_CONTROLE = { celular: 1000, tablet: 1440, desktop: 1280 };
 
@@ -387,7 +387,7 @@ test.describe('a queda', () => {
     await acrescentarRegra(page, '.quem-constroi { overflow-x: visible !important }');
     await acrescentarRegra(
       page,
-      '.quem-constroi { padding-inline: calc(100% - 95.75 * var(--u)) calc(2 * var(--u)) !important }',
+      '.quem-constroi { padding-inline: calc(100% - 95.95 * var(--u)) calc(2.2 * var(--u)) !important }',
     );
 
     const { deitaram, sobra, rolou, cortada } = await acompanharAQueda(page);
