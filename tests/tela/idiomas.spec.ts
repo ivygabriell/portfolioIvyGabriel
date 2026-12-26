@@ -219,6 +219,14 @@ const alturaNaTela = (pagina: Page, id: string) =>
     id,
   );
 
+// O cabeçalho fica no alto, fora da tela: o click() da página escolhe o link sem rolar até ele, como
+// o comando de voz e o leitor de tela. O do Playwright rolaria, e quem está no alto fica no alto.
+const escolherSemRolar = (pagina: Page) =>
+  pagina
+    .getByRole('banner')
+    .getByRole('link', { name: 'English' })
+    .evaluate((link: HTMLAnchorElement) => link.click());
+
 test.describe('trocar o idioma mantém a seção (R-02)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 300 });
@@ -228,8 +236,9 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     page,
   }) => {
     await page.goto(`${site()}/pt/#projetos`);
+    await expect(page.getByRole('heading', { name: 'Projetos' })).toBeInViewport();
 
-    await page.getByRole('banner').getByRole('link', { name: 'English' }).click();
+    await escolherSemRolar(page);
 
     await expect(page).toHaveURL(`${site()}/en/#projetos`);
     await afirmarASecaoNaTela(page, 'projetos', 'Projects');
@@ -340,18 +349,215 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await expect(afirmarASecaoNaTela(page, 'nao-existe', 'Projects')).rejects.toThrow();
   });
 
+  // Os Projetos, e não uma seção abaixo deles: eles encolhem ao carregar e mudam a chegada (#250).
   test('acompanha a seção escolhida depois de abrir a página', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await page.evaluate(() => {
-      location.hash = '#habilidades';
+      location.hash = '#projetos';
     });
     const link = page.getByRole('banner').getByRole('link', { name: 'English' });
     // O hashchange chega numa tarefa à parte: espera o link acompanhar antes de clicar.
-    await expect(link).toHaveAttribute('href', '/en/#habilidades');
+    await expect(link).toHaveAttribute('href', '/en/#projetos');
+    // Com a página ainda andando, valeria a seção por onde ela passa.
+    await expect(page.getByRole('heading', { name: 'Projetos' })).toBeInViewport();
 
+    await escolherSemRolar(page);
+
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
+  });
+});
+
+// O que a pessoa faz: escolhe a seção no menu, rola com a roda e troca de idioma ou recarrega.
+test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
+  const rolagem = (pagina: Page) => pagina.evaluate(() => Math.round(scrollY));
+
+  /** Espera a página parar: a mesma rolagem por 300 ms. O WebKit só a guarda para a recarga depois. */
+  async function esperarParar(pagina: Page): Promise<void> {
+    let antes = NaN;
+    await expect
+      .poll(
+        async () => {
+          const agora = await rolagem(pagina);
+          const parou = agora === antes;
+          antes = agora;
+          return parou;
+        },
+        { intervals: [300] },
+      )
+      .toBe(true);
+  }
+
+  // Abaixo de 1000 px, a lista fica atrás do botão, que só existe com a ilha montada.
+  // Sempre aos Projetos: eles encolhem ao montar, e a chegada às seções de baixo varia (#250).
+  async function irAosProjetos(pagina: Page): Promise<void> {
+    const cabecalho = pagina.getByRole('banner');
+    if ((pagina.viewportSize()?.width ?? 0) < 1000)
+      await cabecalho.getByRole('button', { name: 'Menu' }).click();
+    await cabecalho.getByRole('link', { name: 'Projetos' }).click();
+    await expect(pagina).toHaveURL(`${site()}/pt/#projetos`);
+    await expect.poll(() => alturaNaTela(pagina, 'projetos'), 'chegou à seção').toBe(32);
+    await esperarParar(pagina);
+  }
+
+  async function girarARoda(pagina: Page, quanto: number): Promise<void> {
+    const { width, height } = pagina.viewportSize() ?? { width: 0, height: 0 };
+    const antes = await rolagem(pagina);
+    await pagina.mouse.move(width / 2, height / 2);
+    await pagina.mouse.wheel(0, quanto);
+    await expect.poll(() => rolagem(pagina), 'a roda rolou').not.toBe(antes);
+    await esperarParar(pagina);
+  }
+
+  // A página muda de altura no caminho, e o fim dela também: gira até o link dizer que chegou.
+  async function rolarAteOFim(pagina: Page): Promise<void> {
+    const link = pagina.getByRole('contentinfo').getByRole('link', { name: 'English' });
+    await expect
+      .poll(
+        async () => {
+          await pagina.mouse.wheel(0, 30_000);
+          await esperarParar(pagina);
+          return link.getAttribute('href');
+        },
+        { timeout: 15_000 },
+      )
+      .toBe('/en/#contato');
+  }
+
+  // O site conta quadros para saber que a página parou: numa máquina lenta, ele pode demorar mais que o
+  // esperarParar. Quem prova que ele já viu é o link.
+  async function trocar(pagina: Page, onde: 'banner' | 'contentinfo', destino: string) {
+    const link = pagina.getByRole(onde).getByRole('link', { name: 'English' });
+    await expect(link).toHaveAttribute('href', destino);
     await link.click();
+  }
 
-    await expect(page).toHaveURL(`${site()}/en/#habilidades`);
+  test('quem foi a uma seção e voltou ao alto fica no alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await girarARoda(page, -30_000);
+    expect(await rolagem(page)).toBe(0);
+
+    await trocar(page, 'banner', '/en/');
+
+    await expect(page).toHaveURL(`${site()}/en/`);
+    await page.waitForLoadState('load');
+    await esperarParar(page);
+    expect(await rolagem(page)).toBe(0);
+  });
+
+  // O cabeçalho aparece antes de a página parar, e o clique não espera.
+  test('quem voltou ao alto e clicou na hora fica no alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await rolarAteOFim(page);
+    const link = page.getByRole('banner').getByRole('link', { name: 'English' });
+
+    await link.evaluate((este: HTMLAnchorElement) => {
+      scrollTo({ top: 0, behavior: 'instant' });
+      este.click();
+    });
+
+    await expect(page).toHaveURL(`${site()}/en/`);
+  });
+
+  test('no meio de uma seção, sem âncora no endereço, chega ao começo dela', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await girarARoda(page, 400);
+    await expect(page).toHaveURL(`${site()}/pt/`);
+
+    await escolherSemRolar(page);
+
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
+    await afirmarASecaoNaTela(page, 'projetos', 'Projects');
+  });
+
+  test('no rodapé, quem só rolou a página chega ao Contato', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await rolarAteOFim(page);
+
+    await trocar(page, 'contentinfo', '/en/#contato');
+
+    await expect(page).toHaveURL(`${site()}/en/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contact');
+  });
+
+  test('no rodapé, quem veio dos Projetos chega ao Contato', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await rolarAteOFim(page);
+
+    await trocar(page, 'contentinfo', '/en/#contato');
+
+    await expect(page).toHaveURL(`${site()}/en/#contato`);
+    await afirmarASecaoNaTela(page, 'contato', 'Contact');
+  });
+
+  // Nos Projetos: mais abaixo, a recarga ainda sai do lugar por outro motivo, a altura desta seção, que
+  // muda quando a ilha dela monta.
+  test('recarregar deixa a pessoa onde estava', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await girarARoda(page, 400);
+    const antes = await rolagem(page);
+    expect(await alturaNaTela(page, 'projetos'), 'longe da âncora').toBeLessThan(-100);
+    await expect(page).toHaveURL(`${site()}/pt/`);
+
+    await page.reload();
+    await expect.poll(() => rolagem(page), 'o navegador devolveu a rolagem').toBe(antes);
+    await esperarParar(page);
+
+    expect(await rolagem(page)).toBe(antes);
+  });
+
+  test('a seção que continua no lugar continua no endereço', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+
+    await page.reload();
+    await esperarParar(page);
+
+    await expect(page).toHaveURL(`${site()}/pt/#projetos`);
+    expect(await alturaNaTela(page, 'projetos')).toBe(32);
+  });
+
+  test('a seção sai do endereço sem mexer na página, e o Voltar leva ao alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    const entradas = await page.evaluate(() => history.length);
+    await girarARoda(page, 400);
+    const depois = await rolagem(page);
+
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    expect(await page.evaluate(() => history.length)).toBe(entradas);
+    expect(await rolagem(page)).toBe(depois);
+
+    await page.goBack();
+    // Ao alto, e não a 0: o clique no menu já pode ter rolado a página uns pixels.
+    await expect(page.getByRole('banner'), 'o Voltar').toBeInViewport({ ratio: 0.5 });
+    await page.goForward();
+    await expect.poll(() => rolagem(page), 'o Avançar').toBe(depois);
+  });
+
+  test('o menu leva de novo à mesma seção', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await girarARoda(page, -30_000);
+
+    await irAosProjetos(page);
+  });
+
+  test('quem chegou com #contato e rolou até o alto não vê a abertura', async ({ page }) => {
+    await page.goto(`${site()}/pt/#contato`);
+    await expect.poll(() => alturaNaTela(page, 'contato')).toBe(32);
+
+    await girarARoda(page, -30_000);
+
+    await expect(page).toHaveURL(`${site()}/pt/`);
+    // Pelo fim da animação: escondida ela fica também depois de passar inteira.
+    const fim = await page
+      .locator('.topo-abertura')
+      .evaluate((tela) => Number(tela.getAnimations()[0]?.effect?.getComputedTiming().endTime));
+    expect(fim, 'a abertura acaba antes de começar').toBeLessThanOrEqual(0);
   });
 });
 
