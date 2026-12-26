@@ -78,7 +78,10 @@ async function ondeEsta(pagina: Page): Promise<string> {
   const medida = pagina.evaluate((secao) => {
     const topoDe = (seletor: string) =>
       Math.round(document.querySelector(seletor)?.getBoundingClientRect().top ?? NaN);
-    const ilhas = [...document.querySelectorAll<HTMLElement>('[data-ilha]')];
+    // O menu fica de fora: não é do carregador, e nunca diz que montou.
+    const ilhas = [
+      ...document.querySelectorAll<HTMLElement>('[data-ilha]:not([data-ilha="menu"])'),
+    ];
     return {
       rolagem: Math.round(window.scrollY),
       tela: window.innerHeight,
