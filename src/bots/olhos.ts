@@ -86,10 +86,12 @@ let pessoa: Ponto | Element | undefined;
 let ponteiro: Ponto | undefined;
 
 function aoApontar({ type, clientX: x, clientY: y }: PointerEvent) {
-  // Quando a página rola, o Safari repete o pointermove com o ponteiro parado: não foi a pessoa.
-  if (type === 'pointermove' && ponteiro?.x === x && ponteiro.y === y) return;
+  const antes = ponteiro;
   ponteiro = { x, y };
-  pessoa = ponteiro;
+  // Quando a página rola, o Safari repete o pointermove com o ponteiro parado. Por isso ele só conta
+  // se o lugar mudou. O primeiro ainda não diz se mudou: só vale se não há mais ninguém para olhar.
+  const andou = antes && (antes.x !== x || antes.y !== y);
+  if (type === 'pointerdown' || andou || !pessoa) pessoa = ponteiro;
 }
 function aoReceberOFoco({ target }: FocusEvent) {
   if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;

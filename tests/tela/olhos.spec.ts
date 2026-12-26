@@ -78,29 +78,34 @@ test('a seção que entra na tela pelo foco do teclado olha para ele, e não par
   page,
   browserName,
 }) => {
-  // Numa tela mais alta, Quem constrói não sai dela em Projetos.
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 640 });
+  // Baixa o bastante para o Ecossistema, que não tem bots, ocupar a tela sozinho.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 480 });
   await page.goto(`${enderecoDe('previa')}/pt/`);
+  const ecossistema = page.locator('section[aria-labelledby="ecossistema"]');
   const obra = page.locator('section[aria-labelledby="quem-constroi"]');
   const derrubar = obra.getByRole('button');
 
   // 1. O ponteiro no alto da tela, com os bots nela: os olhos vão para cima.
+  // O botão só existe depois que o código da seção chega.
   await obra.evaluate((secao) => secao.scrollIntoView({ behavior: 'instant' }));
   await expect(derrubar).toBeVisible();
+  await derrubar.evaluate((botao) => botao.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await page.mouse.move(9, 9);
   await page.mouse.move(5, 5);
   await expect.poll(() => paraBaixo(page), 'olham para o ponteiro').toBeLessThan(-0.05);
 
-  // 2. No último link de Projetos, nenhuma seção com bots está na tela.
-  await page
-    .locator('section[aria-labelledby="projetos"] a')
-    .last()
-    .evaluate((link: HTMLElement) => {
-      link.scrollIntoView({ behavior: 'instant' });
-      link.focus({ preventScroll: true });
+  // 2. No Ecossistema, nenhuma seção com bots está na tela: a de cima está fora, e os olhos da de baixo
+  // param, de frente. Quando a rolagem acaba, Projetos pode fechar e mudar tudo de lugar: rola de novo.
+  await expect(async () => {
+    await ecossistema.evaluate((secao) => {
+      const { top, height } = secao.getBoundingClientRect();
+      scrollBy({ top: top + (height - innerHeight) / 2, behavior: 'instant' });
     });
-  await expect
-    .poll(async () => Math.abs(await paraBaixo(page)), 'controle: a seção saiu, e os olhos pararam')
-    .toBeLessThan(0.01);
+    expect(await page.locator('.projetos-lista[data-anima]').count(), 'Projetos na tela').toBe(0);
+    expect(Math.abs(await paraBaixo(page)), 'olhos de frente').toBeLessThan(0.01);
+  }).toPass({ timeout: 10_000 });
+  // O clique no texto diz de onde o Tab sai.
+  await ecossistema.locator('p').first().click();
 
   // 3. O Tab leva ao botão da seção, que fica embaixo dos bots. No Safari, é com Option que ele passa
   // pelos links e botões.

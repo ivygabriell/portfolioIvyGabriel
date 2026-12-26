@@ -357,6 +357,7 @@ describe('os olhos na página', () => {
         rerender(<DuasCenas primeira={false} segunda={false} />);
 
         focarNoLink();
+        apontar('pointermove', 100, -990);
         apontar('pointermove', 100, -1000);
         rerender(<DuasCenas primeira={false} segunda />);
         passar(1000);
@@ -402,6 +403,21 @@ describe('os olhos na página', () => {
     passar(1000);
 
     expect(direito().y).toBeGreaterThan(110);
+  });
+
+  // O ponteiro pode ter se mexido antes de haver ouvinte: o primeiro aviso não diz se ele andou agora.
+  it('o primeiro pointermove não ganha do foco, e o seguinte, em outro lugar, ganha', () => {
+    render(<Cena ativos />);
+    focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+
+    apontar('pointermove', 100, -1000);
+    passar(1000);
+    expect(direito().y).toBeGreaterThan(110);
+
+    apontar('pointermove', 100, -990);
+    passar(1000);
+    expect(direito().y).toBeLessThan(90);
   });
 
   it('o clique sem mexer o ponteiro ganha do foco', () => {
