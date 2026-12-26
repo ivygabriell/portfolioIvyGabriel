@@ -2,8 +2,6 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra tudo: falta o `ecossistema`. A seção que o usa vem numa próxima tarefa.
-
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
 ## Onde fica cada coisa
@@ -283,6 +281,7 @@ ecossistema: {
 
 - **Se copiar o exemplo**, troque cada `projeto` pelo nome de um arquivo seu: `projeto-do-metodo` não existe em `conteudo/projetos/`.
 - **Para a seção aparecer**, o caminho precisa de pelo menos dois projetos. O do método não conta. Com menos, a seção some, e o build passa.
+- **O mapa tem lugar para dois ou três projetos** no caminho, mais o do método. Com quatro ou mais, a seção mostra só a lista das frases, inteira, sem o mapa e sem o movimento.
 - **Para tirar a seção**, apague o `ecossistema` inteiro.
 - **Antes de apagar ou renomear um projeto**, veja se ele é uma parada: o build falha enquanto o nome antigo estiver na lista.
 
