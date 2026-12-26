@@ -17,7 +17,7 @@ export interface Janela {
   cancelAnimationFrame: (pedido: number) => void;
 }
 
-// Com tantos quadros seguidos sem rolagem, a página parou. Em quadros, e não em ms: uma ilha que monta
+// Com tantos quadros seguidos sem rolagem (167 ms a 60 Hz), a página parou. Em quadros, e não em ms: uma ilha que monta
 // no meio do caminho atrasa os dois juntos. O Safari só tem o scrollend desde a versão 26.2.
 const PAROU = 10;
 // Em px: até aqui, quem saiu do lugar foi a página, que muda de altura quando uma ilha monta.
@@ -33,7 +33,10 @@ export function iniciar(documento: Document, janela: Janela): void {
   }
 
   const links = [...documento.querySelectorAll<HTMLAnchorElement>('a[data-trocar-idioma]')];
+  let apontada = '';
   const apontar = (ancora: string) => {
+    if (ancora === apontada) return;
+    apontada = ancora;
     for (const link of links)
       link.setAttribute('href', comASecao(link.getAttribute('href') ?? '', ancora));
   };
@@ -55,17 +58,18 @@ export function iniciar(documento: Document, janela: Janela): void {
   let chegada: number | undefined;
   function aoParar(): void {
     const { hash, href } = janela.location;
+    const id = hash.slice(1);
     const vista = secaoAVista();
-    if (ehAncora(hash)) {
-      const id = hash.slice(1);
+    const lugar = titulo(id);
+    // A âncora de uma seção que esta página não tem fica no endereço.
+    if (ehAncora(hash) && lugar) {
       const alto = altoDaSecao(id);
-      const { top = NaN } = titulo(id) ?? {};
-      const chegou = id === vista || (top >= 0 && top < janela.innerHeight);
+      const chegou = lugar.top >= 0 && lugar.top < janela.innerHeight;
       chegada ??= chegou ? alto : NaN;
       if (Math.abs(alto - chegada) <= FOLGA) return;
       janela.history.replaceState(janela.history.state, '', href.slice(0, -hash.length));
     }
-    apontar(`#${vista ?? ''}`);
+    apontar(vista ? `#${vista}` : '');
   }
 
   let quadro = 0;
@@ -86,6 +90,8 @@ export function iniciar(documento: Document, janela: Janela): void {
   if (janela.location.hash) irParaAAncora();
   janela.addEventListener('hashchange', irParaAAncora);
   janela.addEventListener('scroll', esperarParar);
+  // Quem clica com a página ainda andando.
+  for (const link of links) link.addEventListener('click', aoParar);
 }
 
 iniciar(document, window);

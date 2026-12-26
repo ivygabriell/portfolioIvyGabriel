@@ -307,12 +307,25 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(link.getAttribute('href')).toBe('/en/');
   });
 
-  it('a página que para no meio da seção também chegou', () => {
+  it('quem segue rolando e só para no meio da seção tira a âncora do endereço', () => {
     const j = abrir('#projetos');
 
     rolarAte(j, 1200);
 
-    expect(j.location.hash).toBe('#projetos');
+    expect(j.location.hash).toBe('');
+    expect(link.getAttribute('href')).toBe('/en/#projetos');
+  });
+
+  it('o clique antes de a página parar leva ao que se vê', () => {
+    const j = abrir();
+    rolarAte(j, 2700);
+    rolagem = 0;
+    j.rolar();
+
+    link.addEventListener('click', (evento) => evento.preventDefault());
+    link.click();
+
+    expect(link.getAttribute('href')).toBe('/en/');
   });
 
   it('a página que muda um pouco de altura não tira a âncora', () => {
@@ -369,6 +382,14 @@ describe('depois de a página rolar (#247 e #239)', () => {
     rolarAte(j, 0);
 
     expect(j.history.state).toEqual({ de: 'antes' });
+  });
+
+  it('a âncora de uma seção que a página não tem fica no endereço', () => {
+    const j = abrir('#experiencia');
+
+    rolarAte(j, 1500);
+
+    expect(j.location.hash).toBe('#experiencia');
   });
 
   it('a âncora que não é de seção fica no endereço', () => {

@@ -351,15 +351,17 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
   test('acompanha a seção escolhida depois de abrir a página', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await page.evaluate(() => {
-      location.hash = '#habilidades';
+      location.hash = '#projetos';
     });
     const link = page.getByRole('banner').getByRole('link', { name: 'English' });
     // O hashchange chega numa tarefa à parte: espera o link acompanhar antes de clicar.
-    await expect(link).toHaveAttribute('href', '/en/#habilidades');
+    await expect(link).toHaveAttribute('href', '/en/#projetos');
+    // Com a página ainda andando, valeria a seção por onde ela passa.
+    await expect(page.getByRole('heading', { name: 'Projetos' })).toBeInViewport();
 
     await escolherSemRolar(page);
 
-    await expect(page).toHaveURL(`${site()}/en/#habilidades`);
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
   });
 });
 
@@ -430,6 +432,21 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await page.waitForLoadState('load');
     await esperarParar(page);
     expect(await rolagem(page)).toBe(0);
+  });
+
+  // O cabeçalho aparece antes de a página parar, e o clique não espera.
+  test('quem voltou ao alto e clicou na hora fica no alto', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await girarARoda(page, 30_000);
+    const link = page.getByRole('banner').getByRole('link', { name: 'English' });
+    await expect(link).toHaveAttribute('href', '/en/#contato');
+
+    await link.evaluate((este: HTMLAnchorElement) => {
+      scrollTo({ top: 0, behavior: 'instant' });
+      este.click();
+    });
+
+    await expect(page).toHaveURL(`${site()}/en/`);
   });
 
   test('no meio de uma seção, sem âncora no endereço, chega ao começo dela', async ({ page }) => {
