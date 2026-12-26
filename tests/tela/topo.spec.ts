@@ -591,11 +591,11 @@ test.describe('movimento (R-36)', () => {
     await expect(abertura(page)).toBeHidden();
   });
 
-  // Em cada quadro da carga: onde a página está, e se a abertura cobre o meio da tela. O navegador
-  // devolve a rolagem numa hora diferente em cada motor, e a abertura dura pouco: só assim se vê
-  // tudo o que apareceu (#243).
+  // Em cada quadro da carga: onde a página está, se a abertura ainda corre e se ela cobre o meio da
+  // tela. A abertura dura pouco: só assim se vê tudo o que apareceu (#243).
   interface Quadro {
     rolagem: number;
+    correndo: boolean;
     coberta: boolean;
   }
   const anotarQuadros = (pagina: Page) =>
@@ -604,8 +604,13 @@ test.describe('movimento (R-36)', () => {
       Object.assign(window, { quadros });
       requestAnimationFrame(function anotar() {
         const noMeio = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        const animacao = document.querySelector('.topo-abertura')?.getAnimations()[0];
         if (noMeio)
-          quadros.push({ rolagem: scrollY, coberta: noMeio.closest('.topo-abertura') !== null });
+          quadros.push({
+            rolagem: scrollY,
+            correndo: animacao?.playState === 'running',
+            coberta: noMeio.closest('.topo-abertura') !== null,
+          });
         requestAnimationFrame(anotar);
       });
     });
@@ -620,16 +625,14 @@ test.describe('movimento (R-36)', () => {
     expect(await pagina.evaluate(() => scrollY)).toBe(rolagem);
     await pagina.reload();
     await expect(abertura(pagina)).toBeHidden();
-    // Numa máquina lenta, a rolagem pode voltar só depois disso.
-    await expect.poll(() => pagina.evaluate(() => scrollY)).toBeGreaterThanOrEqual(rolagem / 2);
     return pagina.evaluate(() => (window as unknown as { quadros: Quadro[] }).quadros);
   }
 
   test('recarregar longe do topo não mostra a abertura por cima da seção', async ({ page }) => {
     const quadros = await recarregarEm(page, 4000);
 
-    const naSecao = quadros.filter(({ rolagem }) => rolagem > 2000);
-    expect(naSecao.length, 'o navegador devolveu a rolagem').toBeGreaterThan(0);
+    const naSecao = quadros.filter(({ rolagem, correndo }) => rolagem > 2000 && correndo);
+    expect(naSecao.length, 'a rolagem voltou com a abertura correndo').toBeGreaterThan(0);
     expect(naSecao.filter(({ coberta }) => coberta)).toEqual([]);
   });
 
@@ -639,15 +642,32 @@ test.describe('movimento (R-36)', () => {
     expect(quadros.filter(({ coberta }) => coberta).length).toBeGreaterThan(0);
   });
 
-  test('com o alto ainda à vista, a abertura fica nele, e um toque a fecha', async ({ page }) => {
-    await reabrir(page);
-    await page.evaluate(() => scrollTo({ top: 200, behavior: 'instant' }));
-    await expect.poll(async () => (await caixaDe(abertura(page))).y).toBe(-200);
+  for (const [gesto, fazer] of [
+    ['um toque', (pagina: Page) => pagina.mouse.click(180, 40)],
+    // O Shift não rola a página.
+    ['uma tecla', (pagina: Page) => pagina.keyboard.press('Shift')],
+  ] as const)
+    test(`com o alto ainda à vista, a abertura fica nele, e ${gesto} a fecha`, async ({ page }) => {
+      await reabrir(page);
+      await page.evaluate(() => scrollTo({ top: 200, behavior: 'instant' }));
+      await expect.poll(async () => (await caixaDe(abertura(page))).y).toBe(-200);
 
-    await page.mouse.click(180, 40);
+      await fazer(page);
 
-    // Sem o toque, ela levaria 13 s.
-    await expect(abertura(page)).toBeHidden({ timeout: 2000 });
+      // Sem o gesto, ela levaria 13 s.
+      await expect(abertura(page)).toBeHidden({ timeout: 2000 });
+    });
+
+  test('com a página um pouco rolada, os bots não param', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(page.locator('.topo-cena[data-anima]')).toHaveCount(1);
+
+    await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+    // O aviso de que a cena saiu da tela levaria um ou dois quadros.
+    await page.waitForTimeout(300);
+
+    await expect(page.locator('.topo-cena')).toBeInViewport();
+    expect(await page.locator('.topo-cena[data-anima]').count()).toBe(1);
   });
 
   test('os bots dão a volta, e os olhos seguem o ponteiro', async ({ page }) => {
