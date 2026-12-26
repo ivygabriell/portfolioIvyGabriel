@@ -4,14 +4,13 @@ import type { Textos } from './tipos';
 // O número por extenso; de 11 em diante, em algarismos.
 const NUMEROS = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
 
-/**
- * A frase da abertura dos projetos (R-03). A lista "pagamento, risco e banco" só vale com os três
- * projetos dela.
- */
-function aberturaDosProjetos(quantos: number): string {
-  if (quantos === 1) return 'Um projeto de sistema financeiro.';
-  const areas = quantos === 3 ? ': pagamento, risco e banco' : '';
-  return `${NUMEROS[quantos - 1] ?? quantos} projetos que formam um sistema financeiro${areas}.`;
+/** A frase da abertura dos projetos (R-03). */
+function aberturaDosProjetos(quantos: number, comMetodo: boolean): string {
+  const projetos =
+    quantos === 1
+      ? 'Um projeto de sistema financeiro'
+      : `${NUMEROS[quantos - 1] ?? quantos} projetos que formam um sistema financeiro`;
+  return comMetodo ? `${projetos}, e o método com que eu construo.` : `${projetos}.`;
 }
 
 export const pt: Textos = {
@@ -29,7 +28,11 @@ export const pt: Textos = {
   cabecalho: { aberto: 'Aberto a vagas' },
   idioma: { rotulo: 'Idioma' },
   menu: { rotulo: 'Seções', fechar: 'Fechar' },
-  topo: { curriculo: 'Currículo (PDF)' },
+  topo: {
+    curriculo: 'Currículo (PDF)',
+    avatar: 'avatar a\u00a0definir',
+    foto: (nome) => `Foto de ${nome}`,
+  },
   projetos: {
     abertura: aberturaDosProjetos,
     estados: {
@@ -38,30 +41,36 @@ export const pt: Textos = {
       concluido: 'Concluído',
       arquivado: 'Arquivado',
     },
-    cliente: 'Cliente',
-    detalhes: 'Detalhes',
     codigo: 'Código',
+    codigoEmBreve: 'Código em breve',
     demonstracao: 'Demonstração',
-    semDemonstracao: 'Sem demonstração online',
     doProjeto: (titulo) => `de ${titulo}`,
     tecnologias: 'Tecnologias',
-    tecnologiasPlanejadas: 'Tecnologias planejadas',
     planejada: 'planejada',
   },
+  quemConstroi: { derrubar: 'Derrubar letras' },
   habilidades: {
     abertura: 'As peças com que eu construo.',
-    contagem: (quantos) => (quantos === 1 ? '1 item' : `${quantos} itens`),
-    rede: 'ligados em rede',
+    categorias: 'Categorias',
+    baguncar: 'Bagunçar',
+    montar: 'Montar tudo',
+  },
+  experiencia: {
+    abertura: (quantas, aoMesmoTempo) =>
+      `${NUMEROS[quantas - 1] ?? quantas} ${quantas === 1 ? 'trabalho' : 'trabalhos'}${aoMesmoTempo ? ', ao mesmo tempo' : ''}.`,
+    clt: 'CLT',
+    atual: 'atual',
+    desde: (inicio) => `desde ${inicio}`,
+    entre: (inicio, fim) => `${inicio} a ${fim}`,
   },
   sobre: {
-    acessos: 'Acessos liberados',
-    liberado: 'liberado',
+    frase: 'Acesso liberado.',
     ordinal: (colocacao) => `${colocacao}º`,
     lugar: 'lugar',
-    verPost: 'Ver o post',
+    verPost: 'Ver a publicação',
     sobreOPremio: 'sobre o prêmio',
     horas: (quantas) =>
-      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos`,
+      `${quantas.toLocaleString('pt-BR')} ${quantas === 1 ? 'hora' : 'horas'} de cursos.`,
   },
   contato: {
     abertura: 'Vamos conversar sobre uma vaga?',

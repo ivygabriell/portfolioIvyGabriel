@@ -53,8 +53,12 @@ describe('o título de cada idioma', () => {
   it('está na página, na descrição e na imagem', () => {
     expect(tituloDoSite(COM_TITULOS, 'pt')).toBe('Pessoa Fictícia · Pessoa Desenvolvedora');
     expect(tituloDoSite(COM_TITULOS, 'en')).toBe('Pessoa Fictícia · Developer');
-    expect(descricaoDoSite(COM_TITULOS, 'pt')).toMatch(/^Pessoa Desenvolvedora · júnior/);
-    expect(descricaoDoSite(COM_TITULOS, 'en')).toMatch(/^Developer · junior/);
+    expect(descricaoDoSite(COM_TITULOS, 'pt')).toBe(
+      'Pessoa Desenvolvedora Frase. Júnior · Java e React · remoto.',
+    );
+    expect(descricaoDoSite(COM_TITULOS, 'en')).toBe(
+      'Developer Sentence. Junior · Java and React · remote.',
+    );
     expect(textosDaImagem(COM_TITULOS, 'pt')[1]).toBe('Pessoa Desenvolvedora');
     expect(textosDaImagem(COM_TITULOS, 'en')[1]).toBe('Developer');
   });

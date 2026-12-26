@@ -1,1 +1,125 @@
-/* O desenho desta seção (R-19), com as classes .certificacoes-*. Vazio até a tarefa dela. */
+/* As certificações em fitas (R-19, design-system.md, "Certificações"), toda em 2D. A cor de cada
+   fita vem da classe do bot dela (Bot.css): --corpo é o fundo, e --olho, o texto. */
+
+/* No celular, a fita passa 8 px da margem de cada lado. */
+.certificacoes {
+  margin: var(--espaco-4) calc(-1 * var(--espaco-2)) 0;
+}
+
+.certificacoes-emissor {
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.certificacoes-emissor + .certificacoes-emissor {
+  margin-top: var(--espaco-6);
+}
+
+.certificacoes-linha-do-emissor {
+  padding-inline: var(--espaco-2);
+  color: var(--texto-secundario);
+}
+
+.certificacoes-fita {
+  position: relative;
+}
+
+/* O recuo da direita é o lugar do bot: o texto nunca passa por baixo dele. O contorno só se vê no
+   alto contraste, que tira o fundo. */
+.certificacoes-tira {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding: var(--espaco-4) 66px 18px 20px;
+  border-radius: var(--raio-4);
+  outline: var(--traco-medio) solid transparent;
+  outline-offset: calc(-1 * var(--traco-medio));
+  background: var(--corpo);
+  color: var(--olho);
+  gap: 6px;
+}
+
+.certificacoes-grupo {
+  font-size: 1.6875rem;
+  font-weight: var(--peso-nome);
+  hyphens: auto;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.certificacoes-temas {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.9em;
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  letter-spacing: -0.025em;
+  line-height: 1.42;
+}
+
+/* No meio da altura, e do tamanho do bot: uma caixa mais alta giraria para fora da tela. */
+.certificacoes-bot {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  height: fit-content;
+  margin-block: auto;
+}
+
+/* Enroladas, à espera de a seção entrar (movimento-das-fitas.ts). Só na tela e com movimento: no
+   papel e para quem pediu menos movimento, as fitas estão sempre abertas. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .certificacoes[data-enroladas] .certificacoes-tira {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .certificacoes[data-enroladas] .certificacoes-bot {
+    visibility: hidden;
+  }
+
+  .certificacoes[data-anima] .certificacoes-fita {
+    cursor: pointer;
+  }
+}
+
+@media (width >= 1000px) {
+  .certificacoes {
+    /* O lado do bot, o mesmo do Bot.css: a fita tem a altura dele. */
+    --bot: calc(9.6 * var(--u));
+
+    margin: calc(1.8 * var(--u)) 0 0;
+  }
+
+  .certificacoes-emissor {
+    gap: var(--u);
+  }
+
+  .certificacoes-emissor + .certificacoes-emissor {
+    margin-top: calc(3 * var(--u));
+  }
+
+  .certificacoes-linha-do-emissor {
+    padding-inline: 0;
+  }
+
+  .certificacoes-tira {
+    box-sizing: border-box;
+    min-height: var(--bot);
+    grid-template-columns: calc(23 * var(--u)) minmax(0, 1fr);
+    align-items: center;
+    padding: var(--u) calc(var(--bot) + 1.6 * var(--u)) var(--u) calc(2.4 * var(--u));
+    border-radius: calc(var(--bot) / 2);
+    gap: calc(2 * var(--u));
+  }
+
+  /* O tamanho do desenho, e nunca menor do que a letra que a pessoa escolheu no navegador. */
+  .certificacoes-grupo {
+    font-size: max(var(--tamanho-6), 3.9 * var(--u));
+  }
+
+  .certificacoes-temas {
+    font-size: max(var(--tamanho-3), 1.72 * var(--u));
+    gap: 0.1em 1.1em;
+    line-height: 1.3;
+  }
+}

@@ -235,6 +235,64 @@ describe('site sem projetos (R-01)', () => {
   });
 });
 
+describe('a foto do retrato (R-01)', () => {
+  let raiz: string;
+  const porAFoto = (texto: string) =>
+    writeFileSync(join(raiz, 'public/midia/retrato.webp'), texto, 'latin1');
+  const WEBP = 'RIFF\0\0\0\0WEBP';
+  // O mesmo HTML que o tests/tela/topo.spec.ts põe na página que o navegador abre: se a Cena.tsx o
+  // mudar, este teste falha, e os dois não ficam diferentes.
+  const NO_HTML = JSON.parse(readFileSync('tests/tela/foto-do-retrato.json', 'utf8')) as {
+    pedidoAntecipado: string;
+    foto: string;
+  };
+
+  beforeEach(() => {
+    raiz = realpathSync(mkdtempSync(join(tmpdir(), 'retrato-')));
+    cpSync(FIXTURES, join(raiz, 'conteudo'), { recursive: true });
+    cpSync(FIXTURES, join(raiz, FIXTURES), { recursive: true });
+    mkdirSync(join(raiz, 'public/midia'), { recursive: true });
+    vi.spyOn(process, 'cwd').mockReturnValue(raiz);
+    vi.stubEnv('CONTEUDO', undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    rmSync(raiz, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['prévia', 'ausente', PREVIA, undefined],
+    ['prévia', 'vazia', PREVIA, ''],
+    ['prévia', 'conteudo', PREVIA, 'conteudo'],
+    ['prévia', 'conteudo/', PREVIA, 'conteudo/'],
+    ['produção', 'ausente', PRODUCAO, undefined],
+  ])('na %s, com a CONTEUDO %s, ela está na página', async (_ambiente, _caso, site, pasta) => {
+    porAFoto(WEBP);
+
+    const html = (await gerarPaginas(site, ARQUIVOS, pasta)).get('pt/index.html');
+
+    expect(html).toContain(NO_HTML.foto);
+    expect(html).toContain(NO_HTML.pedidoAntecipado);
+  });
+
+  it('sem o arquivo, a página não a pede e fica com o marcador', async () => {
+    const html = (await gerarPaginas(PREVIA, ARQUIVOS)).get('pt/index.html');
+
+    expect(html).toContain('class="topo-avatar"');
+    expect(html).not.toContain('/midia/retrato.webp');
+  });
+
+  it('com as fixtures, um arquivo que não serve também para o build', async () => {
+    porAFoto('não é uma imagem');
+
+    await expect(gerarPaginas(PREVIA, ARQUIVOS, FIXTURES)).rejects.toThrow(
+      'public/midia/retrato.webp: não é uma imagem WebP',
+    );
+  });
+});
+
 // A trava da produção (#116): uma CONTEUDO esquecida nas variáveis da hospedagem não publica o
 // conteúdo falso. Vale na produção com um SITE_URL real, isto é, fora do domínio .test, que é
 // reservado (RFC 6761) e só os builds do CI usam. Os endereços daqui são de example.com,

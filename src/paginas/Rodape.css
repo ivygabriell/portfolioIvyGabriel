@@ -1,40 +1,208 @@
-/* O rodapé em HTML simples, até o desenho da identidade nova (issue #195): o nome, o contato, o
-   idioma e a volta ao topo, no fundo do catálogo. */
+/* O rodapé (R-06, design-system.md, "10 · Rodapé"): de um lado, a pessoa e o contato; do outro, o
+   bot sobre "Voltar ao topo". Até 999 px, um embaixo do outro. */
 .rodape {
   display: grid;
-  padding: var(--espaco-8) var(--margem);
+  padding: 30px var(--margem) 26px;
   background: var(--superficie-recuo);
-  gap: var(--espaco-6);
-  justify-items: start;
+  gap: var(--espaco-3);
 }
 
 .rodape-pessoa {
-  font-size: var(--tamanho-6);
-  font-weight: var(--peso-titulo);
+  min-width: 0;
+}
+
+/* O nome e o "Voltar ao topo" são letra de composição: crescem com a tela, e não com a do texto. */
+.rodape-nome {
+  font-size: min(13vw, 76px);
+  font-weight: var(--peso-nome);
   letter-spacing: -0.045em;
-  line-height: 1.1;
-  overflow-wrap: break-word;
+  line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .rodape-titulo {
-  margin-top: var(--espaco-2);
+  margin-top: min(2.1vw, 12px);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-medio);
 }
 
-.rodape-links {
+.rodape-contato {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--espaco-6);
+  margin-top: 10px;
+  /* Quando a lista quebra, o anel de foco de um link não encosta no de baixo. */
+  gap: 14px 22px;
 }
 
-.rodape-topo::after {
-  content: ' ↑';
-  content: ' ↑' / '';
+.rodape-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  text-decoration: none;
+  text-decoration-thickness: var(--traco-medio);
+  text-underline-offset: 0.25em;
   white-space: pre;
+}
+
+@media (hover: hover) {
+  .rodape-link:hover {
+    text-decoration-line: underline;
+  }
+}
+
+/* O círculo do idioma atual sai um pouco da margem, para a sigla se alinhar ao texto de cima. */
+.rodape-idioma {
+  margin-top: 14px;
+  margin-left: -6px;
+}
+
+.rodape-topo {
+  display: grid;
+  justify-items: center;
+  text-decoration: none;
+}
+
+/* O chão onde o bot fica. A altura tem lugar para o pulinho: nada em volta sai do lugar. Numa janela
+   baixa, como a do celular deitado, os dois encolhem, e o link cabe inteiro com o anel do foco. */
+.rodape-pista {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  height: min(48vw, 300px, 56svh);
+  align-items: end;
+  border-bottom: 6px solid var(--borda-forte);
+  justify-items: center;
+}
+
+/* Para onde o bot olha quando não há ninguém para olhar: acima dele. */
+.rodape-ceu {
+  position: absolute;
+  bottom: 160%;
+  left: 50%;
+}
+
+/* O bot muda de forma sem sair do chão. */
+.rodape-bot svg {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rodape-bot svg {
+    transition: transform var(--duracao-toque) var(--curva-saida);
+  }
+
+  /* O primeiro espera quem chega ver o bot parado. */
+  .rodape-topo[data-pulando='true'] svg {
+    animation: rodape-pulinho var(--duracao-rodape-intervalo) 900ms infinite;
+  }
+
+  /* Com o ponteiro ou o foco no link, os pulinhos param, e o bot se prepara. */
+  .rodape-topo:focus-visible svg {
+    animation: none;
+    transform: scale(1.1, 0.84);
+  }
+
+  .rodape-topo[data-fase='abaixa'] svg {
+    transform: scale(1.22, 0.66);
+  }
+
+  .rodape-topo[data-fase='voa'] svg {
+    transform: scale(0.92, 1.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .rodape-topo:not([data-fase='abaixa'], [data-fase='voa']):hover svg {
+    animation: none;
+    transform: scale(1.1, 0.84);
+  }
+}
+
+/* Na subida, o bot sai do rodapé e acompanha a tela, por cima de tudo. As duas medidas vêm do
+   decolagem.ts, a cada quadro. */
+.rodape-topo[data-fase='voa'] .rodape-bot {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: var(--rodape-x);
+  pointer-events: none;
+  translate: 0 var(--rodape-y);
+}
+
+/* O pulinho dura 640 ms dos 2,3 s da volta: abaixa, salta, amassa e para. */
+@keyframes rodape-pulinho {
+  0%,
+  28%,
+  100% {
+    transform: none;
+  }
+
+  5.6% {
+    transform: scale(1.1, 0.84);
+  }
+
+  14.5% {
+    transform: translateY(-17%) scale(0.96, 1.05);
+  }
+
+  23% {
+    transform: scale(1.08, 0.88);
+  }
+}
+
+.rodape-voltar {
+  margin-top: var(--espaco-3);
+  font-size: min(11vw, 68px);
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  text-align: center;
 }
 
 @media (width >= 1000px) {
   .rodape {
-    align-items: start;
-    grid-template-columns: 1fr auto auto auto;
+    align-items: end;
+    padding-block: calc(3.4 * var(--u)) calc(3 * var(--u));
+    gap: calc(4 * var(--u));
+    grid-template-columns: 1fr auto;
+  }
+
+  .rodape-nome {
+    font-size: calc(5.6 * var(--u));
+  }
+
+  .rodape-titulo {
+    margin-top: calc(0.9 * var(--u));
+  }
+
+  .rodape-titulo,
+  .rodape-link {
+    font-size: clamp(var(--tamanho-3), 1.4 * var(--u), 1.25rem);
+  }
+
+  .rodape-contato {
+    margin-top: calc(1.7 * var(--u));
+    column-gap: calc(2 * var(--u));
+  }
+
+  .rodape-idioma {
+    margin-top: calc(1.7 * var(--u));
+  }
+
+  .rodape-topo {
+    min-width: calc(36 * var(--u));
+  }
+
+  .rodape-pista {
+    height: min(21 * var(--u), 56svh);
+    border-bottom-width: calc(0.7 * var(--u));
+  }
+
+  .rodape-voltar {
+    margin-top: calc(1.2 * var(--u));
+    font-size: calc(5 * var(--u));
   }
 }

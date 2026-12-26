@@ -309,6 +309,8 @@ for (const comJavaScript of [true, false]) {
 test('controle: uma linha à vista basta sem script, e o alvo todo escondido ou só com uma beirada falha', async ({
   page,
 }) => {
+  // A subida do contato mudaria o e-mail de lugar no meio da medida.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await abrirComAIlha(page);
   await page.setViewportSize({ width: doProjeto(ESTREITA), height: 568 });
   await aumentarALetra(page, '32px');
@@ -369,7 +371,7 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
   await abrirComAIlha(page);
   await letrasProntas(page);
   await page.keyboard.press('Shift');
-  const alvos = [page.locator('main summary').nth(1), await chegarAoCopiar(page)];
+  const alvos = [page.locator('.projetos-link').nth(1), await chegarAoCopiar(page)];
   for (const alvo of alvos) {
     // Quanto a página rola com o foco, com o alto do alvo a tantos px do alto da tela.
     const rolou = (alto: number) =>
@@ -407,6 +409,10 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
 // deixou: a rolagem só muda por ação dela (R-36).
 test('voltar para a janela não puxa a página até o link que tem o foco', async ({ page }) => {
   await abrirComAIlha(page);
+  // O arquivo de uma seção só chega com ela perto, e o topo deixa Projetos longe da abertura.
+  await page.locator('#projetos').scrollIntoViewIfNeeded();
+  // Os projetos fecham ao chegar o arquivo deles, e a página fica mais curta.
+  await expect(page.locator('[data-um-aberto]')).toHaveCount(1);
   await page.keyboard.press('Shift');
   const link = page.locator('main').getByRole('link', { name: 'GitHub' }).first();
   await link.focus();
@@ -932,6 +938,8 @@ for (const abrir of ['Enter', 'mouse'] as const)
   test(`abrir o menu (${abrir}) e fechar com Esc não rola`, async ({ page }) => {
     await page.setViewportSize({ width: doProjeto(ESTREITA), height: 720 });
     await abrirComAIlha(page);
+    // O primeiro toque só fecha a tela de abertura do topo: aqui, ela já saiu.
+    await expect(page.locator('.topo-abertura')).toBeHidden();
     // Pouco, para o botão continuar inteiro na tela, com o anel.
     await page.evaluate(() => window.scrollTo({ top: 5, behavior: 'instant' }));
     if (abrir === 'Enter') {
@@ -947,7 +955,7 @@ for (const abrir of ['Enter', 'mouse'] as const)
     await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
     expect(await page.evaluate(() => window.scrollY), 'abrir não rolou').toBe(5);
     // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
-    // sairia do menu, para o primeiro "Detalhes" dos projetos.
+    // sairia do menu, para o primeiro nome dos projetos.
     const primeiroLink = menu(page).getByRole('link').first();
     await primeiroLink.focus();
     await expect(primeiroLink, 'o foco saiu do botão').toBeFocused();
@@ -1432,11 +1440,11 @@ test.describe('botões no alto contraste', () => {
   test('cada botão continua com contorno e texto legível', async ({ page }) => {
     await abrirNoAltoContraste(page);
 
-    for (const lugar of ['main', 'footer'])
-      expect(
-        await page.locator(`${lugar} .botao`).filter({ visible: true }).count(),
-        `botões à vista no ${lugar}`,
-      ).toBeGreaterThan(0);
+    // "Voltar ao topo" não é um .botao: o contraste dele está em tests/tela/rodape.spec.ts.
+    expect(
+      await page.locator('main .botao').filter({ visible: true }).count(),
+      'botões à vista no main',
+    ).toBeGreaterThan(0);
     expect(await semContraste(page)).toEqual([]);
   });
 

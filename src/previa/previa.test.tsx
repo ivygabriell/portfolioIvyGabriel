@@ -51,9 +51,9 @@ function dados(pagina: Document): unknown {
 
 const TITULO = 'Pessoa Fictícia · Full Stack Developer';
 const DESCRICAO_PT =
-  'Full Stack Developer · júnior · remoto ou híbrido. Frase fictícia, trocada pelo texto real antes de publicar.';
+  'Full Stack Developer Frase fictícia, trocada pelo texto real antes de publicar. Júnior · Java e React · remoto ou híbrido.';
 const DESCRICAO_EN =
-  'Full Stack Developer · junior · remote or hybrid. Sample sentence, replaced by the real text before publishing.';
+  'Full Stack Developer Sample sentence, replaced by the real text before publishing. Junior · Java and React · remote or hybrid.';
 
 describe('prévia do link (R-07)', () => {
   it.each([

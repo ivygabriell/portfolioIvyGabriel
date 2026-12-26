@@ -38,45 +38,63 @@ export interface Textos {
   readonly topo: {
     /** O botão do currículo em PDF do idioma (R-12). */
     readonly curriculo: string;
+    /** O lugar do retrato, enquanto a foto não existe. */
+    readonly avatar: string;
+    /** O texto alternativo da foto. */
+    readonly foto: (nome: string) => string;
   };
   readonly projetos: {
-    /** A frase embaixo do título, pelo número de projetos de finanças, de 1 em diante (R-03). */
-    readonly abertura: (quantos: number) => string;
+    /**
+     * A frase da abertura, pelo número de projetos de finanças, de 1 em diante (R-03). Com o
+     * método entre os projetos, ela também o cita.
+     */
+    readonly abertura: (quantos: number, comMetodo: boolean) => string;
     readonly estados: Readonly<Record<Projeto['estado'], string>>;
-    readonly cliente: string;
-    readonly detalhes: string;
     readonly codigo: string;
+    /** Entra no lugar do link do código, quando não há repositório público. */
+    readonly codigoEmBreve: string;
     readonly demonstracao: string;
-    /** Entra no lugar do link, quando não há demonstração. */
-    readonly semDemonstracao: string;
-    /** O fim do nome do botão e dos links, só para quem ouve: "Detalhes" + "de Loja". */
+    /** O fim do nome dos links, só para quem ouve: "Código" + "de Loja". */
     readonly doProjeto: (titulo: string) => string;
-    /** O nome das duas listas, para o leitor de tela. */
+    /** O nome da lista, para o leitor de tela. */
     readonly tecnologias: string;
-    readonly tecnologiasPlanejadas: string;
-    /** A palavra à vista depois das tecnologias planejadas. */
+    /** A palavra ao lado de cada tecnologia planejada. */
     readonly planejada: string;
+  };
+  readonly quemConstroi: {
+    /** O botão que faz as letras do título caírem de novo (R-38). */
+    readonly derrubar: string;
   };
   readonly habilidades: {
     /** A frase embaixo do título da seção. */
     readonly abertura: string;
-    /** A contagem de itens de uma categoria, no singular com um: "1 item", "7 itens". */
-    readonly contagem: (quantos: number) => string;
-    /** A marca da categoria com rede, ao lado da contagem. */
-    readonly rede: string;
+    /** O nome da faixa de botões, para o leitor de tela. */
+    readonly categorias: string;
+    /** O mesmo botão: solta as peças, e depois as devolve ao lugar. */
+    readonly baguncar: string;
+    readonly montar: string;
+  };
+  readonly experiencia: {
+    /** A frase ao lado do título: quantas são e, se todas correm hoje, que é ao mesmo tempo. */
+    readonly abertura: (quantas: number, aoMesmoTempo: boolean) => string;
+    readonly clt: string;
+    /** O trabalho atual sem a data de início. */
+    readonly atual: string;
+    /** O período que ainda corre: "desde março de 2026". */
+    readonly desde: (inicio: string) => string;
+    /** O período terminado: "2021 a 2023". */
+    readonly entre: (inicio: string, fim: string) => string;
   };
   readonly sobre: {
-    /** O título da lista das soft skills. */
-    readonly acessos: string;
-    /** O estado de cada acesso, depois do nome. */
-    readonly liberado: string;
+    /** Ao lado do título: o crachá libera o acesso. */
+    readonly frase: string;
     /** A colocação do prêmio: "1º", "1st". */
     readonly ordinal: (colocacao: number) => string;
     readonly lugar: string;
     readonly verPost: string;
     /** O fim do nome do link do prêmio, só para quem ouve. */
     readonly sobreOPremio: string;
-    /** O total de um emissor: "60 horas de cursos". */
+    /** O total de um emissor, que fecha a frase: "60 horas de cursos." */
     readonly horas: (quantas: number) => string;
   };
   readonly contato: {

@@ -195,8 +195,12 @@ describe('conteúdo de cada seção', () => {
   });
 
   it.each([
-    ['pt', 'projetos', 'Dois projetos que formam um sistema financeiro.'],
-    ['en', 'projetos', 'Two projects that form a financial system.'],
+    [
+      'pt',
+      'projetos',
+      'Dois projetos que formam um sistema financeiro, e o método com que eu construo.',
+    ],
+    ['en', 'projetos', 'Two projects that form a financial system, and the method I build with.'],
     ['pt', 'habilidades', 'As peças com que eu construo.'],
     ['en', 'habilidades', 'The pieces I build with.'],
     ['pt', 'contato', 'Vamos conversar sobre uma vaga?'],
@@ -251,13 +255,6 @@ describe('conteúdo de cada seção', () => {
 
     expect(textosDe(pagina, '.secao.contato > :is(h2, .secao-frase)')).toEqual(['Contato', 'Oi']);
   });
-
-  it('a seção que ainda não tem componente fica só com o título', async () => {
-    const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
-    const secao = pagina.querySelector('section[aria-labelledby="experiencia"]');
-
-    expect([...(secao?.children ?? [])].map((filho) => filho.tagName)).toEqual(['H2']);
-  });
 });
 
 describe('currículo (R-12)', () => {
@@ -270,9 +267,10 @@ describe('currículo (R-12)', () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={conteudo} curriculo={CURRICULO} />);
 
     const links = [...pagina.querySelectorAll(LINKS)];
+    expect(links).toHaveLength(2);
     expect(
-      links.map((link) => link.closest('.menu, .topo, .contato')?.className.split(' ')[0]),
-    ).toEqual(['topo', 'contato']);
+      ['.topo', '.contato'].map((lugar) => pagina.querySelectorAll(`${lugar} ${LINKS}`).length),
+    ).toEqual([1, 1]);
     for (const link of links) {
       expect(link.textContent).toBe('Currículo (PDF)');
       expect(link.getAttribute('href')).toBe(CURRICULO.endereco);
@@ -280,11 +278,12 @@ describe('currículo (R-12)', () => {
     }
   });
 
-  it('sem o PDF, o botão some nos dois lugares, e Contato vira o principal no topo', async () => {
+  it('sem o PDF, o botão some nos dois lugares, e nada entra no lugar', async () => {
     const pagina = await abrir(<Inicio idioma="pt" conteudo={await conteudoFicticio()} />);
 
     expect(pagina.querySelectorAll(LINKS)).toHaveLength(0);
-    expect(textosDe(pagina, 'main .botao-principal')).toEqual(['Contato']);
+    // Ficam os dois perfis, no Contato.
+    expect(textosDe(pagina, 'main .botao')).toEqual(['LinkedIn', 'GitHub']);
   });
 });
 
