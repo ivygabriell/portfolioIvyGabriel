@@ -4,14 +4,13 @@ import type { Textos } from './tipos';
 // O número por extenso; de 11 em diante, em algarismos.
 const NUMEROS = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
 
-/**
- * A frase da abertura dos projetos (R-03). A lista "pagamento, risco e banco" só vale com os três
- * projetos dela.
- */
-function aberturaDosProjetos(quantos: number): string {
-  if (quantos === 1) return 'Um projeto de sistema financeiro.';
-  const areas = quantos === 3 ? ': pagamento, risco e banco' : '';
-  return `${NUMEROS[quantos - 1] ?? quantos} projetos que formam um sistema financeiro${areas}.`;
+/** A frase da abertura dos projetos (R-03). */
+function aberturaDosProjetos(quantos: number, comMetodo: boolean): string {
+  const projetos =
+    quantos === 1
+      ? 'Um projeto de sistema financeiro'
+      : `${NUMEROS[quantos - 1] ?? quantos} projetos que formam um sistema financeiro`;
+  return comMetodo ? `${projetos}, e o método com que eu construo.` : `${projetos}.`;
 }
 
 export const pt: Textos = {
@@ -42,14 +41,11 @@ export const pt: Textos = {
       concluido: 'Concluído',
       arquivado: 'Arquivado',
     },
-    cliente: 'Cliente',
-    detalhes: 'Detalhes',
     codigo: 'Código',
+    codigoEmBreve: 'Código em breve',
     demonstracao: 'Demonstração',
-    semDemonstracao: 'Sem demonstração online',
     doProjeto: (titulo) => `de ${titulo}`,
     tecnologias: 'Tecnologias',
-    tecnologiasPlanejadas: 'Tecnologias planejadas',
     planejada: 'planejada',
   },
   quemConstroi: { derrubar: 'Derrubar letras' },

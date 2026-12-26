@@ -1,0 +1,4 @@
+{
+  "acionar": ".projetos-item:nth-child(2) .projetos-botao",
+  "efeito": ".projetos-lista[data-um-aberto] > .projetos-item:nth-child(2)[data-aberto]"
+}

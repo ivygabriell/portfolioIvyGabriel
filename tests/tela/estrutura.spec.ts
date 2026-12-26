@@ -371,7 +371,7 @@ test('quem recebe o foco e já aparece inteiro, com o anel, não puxa a página'
   await abrirComAIlha(page);
   await letrasProntas(page);
   await page.keyboard.press('Shift');
-  const alvos = [page.locator('main summary').nth(1), await chegarAoCopiar(page)];
+  const alvos = [page.locator('.projetos-link').nth(1), await chegarAoCopiar(page)];
   for (const alvo of alvos) {
     // Quanto a página rola com o foco, com o alto do alvo a tantos px do alto da tela.
     const rolou = (alto: number) =>
@@ -411,6 +411,8 @@ test('voltar para a janela não puxa a página até o link que tem o foco', asyn
   await abrirComAIlha(page);
   // O arquivo de uma seção só chega com ela perto, e o topo deixa Projetos longe da abertura.
   await page.locator('#projetos').scrollIntoViewIfNeeded();
+  // Os projetos fecham ao chegar o arquivo deles, e a página fica mais curta.
+  await expect(page.locator('[data-um-aberto]')).toHaveCount(1);
   await page.keyboard.press('Shift');
   const link = page.locator('main').getByRole('link', { name: 'GitHub' }).first();
   await link.focus();
@@ -953,7 +955,7 @@ for (const abrir of ['Enter', 'mouse'] as const)
     await expect(botaoDoMenu(page)).toHaveAttribute('aria-expanded', 'true');
     expect(await page.evaluate(() => window.scrollY), 'abrir não rolou').toBe(5);
     // O foco entra na lista direto, e não com Tab: no Mac, o Tab do WebKit pula os links e
-    // sairia do menu, para o primeiro "Detalhes" dos projetos.
+    // sairia do menu, para o primeiro nome dos projetos.
     const primeiroLink = menu(page).getByRole('link').first();
     await primeiroLink.focus();
     await expect(primeiroLink, 'o foco saiu do botão').toBeFocused();

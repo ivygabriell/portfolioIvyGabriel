@@ -31,11 +31,13 @@ describe('npm run build com o conteúdo', () => {
     const r = projeto.npmRun('build', PRODUCAO);
 
     expect(r.codigo, r.saida).toBe(0);
-    for (const idioma of ['pt', 'en']) {
+    for (const idioma of ['pt', 'en'] as const) {
       const html = readFileSync(join(projeto.raiz, `dist/${idioma}/index.html`), 'utf8');
-      // O nome do cliente vai à página, e a autorização dele não.
-      const { nome, autorizacao } = projetoFicticio.cliente;
-      expect(html).toContain(nome);
+      const { titulo, cliente } = projetoFicticio;
+      const { nome, autorizacao } = cliente;
+      expect(html).toContain(titulo[idioma]);
+      // O cliente ainda não é mostrado (#193), e a autorização dele nunca é.
+      expect(html).not.toContain(nome);
       expect(html).not.toContain(autorizacao.data);
       expect(html).not.toContain(autorizacao.forma);
     }
