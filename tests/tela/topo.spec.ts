@@ -615,7 +615,9 @@ test.describe('movimento (R-36)', () => {
     await pagina.goto(`${site()}/pt/`);
     await expect(abertura(pagina)).toBeHidden();
     await pagina.evaluate((top) => scrollTo({ top, behavior: 'instant' }), rolagem);
-    await expect.poll(() => pagina.evaluate(() => scrollY)).toBe(rolagem);
+    // O WebKit só guarda a rolagem para a recarga um pouco depois de ela parar: 100 ms não bastam.
+    await pagina.waitForTimeout(500);
+    expect(await pagina.evaluate(() => scrollY)).toBe(rolagem);
     await pagina.reload();
     await expect(abertura(pagina)).toBeHidden();
     return pagina.evaluate(() => (window as unknown as { quadros: Quadro[] }).quadros);
