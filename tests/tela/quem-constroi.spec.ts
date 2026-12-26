@@ -238,6 +238,8 @@ test.describe('parada', () => {
     const pedido = page.waitForRequest(arquivo);
     // Com um arquivo preso, o Firefox segura o load.
     await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+    // Sem a folha do site, a rolagem pararia longe da seção (#248).
+    await expect(page.getByRole('banner')).toHaveCSS('display', 'flex');
     await obra(page).scrollIntoViewIfNeeded();
     await pedido;
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
