@@ -67,6 +67,8 @@ async function esperarOsPulinhos(pagina: Page): Promise<void> {
 }
 
 interface Quadro {
+  /** Quando o quadro chegou, em ms. */
+  hora: number;
   fase: string | undefined;
   cor: string;
   rolagem: number;
@@ -89,7 +91,7 @@ function coresDaSubida(noClique: string): string[] {
   return [0, 1, 2, 3, 4, 5, 6].map((troca) => CORES[(primeira + troca) % 4] ?? '');
 }
 
-/** Se as cores vistas seguem a ordem da subida. Pode faltar uma, nunca sobrar nem trocar de lugar. */
+/** Se as cores vistas cabem na ordem da subida, mesmo que falte alguma. */
 function naOrdem(vistas: readonly string[], subida: readonly string[]): boolean {
   let desde = 0;
   return vistas.every((cor) => {
@@ -102,6 +104,12 @@ function naOrdem(vistas: readonly string[], subida: readonly string[]): boolean 
 /** A cor de cada quadro da subida, sem as repetidas em seguida. */
 const coresVistas = (voo: readonly Quadro[]): string[] =>
   voo.map(({ cor }) => corDaClasse(cor)).filter((cor, i, todas) => cor !== todas[i - 1]);
+
+/** O maior intervalo entre dois quadros durante a subida, em ms. */
+const maiorIntervalo = (todos: readonly Quadro[]): number =>
+  Math.max(
+    ...todos.map(({ fase, hora }, i) => (fase === 'voa' ? hora - (todos[i - 1]?.hora ?? NaN) : 0)),
+  );
 
 // Anota a cor do bot no clique, da qual a subida parte.
 async function anotarOClique(pagina: Page): Promise<() => Promise<string>> {
@@ -127,6 +135,7 @@ async function anotarOsQuadros(pagina: Page): Promise<() => Promise<Quadro[]>> {
     requestAnimationFrame(function anotar() {
       const { top, bottom, left, right } = bot.getBoundingClientRect();
       quadros.push({
+        hora: performance.now(),
         fase: link.dataset.fase,
         cor: bot.getAttribute('class') ?? '',
         rolagem: window.scrollY,
@@ -166,13 +175,15 @@ test.describe('a decolagem (R-06)', () => {
         voo.filter(({ lado }) => Math.abs(lado - chao) > 1),
         'sobe em linha reta',
       ).toEqual([]);
-      // A máquina que perde quadros por mais de 217 ms pula uma cor (#255): aqui vale a ordem das que
-      // chegaram. As quatro, uma a uma, estão no teste seguinte.
+      // Cada cor fica 217 ms na tela, e a máquina que perde quadros por mais tempo pula uma (#255).
+      // Com os quadros em dia, as quatro aparecem; sem eles, vale a ordem das que chegaram, e quem
+      // cobra as quatro é o teste seguinte.
       const vistas = coresVistas(voo);
       const subida = coresDaSubida(await noClique());
       expect(naOrdem(vistas, subida), `cores do voo: ${vistas.join()}, de ${subida.join()}`).toBe(
         true,
       );
+      if (maiorIntervalo(todos) < 100) expect(new Set(vistas).size, 'cores do voo').toBe(4);
       // Depois, o bot está de volta ao rodapé.
       await expect(voltar(page)).not.toHaveAttribute('data-fase');
       expect((await rodape(page).locator('[data-bot]').boundingBox())?.y).toBeGreaterThan(altura);
@@ -184,9 +195,11 @@ test.describe('a decolagem (R-06)', () => {
   }) => {
     await page.clock.install();
     await esperarOsPulinhos(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 
     try {
+      // Um minuto adiante, que passa num salto: a hora de parar precisa chegar antes de o relógio
+      // passar dela, mesmo com a máquina travada.
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
       const quadros = await anotarOsQuadros(page);
       const noClique = await anotarOClique(page);
       const bot = rodape(page).locator('[data-bot]');
