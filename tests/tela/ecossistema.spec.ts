@@ -361,28 +361,61 @@ test.describe('viagem', () => {
 
   test('o Tab passa direto pela seção, que não tem controle', async ({ page }) => {
     await abrirAViagem(page);
-    const focoNaSecao = () =>
-      page.locator(SECAO).evaluate((secao) => secao.contains(document.activeElement));
-    await page.locator('#ecossistema').evaluate((titulo) => (titulo as HTMLElement).focus());
-    expect(await focoNaSecao(), 'controle: o foco começa no título').toBe(true);
-
+    const lugarDoFoco = () =>
+      page.locator(SECAO).evaluate((secao) => {
+        const foco = document.activeElement;
+        if (!foco || foco === document.body) return 'nada';
+        const { top, bottom } = foco.getBoundingClientRect();
+        if (bottom <= 0 || top >= window.innerHeight) return 'fora da tela';
+        const onde = secao.compareDocumentPosition(foco);
+        if (onde & Node.DOCUMENT_POSITION_CONTAINED_BY) return 'dentro';
+        return onde & Node.DOCUMENT_POSITION_FOLLOWING ? 'depois' : 'antes';
+      });
+    // No Mac, o Tab do WebKit pula links e botões, e não para em nada. Quem diz se é assim é o próprio
+    // navegador, longe da seção; nos outros, o foco que se perde reprova.
+    const link = page.getByRole('banner').getByRole('link').first();
+    await link.focus();
     await page.keyboard.press('Tab');
+    const paraEmLinks = await link.evaluate(
+      (este) => ![este, document.body].includes(document.activeElement as HTMLElement),
+    );
+    const titulo = page.locator('#ecossistema');
 
-    expect(await focoNaSecao()).toBe(false);
-    // Onde o foco parou se vê. No Mac, o Tab do WebKit pula links e botões, e pode não parar em nada.
-    const focadosForaDaTela = () =>
-      page.locator(':focus').evaluateAll(
-        (focados) =>
-          focados.filter((focado) => {
-            const { top, bottom } = focado.getBoundingClientRect();
-            return bottom <= 0 || top >= window.innerHeight;
-          }).length,
-      );
-    await expect.poll(focadosForaDaTela).toBe(0);
+    await titulo.focus();
+    await expect.poll(lugarDoFoco, 'controle: o foco começa no título').toBe('dentro');
+    await page.keyboard.press('Tab');
+    await expect.poll(lugarDoFoco).toBe(paraEmLinks ? 'depois' : 'nada');
 
-    await page.locator('#ecossistema').evaluate((titulo) => (titulo as HTMLElement).focus());
+    await titulo.focus();
+    await expect.poll(lugarDoFoco, 'controle: de volta ao título').toBe('dentro');
     await page.keyboard.press('Shift+Tab');
-    expect(await focoNaSecao(), 'para trás').toBe(false);
+    await expect.poll(lugarDoFoco, 'para trás').toBe(paraEmLinks ? 'antes' : 'nada');
+  });
+
+  test('em cada parada só se vê o que é dela', async ({ page }) => {
+    await abrirAViagem(page);
+    const vistos = (seletor: string) =>
+      page
+        .locator(`${SECAO} ${seletor}`)
+        .evaluateAll((todos) =>
+          todos
+            .filter((elemento) => elemento.checkVisibility({ opacityProperty: true }))
+            .map((elemento) => elemento.textContent),
+        );
+    const [primeiro, segundo, metodo] = NOMES.pt;
+
+    for (const [parte, titulo, frase, discos, bots] of [
+      [0, ['Ecossistema'], primeiro, 2, 1],
+      [0.55, [], segundo, 1, 0],
+      [1, ['Ecossistema'], metodo, 3, 3],
+    ] as const) {
+      await rolarAte(page, parte);
+
+      expect(await vistos('h2'), `título, em ${parte}`).toEqual(titulo);
+      expect(await vistos('h3'), `frase, em ${parte}`).toEqual([frase]);
+      expect(await vistos('.ecossistema-disco'), `discos, em ${parte}`).toHaveLength(discos);
+      expect(await vistos('.ecossistema-bot'), `bots, em ${parte}`).toHaveLength(bots);
+    }
   });
 
   test('o leitor de tela tem a lista inteira em qualquer ponto da rolagem', async ({ page }) => {
@@ -464,9 +497,12 @@ test.describe('viagem', () => {
   test('passado o fim da viagem, os bots andam enquanto o mapa ainda se vê', async ({ page }) => {
     await abrirAViagem(page);
     await rolarAte(page, 1);
-    await page.evaluate(() => window.scrollBy({ top: 250, behavior: 'instant' }));
-    // O observador avisa um quadro depois.
-    await page.waitForTimeout(300);
+    await page.evaluate(async () => {
+      window.scrollBy({ top: 250, behavior: 'instant' });
+      // O observador avisa um quadro depois.
+      for (let quadro = 0; quadro < 5; quadro += 1)
+        await new Promise((pronto) => requestAnimationFrame(pronto));
+    });
     const bot = () =>
       page.locator('.ecossistema-bot-anel').evaluate((anel) => getComputedStyle(anel).transform);
     const antes = await bot();
@@ -522,29 +558,25 @@ test.describe('viagem', () => {
   });
 });
 
-// A frase da vez e o título: inteiros na tela, sem se cobrir e sem disco por cima, e nada sobra dos
-// lados da página. Abaixo de 1000 px, o disco do projeto seguinte pode passar por trás da frase, que
+// Os textos que se veem: inteiros na tela, sem se cobrir e sem disco por cima, e nada sobra dos lados
+// da página. Abaixo de 1000 px, o disco do projeto seguinte pode passar por trás da frase, que
 // tem fundo: só conta o que fica na frente dela ou atrás de um texto sem fundo.
 async function cortados(pagina: Page): Promise<string[]> {
   return pagina.locator(SECAO).evaluate((secao) => {
     const caixas = [
       ...secao.querySelectorAll(
-        'h2, .secao-frase, [data-na-vez] h3, [data-na-vez] p, .ecossistema-disco',
+        'h2, .secao-frase, h3, .ecossistema-frase, .ecossistema-disco, .ecossistema-rotulo',
       ),
     ]
-      .filter(
-        (elemento) =>
-          !elemento.closest(
-            '[data-fora], .ecossistema-moldura:has([data-titulo="fora"]) > :is(h2, p)',
-          ),
-      )
       .filter((elemento) => elemento.checkVisibility({ opacityProperty: true }))
       .map((elemento) => {
         const trecho = document.createRange();
         trecho.selectNodeContents(elemento);
         const disco = elemento.matches('.ecossistema-disco');
         const caixa = (disco ? elemento : trecho).getBoundingClientRect();
-        return { nome: disco ? 'disco' : (elemento.textContent ?? ''), disco, caixa, elemento };
+        const onde = elemento.matches('.ecossistema-rotulo') ? 'no mapa: ' : '';
+        const nome = disco ? 'disco' : `${onde}${elemento.textContent}`;
+        return { nome, disco, caixa, elemento };
       });
     const textos = caixas.filter(({ disco }) => !disco);
     const passaPorTras = (disco: Element, texto: Element, x: number, y: number) => {
@@ -657,6 +689,14 @@ test.describe('a frase cabe inteira', () => {
     expect((await cortados(page)).join()).toMatch(/fictício\.: cortado/);
     await acrescentarRegra(page, `.ecossistema-cena ${frase} { translate: 0 -3em }`);
     expect((await cortados(page)).join()).toMatch(/ × /);
+  });
+
+  test('controle: acusa as frases que deviam estar escondidas', async ({ page }) => {
+    await abrirAViagem(page);
+    await rolarAte(page, 0.55);
+    await acrescentarRegra(page, `${SECAO} .ecossistema-parada { opacity: 1 !important }`);
+
+    await expect.poll(async () => (await cortados(page)).join()).toMatch(/ × /);
   });
 
   test('controle: acusa o disco na frente da frase, e não o que passa por trás do fundo dela', async ({

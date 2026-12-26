@@ -76,6 +76,8 @@ export function Viagem({ paradas }: PropriedadesDaViagem) {
       visto = chave;
     };
     passo();
+    // Fora da tela não há quadros, e a janela nova também precisa caber.
+    addEventListener('resize', passo);
     if (anima) {
       let antes = performance.now();
       quadroPedido = requestAnimationFrame(function mover(agora) {
@@ -87,6 +89,7 @@ export function Viagem({ paradas }: PropriedadesDaViagem) {
       });
     }
     return () => {
+      removeEventListener('resize', passo);
       cancelAnimationFrame(quadroPedido);
       soltar(palco);
     };

@@ -260,6 +260,17 @@ describe('ilha da viagem (R-37)', () => {
     expect(cena()?.dataset.viagem).toBe('sim');
   });
 
+  it('a janela que encolhe com a seção fora da tela também a leva ao estado parado', async () => {
+    await viajar();
+    act(() => porNaTela(false));
+    expect(cena()?.dataset.viagem, 'controle: antes, há viagem').toBe('sim');
+
+    alturaDaFrase = 700;
+    act(() => window.dispatchEvent(new Event('resize')));
+
+    expect(cena()?.dataset.viagem).toBe('nao');
+  });
+
   it('com o pedido de menos movimento, tudo volta ao lugar do CSS', async () => {
     await viajar();
     rolarAte(0.6);

@@ -163,12 +163,13 @@ export function quadroDe(momento: Momento, projetos: number): Quadro {
 
 // No mapa, cada bot descansa 0,55 s, vai de um projeto ao seguinte em 2,7 s, e assim por diante.
 const DESCANSO = 0.55;
-const TRECHO = DESCANSO + 2.7;
+const CAMINHADA = 2.7;
+const TRECHO = DESCANSO + CAMINHADA;
 
 /** Em que linha um bot está depois de tantos segundos, e quanto já andou nela, de 0 a 1. */
 export function rondaDo(bot: number, segundos: number, projetos: number) {
   // Um em cada linha, e um pouco fora de compasso.
   const tempo = (segundos + bot * (TRECHO + 0.35)) % (projetos * TRECHO);
   const linha = Math.floor(tempo / TRECHO);
-  return { linha, andou: suave(entre0e1((tempo - linha * TRECHO - DESCANSO) / 2.7)) };
+  return { linha, andou: suave(entre0e1((tempo - linha * TRECHO - DESCANSO) / CAMINHADA)) };
 }
