@@ -1177,6 +1177,10 @@ test.describe('alvos de toque (WCAG 2.5.8)', () => {
     expect(fechado.pequenos).toEqual([]);
     expect(fechado.medidos).toBeGreaterThanOrEqual(8);
 
+    // Em 1000 px, o que segue a unidade tem o menor tamanho do desktop.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    expect((await alvosPequenos(page)).pequenos).toEqual([]);
+
     await page.setViewportSize({
       width: doProjeto({ celular: 360, tablet: 390, desktop: 320 }),
       height: 640,
@@ -1547,17 +1551,24 @@ test.describe('a frase da seção', () => {
     });
 
   test('de 1000 px para cima, fica ao lado do título, na mesma linha de base', async ({ page }) => {
-    await page.setViewportSize({
-      width: doProjeto({ celular: 1000, tablet: 1440, desktop: 1280 }),
-      height: 720,
-    });
     await abrirComAIlha(page);
-    for (const ancora of ['projetos', 'habilidades', 'contato']) {
-      const { visivel, entre, bases } = await partes(page, ancora);
-      expect(visivel, ancora).toBe(true);
-      expect(entre, ancora).toBeGreaterThan(25);
-      expect(entre, ancora).toBeLessThan(50);
-      expect(bases, ancora).toBeCloseTo(0, 0);
+    // O vão tem 3 unidades. A frase de Projetos, que divide a linha com o disco, só cabe com mais
+    // largura: em 1000 px ela desce, no teste "a que não cabe ao lado desce inteira".
+    for (const { width, vao, ancoras } of doProjeto({
+      celular: [
+        { width: 1000, vao: 25.5, ancoras: ['habilidades', 'contato'] },
+        { width: 1200, vao: 30.6, ancoras: ['projetos', 'habilidades', 'contato'] },
+      ],
+      tablet: [{ width: 1440, vao: 36.7, ancoras: ['projetos', 'habilidades', 'contato'] }],
+      desktop: [{ width: 1280, vao: 32.6, ancoras: ['projetos', 'habilidades', 'contato'] }],
+    })) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const ancora of ancoras) {
+        const { visivel, entre, bases } = await partes(page, ancora);
+        expect(visivel, ancora).toBe(true);
+        expect(entre, `${ancora} em ${width} px`).toBeCloseTo(vao, 0);
+        expect(bases, ancora).toBeCloseTo(0, 0);
+      }
     }
   });
 
@@ -1579,11 +1590,13 @@ test.describe('a frase da seção', () => {
   test('a que não cabe ao lado desce inteira', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 720 });
     await abrirComAIlha(page);
-    await aumentarALetra(page, '32px');
-    await letrasProntas(page);
+    for (const letra of ['16px', '32px']) {
+      await aumentarALetra(page, letra);
+      await letrasProntas(page);
 
-    const { abaixo, margem } = await partes(page, 'projetos');
-    expect(abaixo).toBeGreaterThanOrEqual(0);
-    expect(margem).toBeCloseTo(0, 0);
+      const { abaixo, margem } = await partes(page, 'projetos');
+      expect(abaixo, letra).toBeGreaterThanOrEqual(0);
+      expect(margem, letra).toBeCloseTo(0, 0);
+    }
   });
 });

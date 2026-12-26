@@ -17,9 +17,9 @@ No mesmo dia, a pessoa aprovou o que faltava: 768, menu aberto, 404, imagem de p
 ## Medida da página
 
 - **`u`** é a unidade da composição. A partir de 1000 px, `min(0.85vw, 12.24px)`: tudo cresce junto até 1440 px e para. Em 1280, `u` = 10,88 px. Abaixo de 1000, é 1% da largura (`1vw`).
-- **15% menor no computador** (decisão da pessoa em 2026-12-25, issue #236): a unidade era `min(1vw, 14.4px)` em toda largura. As capturas registradas continuam valendo na disposição; a partir de 1000 px, só a escala mudou. O que tem medida fixa ou mínima em px ou rem (botões, texto corrido, alvos) não encolhe, e o menor texto continua com 12 px. O celular não mudou.
+- **15% menor no computador** (decisão da pessoa em 2026-12-25, issue #236): a unidade era `min(1vw, 14.4px)` em toda largura. As capturas registradas continuam valendo na disposição; a partir de 1000 px, só a escala mudou. O que tem medida fixa em px ou rem (o botão principal, o texto corrido) não encolhe, o que tem mínimo para nele, e o menor texto continua com 12 px. O celular não mudou.
 - **Uma quebra só, em 1000 px.** De 1000 para cima, a composição do desktop. Abaixo, uma coluna.
-- **Margem lateral:** no desktop, a composição tem `93.75u` (1020 px em 1280) e fica no meio da tela: a margem é metade do que sobra (130 px em 1280); `clamp(20px, 5vw, 64px)` abaixo de 1000. O cabeçalho tem a mesma margem, mas precisa de 980 px para ficar numa linha: se não couber, a margem dele diminui, até `5vw`.
+- **Margem lateral:** no desktop, a composição tem `93.75u` (1020 px em 1280) e fica no meio da tela: a margem é metade do que sobra (130 px em 1280); `clamp(20px, 5vw, 64px)` abaixo de 1000. O cabeçalho tem a mesma margem, mas, se sobrarem menos de 980 px entre as margens (até uns 1230 px de tela), a dele diminui, até `5vw`, para tudo ficar numa linha.
 - **Respiro da seção:** `5u` em cima e `8u` embaixo; no celular, 64 e 120 px.
 - Sem rolagem lateral em 360, 768 e 1280 (medido).
 
@@ -115,8 +115,8 @@ Fora do texto, o limite é 3 para o que é preciso ver para usar ou entender:
 | Botão escuro | `<button>` | tinta.900 com texto claro. "Derrubar letras" e "Montar tudo" |
 | Pílula Contato | `<a href="#contato">` | 46 px, borda tinta.400, círculo laranja de 36 com a seta |
 | Categoria | `<button aria-pressed>` | 44 px, borda papel.400. Ligada: a cor da categoria, com borda tinta.900 nas cores claras |
-| Item de habilidade | `<li>` | 38 px (29 no celular), na cor da categoria. É texto, não botão |
-| Opção do contato | `<a>` ou `<button>` | 56 px (52 no celular), borda de 2 px. Ligada: cores trocadas |
+| Item de habilidade | `<li>` | 33 px em 1280 (29 no celular), na cor da categoria. É texto, não botão |
+| Opção do contato | `<a>` ou `<button>` | `4.4u`, no mínimo 44 px: 48 em 1280 (52 no celular), borda de 2 px. Ligada: cores trocadas |
 | Idioma | links PT e EN | 44 × 44, `aria-current` no atual, `lang` em cada um. O nome acessível começa pelo que está escrito ("PT, Português"): o axe acusou "Português" sozinho no protótipo |
 | Link com seta | `<a>` | ↗ marca que sai do site. Abre na mesma aba, regra do projeto; o protótipo abre outra |
 | Menu aberto | `<button aria-expanded>` e lista | até 999 px; ver "Menu" abaixo |
@@ -180,6 +180,7 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **Sem repositório,** "Código em breve" entra no lugar do link, em texto. Com demonstração, o link dela vem depois de "Código". Sem demonstração, nada aparece.
 - **Tecnologia planejada:** leva "planejada" ao lado, na letra comum e em tinta.500.
 - **Uso de IA:** nenhuma linha sobre isso nos projetos (decisão da pessoa em 2026-12-24).
+- **De 1000 a uns 1170 px,** a frase em português não cabe ao lado do título e desce inteira, como no celular.
 - **Em 768,** o nome usa a largura útil / 11,6, para caber numa linha.
 - **Sem projetos,** somem a seção e o item do menu.
 - **Padrão:** disclosure do APG, com `<button aria-expanded>` dentro do `<h3>`, e um aberto por vez.

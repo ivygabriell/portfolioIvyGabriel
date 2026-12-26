@@ -109,17 +109,6 @@ async function porOTamanhoReal(pagina: Page, idioma: Idioma): Promise<void> {
   await expect(topoDe(pagina).getByRole('link', { name: CURRICULO[idioma] })).toBeVisible();
 }
 
-// A unidade do desenho, em px. O valor dela é conferido em tests/tela/medida.spec.ts.
-const unidade = (pagina: Page) =>
-  pagina.evaluate(() => {
-    const regua = document.createElement('div');
-    Object.assign(regua.style, { position: 'fixed', width: 'calc(100 * var(--u))' });
-    document.body.append(regua);
-    const cem = regua.getBoundingClientRect().width;
-    regua.remove();
-    return cem / 100;
-  });
-
 async function caixaDe(alvo: Locator) {
   const caixa = await alvo.boundingBox();
   if (!caixa) throw new Error('o elemento não está na página');
@@ -206,9 +195,9 @@ test('as partes ficam na ordem e no tamanho do desenho', async ({ page }) => {
   const curriculo = await caixaDe(topoDe(page).getByRole('link', { name: CURRICULO.pt }));
   const links = await caixaDe(page.locator('.topo-links'));
 
-  // 62% da largura no celular; 26 unidades no desktop.
+  // 62% da largura no celular; 26 unidades no desktop, com u = 10,88 px em 1280.
   expect(retrato.width).toBeCloseTo(
-    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 26 * (await unidade(page)) }),
+    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 282.9 }),
     0,
   );
   expect(retrato.height).toBeCloseTo(retrato.width, 0);
@@ -284,7 +273,7 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
     });
 
   for (const comoReal of [false, true])
-    test(`${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, o nome não passa da tela nem cobre o texto`, async ({
+    test(`${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, o nome não passa da tela nem do lugar dele, nem cobre o texto`, async ({
       page,
     }) => {
       await abrirParado(page);

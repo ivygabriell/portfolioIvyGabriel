@@ -373,8 +373,8 @@ test.describe('a queda', () => {
     }
   });
 
-  // De 1000 px em diante, a caixa da última letra é maior que a tinta dela. Com o título a 3,125
-  // unidades da borda, em vez da margem inteira, a caixa passa da tela.
+  // A caixa da última letra é maior que a tinta dela: com a obra a 3,125 unidades da borda da
+  // direita, em vez da margem inteira, a caixa passa da tela.
   const LARGURA_DO_CONTROLE = { celular: 1000, tablet: 1440, desktop: 1280 };
 
   test('controle: sem o corte, a página rola de lado, mas a tinta não sai da tela', async ({
@@ -383,7 +383,10 @@ test.describe('a queda', () => {
     await page.setViewportSize({ width: doProjeto(LARGURA_DO_CONTROLE), height: 720 });
     await abrirNoAlto(page);
     await acrescentarRegra(page, '.quem-constroi { overflow-x: visible !important }');
-    await acrescentarRegra(page, '.quem-constroi > h2 { left: calc(50vw - 50 * var(--u)) }');
+    await acrescentarRegra(
+      page,
+      '.quem-constroi { padding-inline: calc(100% - 96.875 * var(--u)) calc(3.125 * var(--u)) !important }',
+    );
 
     const { deitaram, sobra, rolou, cortada } = await acompanharAQueda(page);
 

@@ -123,9 +123,12 @@ describe('a câmera', () => {
 
   it('no fim, o nome do método fica acima da frase, também quando desce mais do que no desenho', () => {
     // 1280 × 800 com a letra em 32 px.
-    const letraGrande = { ...DESKTOP, fimDoTitulo: 171, fraseDoMapa: 82, nomeDoMetodo: 96 };
+    const letraGrande = { ...DESKTOP, fimDoTitulo: 218, fraseDoMapa: 83, nomeDoMetodo: 87.5 };
     const camera = cameraEm(em(2, 1), letraGrande);
-    const peDoNome = naTela(camera, { x: 0, y: letraGrande.alturaDoMapa + 96 }).y;
+    const peDoNome = naTela(camera, {
+      x: 0,
+      y: letraGrande.alturaDoMapa + letraGrande.nomeDoMetodo,
+    }).y;
 
     expect(peDoNome).toBeLessThan(letraGrande.altura - letraGrande.fraseDoMapa);
   });

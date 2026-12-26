@@ -1,6 +1,7 @@
 // A medida da página no navegador (design-system.md, "Medida da página"): a unidade do desenho em
-// cada largura e o menor texto. A rolagem de lado, o cabeçalho e os alvos estão em
-// tests/tela/estrutura.spec.ts, e o que cada seção faz com a unidade, no arquivo dela.
+// cada largura, a margem, o menor texto e as opções do Contato. A rolagem de lado, a altura do
+// cabeçalho e os outros alvos estão em tests/tela/estrutura.spec.ts, e o que cada seção faz com a
+// unidade, no arquivo dela.
 import type { Page } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
@@ -89,6 +90,26 @@ test.describe('o menor texto tem 12 px', () => {
     }
   });
 
+  // As ilhas trocam textos por botões, que o HTML parado não tem.
+  test('com as seções montadas, no menor desktop', async ({ page }) => {
+    await page.setViewportSize({
+      width: doProjeto({ celular: 360, tablet: 1000, desktop: 1100 }),
+      height: 800,
+    });
+    await page.goto(`${enderecoDe('previa')}/pt/`);
+    const lugares = page.locator('main [data-ilha]');
+    const quantos = await lugares.count();
+    expect(quantos, 'há o que montar').toBeGreaterThan(5);
+    for (let i = 0; i < quantos; i += 1) {
+      await lugares.nth(i).evaluate((lugar) => {
+        lugar.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
+      await expect(lugares.nth(i)).toHaveAttribute('data-montada');
+    }
+
+    expect(await menores(page)).toEqual({ lidos: true, tamanhos: {} });
+  });
+
   test('controle: acusa um texto de 11 px', async ({ page }) => {
     await abrirParada(page);
     await page
@@ -102,11 +123,10 @@ test.describe('o menor texto tem 12 px', () => {
   });
 });
 
-// design-system.md, "Alvo de toque": 44 px ou mais, também onde a unidade é a menor do
-// desktop.
+// Os links têm o mínimo de 24 px em tests/tela/estrutura.spec.ts; estes são botões no desenho.
 test('as opções do Contato têm 44 px de altura', async ({ page }) => {
   await page.setViewportSize({
-    width: doProjeto({ celular: 360, tablet: 1000, desktop: 1280 }),
+    width: doProjeto({ celular: 360, tablet: 1000, desktop: 1100 }),
     height: 800,
   });
   await abrirParada(page);
@@ -116,5 +136,24 @@ test('as opções do Contato têm 44 px de altura', async ({ page }) => {
     .evaluateAll((opcoes) => opcoes.map((opcao) => opcao.getBoundingClientRect().height));
 
   expect(altos.length, 'há o que conferir').toBeGreaterThan(1);
-  for (const alto of altos) expect(alto).toBeGreaterThanOrEqual(44);
+  // Meio centésimo de folga, para a fração de px que cada motor arredonda de um jeito.
+  for (const alto of altos) expect(alto).toBeGreaterThanOrEqual(43.995);
+});
+
+test('o conteúdo fica no meio da tela, e o cabeçalho, na mesma margem quando cabe', async ({
+  page,
+}) => {
+  // A margem é metade do que sobra das 93,75 unidades. A do cabeçalho cede até os 5% da largura.
+  const { width, margem, doCabecalho } = doProjeto({
+    celular: { width: 1000, margem: 101.6, doCabecalho: 50 },
+    tablet: { width: 1440, margem: 146.3, doCabecalho: 146.3 },
+    desktop: { width: 1280, margem: 130, doCabecalho: 130 },
+  });
+  await page.setViewportSize({ width, height: 800 });
+  await abrirParada(page);
+
+  const titulo = await page.locator('h2#habilidades').boundingBox();
+  const estado = await page.locator('.cabecalho-estado').boundingBox();
+  expect(Math.abs((titulo?.x ?? NaN) - margem), 'o conteúdo').toBeLessThan(1);
+  expect(Math.abs((estado?.x ?? NaN) - doCabecalho), 'o cabeçalho').toBeLessThan(1);
 });
