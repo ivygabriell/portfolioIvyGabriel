@@ -348,6 +348,7 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
     await expect(afirmarASecaoNaTela(page, 'nao-existe', 'Projects')).rejects.toThrow();
   });
 
+  // Os Projetos, e não uma seção abaixo deles: eles encolhem ao carregar e mudam a chegada (#250).
   test('acompanha a seção escolhida depois de abrir a página', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await page.evaluate(() => {
@@ -543,7 +544,11 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await girarARoda(page, -30_000);
 
     await expect(page).toHaveURL(`${site()}/pt/`);
-    await expect(page.locator('.topo-abertura')).toBeHidden();
+    // Pelo fim da animação: escondida ela fica também depois de passar inteira.
+    const fim = await page
+      .locator('.topo-abertura')
+      .evaluate((tela) => Number(tela.getAnimations()[0]?.effect?.getComputedTiming().endTime));
+    expect(fim, 'a abertura acaba antes de começar').toBeLessThanOrEqual(0);
   });
 });
 
