@@ -370,6 +370,14 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(j.location.hash).toBe('#contato');
   });
 
+  it('quem toca na página antes de ela parar, e para na seção, chegou', () => {
+    const j = abrir('#contato');
+
+    rolarAte(j, 3028);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
   it('quem rola logo ao abrir e para longe da seção tira a âncora', () => {
     const j = abrir('#contato');
 
