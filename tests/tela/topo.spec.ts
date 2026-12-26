@@ -620,6 +620,8 @@ test.describe('movimento (R-36)', () => {
     expect(await pagina.evaluate(() => scrollY)).toBe(rolagem);
     await pagina.reload();
     await expect(abertura(pagina)).toBeHidden();
+    // Numa máquina lenta, a rolagem pode voltar só depois disso.
+    await expect.poll(() => pagina.evaluate(() => scrollY)).toBeGreaterThanOrEqual(rolagem / 2);
     return pagina.evaluate(() => (window as unknown as { quadros: Quadro[] }).quadros);
   }
 
