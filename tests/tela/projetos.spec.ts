@@ -334,26 +334,32 @@ test.describe('um aberto por vez', () => {
   }) => {
     await comOMouse(page);
     const { x, y } = await meioDoNome(page, 2);
-    // O mouse fica 150 px acima do meio do nome, fora da lista, e a página sobe até ele.
-    await page.mouse.move(2, y - 150);
-    await page.mouse.move(x, y - 150);
-    const antes = await abertos(page);
-    await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
+    // O mouse para logo acima da lista, fora dela. Em cima de um nome, ele o abriria, e o teste leria
+    // o aberto antes ou depois da troca, conforme a pressa da máquina (#255).
+    const foraDaLista = ((await page.locator('.projetos-lista').boundingBox())?.y ?? NaN) - 10;
+    await page.mouse.move(2, foraDaLista);
+    await page.mouse.move(x, foraDaLista);
     await quadros(page);
-    const sobOMouse = () =>
-      page.evaluate(
-        ([px = 0, py = 0]) => document.elementFromPoint(px, py)?.textContent,
-        [x, y - 150],
-      );
-    const doMouse = await nome(page, 2).textContent();
-    if (antes.join() === '0') expect(await sobOMouse(), 'o nome chegou ao mouse').toBe(doMouse);
+    expect(await abertos(page)).toEqual([0]);
 
-    await page.mouse.move(x + 1, y - 150);
+    // A página sobe até o meio do nome chegar ao mouse.
+    await page.evaluate(
+      (quanto) => window.scrollBy({ top: quanto, behavior: 'instant' }),
+      y - foraDaLista,
+    );
     await quadros(page);
-    expect(await abertos(page)).toEqual(antes);
+    const sobOMouse = await page.evaluate(
+      ([px = 0, py = 0]) => document.elementFromPoint(px, py)?.textContent,
+      [x, foraDaLista],
+    );
+    expect(sobOMouse, 'o nome chegou ao mouse').toBe(await nome(page, 2).textContent());
 
-    await page.mouse.move(2, y - 150);
-    await page.mouse.move(x, y - 150);
+    await page.mouse.move(x + 1, foraDaLista);
+    await quadros(page);
+    expect(await abertos(page)).toEqual([0]);
+
+    await page.mouse.move(2, foraDaLista);
+    await page.mouse.move(x, foraDaLista);
     await expect.poll(() => abertos(page)).toEqual([2]);
   });
 
