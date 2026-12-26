@@ -422,6 +422,7 @@ describe('os olhos na página', () => {
 
   it('o pointermove no lugar do último toque também não ganha do foco', () => {
     render(<Cena ativos />);
+    apontar('pointermove', 100, 0);
     apontar('pointerdown', 100, -1000);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
     focoDoTeclado(true);

@@ -60,64 +60,51 @@ test('quando a seção de cima sai da tela, os olhos do Contato continuam a segu
   await expect.poll(() => paraADireita(page), 'olham para a esquerda').toBeLessThan(-5);
 });
 
-// Quanto os olhos de Quem constrói estão abaixo do meio dos bots, em partes do tamanho deles.
-const paraBaixo = (pagina: Page) =>
-  pagina.locator('section[aria-labelledby="quem-constroi"]').evaluate((raiz) => {
-    const bots = [...raiz.querySelectorAll('[data-bot]')].map((bot) => {
-      const { y, height } = bot.getBoundingClientRect();
-      const olhos = [...bot.querySelectorAll('[data-olho]')].map((olho) => {
-        const caixa = olho.getBoundingClientRect();
-        return caixa.y + caixa.height / 2;
-      });
-      return (olhos.reduce((soma, um) => soma + um, 0) / olhos.length - y) / height - 0.5;
-    });
-    return bots.reduce((soma, um) => soma + um, 0) / bots.length;
-  });
-
 test('a seção que entra na tela pelo foco do teclado olha para ele, e não para o ponteiro antigo', async ({
   page,
   browserName,
 }) => {
-  // Baixa o bastante para o Ecossistema, que não tem bots, ocupar a tela sozinho.
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 400 });
+  // Baixa o bastante para o vão entre Certificações e as opções do Contato ocupar a tela.
+  const largura = page.viewportSize()?.width ?? 0;
+  await page.setViewportSize({ width: largura, height: 280 });
   await page.goto(`${enderecoDe('previa')}/pt/`);
-  const ecossistema = page.locator('section[aria-labelledby="ecossistema"]');
-  const obra = page.locator('section[aria-labelledby="quem-constroi"]');
-  const derrubar = obra.getByRole('button');
+  const contato = page.locator(CONTATO);
+  const opcoes = contato.locator('.contato-rosto');
+  const copiar = contato.getByRole('button');
 
-  // 1. O ponteiro no alto da tela, com os bots nela: os olhos vão para cima.
-  // O botão só existe depois que o código da seção chega.
-  await obra.evaluate((secao) => secao.scrollIntoView({ behavior: 'instant' }));
-  await expect(derrubar).toBeVisible();
-  await derrubar.evaluate((botao) => botao.scrollIntoView({ block: 'end', behavior: 'instant' }));
-  // Antes ele passa por baixo: sem ponteiro nenhum, os bots já olham para cima, para a letra.
-  await page.mouse.move(9, 390);
-  await page.mouse.move(5, 395);
-  await expect.poll(() => paraBaixo(page), 'olham para baixo').toBeGreaterThan(0.01);
-  await page.mouse.move(5, 5);
-  await expect.poll(() => paraBaixo(page), 'olham para o ponteiro').toBeLessThan(-0.05);
+  // 1. O ponteiro à direita, com os olhos do Contato na tela. Ele se mexe a cada leitura, porque só
+  // conta depois que a seção começa a ouvir.
+  await contato.scrollIntoViewIfNeeded();
+  await expect(copiar).toBeVisible();
+  await opcoes.evaluate((rosto) => rosto.scrollIntoView({ behavior: 'instant' }));
+  await expect
+    .poll(async () => {
+      await page.mouse.move(largura - 9, 9);
+      await page.mouse.move(largura - 5, 5);
+      return paraADireita(page);
+    }, 'olham para o ponteiro')
+    .toBeGreaterThan(5);
+  await expect(opcoes, 'a subida acabou').not.toHaveAttribute('data-sobe');
 
-  await expect(
-    ecossistema.locator('[data-bot]'),
-    'controle: o Ecossistema não tem bots, e este teste depende disso',
-  ).toHaveCount(0);
-
-  // 2. No Ecossistema, nenhuma seção com bots está na tela: a de cima está fora, e os olhos da de baixo
-  // param, de frente. Quando a rolagem acaba, Projetos pode fechar e mudar tudo de lugar: rola de novo.
+  // 2. No e-mail, nenhuma seção com bots está na tela: a de cima está parada, e os olhos do Contato,
+  // de frente. O que está acima pode mudar de altura quando a rolagem acaba: aí, rola de novo.
   await expect(async () => {
-    await ecossistema.evaluate((secao) => {
-      const { top, height } = secao.getBoundingClientRect();
-      scrollBy({ top: top + (height - innerHeight) / 2, behavior: 'instant' });
+    await opcoes.evaluate((rosto) => {
+      const fimDaDeCima = document.querySelector('.certificacoes')?.getBoundingClientRect().bottom;
+      if (fimDaDeCima === undefined) throw new Error('sem Certificações');
+      const meio = (fimDaDeCima + rosto.getBoundingClientRect().top) / 2;
+      scrollBy({ top: meio - innerHeight / 2, behavior: 'instant' });
     });
-    expect(await page.locator('.projetos-lista[data-anima]').count(), 'Projetos na tela').toBe(0);
-    expect(Math.abs(await paraBaixo(page)), 'olhos de frente').toBeLessThan(0.01);
+    expect(await certificacoesNaTela(page).count(), 'Certificações na tela').toBe(0);
+    expect(Math.abs(await paraADireita(page)), 'Contato de frente').toBeLessThan(1);
   }).toPass({ timeout: 10_000 });
-  // O foco no título, que não aparece, diz de onde o Tab sai.
-  await ecossistema.locator('h2').evaluate((titulo) => titulo.focus({ preventScroll: true }));
+  await contato.locator('.contato-email').evaluate((link: HTMLElement) => {
+    link.focus({ preventScroll: true });
+  });
 
-  // 3. O Tab leva ao botão da seção, que fica embaixo dos bots. No Safari, é com Option que ele passa
-  // pelos links e botões.
+  // 3. O Tab leva à primeira opção, à esquerda. No Safari, é com Option que ele passa pelos links e
+  // botões.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  await expect(derrubar).toBeFocused();
-  await expect.poll(() => paraBaixo(page), 'olham para o botão com foco').toBeGreaterThan(0.04);
+  await expect(copiar).toBeFocused();
+  await expect.poll(() => paraADireita(page), 'olham para o botão com foco').toBeLessThan(-5);
 });
