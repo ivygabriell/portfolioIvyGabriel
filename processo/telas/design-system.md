@@ -16,9 +16,10 @@ No mesmo dia, a pessoa aprovou o que faltava: 768, menu aberto, 404, imagem de p
 
 ## Medida da página
 
-- **`u`** é a unidade da composição: `min(1vw, 14.4px)`. Tudo cresce junto até 1440 px e para. Em 1280, `u` = 12,8 px.
+- **`u`** é a unidade da composição. A partir de 1000 px, `min(0.85vw, 12.24px)`: tudo cresce junto até 1440 px e para. Em 1280, `u` = 10,88 px. Abaixo de 1000, é 1% da largura (`1vw`).
+- **15% menor no computador** (decisão da pessoa em 2026-12-25, issue #236): a unidade era `min(1vw, 14.4px)` em toda largura. As capturas registradas continuam valendo na disposição; a partir de 1000 px, só a escala mudou. O que tem medida fixa ou mínima em px ou rem (botões, texto corrido, alvos) não encolhe, e o menor texto continua com 12 px. O celular não mudou.
 - **Uma quebra só, em 1000 px.** De 1000 para cima, a composição do desktop. Abaixo, uma coluna.
-- **Margem lateral:** `3.125u` (40 px em 1280) no desktop, com a composição centralizada acima de 1440; `clamp(20px, 5vw, 64px)` abaixo de 1000.
+- **Margem lateral:** no desktop, a composição tem `93.75u` (1020 px em 1280) e fica no meio da tela: a margem é metade do que sobra (130 px em 1280); `clamp(20px, 5vw, 64px)` abaixo de 1000.
 - **Respiro da seção:** `5u` em cima e `8u` embaixo; no celular, 64 e 120 px.
 - Sem rolagem lateral em 360, 768 e 1280 (medido).
 
@@ -80,8 +81,8 @@ Fora do texto, o limite é 3 para o que é preciso ver para usar ou entender:
 
 | Uso | Desktop | Celular | Peso · entreletra |
 |---|---|---|---|
-| IVY | `24.6u` (teto 354) | `47f` (150 em 360) | 900 · −0,045em |
-| GABRIEL | `17.9u` (teto 258) | `24.4f` (78 em 360) | 900 · −0,045em |
+| IVY | `24.6u` (teto 301) | `47f` (150 em 360) | 900 · −0,045em |
+| GABRIEL | `17.9u` (teto 219) | `24.4f` (78 em 360) | 900 · −0,045em |
 | QUEM CONSTRÓI | `19.2u` | 65 em 360 | 900 |
 | Nome do projeto | `7.6u` | largura útil / 9 (35,6) | 900 · −0,025em |
 | Nome da porta | `10.6u` aberta, `7u` com as duas abertas | 49 | 900 · −0,055em |
@@ -190,7 +191,8 @@ Um componente só, com tamanho e cores por propriedade, e um módulo só para os
 - **Mostra:** IvyPay, IvyRisk, IvyBanking e IvyAIDevelopment, cada um com nome e frase, e o mapa dos quatro. A linha de abertura diz que a ligação é planejada.
 - **Move:** a seção tem 440svh e a cena fica presa à tela enquanto se rola. A posição depende só da rolagem: rolar sempre avança, nos dois sentidos, e nunca é travada. Quem usa teclado passa direto, porque não há controle ali dentro.
 - **Parado:** o mapa inteiro e as quatro frases em lista, em quatro colunas no desktop, duas em 768 e uma no celular. Nada fica preso à tela.
-- **Com menos de dois projetos no caminho,** a seção some (R-37).
+- **O estado parado vale também quando a viagem não cabe na tela:** janela com menos de 30em de altura (480 px com a letra em 16 px), ou em que uma frase sairia cortada ou o mapa ficaria pequeno demais. Se a janela muda de tamanho, a página confere de novo.
+- **Com menos de dois projetos no caminho,** a seção some (R-37). **Com quatro ou mais,** fica só a lista, sem mapa e sem viagem: o desenho do mapa tem lugar para dois ou três.
 - **Leitor de tela:** uma lista só, com as quatro paradas. O mapa é `aria-hidden`.
 
 ### 4 · Quem constrói (R-38)
