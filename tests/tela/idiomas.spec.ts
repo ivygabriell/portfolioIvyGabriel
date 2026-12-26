@@ -387,31 +387,39 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
   }
 
   // Abaixo de 1000 px, a lista fica atrás do botão, que só existe com a ilha montada.
-  async function irPeloMenu(pagina: Page, secao: string, ancora: string): Promise<void> {
+  // Sempre aos Projetos: eles encolhem ao montar, e a chegada às seções de baixo varia (#250).
+  async function irAosProjetos(pagina: Page): Promise<void> {
     const cabecalho = pagina.getByRole('banner');
     if ((pagina.viewportSize()?.width ?? 0) < 1000)
       await cabecalho.getByRole('button', { name: 'Menu' }).click();
-    await cabecalho.getByRole('link', { name: secao }).click();
-    // Pelo :target, e não pelo endereço: se a chegada errar o título (#250), a âncora já pode ter saído.
-    await expect(pagina.locator(':target')).toHaveId(ancora);
-    await expect.poll(() => secaoNoMeio(pagina), 'chegou à seção').toBe(ancora);
+    await cabecalho.getByRole('link', { name: 'Projetos' }).click();
+    await expect(pagina).toHaveURL(`${site()}/pt/#projetos`);
+    await expect.poll(() => alturaNaTela(pagina, 'projetos'), 'chegou à seção').toBe(32);
     await esperarParar(pagina);
   }
 
-  // A última seção que passou do meio da tela, e não o lugar exato do título: a seção Projetos muda de
-  // altura quando a ilha dela monta, e a chegada às de baixo pode parar mais adiante.
-  const secaoNoMeio = (pagina: Page) =>
-    pagina.evaluate(() =>
-      [...document.querySelectorAll('main > section')]
-        .findLast((secao) => secao.getBoundingClientRect().top <= innerHeight / 2)
-        ?.getAttribute('aria-labelledby'),
-    );
-
   async function girarARoda(pagina: Page, quanto: number): Promise<void> {
     const { width, height } = pagina.viewportSize() ?? { width: 0, height: 0 };
+    const antes = await rolagem(pagina);
     await pagina.mouse.move(width / 2, height / 2);
     await pagina.mouse.wheel(0, quanto);
+    await expect.poll(() => rolagem(pagina), 'a roda rolou').not.toBe(antes);
     await esperarParar(pagina);
+  }
+
+  // A página muda de altura no caminho, e o fim dela também: gira até o link dizer que chegou.
+  async function rolarAteOFim(pagina: Page): Promise<void> {
+    const link = pagina.getByRole('contentinfo').getByRole('link', { name: 'English' });
+    await expect
+      .poll(
+        async () => {
+          await pagina.mouse.wheel(0, 30_000);
+          await esperarParar(pagina);
+          return link.getAttribute('href');
+        },
+        { timeout: 15_000 },
+      )
+      .toBe('/en/#contato');
   }
 
   // O site conta quadros para saber que a página parou: numa máquina lenta, ele pode demorar mais que o
@@ -422,9 +430,9 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await link.click();
   }
 
-  test('quem foi ao Contato e voltou ao alto fica no alto', async ({ page }) => {
+  test('quem foi a uma seção e voltou ao alto fica no alto', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Contato', 'contato');
+    await irAosProjetos(page);
     await girarARoda(page, -30_000);
     expect(await rolagem(page)).toBe(0);
 
@@ -439,9 +447,8 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
   // O cabeçalho aparece antes de a página parar, e o clique não espera.
   test('quem voltou ao alto e clicou na hora fica no alto', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await girarARoda(page, 30_000);
+    await rolarAteOFim(page);
     const link = page.getByRole('banner').getByRole('link', { name: 'English' });
-    await expect(link).toHaveAttribute('href', '/en/#contato');
 
     await link.evaluate((este: HTMLAnchorElement) => {
       scrollTo({ top: 0, behavior: 'instant' });
@@ -453,7 +460,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('no meio de uma seção, sem âncora no endereço, chega ao começo dela', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Projetos', 'projetos');
+    await irAosProjetos(page);
     await girarARoda(page, 400);
     await expect(page).toHaveURL(`${site()}/pt/`);
 
@@ -465,7 +472,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('no rodapé, quem só rolou a página chega ao Contato', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await girarARoda(page, 30_000);
+    await rolarAteOFim(page);
 
     await trocar(page, 'contentinfo', '/en/#contato');
 
@@ -475,8 +482,8 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('no rodapé, quem veio dos Projetos chega ao Contato', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Projetos', 'projetos');
-    await girarARoda(page, 30_000);
+    await irAosProjetos(page);
+    await rolarAteOFim(page);
 
     await trocar(page, 'contentinfo', '/en/#contato');
 
@@ -488,7 +495,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
   // muda quando a ilha dela monta.
   test('recarregar deixa a pessoa onde estava', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Projetos', 'projetos');
+    await irAosProjetos(page);
     await girarARoda(page, 400);
     const antes = await rolagem(page);
     expect(await alturaNaTela(page, 'projetos'), 'longe da âncora').toBeLessThan(-100);
@@ -503,7 +510,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('a seção que continua no lugar continua no endereço', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Projetos', 'projetos');
+    await irAosProjetos(page);
 
     await page.reload();
     await esperarParar(page);
@@ -514,7 +521,7 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('a seção sai do endereço sem mexer na página, e o Voltar leva ao alto', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Projetos', 'projetos');
+    await irAosProjetos(page);
     const entradas = await page.evaluate(() => history.length);
     await girarARoda(page, 400);
     const depois = await rolagem(page);
@@ -531,10 +538,10 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
 
   test('o menu leva de novo à mesma seção', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
-    await irPeloMenu(page, 'Contato', 'contato');
+    await irAosProjetos(page);
     await girarARoda(page, -30_000);
 
-    await irPeloMenu(page, 'Contato', 'contato');
+    await irAosProjetos(page);
   });
 
   test('quem chegou com #contato e rolou até o alto não vê a abertura', async ({ page }) => {

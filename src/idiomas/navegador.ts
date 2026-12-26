@@ -12,7 +12,10 @@ export interface Janela {
   readonly location: { hash: string; href: string; replace: (destino: string) => void };
   readonly history: Pick<History, 'state' | 'replaceState'>;
   readonly innerHeight: number;
-  addEventListener: (tipo: 'hashchange' | 'scroll', ouvinte: () => void) => void;
+  addEventListener: (
+    tipo: 'hashchange' | 'scroll' | (typeof GESTOS)[number],
+    ouvinte: () => void,
+  ) => void;
   requestAnimationFrame: (aoDesenhar: () => void) => number;
   cancelAnimationFrame: (pedido: number) => void;
 }
@@ -21,8 +24,10 @@ export interface Janela {
 // ms: uma ilha que monta no meio do caminho atrasa os dois juntos. O Safari só tem o scrollend desde
 // a versão 26.2.
 const PAROU = 10;
-// Em px: até aqui, quem saiu do lugar foi a página, que muda de altura quando uma ilha monta.
+// Em px: até aqui, a pessoa continua onde chegou.
 const FOLGA = 32;
+// O que a pessoa faz antes de a página rolar por ela.
+const GESTOS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
 export function iniciar(documento: Document, janela: Janela): void {
   if (documento.querySelector('[data-escolher-idioma]')) {
@@ -56,6 +61,9 @@ export function iniciar(documento: Document, janela: Janela): void {
   // Quem rola para longe da seção do endereço a tira dele (#247 e #239): com ela ali, o link do idioma
   // e, no Chromium e no WebKit, a recarga levariam a pessoa de volta. O replaceState não rola a
   // página, não cria entrada no histórico e não muda o :target, que segura a abertura do topo.
+  // Sem um gesto, quem moveu a página foi o navegador, que ainda chegava à seção, ou ela mesma, que muda
+  // de altura quando uma ilha monta: a âncora fica, e o lugar de chegada acompanha.
+  let tocou = false;
   let chegada: number | undefined;
   function aoParar(): void {
     const { hash, href } = janela.location;
@@ -66,8 +74,8 @@ export function iniciar(documento: Document, janela: Janela): void {
     if (ehAncora(hash) && lugar) {
       const alto = altoDaSecao(id);
       const chegou = lugar.top >= 0 && lugar.top < janela.innerHeight;
-      chegada ??= chegou ? alto : NaN;
-      if (Math.abs(alto - chegada) <= FOLGA) return;
+      if (!tocou || chegada === undefined) chegada = chegou ? alto : NaN;
+      if (!tocou || Math.abs(alto - chegada) <= FOLGA) return;
       janela.history.replaceState(janela.history.state, '', href.slice(0, -hash.length));
     }
     apontar(vista ? `#${vista}` : '');
@@ -84,6 +92,7 @@ export function iniciar(documento: Document, janela: Janela): void {
     });
   }
   function irParaAAncora(): void {
+    tocou = false;
     chegada = undefined;
     apontar(janela.location.hash);
     esperarParar();
@@ -91,6 +100,10 @@ export function iniciar(documento: Document, janela: Janela): void {
   if (janela.location.hash) irParaAAncora();
   janela.addEventListener('hashchange', irParaAAncora);
   janela.addEventListener('scroll', esperarParar);
+  for (const gesto of GESTOS)
+    janela.addEventListener(gesto, () => {
+      tocou = true;
+    });
   // Quem clica com a página ainda andando.
   for (const link of links) link.addEventListener('click', aoParar);
 }
