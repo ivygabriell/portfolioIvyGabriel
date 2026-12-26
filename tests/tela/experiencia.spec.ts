@@ -447,6 +447,8 @@ test.describe('com o toque', () => {
   test('lado a lado, o toque abre a porta', async ({ page }) => {
     await alargar(page, LADO_A_LADO);
     await chegar(page);
+    // Enquanto a primeira cresce, ela passa por baixo do dedo, e o toque cairia nela.
+    await conferirAberta(page, 0);
 
     await botoes(page).nth(1).tap();
 
