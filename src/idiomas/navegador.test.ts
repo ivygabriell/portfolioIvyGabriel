@@ -474,6 +474,16 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(j.location.hash).toBe('#contato');
   });
 
+  it('quem escolhe outra seção e toca na página antes de ela parar também chega', () => {
+    const j = abrir('#projetos');
+    andarSozinha(j, 508);
+    j.trocarAncora('#contato');
+
+    rolarAte(j, 2700);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
   // O fim da página para antes: a seção aparece embaixo, e outra ainda ocupa o meio.
   it('a seção que o fim da página deixa abaixo do meio também chegou', () => {
     const j = abrir('#contato');
