@@ -50,7 +50,7 @@
   --volta: min(50vw - 34px, 1.36 * var(--raio));
   --achatada: 0.3;
 
-  position: relative;
+  /* Sem position: a abertura se prende ao alto da página, e não a esta caixa. */
   padding: 72px var(--margem) 110px;
   overflow-x: clip;
 }
@@ -420,14 +420,19 @@
     --volta: calc(1.62 * var(--raio));
     --achatada: 0.34;
 
-    box-sizing: border-box;
+    display: grid;
     min-height: max(56.25 * var(--u), 640px);
-    padding-block: calc(27.4 * var(--u)) var(--espaco-7);
+    padding: 0;
+    grid-template-columns: 100%;
+  }
+
+  /* A cena e a apresentação no mesmo lugar, uma por cima da outra. */
+  .topo > * {
+    grid-area: 1 / 1;
   }
 
   .topo-cena {
-    position: absolute;
-    inset: 0;
+    height: 100%;
   }
 
   .topo-nome {
@@ -476,7 +481,8 @@
 
   .topo-apresentacao {
     width: var(--coluna);
-    margin: 0;
+    margin: calc(27.4 * var(--u)) var(--margem) var(--espaco-7);
+    align-self: start;
   }
 
   .topo .topo-frase {
@@ -499,13 +505,14 @@
   }
 
   .topo-apresentacao:has(.topo-foco) {
-    margin-top: calc(-1 * var(--espaco-2));
+    margin-top: calc(27.4 * var(--u) - var(--espaco-2));
   }
 }
 
-/* A abertura: a tela escura com o nome. Só existe enquanto se abre. */
+/* A abertura: a tela escura com o nome. Só existe enquanto se abre. Cobre a primeira tela da página,
+   e não a janela: quem recarrega longe do topo não a vê (#243). */
 .topo-abertura {
-  position: fixed;
+  position: absolute;
   z-index: 10;
   inset: 0;
   display: none;
