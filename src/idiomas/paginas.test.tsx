@@ -175,7 +175,7 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     ...partesDoNome(conteudo.valor.site.topo.nome),
     ...conteudo.valor.projetos.flatMap(({ titulo }, i) => [
       TEXTOS[idioma].projetos.doProjeto(titulo[idioma]),
-      TEXTOS[idioma].projetos.abertura(i + 1),
+      TEXTOS[idioma].projetos.abertura(i + 1, true),
     ]),
     ...(premio
       ? [
