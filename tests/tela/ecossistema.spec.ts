@@ -260,6 +260,14 @@ async function abrirAViagem(pagina: Page, caminho = '/pt/'): Promise<void> {
   await rolarAte(pagina, 0);
 }
 
+// Com o arquivo da seção preso, o load não chega no Firefox. Sem a folha de estilo, a página tem outra
+// altura, e a rolagem pararia em outro lugar: ela já vale quando o cabeçalho tem a caixa dele.
+async function abrirSemOLoad(pagina: Page): Promise<void> {
+  await pagina.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
+  await expect(pagina.getByRole('banner')).toHaveCSS('display', 'flex');
+  await pagina.evaluate(() => document.fonts.ready);
+}
+
 const alturaDaTela = (pagina: Page) => pagina.viewportSize()?.height ?? 0;
 const naVez = (pagina: Page) => pagina.locator(`${SECAO} [data-na-vez] h3`);
 const camera = (pagina: Page) =>
@@ -361,7 +369,16 @@ test.describe('viagem', () => {
     await page.keyboard.press('Tab');
 
     expect(await focoNaSecao()).toBe(false);
-    await expect(page.locator(':focus')).toBeInViewport();
+    // Onde o foco parou se vê. No Mac, o Tab do WebKit pula links e botões, e pode não parar em nada.
+    const focadosForaDaTela = () =>
+      page.locator(':focus').evaluateAll(
+        (focados) =>
+          focados.filter((focado) => {
+            const { top, bottom } = focado.getBoundingClientRect();
+            return bottom <= 0 || top >= window.innerHeight;
+          }).length,
+      );
+    await expect.poll(focadosForaDaTela).toBe(0);
 
     await page.locator('#ecossistema').evaluate((titulo) => (titulo as HTMLElement).focus());
     await page.keyboard.press('Shift+Tab');
@@ -389,8 +406,7 @@ test.describe('viagem', () => {
       await solto;
       await rota.continue();
     });
-    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => document.fonts.ready);
+    await abrirSemOLoad(page);
     await rolarAte(page, 0);
     const altura = () => page.locator(SECAO).evaluate((secao: HTMLElement) => secao.offsetHeight);
     const antes = await altura();
@@ -411,8 +427,7 @@ test.describe('viagem', () => {
     await page.route(ARQUIVO, () => {
       pedidos += 1;
     });
-    await page.goto(`${site()}/pt/`, { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => document.fonts.ready);
+    await abrirSemOLoad(page);
     await rolarAte(page, 0.2);
     await expect.poll(() => pedidos, 'controle: o arquivo foi pedido').toBe(1);
 
@@ -457,7 +472,10 @@ test.describe('viagem', () => {
     const antes = await bot();
 
     await expect.poll(bot).not.toBe(antes);
-    await expect(page.locator('.ecossistema-bot-anel')).not.toBeInViewport({ ratio: 1 });
+    // Controle: a cena já sai por cima. Quem o diz é o mapa, que não anda: o bot dá a volta no anel.
+    const mapa = page.locator('.ecossistema-mapa');
+    await expect(mapa).toBeInViewport();
+    await expect(mapa).not.toBeInViewport({ ratio: 1 });
   });
 
   test('quem salta para depois da seção e volta por baixo encontra a cena no mapa', async ({
