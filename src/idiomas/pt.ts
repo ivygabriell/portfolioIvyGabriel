@@ -48,6 +48,10 @@ export const pt: Textos = {
     tecnologias: 'Tecnologias',
     planejada: 'planejada',
   },
+  ecossistema: {
+    abertura: (quantos, planejada) =>
+      `${NUMEROS[quantos - 1] ?? quantos} projetos que trabalham juntos.${planejada ? ' A ligação entre eles é planejada.' : ''}`,
+  },
   quemConstroi: { derrubar: 'Derrubar letras' },
   habilidades: {
     abertura: 'As peças com que eu construo.',
@@ -77,9 +81,6 @@ export const pt: Textos = {
     copiar: 'Copiar e-mail',
     copiado: 'E-mail copiado.',
     naoCopiado: 'Não deu para copiar. Copie manualmente: o e-mail já está selecionado.',
-  },
-  pecas: {
-    api: 'API em Java com Spring Boot: recebe e valida o pagamento',
   },
   rodape: {
     focoEm: 'foco em',

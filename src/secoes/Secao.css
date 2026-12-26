@@ -25,12 +25,12 @@
 
   /* Lado a lado, pela linha de base, como duas palavras: a frase que não cabe desce inteira, e o
      text-align da seção vale para as duas. */
-  .secao > h2:has(+ .secao-frase),
+  .secao h2:has(+ .secao-frase),
   .secao-frase {
     display: inline-block;
   }
 
-  .secao > h2:has(+ .secao-frase) {
+  .secao h2:has(+ .secao-frase) {
     margin-right: calc(3 * var(--u));
   }
 }

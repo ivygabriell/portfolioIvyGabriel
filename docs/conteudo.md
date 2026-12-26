@@ -2,8 +2,6 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra tudo: falta o `ecossistema`. A seção que o usa vem numa próxima tarefa.
-
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
 ## Onde fica cada coisa
@@ -82,7 +80,7 @@ O `npm run check:dados-pessoais` lê os PDFs inteiros e acusa o que achar, sem m
 
 ## A imagem de prévia do link
 
-Quando alguém cola o endereço do site no LinkedIn ou no WhatsApp, aparece uma imagem com o seu nome, o título, a linha do nicho e o domínio. São dois arquivos, um por idioma, desenhados por um comando:
+Quando alguém cola o endereço do site no LinkedIn ou no WhatsApp, aparece uma imagem com o seu nome, três bots, o título e uma linha com o nível, as tecnologias e a modalidade. São dois arquivos, um por idioma, desenhados por um comando:
 
 ```
 public/midia/
@@ -90,7 +88,7 @@ public/midia/
   previa-en.png
 ```
 
-**Rode o comando depois de mudar o nome, o título, o nível ou o foco do topo**, em `conteudo/site.ts`:
+**Rode o comando depois de mudar o nome, o título, o nível, as tecnologias ou a modalidade do topo**, em `conteudo/site.ts`:
 
 ```
 npm run imagem-de-previa
@@ -99,7 +97,9 @@ npm run imagem-de-previa
 - **Precisa do navegador dos testes.** Se for a primeira vez na máquina, rode antes `npm run navegadores`.
 - **Envie as duas imagens** no mesmo commit do texto. Se você esquecer, um teste falha e diz qual comando rodar, e a produção não publica a imagem velha.
 - **Não troque o arquivo à mão.** O que está escrito na imagem fica guardado também dentro do arquivo, e o build recusa um PNG sem esse texto, danificado ou com outra informação guardada, como data ou lugar.
-- **Um texto comprido demais** para o desenho faz o comando falhar, dizendo qual é.
+- **O nome se ajusta:** a primeira palavra vai numa linha e o resto em outra, e cada linha diminui até caber. O comando só confere a largura: abra a imagem e olhe se um acento ou uma cedilha do sobrenome não encosta no texto de cima ou de baixo, e se todas as letras saíram na fonte do site.
+- **Um título ou uma linha comprida demais** para o desenho faz o comando falhar, dizendo qual é.
+- **Rode de novo se o desenho mudar:** as cores, a fonte ou o bot. Nenhum teste avisa, porque a conferência compara só o texto.
 - **Mantenha os dois arquivos.** Se faltar um, o teste falha. O build ainda funciona: a prévia daquele idioma sai só com o título e a descrição, sem imagem quebrada.
 
 O título e a descrição da prévia, os mesmos que aparecem nos buscadores, saem do topo sozinhos: não há nada para escrever.
@@ -167,7 +167,7 @@ Os campos com "não" na coluna "Obrigatório" podem ficar de fora. Depois de cad
 | `topo.frase`                                   | sim         | a frase curta do topo, com até 90 caracteres em cada idioma. Ela continua o título, na mesma linha: comece com minúscula, como "com foco em sistemas financeiros." |
 | `topo.foco`                                    | sim         | o foco em sistemas financeiros                                                                                                                                     |
 | `topo.prompt`                                  | não         | a linha com cara de terminal, como "construo com Spring e React", com até 40 caracteres em cada idioma                                                             |
-| `topo.tecnologias`                             | não         | as tecnologias do topo, na ordem em que aparecem, sem repetir                                                                                                      |
+| `topo.tecnologias`                             | não         | as tecnologias do topo, na ordem em que aparecem, sem repetir; aparecem também na imagem de prévia e na descrição para os buscadores                               |
 | `sobreMim.texto`                               | não         | o texto do "sobre mim": de 1 a 3 parágrafos, com até 400 caracteres somados em cada idioma                                                                         |
 | `sobreMim.softSkills`                          | sim         | a lista, que pode ficar vazia: `[]`                                                                                                                                |
 | `sobreMim.premio`                              | não         | o prêmio (veja a tabela abaixo)                                                                                                                                    |
@@ -283,6 +283,7 @@ ecossistema: {
 
 - **Se copiar o exemplo**, troque cada `projeto` pelo nome de um arquivo seu: `projeto-do-metodo` não existe em `conteudo/projetos/`.
 - **Para a seção aparecer**, o caminho precisa de pelo menos dois projetos. O do método não conta. Com menos, a seção some, e o build passa.
+- **O mapa tem lugar para dois ou três projetos** no caminho, mais o do método. Com quatro ou mais, a seção mostra só a lista das frases, inteira, sem o mapa e sem o movimento.
 - **Para tirar a seção**, apague o `ecossistema` inteiro.
 - **Antes de apagar ou renomear um projeto**, veja se ele é uma parada: o build falha enquanto o nome antigo estiver na lista.
 

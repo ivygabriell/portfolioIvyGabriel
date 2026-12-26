@@ -65,6 +65,10 @@ export const en: Textos = {
     tecnologias: 'Technologies',
     planejada: 'planned',
   },
+  ecossistema: {
+    abertura: (quantos, planejada) =>
+      `${NUMEROS[quantos - 1] ?? quantos} projects that work together.${planejada ? ' The link between them is planned.' : ''}`,
+  },
   quemConstroi: { derrubar: 'Drop letters' },
   habilidades: {
     abertura: 'The pieces I build with.',
@@ -95,9 +99,6 @@ export const en: Textos = {
     copiar: 'Copy email',
     copiado: 'Email copied.',
     naoCopiado: 'Could not copy. Copy it by hand: the email is already selected.',
-  },
-  pecas: {
-    api: 'API in Java with Spring Boot: receives and validates the payment',
   },
   rodape: {
     focoEm: 'focused on',

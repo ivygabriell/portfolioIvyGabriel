@@ -1,1 +1,432 @@
-/* O desenho desta seção (R-37), com as classes .ecossistema-*. Vazio até a tarefa dela. */
+/* O ecossistema (R-37, design-system.md, "Ecossistema"): o mapa e, embaixo, as frases em lista. */
+
+/* A cor de cada projeto: a do disco e a do nome. */
+.ecossistema-cor-lead {
+  --cor: var(--bot-lead);
+}
+
+.ecossistema-cor-designer {
+  --cor: var(--bot-designer);
+}
+
+.ecossistema-cor-builder {
+  --cor: var(--bot-builder);
+}
+
+.ecossistema-cor-revisao {
+  --cor: var(--bot-revisao);
+}
+
+.ecossistema-cor-topo {
+  --cor: var(--bot-topo);
+}
+
+/* O mapa. As posições são porcentagens dele, as mesmas pontas das linhas (tracos.ts). */
+.ecossistema-mapa {
+  position: relative;
+  height: min(138vw, 760px);
+  /* O anel não encosta na frase da abertura. */
+  margin-top: var(--espaco-4);
+}
+
+.ecossistema-linhas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+
+.ecossistema-linhas-desktop {
+  display: none;
+}
+
+/* O svg estica com o mapa; o non-scaling-stroke deixa o traço de fora do esticão. */
+.ecossistema-linha,
+.ecossistema-anel {
+  fill: none;
+  stroke: var(--ecossistema-caminho);
+  stroke-width: var(--traco-forte);
+  vector-effect: non-scaling-stroke;
+}
+
+.ecossistema-anel {
+  stroke: var(--ecossistema-anel);
+  stroke-dasharray: 2 12;
+  stroke-linecap: round;
+  stroke-width: var(--traco-contorno);
+}
+
+.ecossistema-no {
+  --lado-do-disco: min(29vw, 190px);
+
+  position: absolute;
+  z-index: 2;
+  width: var(--lado-do-disco);
+  translate: -50% -50%;
+}
+
+.ecossistema-no-inicio {
+  top: 17%;
+  left: 25%;
+}
+
+.ecossistema-no-meio {
+  top: 41%;
+  left: 74%;
+}
+
+.ecossistema-no-fim {
+  top: 66%;
+  left: 27%;
+}
+
+.ecossistema-no-metodo {
+  --lado-do-disco: min(21vw, 130px);
+
+  top: 85%;
+  left: 67.8%;
+}
+
+/* No alto contraste do sistema, o disco guarda a cor: sem ela, a ilustração ficaria solta. */
+.ecossistema-disco {
+  height: var(--lado-do-disco);
+  border-radius: 50%;
+  background: var(--cor);
+  forced-color-adjust: none;
+}
+
+.ecossistema-disco > :first-child {
+  position: relative;
+  top: 5%;
+  width: 116%;
+  margin-left: -8%;
+}
+
+.ecossistema-rotulo {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  width: max-content;
+  max-width: 40vw;
+  padding-inline: 0.35em;
+  border-radius: var(--raio-1);
+  background: var(--superficie-pagina);
+  font-size: clamp(1rem, 4.6vw, 1.5rem);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  text-align: center;
+  translate: -50%;
+}
+
+/* Parados, os bots ficam a caminho, um em cada linha. */
+.ecossistema-bot {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+}
+
+.ecossistema-bot-inicio {
+  top: 21.6%;
+  left: 56.6%;
+}
+
+.ecossistema-bot-meio {
+  top: 59.7%;
+  left: 60.9%;
+}
+
+.ecossistema-bot-fim {
+  top: 40.4%;
+  left: 16.9%;
+}
+
+.ecossistema-bot-anel {
+  top: 5%;
+  left: 72.8%;
+}
+
+/* As frases: uma coluna no celular, duas em 768, uma por projeto no desktop. */
+.ecossistema-frases {
+  display: grid;
+  padding: 0;
+  /* Pelo menos o que desce do mapa: o nome do método, com até três linhas de letra grande. */
+  margin: max(clamp(60px, 14vw, 110px), 3.5rem) 0 0;
+  gap: clamp(22px, 6.25vw, 48px) var(--espaco-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  /* O texto vazio mantém a lista para o leitor de tela no WebKit, como na base.css. */
+  list-style: '';
+}
+
+.ecossistema-nome {
+  margin: 0;
+  color: var(--cor);
+  font-size: 1.75rem;
+  font-weight: var(--peso-nome);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ecossistema-frase {
+  margin-top: var(--espaco-1);
+  font-size: 1.125rem;
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+@media (width >= 1000px) {
+  .ecossistema-mapa {
+    height: calc(39.5 * var(--u));
+    margin-top: calc(2.3 * var(--u));
+  }
+
+  .ecossistema-linhas-celular {
+    display: none;
+  }
+
+  .ecossistema-linhas-desktop {
+    display: block;
+  }
+
+  .ecossistema-no {
+    --lado-do-disco: calc(16.5 * var(--u));
+  }
+
+  .ecossistema-no-inicio {
+    top: 55%;
+    left: 20%;
+  }
+
+  .ecossistema-no-meio {
+    top: 27%;
+    left: 50%;
+  }
+
+  .ecossistema-no-fim {
+    top: 55%;
+    left: 80%;
+  }
+
+  .ecossistema-no-metodo {
+    --lado-do-disco: calc(11.5 * var(--u));
+
+    top: 95%;
+    left: 50%;
+  }
+
+  .ecossistema-rotulo {
+    top: calc(100% + 0.5 * var(--u));
+    max-width: calc(24 * var(--u));
+    font-size: clamp(1.0625rem, 1.9 * var(--u), 1.6875rem);
+  }
+
+  /* Este não tem vizinho dos lados, e embaixo dele vem a lista. */
+  .ecossistema-no-metodo .ecossistema-rotulo {
+    max-width: calc(44 * var(--u));
+  }
+
+  .ecossistema-bot-inicio {
+    top: 37%;
+    left: 28.4%;
+  }
+
+  .ecossistema-bot-meio {
+    top: 31.2%;
+    left: 67.5%;
+  }
+
+  .ecossistema-bot-fim {
+    top: 68.2%;
+    left: 36.7%;
+  }
+
+  .ecossistema-bot-anel {
+    top: 8.3%;
+    left: 72.5%;
+  }
+
+  .ecossistema-frases {
+    margin-top: max(8.9 * var(--u), 4.3 * var(--u) + 3.8rem);
+    gap: calc(2.25 * var(--u));
+    grid-template-columns: repeat(auto-fit, minmax(calc(20 * var(--u)), 1fr));
+  }
+
+  .ecossistema-nome {
+    font-size: clamp(1.5rem, 2.5 * var(--u), 2.25rem);
+  }
+}
+
+/* A viagem (Viagem.tsx). A altura já fica guardada antes de o arquivo da seção chegar, e a página
+   não muda de tamanho quando ele chega. Se ele não vier, o mapa e as frases acompanham a rolagem
+   até o fim. Sem JavaScript, com menos movimento ou em janela baixa, nada disto vale. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (height >= 30em) {
+  .ecossistema-com-mapa:not(:has([data-viagem='nao'])) {
+    box-sizing: border-box;
+    min-height: 440svh;
+  }
+
+  .ecossistema-com-mapa:not(:has([data-viagem='nao'])) > .ecossistema-moldura {
+    position: sticky;
+    top: 0;
+  }
+
+  .ecossistema-com-mapa:has([data-viagem='sim']) {
+    padding: 0;
+  }
+
+  .ecossistema-com-mapa:has([data-viagem='sim']) > .ecossistema-moldura {
+    box-sizing: border-box;
+    height: 100svh;
+    padding: 36px var(--margem) 0;
+    overflow: clip;
+  }
+
+  /* O título e a frase ficam na frente do mapa, e saem quando a câmera passa por trás deles. */
+  .ecossistema-moldura > :is(h2, p) {
+    position: relative;
+    z-index: 1;
+    transition: opacity var(--duracao-cor);
+  }
+
+  .ecossistema-moldura:has([data-titulo='fora']) > :is(h2, p) {
+    opacity: 0;
+  }
+
+  /* Do tamanho da tela: é por ela que a página sabe se a viagem está à vista. */
+  .ecossistema-cena[data-viagem='sim'] {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-mapa {
+    position: absolute;
+    top: 0;
+    right: var(--margem);
+    left: var(--margem);
+    margin: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-bot {
+    top: 0;
+    left: 0;
+  }
+
+  .ecossistema-cena[data-viagem='sim']
+    :is(
+      .ecossistema-no,
+      .ecossistema-linha,
+      .ecossistema-anel,
+      .ecossistema-rotulo,
+      .ecossistema-bot
+    ) {
+    transition: opacity var(--duracao-cor);
+  }
+
+  .ecossistema-no[data-chegou] .ecossistema-disco {
+    animation: ecossistema-salto var(--duracao-peca-monta) var(--curva-saida);
+  }
+
+  .ecossistema-mapa [data-fora],
+  .ecossistema-mapa[data-de-perto] :is(.ecossistema-rotulo, .ecossistema-anel) {
+    opacity: 0;
+  }
+
+  /* Uma frase por vez, no pé da cena. As outras só ficam transparentes: o leitor de tela lê todas. */
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-frases {
+    display: block;
+    margin: 0;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-parada {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 14px var(--margem) 100px;
+    background: var(--superficie-pagina);
+    opacity: 0;
+    transition:
+      opacity var(--duracao-cor),
+      translate var(--duracao-detalhe) var(--curva-saida);
+    translate: 0 30px;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-parada[data-na-vez] {
+    /* À frente das transparentes, para o texto que se vê ser o que se seleciona. */
+    z-index: 1;
+    opacity: 1;
+    translate: 0;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-nome {
+    font-size: min(15.4vw, 96px);
+  }
+
+  .ecossistema-cena[data-viagem='sim'] [data-longa] .ecossistema-nome {
+    font-size: min(10.4vw, 72px);
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-frase {
+    min-height: 2.5em;
+    margin-top: 0.5em;
+    font-size: clamp(1.25rem, 2.1 * var(--u), 1.875rem);
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (height >= 30em) and (width >= 1000px) {
+  .ecossistema-com-mapa:has([data-viagem='sim']) > .ecossistema-moldura {
+    padding-top: calc(3 * var(--u));
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-parada {
+    right: auto;
+    bottom: 15svh;
+    left: var(--margem);
+    max-width: calc(46 * var(--u));
+    padding: 0;
+    background: none;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-nome {
+    font-size: calc(7.6 * var(--u));
+  }
+
+  .ecossistema-cena[data-viagem='sim'] [data-longa] .ecossistema-nome {
+    font-size: calc(5.6 * var(--u));
+  }
+
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-frase {
+    max-width: 19em;
+    min-height: 0;
+  }
+
+  /* Com o mapa inteiro, o nome e a frase do método ficam numa linha só, no meio. */
+  .ecossistema-cena[data-viagem='sim'] .ecossistema-parada[data-metodo] {
+    right: 0;
+    bottom: 28px;
+    left: 0;
+    max-width: none;
+    padding-inline: var(--margem);
+    text-align: center;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] [data-metodo] :is(.ecossistema-nome, .ecossistema-frase) {
+    display: inline;
+    font-size: clamp(1.25rem, 2.3 * var(--u), 2rem);
+    letter-spacing: -0.03em;
+  }
+
+  .ecossistema-cena[data-viagem='sim'] [data-metodo] .ecossistema-nome {
+    margin-right: 0.3em;
+  }
+}
+
+@keyframes ecossistema-salto {
+  40% {
+    scale: 1.12;
+  }
+}

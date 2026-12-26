@@ -1,47 +1,105 @@
+/* O 404 gigante em cima e o texto embaixo, na altura da tela. No desktop, os links vão para o lado
+   da frase; o que não couber ao lado desce. A altura descontada é a do cabeçalho. */
 .nao-encontrada {
-  display: grid;
-  padding: var(--espaco-6) var(--margem) var(--espaco-9);
-  gap: var(--espaco-5);
+  /* Um centésimo da largura da tela. Em janela baixa, como no celular deitado, a altura limita, para
+     a frase e a volta ao início aparecerem sem rolar. */
+  --passo: min(1vw, 0.75svh);
+
+  display: flex;
+  box-sizing: border-box;
+  min-height: calc(100svh - 68px);
+  flex-direction: column;
+  padding: 26px var(--margem) 40px;
 }
 
+/* A medida sai da largura da tela, e não da letra do navegador: é desenho. Os quatros passam um
+   pouco da margem, para o traço deles, e não o espaço em volta, alinhar com o texto. */
 .nao-encontrada-numero {
-  font-size: clamp(72px, 24.5vw, 152px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: calc(91 * var(--passo) + 0.04em);
+  margin: calc(4 * var(--passo)) -0.02em 0;
+  font-size: calc(46 * var(--passo));
   font-weight: var(--peso-nome);
   letter-spacing: -0.045em;
-  line-height: 1.05;
+  line-height: 0.764;
+}
+
+/* Nada fica atrás deste bot: sem o contorno, ele tem a altura dos quatros. A largura encolhe quando
+   os quatros precisam de mais lugar, como com o espaçamento de texto aumentado. */
+.nao-encontrada-zero {
+  --bot-contorno: transparent;
+
+  width: calc(33 * var(--passo));
+  min-width: 0;
+}
+
+.nao-encontrada-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: calc(9 * var(--passo));
+  gap: 26px calc(4 * var(--u));
 }
 
 .nao-encontrada-mensagem {
-  font-size: var(--tamanho-7);
+  line-height: 1.02;
 }
 
 .nao-encontrada-explicacao {
-  margin-top: var(--espaco-5);
+  margin-top: 10px;
+  color: var(--texto-secundario);
 }
 
 .nao-encontrada-acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  margin-top: var(--espaco-5);
-  gap: var(--espaco-6);
+  gap: var(--espaco-3) var(--espaco-5);
 }
 
 .nao-encontrada-voltar {
-  width: 100%;
+  min-height: 56px;
+  padding-inline: calc(28px - var(--traco-medio));
+  font-size: var(--tamanho-4);
+}
+
+/* A borda, e não o sublinhado: a linha fica embaixo do alvo de toque inteiro, como no desenho. */
+.nao-encontrada-projetos {
+  padding-block: 10px;
+  border-bottom: var(--traco-forte) solid var(--borda-forte);
+  font-size: var(--tamanho-3);
+  font-weight: var(--peso-negrito);
+  line-height: 1.5;
+  text-decoration: none;
 }
 
 @media (width >= 1000px) {
   .nao-encontrada {
-    padding-block: var(--espaco-8);
-    row-gap: var(--espaco-8);
+    --passo: min(var(--u), 1.78svh);
+
+    min-height: calc(100svh - 80px);
+    justify-content: space-between;
+    padding-block: calc(1.5 * var(--u)) calc(4.5 * var(--u));
   }
 
-  .nao-encontrada-acoes {
-    margin-top: var(--espaco-6);
+  .nao-encontrada-numero {
+    max-width: calc(94 * var(--passo) + 0.04em);
+    margin-top: calc(1.5 * var(--passo));
+    font-size: calc(42 * var(--passo));
   }
 
-  .nao-encontrada-voltar {
-    width: 240px;
+  .nao-encontrada-zero {
+    width: calc(31 * var(--passo));
+  }
+
+  .nao-encontrada-texto {
+    margin-top: calc(3 * var(--u));
+  }
+
+  .nao-encontrada-mensagem {
+    font-size: max(var(--tamanho-7), 4.4 * var(--u));
   }
 }
