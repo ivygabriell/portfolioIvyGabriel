@@ -139,9 +139,10 @@
 }
 
 @media (width >= 1000px) {
-  /* A frase vai até onde começa o bot, em cima do disco. A que não cabe desce inteira. */
+  /* A frase vai até onde começa o bot, no meio do disco: a metade de cada um. A que não cabe desce
+     inteira. */
   .projetos > p {
-    margin-right: calc(15 * var(--u));
+    margin-right: calc(12.5 * var(--u) + max(2.5 * var(--u), 22px));
   }
 
   .projetos-lista {
@@ -163,7 +164,8 @@
     min-height: max(9.6 * var(--u), 112px);
     box-sizing: border-box;
     align-content: start;
-    padding: calc(0.8 * var(--u)) 0 calc(0.8 * var(--u)) calc(0.5 * var(--u));
+    /* Embaixo, nunca menos que o anel de foco do último link. */
+    padding: calc(0.8 * var(--u)) 0 max(0.8 * var(--u), var(--folga-do-anel)) calc(0.5 * var(--u));
     column-gap: calc(3 * var(--u));
     grid-template-columns: calc(33 * var(--u)) 1fr;
   }

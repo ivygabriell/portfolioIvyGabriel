@@ -73,7 +73,7 @@ test.describe('o desenho', () => {
     const { primeiro, bot, ultimo } = medidas;
 
     // 33% da largura da tela no celular; no desktop, 31 unidades do desenho.
-    expect(bot.width).toBeCloseTo(doProjeto({ celular: 118.8, tablet: 253.4, desktop: 396.8 }), 0);
+    expect(bot.width).toBeCloseTo(doProjeto({ celular: 118.8, tablet: 253.4, desktop: 337.3 }), 0);
     expect(primeiro.right).toBeLessThanOrEqual(bot.left + 1);
     expect(bot.right).toBeLessThanOrEqual(ultimo.left + 1);
     expect(Math.abs(bot.y - primeiro.y)).toBeLessThanOrEqual(bot.height * 0.05);
@@ -138,6 +138,7 @@ test.describe('o desenho', () => {
     [844, 390],
     [640, 400],
     [1366, 625],
+    [1366, 575],
   ] as const)
     for (const caminho of ['/pt/nao-existe', '/en/nao-existe'])
       test(`em ${width} x ${height}, ${caminho} mostra a frase e a volta sem rolar`, async ({

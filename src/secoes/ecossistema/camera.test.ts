@@ -14,19 +14,19 @@ import {
 // 1280 × 800 e 360 × 740, as telas das capturas, com as medidas do CSS.
 const DESKTOP: Medidas = {
   desktop: true,
-  largura: 1200,
+  largura: 1020,
   altura: 800,
-  alturaDoMapa: 505.6,
+  alturaDoMapa: 430,
   discos: [
-    { x: 240, y: 278 },
-    { x: 600, y: 136.5 },
-    { x: 960, y: 278 },
+    { x: 204, y: 236 },
+    { x: 510, y: 116 },
+    { x: 816, y: 236 },
   ],
-  raio: 105.6,
-  fimDoTitulo: 85,
-  frase: 290,
-  fraseDoMapa: 65,
-  nomeDoMetodo: 84,
+  raio: 90,
+  fimDoTitulo: 72,
+  frase: 325,
+  fraseDoMapa: 59,
+  nomeDoMetodo: 71.5,
 };
 const CELULAR: Medidas = {
   desktop: false,
@@ -87,7 +87,7 @@ describe('a câmera', () => {
 
     expect(camera.escala).toBeCloseTo(2.35);
     expect(naTela(camera, disco(DESKTOP, 0))).toEqual({
-      x: expect.closeTo(882),
+      x: expect.closeTo(749.7),
       y: expect.closeTo(400),
     });
   });
@@ -123,9 +123,12 @@ describe('a câmera', () => {
 
   it('no fim, o nome do método fica acima da frase, também quando desce mais do que no desenho', () => {
     // 1280 × 800 com a letra em 32 px.
-    const letraGrande = { ...DESKTOP, fimDoTitulo: 171, fraseDoMapa: 82, nomeDoMetodo: 96 };
+    const letraGrande = { ...DESKTOP, fimDoTitulo: 218, fraseDoMapa: 83, nomeDoMetodo: 87.5 };
     const camera = cameraEm(em(2, 1), letraGrande);
-    const peDoNome = naTela(camera, { x: 0, y: letraGrande.alturaDoMapa + 96 }).y;
+    const peDoNome = naTela(camera, {
+      x: 0,
+      y: letraGrande.alturaDoMapa + letraGrande.nomeDoMetodo,
+    }).y;
 
     expect(peDoNome).toBeLessThan(letraGrande.altura - letraGrande.fraseDoMapa);
   });

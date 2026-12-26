@@ -195,9 +195,9 @@ test('as partes ficam na ordem e no tamanho do desenho', async ({ page }) => {
   const curriculo = await caixaDe(topoDe(page).getByRole('link', { name: CURRICULO.pt }));
   const links = await caixaDe(page.locator('.topo-links'));
 
-  // 62% da largura no celular; 26u no desktop, com u = 12,8 px em 1280.
+  // 62% da largura no celular; 26 unidades no desktop, com u = 10,88 px em 1280.
   expect(retrato.width).toBeCloseTo(
-    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 332.8 }),
+    doProjeto({ celular: 223.2, tablet: 476.2, desktop: 282.9 }),
     0,
   );
   expect(retrato.height).toBeCloseTo(retrato.width, 0);
@@ -247,11 +247,14 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
   const ESPACAMENTO =
     '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }';
 
-  // As letras desenhadas fora da tela, sem contar o espaço depois de cada uma, e as que cobrem o
-  // texto ao lado.
+  // As letras desenhadas fora da tela ou da largura do nome, sem contar o espaço depois de cada uma,
+  // e as que cobrem o texto ao lado.
   const letrasForaDoLugar = (pagina: Page) =>
     pagina.locator('.topo-cheio .topo-letra').evaluateAll((letras) => {
       const aoLado = document.querySelector('.topo-frase')?.getBoundingClientRect();
+      const doNome = document.querySelector('.topo-nome')?.getBoundingClientRect();
+      if (!doNome) throw new Error('sem o nome');
+      const borda = Math.min(window.innerWidth, doNome.right + 1);
       return letras
         .filter((letra) => {
           const texto = document.createRange();
@@ -264,13 +267,13 @@ test.describe('espaçamento da WCAG 1.4.12 (#163)', () => {
             left < aoLado.right - 1 &&
             aoLado.top < bottom &&
             top < aoLado.bottom;
-          return left < 0 || fim > window.innerWidth || cobre;
+          return left < 0 || fim > borda || cobre;
         })
         .map((letra) => letra.textContent);
     });
 
   for (const comoReal of [false, true])
-    test(`${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, o nome não passa da tela nem cobre o texto`, async ({
+    test(`${comoReal ? 'com o conteúdo do tamanho do real' : 'com as fixtures'}, o nome não passa da tela nem do lugar dele, nem cobre o texto`, async ({
       page,
     }) => {
       await abrirParado(page);
