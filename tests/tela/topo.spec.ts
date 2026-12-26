@@ -660,6 +660,85 @@ test.describe('movimento (R-36)', () => {
     await expect.poll(async () => (await daLente()).x - alvo.x).toBeGreaterThan(40);
   });
 
+  test.describe('a lente junto do ponteiro (#249)', () => {
+    type Ponto = { x: number; y: number };
+    const longe = (a: Ponto, b: Ponto) => Math.hypot(a.x - b.x, a.y - b.y);
+    const daLente = (pagina: Page) =>
+      pagina.locator('.topo-lente').evaluate((lente) => {
+        const { x, y, width, height } = lente.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      });
+    // Avisa a página de um evento do ponteiro e mede a lente na mesma hora, sem esperar um quadro.
+    type Evento = Pick<PointerEventInit, 'pointerType' | 'clientX' | 'clientY'>;
+    const logoDepoisDe = (pagina: Page, tipo: string, evento: Evento = {}) =>
+      topoDe(pagina).evaluate(
+        (topo, { nome, dados }) => {
+          topo.dispatchEvent(new PointerEvent(nome, { bubbles: true, ...dados }));
+          const caixa = topo.querySelector('.topo-lente')?.getBoundingClientRect();
+          if (!caixa) throw new Error('o topo não tem a lente');
+          return { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+        },
+        { nome: tipo, dados: evento },
+      );
+
+    // Dois pontos do nome, longe um do outro e do lugar da lente parada. Inteiros: um motor pode
+    // cortar a fração do ponteiro.
+    async function abrirComOPonteiro(pagina: Page): Promise<{ inicio: Ponto; fim: Ponto }> {
+      await pagina.goto(`${site()}/pt/`);
+      await expect(abertura(pagina)).toBeHidden();
+      await expect(pagina.locator('.topo-cena[data-anima]')).toHaveCount(1);
+      const nome = await caixaDe(pagina.getByRole('heading', { level: 1 }));
+      const inicio = { x: Math.round(nome.x + 10), y: Math.round(nome.y + 10) };
+      await pagina.mouse.move(inicio.x, inicio.y);
+      await expect.poll(async () => longe(await daLente(pagina), inicio)).toBeLessThan(1);
+      const fim = {
+        x: Math.round(nome.x + 0.6 * nome.width),
+        y: Math.round(nome.y + 0.8 * nome.height),
+      };
+      return { inicio, fim };
+    }
+
+    test('com o mouse em movimento, ela não fica para trás', async ({ page }) => {
+      const { fim } = await abrirComOPonteiro(page);
+      // A distância em cada movimento, depois de a ilha o ver e antes de o próximo chegar.
+      await page.evaluate(() => {
+        const distancias: number[] = [];
+        Object.assign(window, { distancias });
+        document.addEventListener('pointermove', ({ clientX, clientY }) => {
+          const caixa = document.querySelector('.topo-lente')?.getBoundingClientRect();
+          if (!caixa) return;
+          const { x, y, width, height } = caixa;
+          distancias.push(Math.hypot(x + width / 2 - clientX, y + height / 2 - clientY));
+        });
+      });
+
+      await page.mouse.move(fim.x, fim.y, { steps: 20 });
+
+      const distancias = await page.evaluate(
+        () => (window as unknown as { distancias: number[] }).distancias,
+      );
+      expect(distancias.length, 'controle: o mouse andou').toBeGreaterThan(5);
+      expect(Math.max(...distancias)).toBeLessThan(1);
+    });
+
+    test('quando o mouse sai, ela volta devagar ao lugar dela', async ({ page }) => {
+      const { inicio } = await abrirComOPonteiro(page);
+
+      expect(longe(await logoDepoisDe(page, 'pointerleave'), inicio)).toBeLessThan(5);
+
+      await expect.poll(async () => longe(await daLente(page), inicio)).toBeGreaterThan(40);
+    });
+
+    test('no toque, ela vai devagar até o dedo', async ({ page }) => {
+      const { inicio, fim } = await abrirComOPonteiro(page);
+      const dedo = { pointerType: 'touch', clientX: fim.x, clientY: fim.y };
+
+      expect(longe(await logoDepoisDe(page, 'pointermove', dedo), inicio)).toBeLessThan(5);
+
+      await expect.poll(async () => longe(await daLente(page), fim)).toBeLessThan(1);
+    });
+  });
+
   test('com menos movimento, nada se mexe', async ({ page }) => {
     await abrirParado(page);
     await expect(abertura(page)).toBeHidden();
