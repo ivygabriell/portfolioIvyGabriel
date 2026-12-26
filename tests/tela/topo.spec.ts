@@ -591,6 +591,84 @@ test.describe('movimento (R-36)', () => {
     await expect(abertura(page)).toBeHidden();
   });
 
+  // Em cada quadro da carga: onde a página está, se a abertura ainda corre e se ela cobre o meio da
+  // tela. A abertura dura pouco: só assim se vê tudo o que apareceu (#243).
+  interface Quadro {
+    rolagem: number;
+    correndo: boolean;
+    coberta: boolean;
+  }
+  const anotarQuadros = (pagina: Page) =>
+    pagina.addInitScript(() => {
+      const quadros: Quadro[] = [];
+      Object.assign(window, { quadros });
+      requestAnimationFrame(function anotar() {
+        const noMeio = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        const animacao = document.querySelector('.topo-abertura')?.getAnimations()[0];
+        if (noMeio)
+          quadros.push({
+            rolagem: scrollY,
+            correndo: animacao?.playState === 'running',
+            coberta: noMeio.closest('.topo-abertura') !== null,
+          });
+        requestAnimationFrame(anotar);
+      });
+    });
+  /** Recarrega com a página nessa rolagem e devolve os quadros até a abertura acabar. */
+  async function recarregarEm(pagina: Page, rolagem: number): Promise<Quadro[]> {
+    await anotarQuadros(pagina);
+    await pagina.goto(`${site()}/pt/`);
+    await expect(abertura(pagina)).toBeHidden();
+    await pagina.evaluate((top) => scrollTo({ top, behavior: 'instant' }), rolagem);
+    // O WebKit só guarda a rolagem para a recarga um pouco depois de ela parar: 100 ms não bastam.
+    await pagina.waitForTimeout(500);
+    expect(await pagina.evaluate(() => scrollY)).toBe(rolagem);
+    await pagina.reload();
+    await expect(abertura(pagina)).toBeHidden();
+    return pagina.evaluate(() => (window as unknown as { quadros: Quadro[] }).quadros);
+  }
+
+  test('recarregar longe do topo não mostra a abertura por cima da seção', async ({ page }) => {
+    const quadros = await recarregarEm(page, 4000);
+
+    const naSecao = quadros.filter(({ rolagem, correndo }) => rolagem > 2000 && correndo);
+    expect(naSecao.length, 'a rolagem voltou com a abertura correndo').toBeGreaterThan(0);
+    expect(naSecao.filter(({ coberta }) => coberta)).toEqual([]);
+  });
+
+  test('controle: recarregar no alto mostra a abertura', async ({ page }) => {
+    const quadros = await recarregarEm(page, 0);
+
+    expect(quadros.filter(({ coberta }) => coberta).length).toBeGreaterThan(0);
+  });
+
+  for (const [gesto, fazer] of [
+    ['um toque', (pagina: Page) => pagina.mouse.click(180, 40)],
+    // O Shift não rola a página.
+    ['uma tecla', (pagina: Page) => pagina.keyboard.press('Shift')],
+  ] as const)
+    test(`com o alto ainda à vista, a abertura fica nele, e ${gesto} a fecha`, async ({ page }) => {
+      await reabrir(page);
+      await page.evaluate(() => scrollTo({ top: 200, behavior: 'instant' }));
+      await expect.poll(async () => (await caixaDe(abertura(page))).y).toBe(-200);
+
+      await fazer(page);
+
+      // Sem o gesto, ela levaria 13 s.
+      await expect(abertura(page)).toBeHidden({ timeout: 2000 });
+    });
+
+  test('com a página um pouco rolada, os bots não param', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await expect(page.locator('.topo-cena[data-anima]')).toHaveCount(1);
+
+    await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+    // O aviso de que a cena saiu da tela levaria um ou dois quadros.
+    await page.waitForTimeout(300);
+
+    expect(await page.locator('.topo-cena[data-anima]').count()).toBe(1);
+  });
+
   test('os bots dão a volta, e os olhos seguem o ponteiro', async ({ page }) => {
     await page.goto(`${site()}/pt/`);
     await expect(abertura(page)).toBeHidden();
