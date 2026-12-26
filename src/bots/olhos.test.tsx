@@ -5,7 +5,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from './Bot';
-import { caminhoDoOlho, DE_FRENTE, olharPara, useOlhos, type Olhar } from './olhos';
+import { caminhoDoOlho, DE_FRENTE, olharPara, type Olhar } from './olhos';
 
 /** Os pontos do contorno de um olho, tirados do caminho do SVG. */
 function pontos(caminho: string) {
@@ -87,6 +87,10 @@ describe('os olhos na página', () => {
     ['link', new DOMRect(50, 850, 100, 100)],
   ]);
 
+  // O módulo guarda onde a pessoa está. Cada teste o importa de novo, para não valer o que o teste
+  // anterior fez.
+  let useOlhos: (typeof import('./olhos'))['useOlhos'];
+
   interface Propriedades {
     ativos: boolean;
     comPeca?: boolean;
@@ -124,7 +128,9 @@ describe('os olhos na página', () => {
   const apontar = (tipo: string, x: number, y: number) =>
     document.dispatchEvent(new MouseEvent(tipo, { clientX: x, clientY: y }));
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ useOlhos } = await import('./olhos'));
     vi.useFakeTimers({
       toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout'],
     });
@@ -315,12 +321,11 @@ describe('os olhos na página', () => {
       expect(direitoDaSegunda().y).toBeGreaterThan(110);
     });
 
-    // Um ouvinte esquecido guardaria o lugar novo, e a cena que volta olharia para ele.
     it.each([
       ['o ponteiro', () => apontar('pointermove', 100, 1000)],
       ['o toque', () => apontar('pointerdown', 100, 1000)],
       ['o foco', focarNoLink],
-    ])('quando a última sai, ninguém mais ouve %s', (_nome, mexer) => {
+    ])('sem nenhuma na tela, a que volta olha para %s que veio depois', (_nome, mexer) => {
       const { rerender } = render(<DuasCenas primeira segunda />);
       apontar('pointermove', 100, -1000);
       rerender(<DuasCenas primeira={false} segunda />);
@@ -330,8 +335,85 @@ describe('os olhos na página', () => {
       rerender(<DuasCenas primeira={false} segunda />);
       passar(1000);
 
-      expect(direitoDaSegunda().y).toBeLessThan(90);
+      expect(direitoDaSegunda().y).toBeGreaterThan(110);
     });
+
+    // O link fica embaixo dos bots, e o ponteiro, em cima (#240).
+    describe('num trecho sem nenhuma na tela', () => {
+      it('a que entra pelo Tab olha para o foco, e não para o ponteiro antigo', () => {
+        const { rerender } = render(<DuasCenas primeira segunda={false} />);
+        apontar('pointermove', 100, -1000);
+        rerender(<DuasCenas primeira={false} segunda={false} />);
+
+        focarNoLink();
+        rerender(<DuasCenas primeira={false} segunda />);
+        passar(1000);
+
+        expect(direitoDaSegunda().y).toBeGreaterThan(110);
+      });
+
+      it('o ponteiro que se mexe depois do foco ganha dele', () => {
+        const { rerender } = render(<DuasCenas primeira segunda={false} />);
+        rerender(<DuasCenas primeira={false} segunda={false} />);
+
+        focarNoLink();
+        apontar('pointermove', 100, -1000);
+        rerender(<DuasCenas primeira={false} segunda />);
+        passar(1000);
+
+        expect(direitoDaSegunda().y).toBeLessThan(90);
+      });
+
+      it('um link clicado não ganha do ponteiro', () => {
+        const { rerender } = render(<DuasCenas primeira segunda={false} />);
+        apontar('pointermove', 100, -1000);
+        rerender(<DuasCenas primeira={false} segunda={false} />);
+
+        focoDoTeclado(false);
+        act(() => document.querySelector('a')?.focus());
+        rerender(<DuasCenas primeira={false} segunda />);
+        passar(1000);
+
+        expect(direitoDaSegunda().y).toBeLessThan(90);
+      });
+
+      it('nada do que a pessoa faz pede um quadro', () => {
+        const { rerender } = render(<DuasCenas primeira segunda={false} />);
+        expect(vi.getTimerCount(), 'controle: com uma na tela, há quadro pedido').toBe(1);
+        rerender(<DuasCenas primeira={false} segunda={false} />);
+
+        apontar('pointermove', 100, -1000);
+        apontar('pointerdown', 100, -1000);
+        focarNoLink();
+
+        expect(vi.getTimerCount()).toBe(0);
+      });
+    });
+  });
+
+  // Quando a página rola, o WebKit repete o pointermove com o ponteiro parado (#240).
+  it('o pointermove no mesmo lugar não ganha do foco', () => {
+    render(<Cena ativos />);
+    apontar('pointermove', 100, -1000);
+    focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+
+    apontar('pointermove', 100, -1000);
+    passar(1000);
+
+    expect(direito().y).toBeGreaterThan(110);
+  });
+
+  it('o clique sem mexer o ponteiro ganha do foco', () => {
+    render(<Cena ativos />);
+    apontar('pointermove', 100, -1000);
+    focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+
+    apontar('pointerdown', 100, -1000);
+    passar(1000);
+
+    expect(direito().y).toBeLessThan(90);
   });
 });
 

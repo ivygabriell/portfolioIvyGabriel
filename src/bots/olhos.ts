@@ -82,6 +82,33 @@ function centroDe(elemento: Element): Ponto {
 // muda de lugar quando a página rola.
 let pessoa: Ponto | Element | undefined;
 
+// O último lugar do ponteiro ou do toque, também depois de o foco tomar a vez dele.
+let ponteiro: Ponto | undefined;
+
+function aoApontar({ type, clientX: x, clientY: y }: PointerEvent) {
+  // Quando a página rola, o Safari repete o pointermove com o ponteiro parado: não foi a pessoa.
+  if (type === 'pointermove' && ponteiro?.x === x && ponteiro.y === y) return;
+  ponteiro = { x, y };
+  pessoa = ponteiro;
+}
+function aoReceberOFoco({ target }: FocusEvent) {
+  if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;
+}
+
+/**
+ * Passa a guardar a última coisa que a pessoa fez. As funções são as mesmas para a página toda, e o
+ * navegador registra cada uma só uma vez. Elas não saem mais: entre uma seção com bots e outra, a
+ * pessoa continua a mexer o ponteiro e a usar o Tab. Só guardam o lugar, sem pedir nenhum quadro.
+ */
+function ouvirAPessoa() {
+  // O foco pode ter chegado antes da primeira seção com bots, quando ainda não havia ouvinte.
+  const focado = document.activeElement;
+  if (!pessoa && focado?.matches(':focus-visible')) pessoa = focado;
+  document.addEventListener('pointermove', aoApontar, { passive: true });
+  document.addEventListener('pointerdown', aoApontar, { passive: true });
+  document.addEventListener('focusin', aoReceberOFoco);
+}
+
 // Quanto os olhos andam por segundo até o alvo, e a piscada, em ms.
 const PRESSA = 9;
 const FECHA = 80;
@@ -95,8 +122,8 @@ const abertura = (desdeOComeco: number) =>
 /**
  * Move os olhos de todos os bots dentro da cena, enquanto `ativos` (ver useMovimento). Sem ninguém
  * na página, cada bot olha para a peça da seção, se ela disser qual é, ou para o bot seguinte.
- * Parados, os olhos ficam de frente, e não há ouvinte nem quadro pedido. O bot que entra na cena
- * depois também se mexe. O `limiteVertical` é o do olharPara.
+ * Parados, os olhos ficam de frente, e não há quadro pedido. O bot que entra na cena depois também
+ * se mexe. O `limiteVertical` é o do olharPara.
  */
 export function useOlhos(
   cena: RefObject<Element | null>,
@@ -107,6 +134,7 @@ export function useOlhos(
   useEffect(() => {
     const lugar = cena.current;
     if (!ativos || !lugar) return;
+    ouvirAPessoa();
     const estados = new WeakMap<Element, { olhar: Olhar; pisca: number }>();
     const osBots = () => [...lugar.querySelectorAll('[data-bot]')];
     const desenhar = (bot: Element, olhar: Olhar, aberto: number) => {
@@ -143,25 +171,8 @@ export function useOlhos(
       }
       quadro = requestAnimationFrame(mover);
     });
-    // Quem chega pelo Tab recebe o foco antes de a seção aparecer, quando ainda não há ouvinte.
-    const focado = document.activeElement;
-    if (!pessoa && focado?.matches(':focus-visible')) pessoa = focado;
-    // Os ouvintes nascem aqui dentro, e cada cena tem os seus. Se fossem os mesmos para todas, o
-    // navegador guardaria um só, e a primeira cena a sair da tela o tiraria das outras.
-    const aoApontar = ({ clientX: x, clientY: y }: PointerEvent) => {
-      pessoa = { x, y };
-    };
-    const aoReceberOFoco = ({ target }: FocusEvent) => {
-      if (target instanceof Element && target.matches(':focus-visible')) pessoa = target;
-    };
-    document.addEventListener('pointermove', aoApontar, { passive: true });
-    document.addEventListener('pointerdown', aoApontar, { passive: true });
-    document.addEventListener('focusin', aoReceberOFoco);
     return () => {
       cancelAnimationFrame(quadro);
-      document.removeEventListener('pointermove', aoApontar);
-      document.removeEventListener('pointerdown', aoApontar);
-      document.removeEventListener('focusin', aoReceberOFoco);
       for (const bot of osBots()) desenhar(bot, DE_FRENTE, 1);
     };
   }, [cena, ativos, peca, limiteVertical]);

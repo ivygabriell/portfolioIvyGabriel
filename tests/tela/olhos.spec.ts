@@ -1,6 +1,6 @@
-// Os olhos dos bots com duas seções na tela (R-38): quando uma sai, a outra continua a seguir o
-// ponteiro (#233). O toque e o foco, e a cena sem ouvinte nenhum, são conferidos em
-// src/bots/olhos.test.tsx, e os olhos de cada seção, no arquivo dela.
+// Os olhos dos bots na passagem de uma seção para outra (R-38): quando uma sai, a outra continua a
+// seguir o ponteiro (#233), e a que entra pelo foco do teclado olha para ele (#240). Os outros casos
+// são conferidos em src/bots/olhos.test.tsx, e os olhos de cada seção, no arquivo dela.
 import type { Page } from '@playwright/test';
 import { enderecoDe } from '../apoio/servidores-da-tela';
 import { expect, test } from '../apoio/tela';
@@ -58,4 +58,53 @@ test('quando a seção de cima sai da tela, os olhos do Contato continuam a segu
   // 3. O ponteiro vai para a esquerda, e os olhos vão com ele.
   await page.mouse.move(5, 5);
   await expect.poll(() => paraADireita(page), 'olham para a esquerda').toBeLessThan(-5);
+});
+
+// Quanto os olhos de Quem constrói estão abaixo do meio dos bots, em partes do tamanho deles.
+const paraBaixo = (pagina: Page) =>
+  pagina.locator('section[aria-labelledby="quem-constroi"]').evaluate((raiz) => {
+    const bots = [...raiz.querySelectorAll('[data-bot]')].map((bot) => {
+      const { y, height } = bot.getBoundingClientRect();
+      const olhos = [...bot.querySelectorAll('[data-olho]')].map((olho) => {
+        const caixa = olho.getBoundingClientRect();
+        return caixa.y + caixa.height / 2;
+      });
+      return (olhos.reduce((soma, um) => soma + um, 0) / olhos.length - y) / height - 0.5;
+    });
+    return bots.reduce((soma, um) => soma + um, 0) / bots.length;
+  });
+
+test('a seção que entra na tela pelo foco do teclado olha para ele, e não para o ponteiro antigo', async ({
+  page,
+  browserName,
+}) => {
+  // Numa tela mais alta, Quem constrói não sai dela em Projetos.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 640 });
+  await page.goto(`${enderecoDe('previa')}/pt/`);
+  const obra = page.locator('section[aria-labelledby="quem-constroi"]');
+  const derrubar = obra.getByRole('button');
+
+  // 1. O ponteiro no alto da tela, com os bots nela: os olhos vão para cima.
+  await obra.evaluate((secao) => secao.scrollIntoView({ behavior: 'instant' }));
+  await expect(derrubar).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect.poll(() => paraBaixo(page), 'olham para o ponteiro').toBeLessThan(-0.05);
+
+  // 2. No último link de Projetos, nenhuma seção com bots está na tela.
+  await page
+    .locator('section[aria-labelledby="projetos"] a')
+    .last()
+    .evaluate((link: HTMLElement) => {
+      link.scrollIntoView({ behavior: 'instant' });
+      link.focus({ preventScroll: true });
+    });
+  await expect
+    .poll(async () => Math.abs(await paraBaixo(page)), 'controle: a seção saiu, e os olhos pararam')
+    .toBeLessThan(0.01);
+
+  // 3. O Tab leva ao botão da seção, que fica embaixo dos bots. No Safari, é com Option que ele passa
+  // pelos links e botões.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(derrubar).toBeFocused();
+  await expect.poll(() => paraBaixo(page), 'olham para o botão com foco').toBeGreaterThan(0.04);
 });
