@@ -5,10 +5,12 @@ import type { Textos } from './tipos';
 const NUMEROS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 /** A frase da abertura dos projetos, com a mesma regra do português (pt.ts). */
-function aberturaDosProjetos(quantos: number): string {
-  if (quantos === 1) return 'One financial system project.';
-  const areas = quantos === 3 ? ': payments, risk and banking' : '';
-  return `${NUMEROS[quantos - 1] ?? quantos} projects that form a financial system${areas}.`;
+function aberturaDosProjetos(quantos: number, comMetodo: boolean): string {
+  const projetos =
+    quantos === 1
+      ? 'One financial system project'
+      : `${NUMEROS[quantos - 1] ?? quantos} projects that form a financial system`;
+  return comMetodo ? `${projetos}, and the method I build with.` : `${projetos}.`;
 }
 
 // O sufixo de cada ordinal: 1st, 2nd, 3rd, 4th, 11th.
@@ -52,14 +54,11 @@ export const en: Textos = {
       concluido: 'Completed',
       arquivado: 'Archived',
     },
-    cliente: 'Freelance client',
-    detalhes: 'Details',
     codigo: 'Source code',
+    codigoEmBreve: 'Source code coming soon',
     demonstracao: 'Live demo',
-    semDemonstracao: 'No live demo',
     doProjeto: (titulo) => `for ${titulo}`,
     tecnologias: 'Technologies',
-    tecnologiasPlanejadas: 'Planned technologies',
     planejada: 'planned',
   },
   quemConstroi: { derrubar: 'Drop letters' },

@@ -2,7 +2,7 @@
 
 Todo o texto do site fica na pasta `conteudo/`. Para mudar o site, você mexe só nessa pasta. Nenhum componente precisa mudar (R-04).
 
-> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: faltam o `ecossistema` e a `ilustracao` do projeto. As seções que os usam vêm nas próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
+> O build já confere todos os campos deste guia, mas o site ainda não mostra todos: falta o `ecossistema`. A seção que o usa vem numa das próximas tarefas. No topo, por enquanto, a frase fica numa linha à parte, e o botão Contato ainda aparece.
 
 > **O repositório é público, e o histórico não se apaga.** Tudo o que você escreve em `conteudo/` pode ser lido, mesmo o que o site não mostra: os rascunhos com `exemplo: true`, os comentários e o nome dos arquivos.
 
@@ -300,20 +300,20 @@ quemConstroi: {
 
 O mínimo é o título, o resumo e o estado. O resto pode faltar: o que falta some da página, sem rótulo vazio.
 
-| Campo                         | Obrigatório | O que é                                                                                                                |
-| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                    |
-| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                   |
-| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                       |
-| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor               |
-| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                        |
-| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; aparecem numa lista à parte, com a palavra "planejada" |
-| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                 |
-| `fim`                         | não         | o mês em que terminou                                                                                                  |
-| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                |
-| `financas`                    | não         | `true` para o projeto de finanças                                                                                      |
-| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                |
-| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente")                                                                  |
+| Campo                         | Obrigatório | O que é                                                                                                                   |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `titulo`                      | sim         | o nome do projeto, nos dois idiomas                                                                                       |
+| `resumo`                      | sim         | o que o projeto faz, numa frase com até 90 caracteres em cada idioma                                                      |
+| `estado`                      | sim         | `'em-inicio'`, `'em-construcao'`, `'concluido'` ou `'arquivado'`                                                          |
+| `ilustracao`                  | não         | o desenho do projeto: `'cartao'`, `'cubos'`, `'moedas'` ou `'esferas'`; sem ele, fica só um disco de cor                  |
+| `tecnologias`                 | não         | a lista das tecnologias que ele usa de fato, com pelo menos uma                                                           |
+| `tecnologiasPlanejadas`       | não         | a lista das que ainda não estão no projeto, com pelo menos uma; vêm depois das usadas, cada uma com a palavra "planejada" |
+| `inicio`                      | não         | o mês em que começou, como `'2025-03'`                                                                                    |
+| `fim`                         | não         | o mês em que terminou                                                                                                     |
+| `destaque`                    | não         | `true` para aparecer entre os destaques                                                                                   |
+| `financas`                    | não         | `true` para o projeto de finanças                                                                                         |
+| `repositorio`, `demonstracao` | não         | links (veja "Os links")                                                                                                   |
+| `cliente`                     | não         | o cliente, com a autorização (veja "Nome de cliente"); ainda não é mostrado                                               |
 
 ```ts
 import type { ArquivoDeProjeto } from '../../src/conteudo/esquemas';
@@ -340,10 +340,10 @@ export default {
 
 Como o projeto aparece:
 
-- **O resumo** fica à vista em todos os projetos.
-- **O botão "Detalhes"** mostra o cliente, e some no projeto sem `cliente`. No primeiro projeto da página, se tiver `destaque: true`, ele já vem aberto.
-- **Sem `demonstracao`**, o projeto diz "Sem demonstração online". Sem `repositorio`, só o link do código some.
-- **A frase embaixo do título "Projetos"** conta os projetos com `financas: true`. Com três, ela diz "Três projetos que formam um sistema financeiro: pagamento, risco e banco." Se os três não forem esses, avise antes de publicar: a frase fica em `src/idiomas/`. Sem nenhum projeto de finanças, ela some.
+- **O nome** é grande, e o resumo, o estado, as tecnologias e os links ficam embaixo dele. Um projeto fica aberto por vez, a começar pelo primeiro da página; sem JavaScript, todos ficam abertos.
+- **O `cliente`** ainda não é mostrado na página.
+- **Sem `repositorio`**, o projeto diz "Código em breve". Sem `demonstracao`, só o link dela some.
+- **A frase embaixo do título "Projetos"** conta os projetos com `financas: true`, e cita o método quando uma parada do Ecossistema tem `metodo: true`: "Três projetos que formam um sistema financeiro, e o método com que eu construo." Sem nenhum projeto de finanças, ela some.
 
 **Experiência** (`experiencias/`)
 
