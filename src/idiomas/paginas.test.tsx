@@ -143,7 +143,7 @@ describe('cada idioma só com o próprio texto (R-02)', () => {
 
 // O que pode aparecer num idioma: os textos de interface e os do conteúdo nesse idioma, os
 // campos do conteúdo que não se traduzem (como o nome), a sigla e o nome do próprio idioma, os
-// nomes dos dois serviços do contato, o "404" e, no idioma da página, a contagem de itens das
+// nomes dos dois serviços do contato e, no idioma da página, a contagem de itens das
 // habilidades, a frase da abertura dos projetos e o fim do nome dos links deles. No sobre mim, a
 // colocação do prêmio, as horas somadas do emissor e os dois-pontos depois da duração. Na
 // experiência, a frase da seção, os períodos das fixtures e "Freelance", igual nos dois idiomas.
@@ -170,7 +170,6 @@ async function permitidos(idioma: Idioma): Promise<Set<string>> {
     MENU,
     'LinkedIn',
     'GitHub',
-    '404',
     // A marca, e o que falta dela para o nome inteiro, no link da 404.
     ...partesDoNome(conteudo.valor.site.topo.nome),
     TEXTOS[idioma].ecossistema.abertura(conteudo.valor.site.ecossistema?.paradas.length ?? 0, true),
