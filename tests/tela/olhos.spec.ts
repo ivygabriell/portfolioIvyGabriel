@@ -85,6 +85,8 @@ test('a seção que entra na tela pelo foco do teclado olha para ele, e não par
     }, 'olham para o ponteiro')
     .toBeGreaterThan(5);
   await expect(opcoes, 'a subida acabou').not.toHaveAttribute('data-sobe');
+  // Depois de um clique, o foco só conta com uma tecla: é a do passo 3 que precisa chegar.
+  await page.mouse.click(largura - 5, 5);
 
   // 2. No e-mail, nenhuma seção com bots está na tela: a de cima está parada, e os olhos do Contato,
   // de frente. O que está acima pode mudar de altura quando a rolagem acaba: aí, rola de novo.

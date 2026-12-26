@@ -125,6 +125,8 @@ describe('os olhos na página', () => {
     );
   };
   const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const teclar = (key: string) =>
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   const apontar = (tipo: string, x: number, y: number) =>
     document.dispatchEvent(new MouseEvent(tipo, { clientX: x, clientY: y }));
 
@@ -342,9 +344,10 @@ describe('os olhos na página', () => {
     describe('num trecho sem nenhuma na tela', () => {
       it('a que entra pelo Tab olha para o foco, e não para o ponteiro antigo', () => {
         const { rerender } = render(<DuasCenas primeira segunda={false} />);
-        apontar('pointermove', 100, -1000);
+        apontar('pointerdown', 100, -1000);
         rerender(<DuasCenas primeira={false} segunda={false} />);
 
+        teclar('Tab');
         focarNoLink();
         rerender(<DuasCenas primeira={false} segunda />);
         passar(1000);
@@ -385,6 +388,7 @@ describe('os olhos na página', () => {
 
         apontar('pointermove', 100, -1000);
         apontar('pointerdown', 100, -1000);
+        teclar('Tab');
         focarNoLink();
 
         expect(vi.getTimerCount()).toBe(0);
@@ -424,7 +428,7 @@ describe('os olhos na página', () => {
     render(<Cena ativos />);
     apontar('pointermove', 100, 0);
     apontar('pointerdown', 100, -1000);
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    teclar('Enter');
     focoDoTeclado(true);
     act(() => document.querySelector('a')?.focus());
 
@@ -438,12 +442,31 @@ describe('os olhos na página', () => {
   it('o foco que vem de um clique não ganha do ponteiro, nem com :focus-visible', () => {
     render(<Cena ativos />);
     apontar('pointerdown', 100, -1000);
+    // A mão mexe um pouco antes de soltar o botão.
+    apontar('pointermove', 100, -999);
     focoDoTeclado(true);
+    act(() => document.querySelector('a')?.focus());
+    act(() => document.querySelector('a')?.blur());
     act(() => document.querySelector('a')?.focus());
 
     passar(1000);
 
     expect(direito().y).toBeLessThan(90);
+  });
+
+  // As setas de Projetos mudam o foco antes de a tecla chegar ao document (#240).
+  it('a tecla que muda o foco no caminho já tira a vez do clique', () => {
+    render(<Cena ativos />);
+    apontar('pointerdown', 100, -1000);
+    focoDoTeclado(true);
+    document.body.addEventListener('keydown', () => document.querySelector('a')?.focus(), {
+      once: true,
+    });
+
+    teclar('ArrowDown');
+    passar(1000);
+
+    expect(direito().y).toBeGreaterThan(110);
   });
 
   it('antes da primeira seção com bots, ninguém ouve o ponteiro', () => {
@@ -457,16 +480,19 @@ describe('os olhos na página', () => {
   });
 
   // Como os ouvintes não saem, um novo a cada entrada se acumularia.
-  it('a seção que entra de novo não acrescenta ouvinte', () => {
-    const ouvir = vi.spyOn(document, 'addEventListener');
-    const { rerender } = render(<Cena ativos />);
-    rerender(<Cena ativos={false} />);
-    rerender(<Cena ativos />);
+  it.each(['pointermove', 'pointerdown', 'keydown', 'focusin'])(
+    'a seção que entra de novo não acrescenta ouvinte de %s',
+    (evento) => {
+      const ouvir = vi.spyOn(document, 'addEventListener');
+      const { rerender } = render(<Cena ativos />);
+      rerender(<Cena ativos={false} />);
+      rerender(<Cena ativos />);
 
-    const doPonteiro = ouvir.mock.calls.filter(([tipo]) => tipo === 'pointermove');
-    expect(doPonteiro, 'controle: ligou nas duas entradas').toHaveLength(2);
-    expect(new Set(doPonteiro.map(([, funcao]) => funcao)).size).toBe(1);
-  });
+      const ligados = ouvir.mock.calls.filter(([tipo]) => tipo === evento);
+      expect(ligados, 'controle: ligou nas duas entradas').toHaveLength(2);
+      expect(new Set(ligados.map(([, funcao]) => funcao)).size).toBe(1);
+    },
+  );
 
   it('o clique sem mexer o ponteiro ganha do foco', () => {
     render(<Cena ativos />);

@@ -108,7 +108,7 @@ function aoReceberOFoco({ target }: FocusEvent) {
 /**
  * Passa a guardar a última coisa que a pessoa fez. As funções são as mesmas para a página toda, e o
  * navegador registra cada uma só uma vez. Elas não saem mais: entre uma seção com bots e outra, a
- * pessoa continua a mexer o ponteiro e a usar o Tab. Só guardam o lugar, sem pedir nenhum quadro.
+ * pessoa continua a mexer o ponteiro e a usar o Tab. Só guardam o que ela fez, sem pedir quadro.
  */
 function ouvirAPessoa() {
   // O foco pode ter chegado antes da primeira seção com bots, quando ainda não havia ouvinte.
@@ -116,7 +116,8 @@ function ouvirAPessoa() {
   if (!pessoa && focado?.matches(':focus-visible')) pessoa = focado;
   document.addEventListener('pointermove', aoApontar, { passive: true });
   document.addEventListener('pointerdown', aoApontar, { passive: true });
-  document.addEventListener('keydown', aoTeclar);
+  // Na descida do evento: as setas de Projetos mudam o foco antes de a tecla voltar ao document.
+  document.addEventListener('keydown', aoTeclar, { capture: true });
   document.addEventListener('focusin', aoReceberOFoco);
 }
 
