@@ -79,7 +79,7 @@ test('a seção que entra na tela pelo foco do teclado olha para ele, e não par
   browserName,
 }) => {
   // Baixa o bastante para o Ecossistema, que não tem bots, ocupar a tela sozinho.
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 480 });
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 400 });
   await page.goto(`${enderecoDe('previa')}/pt/`);
   const ecossistema = page.locator('section[aria-labelledby="ecossistema"]');
   const obra = page.locator('section[aria-labelledby="quem-constroi"]');
