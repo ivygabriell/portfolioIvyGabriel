@@ -369,6 +369,35 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(j.location.hash).toBe('#contato');
   });
 
+  // O navegador muda o endereço na hora, e avisa com o hashchange numa tarefa à parte.
+  it('a rolagem de antes que acaba antes do hashchange não tira a seção escolhida agora', () => {
+    const j = abrir();
+    rolagem = 11;
+    j.avisar('scroll');
+    j.avisar('pointerdown');
+    j.location.hash = '#contato';
+    vi.advanceTimersByTime(1000);
+
+    j.avisar('hashchange');
+    andarSozinha(j, 3028);
+
+    expect(j.location.hash).toBe('#contato');
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
+  it('a seção escolhida de novo, depois de sair do endereço, volta a ficar', () => {
+    const j = abrir('#contato');
+    andarSozinha(j, 3028);
+    rolarAte(j, 0);
+    j.avisar('pointerdown');
+    j.trocarAncora('#contato');
+    andarSozinha(j, 2700);
+
+    rolarAte(j, 2710);
+
+    expect(j.location.hash).toBe('#contato');
+  });
+
   it('quem toca na página antes de ela parar, e para na seção, chegou', () => {
     const j = abrir('#contato');
 

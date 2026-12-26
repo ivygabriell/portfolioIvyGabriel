@@ -66,7 +66,18 @@ export function iniciar(documento: Document, janela: Janela): void {
   // de altura quando uma ilha monta: a âncora fica, e o lugar de chegada acompanha.
   let tocou = false;
   let chegada: number | undefined;
+  let escolhida = '';
+  // O endereço muda antes do hashchange: quem chegar primeiro, ele ou o fim de uma rolagem de antes,
+  // vê a seção nova. O gesto que a escolheu não conta.
+  function verAEscolhida(): void {
+    if (janela.location.hash === escolhida) return;
+    escolhida = janela.location.hash;
+    tocou = false;
+    chegada = undefined;
+    apontar(escolhida);
+  }
   function aoParar(): void {
+    verAEscolhida();
     const { hash, href } = janela.location;
     const id = hash.slice(1);
     const vista = secaoAVista();
@@ -78,6 +89,7 @@ export function iniciar(documento: Document, janela: Janela): void {
       if (!tocou || chegada === undefined) chegada = chegou ? alto : NaN;
       if (!tocou || Math.abs(alto - chegada) <= FOLGA) return;
       janela.history.replaceState(janela.history.state, '', href.slice(0, -hash.length));
+      escolhida = '';
     }
     apontar(vista ? `#${vista}` : '');
   }
@@ -93,9 +105,7 @@ export function iniciar(documento: Document, janela: Janela): void {
     });
   }
   function irParaAAncora(): void {
-    tocou = false;
-    chegada = undefined;
-    apontar(janela.location.hash);
+    verAEscolhida();
     esperarParar();
   }
   if (janela.location.hash) irParaAAncora();

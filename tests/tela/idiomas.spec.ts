@@ -532,7 +532,8 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     expect(await rolagem(page)).toBe(depois);
 
     await page.goBack();
-    await expect.poll(() => rolagem(page), 'o Voltar').toBe(0);
+    // Ao alto, e não a 0: o clique no menu já pode ter rolado a página uns pixels.
+    await expect(page.getByRole('banner'), 'o Voltar').toBeInViewport({ ratio: 0.5 });
     await page.goForward();
     await expect.poll(() => rolagem(page), 'o Avançar').toBe(depois);
   });
