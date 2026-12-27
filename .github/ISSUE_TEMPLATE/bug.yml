@@ -62,6 +62,16 @@ body:
     id: arquivos_permitidos
     attributes:
       label: Arquivos que a correção PODE tocar (a Lead preenche antes de entregar)
+      description: Um caminho ou glob por linha, sem comentário. Uma linha que não seja um caminho faz a issue não cobrir o PR.
+  - type: dropdown
+    id: efeito
+    attributes:
+      label: O merge publica ou faz algo sem volta? (a Lead preenche)
+      description: Se publica ou não tem volta, o PR espera a aprovação da pessoa, mesmo com a issue aprovada.
+      options:
+        - Não
+        - Publica em produção
+        - Faz algo sem volta
   - type: input
     id: impacto
     attributes:
@@ -71,6 +81,7 @@ body:
     id: arquivos_proibidos
     attributes:
       label: Arquivos que a correção NÃO pode tocar (a Lead preenche antes de entregar)
+      description: Um caminho ou glob por linha, sem comentário. Uma linha que não seja um caminho faz a issue não cobrir o PR.
   - type: input
     id: plano
     attributes:

@@ -60,7 +60,7 @@ body:
     id: arquivos_proibidos
     attributes:
       label: Arquivos que a tarefa NÃO pode tocar
-      description: Os que outra tarefa está mexendo ou que são congelados.
+      description: Os que outra tarefa está mexendo ou que são congelados, um caminho ou glob por linha, sem comentário. Uma linha que não seja um caminho faz a issue não cobrir o PR.
     validations:
       required: true
   - type: textarea

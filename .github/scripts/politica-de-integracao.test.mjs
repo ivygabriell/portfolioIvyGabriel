@@ -320,7 +320,8 @@ for (const formulario of ['tarefa', 'bug'])
     const rotulos = [...texto.matchAll(/^ {6}label: (.*(?:PODE|NÃO pode) tocar.*)$/gm)].map((m) => m[1]);
     assert.equal(rotulos.length, 2);
     const [pode, naoPode] = rotulos;
-    const issue = `### ${pode}\n\n- tests/**\n\n### ${naoPode}\n\n- tests/seguranca/**\n`;
+    const efeito = texto.match(/^ {6}label: (O merge publica.*)$/m)[1];
+    const issue = `### ${pode}\n\n- tests/**\n\n### ${efeito}\n\nNão\n\n### ${naoPode}\n\n- tests/seguranca/**\n`;
     coberto(comIssue({ issue, arquivos: [{ f: 'tests/metas/piso.test.ts' }] }));
     pedeAPessoa(comIssue({ issue, arquivos: SEGURANCA }), 'desvio do plano');
   });
@@ -346,10 +347,15 @@ const NAO_COBRE = [
   ['o caminho antigo de um renomeado fora da issue', { arquivos: [{ f: 'src/a.test.ts', p: 'tests/seguranca/a.test.ts' }] }, '(desvio do plano): tests/seguranca/a.test.ts'],
   ['um arquivo permitido que também está na lista proibida', { issue: issueCom({ pode: '- tests/**', naoPode: '- tests/seguranca/**' }), arquivos: SEGURANCA }, 'desvio do plano'],
   ['a issue sem lista de arquivos', { issue: issueCom({ pode: '_No response_' }) }, 'não lista os arquivos'],
-  ['a issue ilegível', { falhaNaIssue: true }, 'não consegui ler a issue #7'],
+  ['a issue ilegível', { falhaNaIssue: true }, 'a issue #7 não cobre o PR: não consegui ler'],
   ['a issue já fechada', { estado: 'CLOSED' }, 'não está aberta'],
-  ['a lista escondida num comentário HTML', { issue: `<!--\n${issueCom({ pode: '- **' })}-->\n${issueCom({ pode: '- src/**' })}` }, 'desvio do plano'],
-  ['o glob escondido num comentário dentro da seção', { issue: issueCom({ pode: '- src/**\n<!--\n- **\n-->' }) }, 'desvio do plano'],
+  ['a lista escondida num comentário HTML', { issue: `<!--\n${issueCom({ pode: '- **' })}-->\n${issueCom({ pode: '- src/**' })}` }, 'comentário HTML'],
+  ['o glob escondido num comentário dentro da seção', { issue: issueCom({ pode: '- src/**\n<!--\n- **\n-->' }) }, 'comentário HTML'],
+  ['a proibição anotada na mesma linha', { issue: issueCom({ pode: '- tests/**', naoPode: '- tests/seguranca/** (outra tarefa)' }), arquivos: SEGURANCA }, 'não é um caminho'],
+  ['dois caminhos na mesma linha', { issue: issueCom({ pode: '- tests/**', naoPode: '- docs/**, tests/seguranca/**' }), arquivos: SEGURANCA }, 'não é um caminho'],
+  ['o título da lista proibida em outro nível', { issue: issueCom({ pode: '- tests/**' }).replace('### Arquivos que a tarefa NÃO', '## Arquivos que a tarefa NÃO').replace(/### O merge[^#]*/, '') + '\n### O merge publica ou faz algo sem volta?\n\nNão\n', arquivos: SEGURANCA }, 'não é um caminho'],
+  ['a segunda lista proibida, de outro formulário', { issue: `${issueCom({ pode: '- tests/**', naoPode: '- docs/**' })}\n### Arquivos que a correção NÃO pode tocar\n\n- tests/seguranca/**\n`, arquivos: SEGURANCA }, 'desvio do plano'],
+  ['a issue que não responde se publica', { issue: issueCom({ efeito: '_No response_' }) }, 'não diz se o merge publica'],
   ['o título da seção repetido', { issue: `${issueCom()}\n${issueCom({ pode: '- **' })}` }, 'repete o título'],
   ['a issue que declara ação sem volta', { issue: issueCom({ efeito: 'Faz algo sem volta (descrito no objetivo)' }) }, 'ação sem volta'],
   ['a ação sem volta, mesmo fora das áreas', { issue: issueCom({ efeito: 'Faz algo sem volta (descrito no objetivo)' }), arquivos: [{ f: 'src/a.ts' }] }, 'ação sem volta'],
@@ -377,4 +383,9 @@ test('politica.yml: roda a política da base, lê a issue e devolve a saída del
   assert.match(fluxo, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
   assert.match(fluxo, /^ {2}issues: read$/m);
   assert.ok(fluxo.trimEnd().endsWith('node "$politica" --pr "$PR" --resumo | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"'));
+});
+
+test('o nome de arquivo com quebra de linha não escapa das áreas', () => {
+  const r = rodar(['--pr', '999'], { POLITICA_GH: ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra', arquivos: [{ f: '.github/workflows/a\nb.yml' }] })) });
+  assert.equal(r.requer_aprovacao, true);
 });

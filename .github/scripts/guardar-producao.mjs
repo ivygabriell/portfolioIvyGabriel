@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Hook PreToolUse deste projeto, somado à guarda do plugin metodo. Cobre o que a guarda do plugin
 // (33.5.0) não cobre: push para a producao ou por refs/heads/, e merge pela API GraphQL. A main e o merge
-// pela API REST se repetem de propósito, para esta guarda valer também numa sessão sem o plugin.
-// Quando o plugin cobrir os três, este arquivo, o teste e o .claude/settings.json saem.
+// pela API REST se repetem de propósito: os casos desta guarda não dependem do plugin.
 // Código 2 bloqueia a ação e devolve o motivo à sessão. Testes: node --test .github/scripts/guardar-producao.test.mjs
 import { readFileSync } from 'node:fs';
 

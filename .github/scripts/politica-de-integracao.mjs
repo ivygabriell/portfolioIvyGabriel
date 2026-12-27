@@ -44,7 +44,7 @@ function globParaRegex(glob) {
     } else if (c === '?') r += '[^/]';
     else r += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  return new RegExp(`^${r}$`);
+  return new RegExp(`^${r}$`, 's');
 }
 
 function normalizarTrilha(t) {
@@ -158,15 +158,14 @@ function issueDoCorpo(corpo) {
   return m ? Number(m[1]) : null;
 }
 
-// Ajuste deste projeto: lê só o que a pessoa vê na página. Comentário HTML não conta, e título repetido é
-// ambíguo: devolve null, e a issue não cobre nada.
+// Ajuste deste projeto: um título repetido é ambíguo. Devolve null, e a issue não cobre nada.
 function secaoDaIssue(corpo, titulo) {
-  const visivel = String(corpo || '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
-  const achadas = visivel.split(/^###\s+/m).slice(1).filter((p) => semAcento(p.split('\n')[0]).startsWith(semAcento(titulo)));
+  const achadas = String(corpo || '').replace(/\r\n/g, '\n').split(/^###\s+/m).slice(1).filter((p) => semAcento(p.split('\n')[0]).startsWith(semAcento(titulo)));
   if (achadas.length > 1) return null;
   return achadas.length ? achadas[0].split('\n').slice(1).join('\n').trim() : '';
 }
 
+const CAMINHO = /^[\p{L}\p{N}_.@*?/+-]+$/u;
 const semResposta = (l) => !l || /^_no response_$/i.test(l);
 const globsDaSecao = (secao) => secao.split('\n')
   .map((l) => l.replace(/^\s*[-*]\s*/, '').replace(/`/g, '').trim()).filter((l) => !semResposta(l))
@@ -177,21 +176,23 @@ const assinatura = (corpo) => createHash('sha256').update(String(corpo || '').re
 function lerIssue(numero) {
   const gh = process.env.POLITICA_GH || 'gh';
   const r = spawnSync(gh, ['issue', 'view', String(numero), '--json', 'number,body,state'], { encoding: 'utf8' });
-  if (r.status !== 0) return { issue: Number(numero), falha: (r.stderr || 'sem resposta').trim() };
+  if (r.status !== 0) return { issue: Number(numero), falha: `não consegui ler: ${(r.stderr || 'sem resposta').trim()}` };
   let dados;
   try { dados = JSON.parse(r.stdout); } catch { return { issue: Number(numero), falha: 'resposta inválida do gh' }; }
   // Ajuste deste projeto: a issue entregue e fechada não cobre outro PR.
   if (dados.state !== 'OPEN') return { issue: Number(numero), falha: 'a issue não está aberta' };
+  // Ajuste deste projeto: a política só vale sobre o que a pessoa vê na página. Na dúvida, a issue não cobre nada.
+  if (String(dados.body).includes('<!--')) return { issue: Number(numero), falha: 'a issue tem comentário HTML, que a página esconde' };
   // A issue de tarefa diz "a tarefa"; a de bug, "a correção". As duas listam os arquivos permitidos e os proibidos.
   const secoes = ['a tarefa PODE', 'a correção PODE', 'a tarefa NÃO pode', 'a correção NÃO pode'].map((s) => secaoDaIssue(dados.body, `Arquivos que ${s} tocar`));
   const secaoEfeito = secaoDaIssue(dados.body, 'O merge publica ou faz algo sem volta');
   if ([...secoes, secaoEfeito].includes(null)) return { issue: Number(numero), falha: 'a issue repete o título de uma seção' };
-  const [daTarefa, daCorrecao, naoTarefa, naoCorrecao] = secoes;
+  const [arquivos, proibidos] = [secoes.slice(0, 2), secoes.slice(2)].map((par) => par.flatMap(globsDaSecao));
+  const estranha = [...arquivos, ...proibidos].find((l) => !CAMINHO.test(l));
+  if (estranha) return { issue: Number(numero), falha: `a lista de arquivos tem uma linha que não é um caminho: ${estranha}` };
   const efeito = secaoEfeito.split('\n')[0].trim();
-  return {
-    issue: Number(numero), hash: assinatura(dados.body), arquivos: globsDaSecao(daTarefa || daCorrecao), proibidos: globsDaSecao(naoTarefa || naoCorrecao),
-    efeito, publica: !semResposta(efeito) && !/^n[ãa]o\b/i.test(efeito),
-  };
+  if (semResposta(efeito)) return { issue: Number(numero), falha: 'a issue não diz se o merge publica ou faz algo sem volta' };
+  return { issue: Number(numero), hash: assinatura(dados.body), arquivos, proibidos, efeito, publica: !/^n[ãa]o\b/i.test(efeito) };
 }
 
 function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, fecha = null, issue = null, base = null, branch = null, deFork = false }, politica) {
@@ -216,7 +217,7 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
   if (motivos.length) {
     const desvios = [];
     if (!fecha) desvios.push('sem "Closes #N", o PR não está coberto pelo plano');
-    else if (!issue || issue.falha) desvios.push(`não consegui ler a issue #${fecha}${issue?.falha ? `: ${issue.falha}` : ''}`);
+    else if (!issue || issue.falha) desvios.push(`a issue #${fecha} não cobre o PR: ${issue?.falha || 'não foi lida'}`);
     else {
       const padroes = issue.arquivos.map(globParaRegex);
       const proibidos = issue.proibidos.map(globParaRegex);
