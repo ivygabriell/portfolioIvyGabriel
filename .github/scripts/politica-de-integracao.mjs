@@ -158,11 +158,19 @@ function issueDoCorpo(corpo) {
   return m ? Number(m[1]) : null;
 }
 
+// Ajuste deste projeto: lê só o que a pessoa vê na página. Comentário HTML não conta, e título repetido é
+// ambíguo: devolve null, e a issue não cobre nada.
 function secaoDaIssue(corpo, titulo) {
-  const partes = String(corpo || '').replace(/\r\n/g, '\n').split(/^###\s+/m);
-  const achada = partes.find((p) => semAcento(p.split('\n')[0]).startsWith(semAcento(titulo)));
-  return achada ? achada.slice(achada.indexOf('\n') + 1).trim() : '';
+  const visivel = String(corpo || '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  const achadas = visivel.split(/^###\s+/m).slice(1).filter((p) => semAcento(p.split('\n')[0]).startsWith(semAcento(titulo)));
+  if (achadas.length > 1) return null;
+  return achadas.length ? achadas[0].split('\n').slice(1).join('\n').trim() : '';
 }
+
+const semResposta = (l) => !l || /^_no response_$/i.test(l);
+const globsDaSecao = (secao) => secao.split('\n')
+  .map((l) => l.replace(/^\s*[-*]\s*/, '').replace(/`/g, '').trim()).filter((l) => !semResposta(l))
+  .map((l) => (l.endsWith('/') ? `${l}**` : l));
 
 const assinatura = (corpo) => createHash('sha256').update(String(corpo || '').replace(/\r\n/g, '\n').trim()).digest('hex').slice(0, 16);
 
@@ -172,14 +180,18 @@ function lerIssue(numero) {
   if (r.status !== 0) return { issue: Number(numero), falha: (r.stderr || 'sem resposta').trim() };
   let dados;
   try { dados = JSON.parse(r.stdout); } catch { return { issue: Number(numero), falha: 'resposta inválida do gh' }; }
-  const vazio = (l) => !l || /^_no response_$/i.test(l);
-  // A issue de tarefa diz "a tarefa"; a de bug, "a correção". As duas listam os arquivos permitidos.
-  const permitidos = secaoDaIssue(dados.body, 'Arquivos que a tarefa PODE tocar') || secaoDaIssue(dados.body, 'Arquivos que a correção PODE tocar');
-  const arquivos = permitidos.split('\n')
-    .map((l) => l.replace(/^\s*[-*]\s*/, '').replace(/`/g, '').trim()).filter((l) => !vazio(l))
-    .map((l) => (l.endsWith('/') ? `${l}**` : l));
-  const efeito = secaoDaIssue(dados.body, 'O merge publica ou faz algo sem volta').split('\n')[0].trim();
-  return { issue: Number(numero), hash: assinatura(dados.body), arquivos, efeito, publica: !vazio(efeito) && !/^n[ãa]o\b/i.test(efeito) };
+  // Ajuste deste projeto: a issue entregue e fechada não cobre outro PR.
+  if (dados.state !== 'OPEN') return { issue: Number(numero), falha: 'a issue não está aberta' };
+  // A issue de tarefa diz "a tarefa"; a de bug, "a correção". As duas listam os arquivos permitidos e os proibidos.
+  const secoes = ['a tarefa PODE', 'a correção PODE', 'a tarefa NÃO pode', 'a correção NÃO pode'].map((s) => secaoDaIssue(dados.body, `Arquivos que ${s} tocar`));
+  const secaoEfeito = secaoDaIssue(dados.body, 'O merge publica ou faz algo sem volta');
+  if ([...secoes, secaoEfeito].includes(null)) return { issue: Number(numero), falha: 'a issue repete o título de uma seção' };
+  const [daTarefa, daCorrecao, naoTarefa, naoCorrecao] = secoes;
+  const efeito = secaoEfeito.split('\n')[0].trim();
+  return {
+    issue: Number(numero), hash: assinatura(dados.body), arquivos: globsDaSecao(daTarefa || daCorrecao), proibidos: globsDaSecao(naoTarefa || naoCorrecao),
+    efeito, publica: !semResposta(efeito) && !/^n[ãa]o\b/i.test(efeito),
+  };
 }
 
 function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel = true, aprovacao = null, etiquetas = null, fecha = null, issue = null, base = null, branch = null, deFork = false }, politica) {
@@ -207,7 +219,8 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
     else if (!issue || issue.falha) desvios.push(`não consegui ler a issue #${fecha}${issue?.falha ? `: ${issue.falha}` : ''}`);
     else {
       const padroes = issue.arquivos.map(globParaRegex);
-      const fora = arquivos.filter((a) => !padroes.some((p) => p.test(a)));
+      const proibidos = issue.proibidos.map(globParaRegex);
+      const fora = arquivos.filter((a) => !padroes.some((p) => p.test(a)) || proibidos.some((p) => p.test(a)));
       if (!issue.arquivos.length) desvios.push(`a issue #${fecha} não lista os arquivos que a tarefa pode tocar`);
       else if (fora.length) desvios.push(`arquivos fora da issue #${fecha} (desvio do plano): ${fora.join(', ')}`);
       if (politica.merge_publica === true && !issue.publica) desvios.push(`o merge publica e a issue #${fecha} não declara a publicação`);
@@ -215,8 +228,13 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
     if (desvios.length) motivos.push(...desvios);
     else { plano = { issue: fecha, hash: issue.hash }; motivos.length = 0; }
   }
-  // Ajuste deste projeto: PR para a branch de produção publica o site e sempre pede a pessoa. Vem depois da
-  // cobertura pelo plano de propósito: a issue aprovada não cobre a publicação (CLAUDE.md, "Ajustes de aprovação").
+  // Ajustes deste projeto, depois da cobertura pelo plano de propósito: a issue aprovada não cobre o que vem
+  // abaixo (CLAUDE.md, "Ajustes de aprovação").
+  const reservados = (politica.fora_do_plano || []).map(globParaRegex);
+  const semCobertura = arquivos.filter((a) => reservados.some((p) => p.test(a)));
+  if (semCobertura.length) motivos.push(`arquivos que o plano não cobre (${semCobertura.join(', ')})`);
+  if (issue?.publica) motivos.push(`a issue #${fecha} declara publicação ou ação sem volta`);
+  // PR para a branch de produção publica o site.
   const publica = Boolean(base) && (politica.bases_que_publicam || []).includes(base);
   if (publica) {
     motivos.push(`o PR publica (base ${base})`);
@@ -226,6 +244,7 @@ function avaliar({ arquivos, trilha, papel, cenarios, linhas = null, exigirPapel
     if (branch && branch !== 'main') erros.push(`O PR publica (base ${base}) a partir de ${branch}. Só a main vai para a produção.`);
     if (deFork) erros.push(`O PR publica (base ${base}) a partir de outro repositório. Só a main deste repositório vai para a produção.`);
   }
+  if (motivos.length) plano = null;
   const pelosArquivos = [...motivos];
   if (aprovacao === true) motivos.push('a Lead declara no PR que precisa');
   const requer = motivos.length > 0;
@@ -314,7 +333,7 @@ if (args.includes('--resumo')) {
   if (entrada.base) linhas.push(`- Base: ${entrada.base}`);
   linhas.push(`- Áreas sensíveis: ${resultado.areas.length ? resultado.areas.map((a) => `${a.area} (${a.arquivos.join(', ')})`).join('; ') : 'nenhuma'}`);
   linhas.push(`- Sua aprovação: ${resultado.requer_aprovacao ? `**PRECISA** (${resultado.motivos.join(', ')})` : 'não precisa: a Lead integra'}`);
-  if (resultado.plano) linhas.push(`- Plano: coberto pela issue #${resultado.plano.issue}, se a pessoa a aprovou com este texto`);
+  if (resultado.plano) linhas.push(`- Plano: coberto pela issue #${resultado.plano.issue}, se a pessoa a aprovou com este texto. Este check não confere a aprovação; quem confere é a guarda local`);
   linhas.push(`- Papel: ${resultado.papel || 'não declarado'}`);
   linhas.push(`- Cenários: ${resultado.cenarios.length ? resultado.cenarios.join(', ') : 'nenhum'}`);
   linhas.push(`- Skills exigidas: ${resultado.skills_exigidas.map((x) => x.skill).join(', ') || 'nenhuma'}`);

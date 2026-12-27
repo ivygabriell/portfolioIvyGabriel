@@ -1,6 +1,6 @@
 # Conferir os tokens entre o registro e o FigCraft
 
-`processo/telas/tokens.json` é a origem dos tokens e nunca é regravado a partir do FigCraft. No arquivo do desenho, eles são variáveis da coleção `Tokens`, com o nome do token.
+`processo/telas/tokens.json` é a origem dos tokens, no formato do Tokens Studio, e nunca é regravado a partir do FigCraft. No arquivo do desenho, eles são variáveis da coleção `Tokens`, no grupo `Tokens/` e com o nome do token (`Tokens/cor.sinal.500`).
 
 Confira as duas fontes (issue #95) sempre que mexer em tokens e antes do registro. O export lê o documento aberto, com as mudanças ainda não salvas: confira depois do `save_file` do passo em que você já salva o desenho, ou diga no PR que não havia mudança pendente.
 

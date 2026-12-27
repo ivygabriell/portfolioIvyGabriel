@@ -4,15 +4,15 @@ description: estado, decisões e pendências do portfólio de contratação de I
 type: project
 ---
 
-Estado (2026-12-16): em 2026-12-15 a pessoa **trocou o objetivo do projeto**. O site deixa de vender serviços e passa a ser um portfólio para ela ser contratada como dev. Requisitos (PR #45), spec (PR #46), metas (PR #47) e plano (PR #49) foram refeitos e aprovados. Método na versão 22.0.0 (PR #48) e, desde 2026-12-27, na 33.5.0. Ainda não há código na `main`. Próximos passos: a fundação (T01, issue #20) e, em paralelo, o desenho (D1, issue #50). Repositório `github.com/ivygabriell/portfolioIvyGabriel`, público.
+Estado (2026-12-16): em 2026-12-15 a pessoa **trocou o objetivo do projeto**. O site deixa de vender serviços e passa a ser um portfólio para ela ser contratada como dev. Requisitos (PR #45), spec (PR #46), metas (PR #47) e plano (PR #49) foram refeitos e aprovados. Método na versão 22.0.0 (PR #48) e, desde 2026-12-27, na 33.5.0. O andamento está em `tasks/plan.md` e nas issues. Repositório `github.com/ivygabriell/portfolioIvyGabriel`, público.
 
 Trilha da entrega: **Profundo** (projeto novo), com as tarefas classificadas uma a uma em `tasks/plan.md` e nas issues.
 
 Quem é a pessoa e como trabalha:
 - Responde em português, de forma curta, e prefere publicar logo e ir melhorando.
 - Vem do suporte e estuda para dev júnior full stack, com Java e React. O código do site precisa ser algo que ela consiga explicar numa entrevista.
-- Aprova plano e spec por marco. Desde o método 33.5.0, o PR que segue sem desvio uma issue aprovada por ela a Lead integra, também em segurança, dados e regras. A publicação espera a aprovação dela PR a PR, sempre, e o que sai da issue também. O resto a Lead integra. A mensagem para ela traz o resultado e, no fim, o que depende dela.
-- A trava só reconhece a frase exata de aprovação; "aprovado" não registra. Ao pedir, dizer a palavra e o número separados. Para plano e spec, basta a mensagem inequívoca dela.
+- Aprova plano e spec por marco. Desde o método 33.5.0, o PR que segue sem desvio uma issue aprovada por ela a Lead integra, também em segurança, dados e regras. Continuam PR a PR, sempre: a publicação, o que não se desfaz, a própria política e o que sai da issue. O resto a Lead integra. A mensagem para ela traz o resultado e, no fim, o que depende dela.
+- A trava só reconhece a frase exata de aprovação; "aprovado" não registra. Ao pedir, dizer a palavra e o número separados. O plano e a issue também pedem a frase exata, e editar a issue depois derruba a aprovação. Para a spec, basta a mensagem inequívoca dela.
 
 Decisões da pessoa que valem:
 - **Objetivo (2026-12-15):** entrevistas para dev full stack júnior, Java e React, remoto ou híbrido. Título "Full Stack Developer".
@@ -41,7 +41,7 @@ Pendências (em aberto):
 - **Da Lead:** abrir a Builder da T01, que reaproveita o PR #44, em espera; caminhos que faltam na política (issue #43), na T05.
 
 Aprendizados:
-- O relatório de um subagente chega à sessão da Lead como prompt, e o hook já registrou como aprovação uma frase citada nele (PR #2). Em todo pedido a persona, proibir citar ou parafrasear a frase de aprovação. Correção do hook: Fase 9 (issue #3).
+- O relatório de um subagente chega à sessão da Lead como prompt, e o hook já registrou como aprovação uma frase citada nele (PR #2). Em todo pedido a persona, proibir citar ou parafrasear a frase de aprovação, a do PR, a do plano e a da issue. O hook também registra a frase negada ou entre aspas: conferir a saída dele a cada aprovação. Correção do hook: Fase 9 (issue #3).
 - O guarda local é trava contra engano, não fronteira de segurança; a proteção real é o ruleset da `main`.
 - Editar o corpo do PR roda de novo o check de política: esperar `mergeStateStatus` CLEAN antes de integrar.
 - Depois de um push, a lista de arquivos do PR demora alguns segundos: rodar o `skills-carregadas.mjs` da cópia do método só depois e conferir que a saída traz a tabela.

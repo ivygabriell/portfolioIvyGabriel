@@ -2,7 +2,7 @@
 
 Spec de origem: `SPEC.md` (aprovada em 2026-12-15, PR #46). Metas: `CONSTRAINTS.md` (PR #47). Requisitos: `processo/requisitos.md`. Substitui o plano da venda de serviços (PR #18), que está no histórico do Git.
 
-Situação: **aprovado** pela pessoa em 2026-12-16 (PR #49) e refeito em 2026-12-24, quando ela decidiu estrear com a identidade nova. A Lead integra sozinha as tarefas marcadas "Lead integra". As marcadas "aprovo" esperam a pessoa, PR a PR.
+Situação: **aprovado** pela pessoa em 2026-12-16 (PR #49) e refeito em 2026-12-24, quando ela decidiu estrear com a identidade nova. A Lead integra sozinha as tarefas marcadas "Lead integra". As marcadas "aprovo" esperam a pessoa, PR a PR, até que ela aprove a issue; desde o método 33.5.0, o PR que segue a issue aprovada a Lead integra, menos o que o `CLAUDE.md` lista em "Ajustes de aprovação".
 
 ## Visão geral
 
