@@ -72,7 +72,7 @@ O custo desta escolha é um script próprio e curto, que gera as páginas e o ma
 
 ## Commands
 
-A tarefa de fundação cria os comandos e os registra em `processo/DESENVOLVIMENTO.md`:
+A tarefa de fundação cria os comandos e os registra na seção Este projeto do `CLAUDE.md`:
 
 ```
 Instalar:         npm ci

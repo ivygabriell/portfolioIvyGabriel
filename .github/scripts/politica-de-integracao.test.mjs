@@ -1,5 +1,5 @@
 // Testes da política de integração para a stack do site (T00, issue #19).
-// Rode com: node --test processo/scripts/politica-de-integracao.test.mjs
+// Rode com: node --test .github/scripts/politica-de-integracao.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -30,16 +30,18 @@ function ghFalso(pr) {
     `const pr = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(dados)}, 'utf8'));`,
     "if (process.argv[2] === 'api' && !(process.argv.includes('--paginate') && process.argv.some((a) => a.endsWith('/pulls/999/files')))) process.exit(9);",
     "if (process.argv[2] === 'api') process.stdout.write(pr.arquivos.map((a) => JSON.stringify(a)).join('\\n') + '\\n');",
+    "else if (process.argv[2] === 'issue') process.stdout.write(JSON.stringify({ number: Number(process.argv[4]), state: 'OPEN', body: pr.issue || '' }));",
     'else process.stdout.write(JSON.stringify(pr));',
   ].join('\n'));
   chmodSync(gh, 0o755);
   return gh;
 }
 
-function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false, arquivos = [{ f: 'src/x.ts' }], total = arquivos.length }) {
+function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false, arquivos = [{ f: 'src/x.ts' }], total = arquivos.length, fecha = null, issue = '' }) {
   return {
     number: 999, headRefOid: 'a'.repeat(40), headRefName: head, baseRefName: base, isCrossRepository: fork,
-    body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: Profundo. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n`,
+    body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: Profundo. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n${fecha ? `\nCloses #${fecha}\n` : ''}`,
+    issue,
     changedFiles: total, arquivos, additions: 10, deletions: 0, labels: [{ name: etiqueta }],
   };
 }
@@ -47,8 +49,13 @@ function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false
 const SUSTENTAM_AS_METAS = [
   // a própria política e as regras
   'processo/aprovacoes.json',
-  'processo/scripts/politica-de-integracao.mjs',
-  'processo/scripts/skills-carregadas.mjs',
+  '.github/scripts/politica-de-integracao.mjs',
+  '.github/scripts/papeis.json',
+  '.github/scripts/guardar-producao.mjs',
+  '.claude/settings.json',
+  'CLAUDE.md',
+  'processo/memoria-do-projeto.md',
+  'processo/scripts/conferir-tokens.mjs',
   '.github/workflows/politica.yml',
   '.github/workflows/ci.yml',
   '.github/actions/preparar/action.yml',
@@ -273,4 +280,44 @@ test('--pr: a main de um fork não publica', () => {
   const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
   assert.equal(r.status, 1);
   assert.ok(r.erros.some((e) => e.includes('Só a main deste repositório')), JSON.stringify(r.erros));
+});
+
+// Aprovação pelo plano (decisão 041 do método): a issue que o PR fecha cobre a área que pediria a pessoa.
+const ISSUE = '### Arquivos que a tarefa PODE tocar\n\n- `wrangler.jsonc`\n- src/**\n\n### O merge publica ou faz algo sem volta?\n\nPublica em produção\n';
+const PRECISA = { aprovacao: 'precisa', etiqueta: 'precisa-da-sua-aprovacao' };
+const NAO_PRECISA = { aprovacao: 'não precisa', etiqueta: 'lead-integra' };
+const comIssue = (extra) => rodar(['--pr', '999'], { POLITICA_GH: ghFalso(prFalso({ base: 'main', fecha: 7, issue: ISSUE, ...extra })) });
+
+test('--pr: o PR que fecha a issue e fica nos arquivos dela é coberto pelo plano', () => {
+  const r = comIssue({ ...NAO_PRECISA, arquivos: [{ f: 'wrangler.jsonc' }] });
+  assert.equal(r.status, 0, JSON.stringify(r.erros));
+  assert.equal(r.requer_aprovacao, false);
+  assert.equal(r.plano.issue, 7);
+  assert.match(r.plano.hash, /^[0-9a-f]{16}$/);
+});
+
+test('--pr: controle, o mesmo PR sem "Closes #N" pede a pessoa', () => {
+  const r = comIssue({ ...PRECISA, arquivos: [{ f: 'wrangler.jsonc' }], fecha: null });
+  assert.equal(r.requer_aprovacao, true);
+  assert.equal(r.plano, null);
+});
+
+test('--pr: um arquivo fora da issue é desvio do plano e pede a pessoa', () => {
+  const r = comIssue({ ...PRECISA, arquivos: [{ f: 'wrangler.jsonc' }, { f: 'package.json' }] });
+  assert.equal(r.requer_aprovacao, true);
+  assert.equal(r.plano, null);
+  assert.ok(r.motivos.some((m) => m.includes('desvio do plano') && m.includes('package.json')), JSON.stringify(r.motivos));
+});
+
+test('--pr: o caminho antigo de um arquivo renomeado também precisa estar na issue', () => {
+  const r = comIssue({ ...PRECISA, arquivos: [{ f: 'src/cabecalhos.test.ts', p: 'tests/seguranca/cabecalhos.test.ts' }] });
+  assert.equal(r.requer_aprovacao, true);
+  assert.equal(r.plano, null);
+});
+
+test('--pr: a issue aprovada não cobre a publicação, mesmo quando a declara', () => {
+  const r = comIssue({ ...NAO_PRECISA, base: 'producao', head: 'main', arquivos: [{ f: 'wrangler.jsonc' }] });
+  assert.equal(r.status, 1);
+  assert.equal(r.requer_aprovacao, true);
+  assert.ok(r.erros.some((e) => e.includes('Corrija para "precisa"')), JSON.stringify(r.erros));
 });

@@ -1,12 +1,12 @@
-// Testes do guarda local para push e merge (T00, issue #19, revisão de segurança do PR #40).
-// Rode com: node --test processo/hooks/guardar-integracao.test.mjs
+// Testes da guarda deste projeto para push e merge (T00, issue #19, revisão de segurança do PR #40).
+// Rode com: node --test .github/scripts/guardar-producao.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const HOOK = join(dirname(fileURLToPath(import.meta.url)), 'guardar-integracao.mjs');
+const HOOK = join(dirname(fileURLToPath(import.meta.url)), 'guardar-producao.mjs');
 
 function guardar(command) {
   const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8' });

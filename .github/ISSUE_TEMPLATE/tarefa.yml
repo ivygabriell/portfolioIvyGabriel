@@ -41,6 +41,19 @@ body:
     id: arquivos_permitidos
     attributes:
       label: Arquivos que a tarefa PODE tocar
+      description: Um caminho ou glob por linha (src/auth/**, test/auth/login.test.js). O guarda confere que o PR fica dentro desta lista (decisão 041 do método).
+      placeholder: "- src/auth/**\n- test/auth/**"
+    validations:
+      required: true
+  - type: dropdown
+    id: efeito
+    attributes:
+      label: O merge publica ou faz algo sem volta?
+      description: Só a issue que declara a publicação ou a ação sem volta a cobre no plano aprovado. Descreva a ação no objetivo.
+      options:
+        - Não
+        - Publica em produção
+        - Faz algo sem volta (descrito no objetivo)
     validations:
       required: true
   - type: textarea

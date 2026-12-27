@@ -4,14 +4,14 @@ description: estado, decisões e pendências do portfólio de contratação de I
 type: project
 ---
 
-Estado (2026-12-16): em 2026-12-15 a pessoa **trocou o objetivo do projeto**. O site deixa de vender serviços e passa a ser um portfólio para ela ser contratada como dev. Requisitos (PR #45), spec (PR #46), metas (PR #47) e plano (PR #49) foram refeitos e aprovados. Método na versão 22.0.0 (PR #48). Ainda não há código na `main`. Próximos passos: a fundação (T01, issue #20) e, em paralelo, o desenho (D1, issue #50). Repositório `github.com/ivygabriell/portfolioIvyGabriel`, público.
+Estado (2026-12-16): em 2026-12-15 a pessoa **trocou o objetivo do projeto**. O site deixa de vender serviços e passa a ser um portfólio para ela ser contratada como dev. Requisitos (PR #45), spec (PR #46), metas (PR #47) e plano (PR #49) foram refeitos e aprovados. Método na versão 22.0.0 (PR #48) e, desde 2026-12-27, na 33.5.0. Ainda não há código na `main`. Próximos passos: a fundação (T01, issue #20) e, em paralelo, o desenho (D1, issue #50). Repositório `github.com/ivygabriell/portfolioIvyGabriel`, público.
 
 Trilha da entrega: **Profundo** (projeto novo), com as tarefas classificadas uma a uma em `tasks/plan.md` e nas issues.
 
 Quem é a pessoa e como trabalha:
 - Responde em português, de forma curta, e prefere publicar logo e ir melhorando.
 - Vem do suporte e estuda para dev júnior full stack, com Java e React. O código do site precisa ser algo que ela consiga explicar numa entrevista.
-- Aprova plano e spec por marco. Segurança, dados, publicação, o que não se desfaz e as regras esperam a aprovação dela PR a PR, mesmo com o plano aprovado e mesmo que a trava não acuse. O resto a Lead integra. A mensagem para ela traz o resultado e, no fim, o que depende dela.
+- Aprova plano e spec por marco. Desde o método 33.5.0, o PR que segue sem desvio uma issue aprovada por ela a Lead integra, também em segurança, dados e regras. A publicação espera a aprovação dela PR a PR, sempre, e o que sai da issue também. O resto a Lead integra. A mensagem para ela traz o resultado e, no fim, o que depende dela.
 - A trava só reconhece a frase exata de aprovação; "aprovado" não registra. Ao pedir, dizer a palavra e o número separados. Para plano e spec, basta a mensagem inequívoca dela.
 
 Decisões da pessoa que valem:
@@ -34,7 +34,7 @@ Pendências (em aberto):
   - Princípios de código, antes da T06 (issue #57). Ela pediu para não propor nada por enquanto; a Lead lembra quando a T05 terminar.
   - Arquivo novo do Penpot e referências visuais, antes da D1 (issue #50).
   - Conteúdo real, para a T18 (issue #69): projetos, experiência, certificações, habilidades, textos, PDFs do currículo, foto opcional, e-mail profissional e links. Nada disso entra no repositório antes da verificação de dados pessoais da T04 (issue #55).
-  - Se quer um README curto, só de texto, antes da versão completa da T20 (seria exceção à regra do `processo/DESENVOLVIMENTO.md`, que espera as telas).
+  - Se quer um README curto, só de texto, antes da versão completa da T20 (seria exceção à regra do `CLAUDE.md`, que espera as telas).
   - Registrar o domínio e criar a conta na Cloudflare, com dois fatores e trava de transferência, antes da T19 (issue #70). A Lead recomendou registrar já, em 2026-12-16, porque o nome é público no repositório.
   - Portão de produção e ruleset da `producao`, criado antes da branch (issue #41; a #7 fecha junto), antes da T21 (issue #72).
   - Confirmar o ruleset da `main` e decidir o CODEOWNERS (issue #3).
@@ -44,7 +44,7 @@ Aprendizados:
 - O relatório de um subagente chega à sessão da Lead como prompt, e o hook já registrou como aprovação uma frase citada nele (PR #2). Em todo pedido a persona, proibir citar ou parafrasear a frase de aprovação. Correção do hook: Fase 9 (issue #3).
 - O guarda local é trava contra engano, não fronteira de segurança; a proteção real é o ruleset da `main`.
 - Editar o corpo do PR roda de novo o check de política: esperar `mergeStateStatus` CLEAN antes de integrar.
-- Depois de um push, a lista de arquivos do PR demora alguns segundos: rodar `skills-carregadas.mjs` só depois e conferir que a saída traz a tabela.
+- Depois de um push, a lista de arquivos do PR demora alguns segundos: rodar o `skills-carregadas.mjs` da cópia do método só depois e conferir que a saída traz a tabela.
 - Integrar sempre com `--author-email` e o endereço `noreply` do `git config user.email`, e conferir o autor depois.
 - Uma meta que passa sem medir nada é o erro mais comum nas revisões: toda verificação precisa de controle positivo.
 - Mudança de rumo da pessoa vale na hora: marcar os documentos antigos como suspensos no mesmo PR, para ninguém construir a partir deles.

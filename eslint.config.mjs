@@ -347,7 +347,7 @@ function regrasDaGuarda({ sintaxe, padroes }, ...excecoes) {
 }
 
 export default defineConfig(
-  // O lint fica restrito ao código do site: processo/ fica de fora (CONSTRAINTS.md, piso).
+  // O lint fica restrito ao código do site: processo/ e .github/scripts/ ficam de fora (CONSTRAINTS.md, piso).
   globalIgnores([
     'dist/',
     'dist-ssr/',
@@ -358,6 +358,7 @@ export default defineConfig(
     '.wrangler/',
     '.ferramentas/',
     'processo/',
+    '.github/scripts/',
   ]),
   {
     linterOptions: {
