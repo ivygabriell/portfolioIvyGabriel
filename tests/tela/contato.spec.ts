@@ -736,6 +736,44 @@ test.describe('a subida da seção', () => {
     await expect(mensagem(page)).toHaveText(COPIADO);
   });
 
+  // O foco que vem de um clique no menu não casa com :focus-visible no Chromium. E a subida acaba ali
+  // mesmo: se ficasse só escondida, voltaria quando o ponteiro levasse o foco a uma opção.
+  test('pelo menu, com o ponteiro, a seção já está no lugar, e fica nele', async ({ page }) => {
+    await page.addInitScript(() => {
+      const medidas = { maisFora: 0 };
+      Object.assign(window, { medidas });
+      const medir = () => {
+        const contato = document.querySelector<HTMLElement>('.contato');
+        if (contato) {
+          const fora = contato.getBoundingClientRect().top + scrollY - contato.offsetTop;
+          medidas.maisFora = Math.max(medidas.maisFora, Math.abs(fora));
+        }
+        requestAnimationFrame(medir);
+      };
+      requestAnimationFrame(medir);
+    });
+    await page.goto(`${site()}/pt/`);
+    await expect(page.locator('.topo-abertura')).toBeHidden();
+    // Rolagem direta: a suave pode parar antes da seção no WebKit (#261), e não é o caso daqui.
+    await acrescentarRegra(page, 'html { scroll-behavior: auto !important }');
+    const cabecalho = page.getByRole('banner');
+    await expect(cabecalho.locator('[data-estado="fechado"]')).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) < 1000)
+      await cabecalho.getByRole('button', { name: 'Menu' }).click();
+    await cabecalho.getByRole('link', { name: 'Contato' }).click();
+    await expect(page.locator('#contato')).toBeFocused();
+    await expect(page.locator('#contato')).toBeInViewport();
+    await expect(page.locator('.copiar-email-botao')).toBeAttached();
+    // Mais que o tempo da subida, para ela aparecer na medida se acontecer.
+    await page.waitForTimeout(1000);
+
+    const maisFora = await page.evaluate(
+      () => (window as unknown as { medidas: { maisFora: number } }).medidas.maisFora,
+    );
+    expect(maisFora, 'o mais longe que ela esteve do lugar').toBeLessThanOrEqual(1);
+    await expect(rosto(page), 'a subida acabou').toHaveCSS('translate', 'none');
+  });
+
   // A página rola até o foco: com a seção no meio do caminho, pararia fora do lugar.
   test('com o foco dentro dela, a seção vai ao lugar na hora, e não sobe de novo', async ({
     page,
