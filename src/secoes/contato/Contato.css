@@ -55,8 +55,11 @@
 }
 
 /* Quem chega pelo teclado ou por uma âncora já a encontra no lugar: a página rola até o foco, e a
-   conta sairia errada com a seção no meio do caminho. O atraso negativo leva a subida ao fim. */
-.contato:has([data-sobe]):focus-within {
+   conta sairia errada com a seção no meio do caminho. O atraso negativo leva a subida ao fim. O foco
+   que o ponteiro dá não conta: a opção sairia de baixo dele antes do clique. O título entra à parte,
+   porque depois de um clique no menu ele não casa com :focus-visible. O FOCO_QUE_DISPENSA_A_SUBIDA,
+   do Rosto.tsx, é este mesmo foco: os dois mudam juntos. */
+.contato:has([data-sobe]):has(:focus-visible, #contato:focus) {
   animation-delay: calc(-1 * var(--duracao-contato-entrada));
 }
 

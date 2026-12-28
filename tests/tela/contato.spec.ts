@@ -650,6 +650,32 @@ test.describe('a subida da seção', () => {
       Math.abs(secaoInteira.getBoundingClientRect().top + scrollY - secaoInteira.offsetTop),
     );
 
+  // A subida para em 30 ms, com a seção ainda longe do lugar: o que vem depois não corre contra ela.
+  async function pararASubida(pagina: Page): Promise<void> {
+    await pagina.addInitScript(() => {
+      document.addEventListener('animationstart', ({ animationName, target }) => {
+        if (animationName !== 'contato-sobe' || !(target instanceof HTMLElement)) return;
+        for (const animacao of target.getAnimations()) {
+          if (!(animacao instanceof CSSAnimation) || animacao.animationName !== animationName)
+            continue;
+          animacao.pause();
+          animacao.currentTime = 30;
+        }
+      });
+    });
+  }
+
+  async function irAoContatoPeloMenu(pagina: Page): Promise<void> {
+    // Rolagem direta: a suave pode parar antes da seção no WebKit (#261), e não é o caso daqui.
+    await acrescentarRegra(pagina, 'html { scroll-behavior: auto !important }');
+    const cabecalho = pagina.getByRole('banner');
+    await expect(cabecalho.locator('[data-estado="fechado"]')).toBeVisible();
+    if ((pagina.viewportSize()?.width ?? 0) < 1000)
+      await cabecalho.getByRole('button', { name: 'Menu' }).click();
+    await cabecalho.getByRole('link', { name: 'Contato' }).click();
+    await expect(pagina.locator('#contato')).toBeFocused();
+  }
+
   test('começa antes de o título aparecer, e uma vez só', async ({ page }) => {
     await anotarAsSubidas(page);
     await page.goto(`${site()}/pt/`);
@@ -696,6 +722,82 @@ test.describe('a subida da seção', () => {
         return caixa && Math.round(altura - caixa.y - caixa.height);
       }, 'do aviso ao fim da tela')
       .toBe(24);
+  });
+
+  // O ponteiro dá o foco ao botão antes do clique: se a seção fosse ao lugar aí, o botão sairia de
+  // baixo dele, e o clique cairia no rosto (#260). A subida parada no meio torna o caso exato.
+  test('durante a subida, o clique numa opção chega a ela', async ({ page }) => {
+    await pararASubida(page);
+    await page.addInitScript(() => {
+      document.addEventListener('click', ({ target }) => {
+        document.documentElement.dataset.cliqueEm = (target as Element).className;
+      });
+    });
+    await permitirCopiar(page);
+    await abrirNoContato(page);
+    const botao = secao(page).getByRole('button', { name: 'Copiar e-mail' });
+    await botao.evaluate((ele) => ele.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect.poll(() => foraDoLugar(page), 'a subida está no meio').toBeGreaterThan(20);
+    const antes = await foraDoLugar(page);
+    const caixa = await botao.boundingBox();
+    if (!caixa) throw new Error('o botão não está na tela');
+
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await page.mouse.down();
+    expect.soft(await foraDoLugar(page), 'a seção não pula sob o ponteiro').toBeCloseTo(antes, 0);
+    await page.mouse.up();
+
+    await expect(page.locator('html'), 'onde o clique caiu').toHaveAttribute(
+      'data-clique-em',
+      /copiar-email-botao/,
+    );
+    await expect(mensagem(page)).toHaveText(COPIADO);
+  });
+
+  // O foco que vem de um clique no menu não casa com :focus-visible no Chromium. E a subida acaba ali
+  // mesmo: se ficasse só escondida, voltaria quando o ponteiro levasse o foco a uma opção.
+  test('pelo menu, com o ponteiro, a seção já está no lugar, e fica nele', async ({ page }) => {
+    await page.addInitScript(() => {
+      const medidas = { maisFora: 0 };
+      Object.assign(window, { medidas });
+      const medir = () => {
+        const contato = document.querySelector<HTMLElement>('.contato');
+        if (contato) {
+          const fora = contato.getBoundingClientRect().top + scrollY - contato.offsetTop;
+          medidas.maisFora = Math.max(medidas.maisFora, Math.abs(fora));
+        }
+        requestAnimationFrame(medir);
+      };
+      requestAnimationFrame(medir);
+    });
+    await page.goto(`${site()}/pt/`);
+    await expect(page.locator('.topo-abertura')).toBeHidden();
+    await irAoContatoPeloMenu(page);
+    await expect(page.locator('#contato')).toBeInViewport();
+    await expect(page.locator('.copiar-email-botao')).toBeAttached();
+    // Mais que o tempo da subida, para ela aparecer na medida se acontecer.
+    await page.waitForTimeout(1000);
+
+    const maisFora = () =>
+      page.evaluate(
+        () => (window as unknown as { medidas: { maisFora: number } }).medidas.maisFora,
+      );
+    expect(await maisFora(), 'o mais longe que ela esteve do lugar').toBeLessThanOrEqual(1);
+    await expect(rosto(page), 'a subida acabou').toHaveCSS('translate', 'none');
+
+    await acrescentarRegra(page, '.contato { translate: 0 40px !important }');
+    await expect.poll(maisFora, 'controle: a medida vê a seção fora do lugar').toBeGreaterThan(20);
+  });
+
+  // Aqui o foco chega com a subida em andamento, e quem leva a seção ao lugar é o Contato.css.
+  test('pelo menu, no meio da subida, a seção vai ao lugar na hora', async ({ page }) => {
+    await pararASubida(page);
+    await abrirNoContato(page);
+    await expect.poll(() => foraDoLugar(page), 'controle: no meio da subida').toBeGreaterThan(20);
+
+    await irAoContatoPeloMenu(page);
+
+    expect(await foraDoLugar(page)).toBeLessThanOrEqual(1);
   });
 
   // A página rola até o foco: com a seção no meio do caminho, pararia fora do lugar.
