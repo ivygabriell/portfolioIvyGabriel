@@ -2,11 +2,11 @@
 
 Spec de origem: `SPEC.md` (aprovada em 2026-12-15, PR #46). Metas: `CONSTRAINTS.md` (PR #47). Requisitos: `processo/requisitos.md`. Substitui o plano da venda de serviços (PR #18), que está no histórico do Git.
 
-Situação: **aprovado** pela pessoa em 2026-12-16 (PR #49) e refeito em 2026-12-24, quando ela decidiu estrear com a identidade nova. A Lead integra sozinha as tarefas marcadas "Lead integra". As marcadas "aprovo" esperam a pessoa, PR a PR, até que ela aprove a issue; desde o método 33.5.0, o PR que segue a issue aprovada a Lead integra, menos o que o `CLAUDE.md` lista em "Ajustes de aprovação".
+Situação: **aprovado** pela pessoa em 2026-12-16 (PR #49) e refeito em 2026-12-24, quando ela decidiu estrear com a identidade nova. A Lead integra sozinha as tarefas marcadas "Lead integra". As marcadas "aprovo" esperam a pessoa, PR a PR, até que ela aprove a issue; desde o método 33.5.0, o PR que segue a issue aprovada a Lead integra, menos o que o `CLAUDE.md` lista em "Ajustes de aprovação". Em 2026-12-28 a pessoa pediu para publicar o MVP primeiro, e a Fase 4 foi refeita.
 
 ## Visão geral
 
-A fundação, o conteúdo por arquivo, os idiomas e as verificações estão prontos e valem para qualquer desenho. O visual da "Bancada" sai da `main`, e a página é construída de novo, seção por seção, com o desenho aprovado em 2026-12-24. O fim é o mesmo: conteúdo real, revisão, medição, README e publicação.
+A fundação, o conteúdo por arquivo, os idiomas e as verificações estão prontos e valem para qualquer desenho. O visual da "Bancada" sai da `main`, e a página é construída de novo, seção por seção, com o desenho aprovado em 2026-12-24. Ela está pronta com o conteúdo de exemplo. Falta o caminho até a publicação, na Fase 4.
 
 **Onde estão as tarefas:** nas issues do GitHub, uma por tarefa. Esta lista é o índice. Cada tarefa é feita por uma Builder, numa sessão, com uma branch e um PR.
 
@@ -23,11 +23,10 @@ A fundação, o conteúdo por arquivo, os idiomas e as verificações estão pro
 
 | O quê | Trava |
 |---|---|
-| Aprovar as telas que faltam (#188) | T36 e o acabamento em 768 |
-| Confirmar se o nome da empresa pode aparecer, o texto do freelance e a frase do IvyAIDevelopment | T18 |
-| Mandar o conteúdo real: projetos, experiência, certificações, habilidades, textos, PDFs, foto (opcional), e-mail profissional e links | T18 |
-| Decidir o portão de produção (issue #41) e criar a branch `producao` protegida, com o roteiro da Lead | T21 |
-| Registrar o domínio e configurar a Cloudflare, com o roteiro da Lead | T19 e T22 |
+| Registrar o `ivygabriel.com` e ligar os dois fatores na Cloudflare | passo 9 |
+| Criar o site no Web Analytics e configurar o build no painel, com o roteiro da Lead | passo 9 |
+| Ver a página pronta no celular e no computador e confirmar cada afirmação | passo 5 |
+| Escrever a aprovação do PR do método, do PR do conteúdo e do PR da publicação | passos 2, 5 e 9 |
 
 ## Lista de tarefas
 
@@ -38,12 +37,12 @@ A fundação, o conteúdo por arquivo, os idiomas e as verificações estão pro
 
 ### Fase 3A · Preparar
 
-- [ ] **D3 · Identidade nova: registro e telas que faltam** (#188; Designer, Padrão). O PR 1 traz os tokens e as capturas; o PR 2, o que falta desenhar, com a aprovação da pessoa.
-- [ ] **T23 · Tirar o visual da Bancada** (#189; Builder, Padrão, Lead integra).
-- [ ] **T24 · Base da identidade nova** (#190; Builder, Padrão, Lead integra; depende da T23 e do PR 1 da D3).
-- [ ] **T25 · Conteúdo para os requisitos novos** (#191; Builder, Profundo, aprovo; depende da T23 e dos requisitos aprovados).
-- [ ] **Prontos para fechar:** testes instáveis (#155, #152 e #153, no PR #160), `check:tarefa` mais rápido (#154, no PR #182, e #113) e o telefone só no currículo (#166 e #159). Os três são aprovo.
-- [ ] **T16 · Prévia do link e buscadores (R-07)** (#67; PR #169, aprovo). A imagem é trocada na T36.
+- [x] **D3 · Identidade nova: registro e telas que faltam** (#188; Designer, Padrão). O PR 1 traz os tokens e as capturas; o PR 2, o que falta desenhar, com a aprovação da pessoa.
+- [x] **T23 · Tirar o visual da Bancada** (#189; Builder, Padrão, Lead integra).
+- [x] **T24 · Base da identidade nova** (#190; Builder, Padrão, Lead integra; depende da T23 e do PR 1 da D3).
+- [x] **T25 · Conteúdo para os requisitos novos** (#191; Builder, Profundo, aprovo; depende da T23 e dos requisitos aprovados).
+- [x] **Prontos para fechar:** testes instáveis (#155, #152 e #153, no PR #160), `check:tarefa` mais rápido (#154, no PR #182; a issue 113 continua aberta) e o telefone só no currículo (#166 e #159). Os três são aprovo.
+- [x] **T16 · Prévia do link e buscadores (R-07)** (#67; PR #169, aprovo). A imagem é trocada na T36.
 
 **Ponto de controle 3A:** a `main` está sem a Bancada, com a base nova, e a folga de JavaScript para o topo está medida.
 
@@ -51,40 +50,47 @@ A fundação, o conteúdo por arquivo, os idiomas e as verificações estão pro
 
 Primeiro as que decidem a visita; depois as outras.
 
-- [ ] **T26 · Topo (R-01)** (#192; Builder, Padrão, Lead integra; depende de T24).
-- [ ] **T27 · Projetos (R-03)** (#193; Builder, Padrão, Lead integra; depende de T24 e T25).
-- [ ] **T28 · Contato e currículo (R-06, R-12)** (#194; Builder, Padrão, Lead integra; depende de T24).
-- [ ] **T29 · Rodapé (R-06)** (#195; Builder, Padrão, Lead integra; depende de T24).
-- [ ] **T30 · Ecossistema (R-37)** (#196; Builder, Padrão, Lead integra; depende de T24 e T25).
-- [ ] **T31 · Quem constrói (R-38)** (#197; Builder, Padrão, Lead integra; depende de T24 e T25).
-- [ ] **T32 · Habilidades (R-11)** (#198; Builder, Padrão, Lead integra; depende de T24).
-- [ ] **T33 · Experiência (R-05)** (#199; Builder, Padrão, Lead integra; depende de T24 e T25).
-- [ ] **T34 · Sobre mim (R-19)** (#200; Builder, Padrão, Lead integra; depende de T24).
-- [ ] **T35 · Certificações (R-19)** (#201; Builder, Padrão, Lead integra; depende de T24 e T25).
-- [ ] **T36 · Página não encontrada e imagem de prévia (R-07, R-30)** (#202; Builder, Profundo, aprovo; depende da T24, do PR 2 da D3 e do PR #169).
+- [x] **T26 · Topo (R-01)** (#192; Builder, Padrão, Lead integra; depende de T24).
+- [x] **T27 · Projetos (R-03)** (#193; Builder, Padrão, Lead integra; depende de T24 e T25).
+- [x] **T28 · Contato e currículo (R-06, R-12)** (#194; Builder, Padrão, Lead integra; depende de T24).
+- [x] **T29 · Rodapé (R-06)** (#195; Builder, Padrão, Lead integra; depende de T24).
+- [x] **T30 · Ecossistema (R-37)** (#196; Builder, Padrão, Lead integra; depende de T24 e T25).
+- [x] **T31 · Quem constrói (R-38)** (#197; Builder, Padrão, Lead integra; depende de T24 e T25).
+- [x] **T32 · Habilidades (R-11)** (#198; Builder, Padrão, Lead integra; depende de T24).
+- [x] **T33 · Experiência (R-05)** (#199; Builder, Padrão, Lead integra; depende de T24 e T25).
+- [x] **T34 · Sobre mim (R-19)** (#200; Builder, Padrão, Lead integra; depende de T24).
+- [x] **T35 · Certificações (R-19)** (#201; Builder, Padrão, Lead integra; depende de T24 e T25).
+- [x] **T36 · Página não encontrada e imagem de prévia (R-07, R-30)** (#202; Builder, Profundo, aprovo; depende da T24, do PR 2 da D3 e do PR #169).
 
 **Ponto de controle 3B:** a página inteira funciona com o conteúdo de exemplo, nos três navegadores. A pessoa confere no próprio celular e no computador, e pede ajustes antes do conteúdo real.
 
-### Fase 4 · Lançamento
+### Fase 4 · MVP no ar (refeita em 2026-12-28)
 
-- [ ] **T17 · Revisão final da página (R-33)** (#68; Lead, com `accessibility-auditor` e `web-performance-auditor`, Padrão).
-  - **Aceite:** os achados graves estão corrigidos, cada um na própria issue.
-- [ ] **T18 · Conteúdo real** (#69; Builder, Profundo, aprovo: traz dados pessoais). Os PDFs e a foto passam pelo `scripts/dados-pessoais.mjs` antes do primeiro push.
-  - **Aceite:** nenhum item de exemplo (a Experiência pode ir com o texto provisório do R-05); a pessoa confirmou cada afirmação e consegue explicá-la; ela acrescentou um projeto seguindo só o guia.
-- [ ] **T19 · Medição (R-10)** (#70; Builder, Profundo, aprovo; depende da conta na Cloudflare).
-  - **Aceite:** o script só existe na produção, e o site funciona com ele bloqueado.
-- [ ] **T20 · README e documentação** (#71; Lead, com `metodo:project-showcase`, Padrão; depende das T17 e T18).
-  - **Aceite:** explica o projeto a quem avalia, diz o que a IA gerou, e cada imagem foi revisada antes do push.
-- [ ] **T21 · Pronto para publicar** (#72; Lead, Profundo, aprovo). Decisão da issue #41, branch `producao` protegida e `scripts/conferir-publicacao.mjs`. A Lead leva à pessoa o custo da auditoria completa de segurança antes de rodá-la.
-  - **Aceite:** a prévia publicada é igual ao build; nenhum achado crítico ou alto em aberto.
-- [ ] **T22 · Domínio e publicação (R-15)** (#73; Lead, Profundo, aprovo; depende de todas). Um PR da `main` para a `producao`.
-  - **Aceite:** `ivygabriel.com` responde em `/pt/` e `/en/` com HTTPS; a conferência passa no domínio; a prévia do link aparece certa no LinkedIn.
+A pessoa pediu para publicar primeiro e lapidar depois. A Lead segue os passos sem parar e só chama a pessoa num desvio do plano, numa descoberta que muda o plano, numa tela nova ou no que é só dela.
 
-**Ponto de controle 4:** o site está no ar. A Lead atualiza a memória, e a pessoa decide o que entra depois: atividade no GitHub, filtros ou tema escuro.
+- [ ] **1 · O copiar do e-mail não se perde na subida da seção** (#260; Builder, Padrão). Vem primeiro porque trava o CI dos outros.
+- [ ] **2 · Integrar o que está quase pronto:** o método 33.5.0 (PR #264, espera a pessoa), os testes do rodapé (PR #263), a troca de idioma (PR #259), a página 15% menor no computador (PR #257) e o menu no Safari (#261, com a correção já escrita).
+- [ ] **3 · A Cloudflare não publica conteúdo de exemplo** (#124; Builder, Profundo).
+- [ ] **4 · Medição conferida (R-10)** (T19, #70; Profundo). Quase tudo já está na `main`.
+- [ ] **5 · Conteúdo real** (T18, #69; Builder, Profundo; espera sempre a pessoa).
+- [ ] **6 · Revisão final da página (R-33)** (T17, #68; Lead, Padrão).
+- [ ] **7 · Pronto para publicar** (T21, #72; Lead, Profundo). Inclui o portão de produção: a versão só vai ao ar quando a pessoa a promove no painel.
+- [ ] **8 · Auditoria de segurança** (#266; Profundo): cerca de 47 agentes e 1 hora. Corre junto do passo 7.
+- [ ] **9 · Publicar (R-15)** (T22, #73; Lead, Profundo; espera sempre a pessoa).
+
+**Ponto de controle 4:** `ivygabriel.com` responde em português e inglês. A Lead atualiza a memória.
+
+### Fase 5 · Lapidar, depois da publicação
+
+- [ ] **A altura da seção Projetos**, que faz o menu parar fora do lugar com a página recém-aberta (issue 250). É o primeiro da fila.
+- [ ] **T20 · README e documentação** (issue 71), com `metodo:project-showcase`.
+- [ ] O currículo em inglês, o HSTS e um projeto acrescentado pela pessoa seguindo só o guia.
+- [ ] Os outros bugs e as tarefas de testes, CI e política, inclusive o PR 262.
+- [ ] Atividade no GitHub, filtros de projetos e tema escuro, se a pessoa quiser.
 
 ## Caminho mais curto
 
-T23 → T24 → as seções em paralelo → T17 → T18 → T19 → T20 → T21 → T22. **O que mais pode atrasar é o que depende da pessoa:** as aprovações, o conteúdo real, o domínio e a conta na Cloudflare.
+Passo 1 → passo 2 → 3 → 4 → 5 → 6, com 7 e 8 em paralelo → 9. **O que mais pode atrasar é o que depende da pessoa:** o domínio, a conta e as três aprovações.
 
 ## Riscos e o que fazer
 
@@ -93,6 +99,7 @@ T23 → T24 → as seções em paralelo → T17 → T18 → T19 → T20 → T21 
 | As animações passam do limite de JavaScript | alto | só o topo carrega na abertura; o resto, quando chega perto; se não couber, muda o efeito |
 | O protótipo só foi testado no Chromium | alto | cada seção passa nos três motores antes de entrar |
 | Faltam projetos prontos | alto | o site publica com 2 projetos bons; os do roadmap entram depois, por arquivo |
+| O build da Cloudflare não separa construir de publicar | alto | o passo 7 confirma na documentação e prova na prévia; se não der, a decisão volta à pessoa |
 | A CSP ou a 404 não funcionam como a documentação diz | médio | a T02 prova antes das seções; se não der, a decisão vai à pessoa |
 | O CI fica lento com nove projetos de tela | médio | a T03 mede e divide em partes paralelas, sem tirar teste |
 | Um dado pessoal entra no repositório público | alto | verificação antes do primeiro push e aprovação da pessoa na T18 |
