@@ -29,6 +29,9 @@ export interface PropriedadesDoRosto {
 // Não há nada para acompanhar: o valor muda uma vez só, do HTML gerado para o navegador.
 const semAssinatura = () => () => {};
 
+/** O mesmo foco que, no Contato.css, leva a seção ao lugar na hora. */
+const FOCO_QUE_DISPENSA_A_SUBIDA = ':focus-visible, #contato:focus';
+
 export function Rosto(propriedades: PropriedadesDoRosto) {
   const { copiar, copiado, naoCopiado, textoDoCurriculo, curriculo, perfis } = propriedades;
   // No build e na hidratação vale false; logo depois, true (como no Menu.tsx).
@@ -99,6 +102,12 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
   }, []);
   const chegou = useMovimento(secao);
   if (chegou && subida === 'espera') setSubida('sobe');
+  // Quem chega pelo menu ou pelo teclado traz o foco antes da subida: o Contato.css já a começa no
+  // fim, e o Chromium pode não avisar que ela acabou.
+  useLayoutEffect(() => {
+    if (subida === 'sobe' && secao.current?.querySelector(FOCO_QUE_DISPENSA_A_SUBIDA))
+      setSubida('acabou');
+  }, [subida]);
 
   return (
     <div ref={rosto} className="contato-rosto" data-sobe={subida === 'sobe' || undefined}>
