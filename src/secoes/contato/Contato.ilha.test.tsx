@@ -308,6 +308,19 @@ describe('a subida da seção', () => {
     porNaTela(true);
     expect(subindo(), 'na volta').toBe(0);
   });
+
+  it.each([
+    ['no título', 'contato'],
+    ['no e-mail, pelo teclado', 'contato-email'],
+  ])('não acontece para quem já chega com o foco %s', async (_onde, id) => {
+    const lugar = await abrirOContato();
+    act(() => montar(lugar));
+    document.getElementById(id)?.focus();
+    expect(document.activeElement?.id, 'controle: o foco').toBe(id);
+
+    porNaTela(true);
+    expect(subindo()).toBe(0);
+  });
 });
 
 describe('o passeio pelas opções', () => {
