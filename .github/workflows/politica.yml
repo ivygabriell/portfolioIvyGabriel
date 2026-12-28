@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 
 concurrency:
   group: politica-${{ github.event.pull_request.number }}
@@ -38,4 +39,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-        run: node processo/scripts/politica-de-integracao.mjs --pr "$PR" --resumo | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        # A política é a da base. No PR que a mudou de lugar (método 33.5.0), a base ainda a tem no
+        # caminho antigo; depois dele, só o novo existe, e a linha do caminho antigo pode sair.
+        run: |
+          politica=.github/scripts/politica-de-integracao.mjs
+          [ -f "$politica" ] || politica=processo/scripts/politica-de-integracao.mjs
+          node "$politica" --pr "$PR" --resumo | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"

@@ -311,7 +311,7 @@ export function ehConfiguracaoAninhada(caminho) {
 // política no CI e o Playwright (o testMatch do playwright.config.ts). Testes comparam as
 // listas com as configurações.
 export const TESTES_DO_VITEST = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'];
-export const TESTES_DA_POLITICA = ['processo/scripts/*.test.mjs', 'processo/hooks/*.test.mjs'];
+export const TESTES_DA_POLITICA = ['.github/scripts/*.test.mjs', 'processo/scripts/*.test.mjs'];
 export const TESTES_DO_PLAYWRIGHT = ['tests/tela/**/*.spec.ts', 'tests/seguranca/**/*.spec.ts'];
 // Pasta só do Playwright: um *.test.* nela o Vitest rodaria como teste de unidade.
 const SO_DO_PLAYWRIGHT = 'tests/tela/';

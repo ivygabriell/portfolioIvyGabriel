@@ -8,7 +8,7 @@
 // - tokens-figcraft.variaveis.json: a lista das variáveis do mesmo arquivo (variable.export com
 //   {"format":"json"}), de 2026-12-21, com o export dtcg do dia igual ao de 2026-12-20, só
 //   reformatada pelo Prettier.
-// Conferir os tokens vivos é o passo do Designer (processo/agentes/designer.md), não deste teste.
+// Conferir os tokens vivos é o passo do Designer (processo/telas/conferir-tokens.md), não deste teste.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

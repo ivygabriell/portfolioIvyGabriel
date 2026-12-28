@@ -1,11 +1,11 @@
 // Testes da política de integração para a stack do site (T00, issue #19).
-// Rode com: node --test processo/scripts/politica-de-integracao.test.mjs
+// Rode com: node --test .github/scripts/politica-de-integracao.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, writeFileSync, chmodSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'politica-de-integracao.mjs');
@@ -30,16 +30,19 @@ function ghFalso(pr) {
     `const pr = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(dados)}, 'utf8'));`,
     "if (process.argv[2] === 'api' && !(process.argv.includes('--paginate') && process.argv.some((a) => a.endsWith('/pulls/999/files')))) process.exit(9);",
     "if (process.argv[2] === 'api') process.stdout.write(pr.arquivos.map((a) => JSON.stringify(a)).join('\\n') + '\\n');",
+    "else if (process.argv[2] === 'issue' && (pr.falhaNaIssue || process.argv[4] !== '7')) process.exit(1);",
+    "else if (process.argv[2] === 'issue') process.stdout.write(JSON.stringify({ number: Number(process.argv[4]), state: pr.estado, body: pr.issue || '' }));",
     'else process.stdout.write(JSON.stringify(pr));',
   ].join('\n'));
   chmodSync(gh, 0o755);
   return gh;
 }
 
-function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false, arquivos = [{ f: 'src/x.ts' }], total = arquivos.length }) {
+function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false, arquivos = [{ f: 'src/x.ts' }], total = arquivos.length, fecha = null, issue = '', estado = 'OPEN', falhaNaIssue = false, trilha = 'Profundo', extraNoCorpo = '' }) {
   return {
     number: 999, headRefOid: 'a'.repeat(40), headRefName: head, baseRefName: base, isCrossRepository: fork,
-    body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: Profundo. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n`,
+    body: `**Sua aprovação:** ${aprovacao}\n\nImpacto e motivo: ${trilha}. Exemplo.\n\nPapel: lead\n\nCenários: Documentação\n${fecha ? `\nCloses #${fecha}\n` : ''}${extraNoCorpo}`,
+    issue, estado, falhaNaIssue,
     changedFiles: total, arquivos, additions: 10, deletions: 0, labels: [{ name: etiqueta }],
   };
 }
@@ -47,8 +50,14 @@ function prFalso({ base, aprovacao, etiqueta, head = 't99/exemplo', fork = false
 const SUSTENTAM_AS_METAS = [
   // a própria política e as regras
   'processo/aprovacoes.json',
-  'processo/scripts/politica-de-integracao.mjs',
-  'processo/scripts/skills-carregadas.mjs',
+  '.github/scripts/politica-de-integracao.mjs',
+  '.github/scripts/papeis.json',
+  '.github/scripts/guardar-producao.mjs',
+  '.claude/settings.json',
+  'CLAUDE.md',
+  'processo/memoria-do-projeto.md',
+  'tasks/plan.md',
+  'processo/scripts/conferir-tokens.mjs',
   '.github/workflows/politica.yml',
   '.github/workflows/ci.yml',
   '.github/actions/preparar/action.yml',
@@ -273,4 +282,110 @@ test('--pr: a main de um fork não publica', () => {
   const r = rodar(['--pr', '999'], { POLITICA_GH: gh });
   assert.equal(r.status, 1);
   assert.ok(r.erros.some((e) => e.includes('Só a main deste repositório')), JSON.stringify(r.erros));
+});
+
+// Aprovação pelo plano (decisão 041 do método): a issue que o PR fecha cobre a área que pediria a pessoa.
+const issueCom = ({ pode = '- `wrangler.jsonc`\n- src/**', naoPode = '_No response_', efeito = 'Não', quem = 'a tarefa' } = {}) =>
+  `### Arquivos que ${quem} PODE tocar\n\n${pode}\n\n### O merge publica ou faz algo sem volta?\n\n${efeito}\n\n### Arquivos que ${quem} NÃO pode tocar\n\n${naoPode}\n`;
+const WRANGLER = [{ f: 'wrangler.jsonc' }];
+const SEGURANCA = [{ f: 'tests/seguranca/cabecalhos.test.ts' }];
+// Todo caso declara "não precisa": assim, quem pede a pessoa é a política, e não a declaração do PR.
+const comIssue = (extra) => rodar(['--pr', '999'], {
+  POLITICA_GH: ghFalso(prFalso({ base: 'main', fecha: 7, issue: issueCom(), aprovacao: 'não precisa', etiqueta: 'lead-integra', arquivos: WRANGLER, ...extra })),
+});
+function coberto(r) {
+  assert.equal(r.status, 0, JSON.stringify(r.erros));
+  assert.equal(r.requer_aprovacao, false);
+  assert.equal(r.plano.issue, 7);
+}
+function pedeAPessoa(r, motivo) {
+  assert.equal(r.status, 1);
+  assert.equal(r.requer_aprovacao, true);
+  assert.equal(r.plano, null);
+  assert.ok(r.motivos.some((m) => m.includes(motivo)), JSON.stringify(r.motivos));
+}
+
+test('plano: o PR que fecha a issue e fica nos arquivos dela é coberto', () => {
+  const r = comIssue({});
+  coberto(r);
+  assert.match(r.plano.hash, /^[0-9a-f]{16}$/);
+});
+
+test('plano: a issue de bug também cobre', () => coberto(comIssue({ issue: issueCom({ quem: 'a correção' }) })));
+
+// Os títulos vêm dos formulários de verdade: mudar o rótulo de um deles sem mudar a política falha aqui.
+for (const formulario of ['tarefa', 'bug'])
+  test(`plano: a política lê os títulos do formulário ${formulario}.yml`, () => {
+    const texto = readFileSync(join(dirname(SCRIPT), '..', 'ISSUE_TEMPLATE', `${formulario}.yml`), 'utf8');
+    const rotulos = [...texto.matchAll(/^ {6}label: (.*(?:PODE|NÃO pode) tocar.*)$/gm)].map((m) => m[1]);
+    assert.equal(rotulos.length, 2);
+    const [pode, naoPode] = rotulos;
+    const efeito = texto.match(/^ {6}label: (O merge publica.*)$/m)[1];
+    const issue = `### ${pode}\n\n- tests/**\n\n### ${efeito}\n\nNão\n\n### ${naoPode}\n\n- tests/seguranca/**\n`;
+    coberto(comIssue({ issue, arquivos: [{ f: 'tests/metas/piso.test.ts' }] }));
+    pedeAPessoa(comIssue({ issue, arquivos: SEGURANCA }), 'desvio do plano');
+  });
+
+test('plano: textos diferentes dão assinaturas diferentes', () => {
+  const [a, b] = ['- `wrangler.jsonc`', '- `wrangler.jsonc`\n- src/**'].map((pode) => comIssue({ issue: issueCom({ pode }) }).plano.hash);
+  assert.notEqual(a, b);
+});
+
+test('plano: a issue aprovada não baixa a trilha, e a área sensível continua no Profundo', () => {
+  const r = comIssue({ trilha: 'Padrão' });
+  assert.equal(r.status, 1);
+  assert.ok(r.erros.some((e) => e.includes('Área sensível pede Profundo')), JSON.stringify(r.erros));
+});
+
+test('plano: pasta terminada em barra cobre o que está dentro', () => coberto(comIssue({ issue: issueCom({ pode: '- tests/seguranca/' }), arquivos: SEGURANCA })));
+
+const NAO_COBRE = [
+  ['sem "Closes #N"', { fecha: null }, 'sem "Closes #N"'],
+  ['"Closes #N" escondido num comentário HTML', { fecha: null, extraNoCorpo: '<!-- Closes #7 -->' }, 'sem "Closes #N"'],
+  ['um arquivo comum fora da issue', { arquivos: [...WRANGLER, { f: 'docs/a.md' }] }, '(desvio do plano): docs/a.md'],
+  ['um arquivo fora da issue', { arquivos: [...WRANGLER, { f: 'package.json' }] }, '(desvio do plano): package.json'],
+  ['o caminho antigo de um renomeado fora da issue', { arquivos: [{ f: 'src/a.test.ts', p: 'tests/seguranca/a.test.ts' }] }, '(desvio do plano): tests/seguranca/a.test.ts'],
+  ['um arquivo permitido que também está na lista proibida', { issue: issueCom({ pode: '- tests/**', naoPode: '- tests/seguranca/**' }), arquivos: SEGURANCA }, 'desvio do plano'],
+  ['a issue sem lista de arquivos', { issue: issueCom({ pode: '_No response_' }) }, 'não lista os arquivos'],
+  ['a issue ilegível', { falhaNaIssue: true }, 'a issue #7 não cobre o PR: não consegui ler'],
+  ['a issue já fechada', { estado: 'CLOSED' }, 'não está aberta'],
+  ['a lista escondida num comentário HTML', { issue: `<!--\n${issueCom({ pode: '- **' })}-->\n${issueCom({ pode: '- src/**' })}` }, 'comentário HTML'],
+  ['o glob escondido num comentário dentro da seção', { issue: issueCom({ pode: '- src/**\n<!--\n- **\n-->' }) }, 'comentário HTML'],
+  ['a proibição anotada na mesma linha', { issue: issueCom({ pode: '- tests/**', naoPode: '- tests/seguranca/** (outra tarefa)' }), arquivos: SEGURANCA }, 'não é um caminho'],
+  ['dois caminhos na mesma linha', { issue: issueCom({ pode: '- tests/**', naoPode: '- docs/**, tests/seguranca/**' }), arquivos: SEGURANCA }, 'não é um caminho'],
+  ['o título da lista proibida em outro nível', { issue: issueCom({ pode: '- tests/**' }).replace('### Arquivos que a tarefa NÃO', '## Arquivos que a tarefa NÃO').replace(/### O merge[^#]*/, '') + '\n### O merge publica ou faz algo sem volta?\n\nNão\n', arquivos: SEGURANCA }, 'não é um caminho'],
+  ['a segunda lista proibida, de outro formulário', { issue: `${issueCom({ pode: '- tests/**', naoPode: '- docs/**' })}\n### Arquivos que a correção NÃO pode tocar\n\n- tests/seguranca/**\n`, arquivos: SEGURANCA }, 'desvio do plano'],
+  ['a issue que não responde se publica', { issue: issueCom({ efeito: '_No response_' }) }, 'não diz se o merge publica'],
+  ['o título da seção repetido', { issue: `${issueCom()}\n${issueCom({ pode: '- **' })}` }, 'repete o título'],
+  ['a issue que declara ação sem volta', { issue: issueCom({ efeito: 'Faz algo sem volta (descrito no objetivo)' }) }, 'ação sem volta'],
+  ['a ação sem volta, mesmo fora das áreas', { issue: issueCom({ efeito: 'Faz algo sem volta (descrito no objetivo)' }), arquivos: [{ f: 'src/a.ts' }] }, 'ação sem volta'],
+  ['a publicação', { base: 'producao', head: 'main' }, 'o PR publica'],
+];
+for (const [caso, extra, motivo] of NAO_COBRE) test(`plano: não cobre ${caso}`, () => pedeAPessoa(comIssue(extra), motivo));
+
+// O que sustenta "a publicação sempre pede a pessoa" e o dado pessoal que o Git não desfaz.
+for (const f of ['processo/aprovacoes.json', '.github/scripts/politica-de-integracao.mjs', '.github/workflows/politica.yml', '.claude/settings.json', 'public/curriculo/pt.pdf', 'public/midia/retrato.webp'])
+  test(`plano: não cobre ${f}, mesmo listado na issue`, () => pedeAPessoa(comIssue({ issue: issueCom({ pode: '- **' }), arquivos: [{ f }] }), 'o plano não cobre'));
+
+test('plano: o modo --issue, que o hook da aprovação usa, dá a assinatura e recusa a issue fechada', () => {
+  const issue = (estado) => {
+    const gh = ghFalso(prFalso({ base: 'main', aprovacao: '', etiqueta: '', issue: issueCom(), estado }));
+    const r = spawnSync(process.execPath, [SCRIPT, '--issue', '7'], { encoding: 'utf8', env: { ...process.env, POLITICA_GH: gh } });
+    return { status: r.status, ...JSON.parse(r.stdout) };
+  };
+  assert.deepEqual([issue('OPEN').status, issue('OPEN').hash.length], [0, 16]);
+  assert.deepEqual([issue('CLOSED').status, issue('CLOSED').hash], [2, undefined]);
+});
+
+// O tee sai com 0: sem o PIPESTATUS, o check ficaria sempre verde.
+test('politica.yml: roda a política da base, lê a issue e devolve a saída dela', () => {
+  const fluxo = readFileSync(join(dirname(SCRIPT), '..', 'workflows', 'politica.yml'), 'utf8');
+  assert.match(fluxo, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+  assert.match(fluxo, /^ {2}issues: read$/m);
+  assert.ok(fluxo.trimEnd().endsWith('node "$politica" --pr "$PR" --resumo | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"'));
+});
+
+test('o nome de arquivo com quebra de linha não escapa das áreas', () => {
+  const r = rodar(['--pr', '999'], { POLITICA_GH: ghFalso(prFalso({ base: 'main', aprovacao: 'não precisa', etiqueta: 'lead-integra', arquivos: [{ f: '.github/workflows/a\nb.yml' }] })) });
+  assert.equal(r.requer_aprovacao, true);
 });

@@ -380,8 +380,8 @@ describe('buscas do piso: o que passa', () => {
     'src/Caso.test.tsx',
     'src/secoes/caso.test.ts',
     'tests/metas/caso.test.ts',
+    '.github/scripts/caso.test.mjs',
     'processo/scripts/caso.test.mjs',
-    'processo/hooks/caso.test.mjs',
   ])('aceita %s, um teste que roda', (arquivo) => {
     const r = buscar(repositorio({ [arquivo]: 'export {};\n' }));
     expect(r.codigo, r.saida).toBe(0);

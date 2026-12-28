@@ -452,7 +452,7 @@ const BLOCOS_DAS_VERIFICACOES = [
     'bash',
     [
       'set -o pipefail',
-      `node --test --test-reporter=tap 'processo/scripts/*.test.mjs' 'processo/hooks/*.test.mjs' | tee "$RUNNER_TEMP/node-test.tap"`,
+      `node --test --test-reporter=tap '.github/scripts/*.test.mjs' 'processo/scripts/*.test.mjs' | tee "$RUNNER_TEMP/node-test.tap"`,
       String.raw`total=$(sed -n 's/^# tests \([0-9][0-9]*\)$/\1/p' "$RUNNER_TEMP/node-test.tap")`,
       'if [ -z "$total" ] || [ "$total" -eq 0 ]; then',
       '  echo "Nenhum teste da política e dos hooks rodou."',
