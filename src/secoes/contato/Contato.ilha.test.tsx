@@ -309,11 +309,14 @@ describe('a subida da seção', () => {
     expect(subindo(), 'na volta').toBe(0);
   });
 
-  it('não acontece para quem já chega com o foco no título', async () => {
+  it.each([
+    ['no título', 'contato'],
+    ['no e-mail, pelo teclado', 'contato-email'],
+  ])('não acontece para quem já chega com o foco %s', async (_onde, id) => {
     const lugar = await abrirOContato();
     act(() => montar(lugar));
-    document.getElementById('contato')?.focus();
-    expect(document.activeElement?.id, 'controle: o foco no título').toBe('contato');
+    document.getElementById(id)?.focus();
+    expect(document.activeElement?.id, 'controle: o foco').toBe(id);
 
     porNaTela(true);
     expect(subindo()).toBe(0);

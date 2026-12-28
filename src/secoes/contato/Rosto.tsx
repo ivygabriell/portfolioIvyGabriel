@@ -103,7 +103,7 @@ export function Rosto(propriedades: PropriedadesDoRosto) {
   const chegou = useMovimento(secao);
   if (chegou && subida === 'espera') setSubida('sobe');
   // Quem chega pelo menu ou pelo teclado traz o foco antes da subida: o Contato.css já a começa no
-  // fim, e o Chromium não avisa que ela acabou.
+  // fim, e o Chromium pode não avisar que ela acabou.
   useLayoutEffect(() => {
     if (subida === 'sobe' && secao.current?.querySelector(FOCO_QUE_DISPENSA_A_SUBIDA))
       setSubida('acabou');
