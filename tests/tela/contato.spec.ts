@@ -698,6 +698,44 @@ test.describe('a subida da seção', () => {
       .toBe(24);
   });
 
+  // O ponteiro dá o foco ao botão antes do clique: se a seção fosse ao lugar aí, o botão sairia de
+  // baixo dele, e o clique cairia no rosto (#260). A subida parada no meio torna o caso exato.
+  test('durante a subida, o clique numa opção chega a ela', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('animationstart', ({ animationName, target }) => {
+        if (animationName !== 'contato-sobe' || !(target instanceof HTMLElement)) return;
+        for (const animacao of target.getAnimations()) {
+          if (!(animacao instanceof CSSAnimation) || animacao.animationName !== animationName)
+            continue;
+          animacao.pause();
+          animacao.currentTime = 30;
+        }
+      });
+      document.addEventListener('click', ({ target }) => {
+        document.documentElement.dataset.cliqueEm = (target as Element).className;
+      });
+    });
+    await permitirCopiar(page);
+    await abrirNoContato(page);
+    const botao = secao(page).getByRole('button', { name: 'Copiar e-mail' });
+    await botao.evaluate((ele) => ele.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect.poll(() => foraDoLugar(page), 'a subida está no meio').toBeGreaterThan(20);
+    const antes = await foraDoLugar(page);
+    const caixa = await botao.boundingBox();
+    if (!caixa) throw new Error('o botão não está na tela');
+
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await page.mouse.down();
+    expect.soft(await foraDoLugar(page), 'a seção não pula sob o ponteiro').toBeCloseTo(antes, 0);
+    await page.mouse.up();
+
+    await expect(page.locator('html'), 'onde o clique caiu').toHaveAttribute(
+      'data-clique-em',
+      /copiar-email-botao/,
+    );
+    await expect(mensagem(page)).toHaveText(COPIADO);
+  });
+
   // A página rola até o foco: com a seção no meio do caminho, pararia fora do lugar.
   test('com o foco dentro dela, a seção vai ao lugar na hora, e não sobe de novo', async ({
     page,
