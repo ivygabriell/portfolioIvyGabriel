@@ -128,7 +128,7 @@
 
   .menu-lista {
     flex-wrap: nowrap;
-    column-gap: clamp(18px, 2.6vw, 36px);
+    column-gap: clamp(18px, 2.6 * var(--u), 36px);
     white-space: nowrap;
   }
 }

@@ -1,8 +1,8 @@
 /* O que vale para toda página: as medidas da tela, o texto, os títulos, o foco e o movimento. O
    celular vem primeiro, e só há uma quebra, em 1000 px (design-system.md, "Medida da página"). */
 :root {
-  /* A unidade do desenho: 1% da largura da tela, até 1440 px. */
-  --u: min(1vw, 14.4px);
+  /* A unidade do desenho: 1% da largura da tela. */
+  --u: 1vw;
   /* A margem da página, para quem ocupa a largura inteira. */
   --margem: clamp(20px, 5vw, 64px);
   /* 1% da largura útil do celular, entre as margens. */
@@ -15,7 +15,9 @@
 
 @media (width >= 1000px) {
   :root {
-    /* São 3,125u de cada lado; acima de 1440 px, o conteúdo fica no meio. */
+    /* No desktop, tudo é 15% menor: 0,85% da largura, até 1440 px. */
+    --u: min(0.85vw, 12.24px);
+    /* O conteúdo tem 93,75u e fica no meio da tela. */
     --margem: calc((100% - 93.75 * var(--u)) / 2);
   }
 }
