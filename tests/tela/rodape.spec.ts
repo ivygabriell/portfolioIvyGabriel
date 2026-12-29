@@ -67,12 +67,62 @@ async function esperarOsPulinhos(pagina: Page): Promise<void> {
 }
 
 interface Quadro {
+  /** Quando o quadro chegou, em ms. */
+  hora: number;
   fase: string | undefined;
   cor: string;
   rolagem: number;
   /** O meio do bot, em px do alto e da esquerda da tela. */
   meio: number;
   lado: number;
+}
+
+// O tempo em que o bot se abaixa e o da subida, em ms (tokens.json), e as cores dele, na ordem em que
+// trocam (design-system.md, "10 · Rodapé").
+const ABAIXA = 200;
+const SUBIDA = 1300;
+const CORES = ['topo', 'designer', 'builder', 'revisao'] as const;
+const corDaClasse = (classe = '') => /bot-cor-(\w+)/.exec(classe)?.[1] ?? 'sem cor';
+
+/** As cores da subida: a do clique e as das seis trocas. */
+function coresDaSubida(noClique: string): string[] {
+  const primeira = CORES.findIndex((cor) => cor === noClique);
+  if (primeira < 0) throw new Error(`cor desconhecida: ${noClique}`);
+  return [0, 1, 2, 3, 4, 5, 6].map((troca) => CORES[(primeira + troca) % 4] ?? '');
+}
+
+/** Se as cores vistas cabem na ordem da subida, mesmo que falte alguma. */
+function naOrdem(vistas: readonly string[], subida: readonly string[]): boolean {
+  let desde = 0;
+  return vistas.every((cor) => {
+    const onde = subida.indexOf(cor, desde);
+    desde = onde + 1;
+    return onde >= 0;
+  });
+}
+
+/** A cor de cada quadro da subida, sem as repetidas em seguida. */
+const coresVistas = (voo: readonly Quadro[]): string[] =>
+  voo.map(({ cor }) => corDaClasse(cor)).filter((cor, i, todas) => cor !== todas[i - 1]);
+
+/** O maior intervalo entre dois quadros durante a subida, em ms. */
+const maiorIntervalo = (todos: readonly Quadro[]): number =>
+  Math.max(
+    ...todos.map(({ fase, hora }, i) => (fase === 'voa' ? hora - (todos[i - 1]?.hora ?? NaN) : 0)),
+  );
+
+// Anota a cor do bot no clique, da qual a subida parte.
+async function anotarOClique(pagina: Page): Promise<() => Promise<string>> {
+  const anotado = await pagina.evaluateHandle(() => {
+    const clique: { classe?: string } = {};
+    const link = document.querySelector('footer a[href="#topo"]');
+    const anotar = () => {
+      clique.classe = link?.querySelector('[data-bot]')?.getAttribute('class') ?? '';
+    };
+    link?.addEventListener('click', anotar, { capture: true, once: true });
+    return clique;
+  });
+  return async () => corDaClasse((await anotado.jsonValue()).classe);
 }
 
 // Anota cada quadro da página, até o teste pedir a lista.
@@ -85,6 +135,7 @@ async function anotarOsQuadros(pagina: Page): Promise<() => Promise<Quadro[]>> {
     requestAnimationFrame(function anotar() {
       const { top, bottom, left, right } = bot.getBoundingClientRect();
       quadros.push({
+        hora: performance.now(),
         fase: link.dataset.fase,
         cor: bot.getAttribute('class') ?? '',
         rolagem: window.scrollY,
@@ -105,6 +156,7 @@ test.describe('a decolagem (R-06)', () => {
     }) => {
       await esperarOsPulinhos(page);
       const quadros = await anotarOsQuadros(page);
+      const noClique = await anotarOClique(page);
 
       if (modo === 'mouse') await voltar(page).click();
       else await voltar(page).press('Enter');
@@ -123,11 +175,57 @@ test.describe('a decolagem (R-06)', () => {
         voo.filter(({ lado }) => Math.abs(lado - chao) > 1),
         'sobe em linha reta',
       ).toEqual([]);
-      expect(new Set(voo.map(({ cor }) => cor)).size, 'cores do voo').toBe(4);
+      // Cada cor fica 217 ms na tela, e a máquina que perde quadros por mais tempo pula uma (#255).
+      // Com os quadros em dia, as quatro aparecem; sem eles, vale a ordem das que chegaram, e quem
+      // cobra as quatro é o teste seguinte.
+      const vistas = coresVistas(voo);
+      const subida = coresDaSubida(await noClique());
+      expect(naOrdem(vistas, subida), `cores do voo: ${vistas.join()}, de ${subida.join()}`).toBe(
+        true,
+      );
+      if (maiorIntervalo(todos) < 100) expect(new Set(vistas).size, 'cores do voo').toBe(4);
       // Depois, o bot está de volta ao rodapé.
       await expect(voltar(page)).not.toHaveAttribute('data-fase');
       expect((await rodape(page).locator('[data-bot]').boundingBox())?.y).toBeGreaterThan(altura);
     });
+
+  // O relógio da página só anda quando o teste manda: nenhum quadro se perde, em máquina nenhuma.
+  test('na subida, cada cor fica um sexto do tempo, na ordem, e as quatro aparecem', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await esperarOsPulinhos(page);
+
+    try {
+      // Um minuto adiante, que passa num salto: a hora de parar precisa chegar antes de o relógio
+      // passar dela, mesmo com a máquina travada.
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
+      const quadros = await anotarOsQuadros(page);
+      const noClique = await anotarOClique(page);
+      const bot = rodape(page).locator('[data-bot]');
+
+      await voltar(page).click();
+      await expect(voltar(page)).toHaveAttribute('data-fase', 'abaixa');
+      // A sétima só viria no último instante, com o bot já fora da tela.
+      const subida = coresDaSubida(await noClique()).slice(0, 6);
+      await page.clock.runFor(ABAIXA);
+
+      // No meio do tempo de cada cor.
+      const meiaCor = Math.round(SUBIDA / 12);
+      for (const cor of subida) {
+        await page.clock.runFor(meiaCor);
+        await expect(bot).toHaveClass(new RegExp(`bot-cor-${cor}\\b`));
+        await expect(voltar(page)).toHaveAttribute('data-fase', 'voa');
+        await page.clock.runFor(meiaCor);
+      }
+      const voo = (await quadros()).filter(({ fase }) => fase === 'voa');
+      expect(coresVistas(voo)).toEqual(subida);
+      expect(new Set(voo.map(({ cor }) => cor)).size, 'cores do voo').toBe(4);
+    } finally {
+      // Com o relógio parado, a guarda da tela esperaria a página até o prazo do teste.
+      await page.clock.resume();
+    }
+  });
 
   // O gesto sai da própria página, num quadro do meio da subida: vindo do teste, poderia chegar tarde.
   test('rolar no meio da subida para ali, e a página fica onde está', async ({ page }) => {
