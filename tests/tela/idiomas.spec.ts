@@ -370,6 +370,8 @@ test.describe('trocar o idioma mantém a seção (R-02)', () => {
 // O que a pessoa faz: escolhe a seção no menu, rola com a roda e troca de idioma ou recarrega.
 test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
   const rolagem = (pagina: Page) => pagina.evaluate(() => Math.round(scrollY));
+  const linkDoIngles = (pagina: Page) =>
+    pagina.getByRole('contentinfo').getByRole('link', { name: 'English' });
 
   /** Espera a página parar: a mesma rolagem por 300 ms. O WebKit só a guarda para a recarga depois. */
   async function esperarParar(pagina: Page): Promise<void> {
@@ -534,8 +536,25 @@ test.describe('depois de rolar, vale o que se vê (#247 e #239)', () => {
     await page.goBack();
     // Ao alto, e não a 0: o clique no menu já pode ter rolado a página uns pixels.
     await expect(page.getByRole('banner'), 'o Voltar').toBeInViewport({ ratio: 0.5 });
+    await expect(linkDoIngles(page), 'no alto').toHaveAttribute('href', '/en/');
     await page.goForward();
     await expect.poll(() => rolagem(page), 'o Avançar').toBe(depois);
+    await expect(linkDoIngles(page), 'de volta à seção').toHaveAttribute('href', '/en/#projetos');
+  });
+
+  // Quem abre o link noutra aba, ou o copia, não passa pelo clique, que refaz a conta.
+  test('de volta do outro idioma, o link leva à seção que se vê', async ({ page }) => {
+    await page.goto(`${site()}/pt/`);
+    await irAosProjetos(page);
+    await girarARoda(page, 400);
+    const antes = await rolagem(page);
+    await escolherSemRolar(page);
+    await expect(page).toHaveURL(`${site()}/en/#projetos`);
+
+    await page.goBack();
+    await expect.poll(() => rolagem(page), 'o Voltar devolveu a rolagem').toBe(antes);
+
+    await expect(linkDoIngles(page)).toHaveAttribute('href', '/en/#projetos');
   });
 
   test('o menu leva de novo à mesma seção', async ({ page }) => {

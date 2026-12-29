@@ -108,7 +108,8 @@ export function iniciar(documento: Document, janela: Janela): void {
     verAEscolhida();
     esperarParar();
   }
-  if (janela.location.hash) irParaAAncora();
+  // Também sem âncora: no Voltar, o WebKit devolve a rolagem antes de o script ouvir.
+  irParaAAncora();
   janela.addEventListener('hashchange', irParaAAncora);
   janela.addEventListener('scroll', esperarParar);
   const tocar = () => {

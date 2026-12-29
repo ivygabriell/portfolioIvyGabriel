@@ -270,6 +270,16 @@ describe('depois de a página rolar (#247 e #239)', () => {
     expect(link.getAttribute('href')).toBe('/en/#projetos');
   });
 
+  // O Voltar do WebKit devolve a rolagem antes de o script ouvir: nenhum scroll chega a ele.
+  it('a página que abre já rolada, sem âncora, aponta à seção que se vê', () => {
+    rolagem = 2700;
+    abrir();
+
+    vi.advanceTimersByTime(1000);
+
+    expect(link.getAttribute('href')).toBe('/en/#contato');
+  });
+
   it('com o nome do topo na tela, o link leva ao início', () => {
     const j = abrir();
     rolarAte(j, 2700);
