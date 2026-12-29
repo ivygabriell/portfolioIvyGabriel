@@ -16,11 +16,13 @@ export function idiomaDoNavegador(linguas: readonly string[]): Idioma | null {
 // As âncoras conhecidas, as mesmas nos dois idiomas: o topo e as seções (R-02).
 const ANCORAS: ReadonlySet<string> = new Set(['#topo', ...SECOES.map((secao) => `#${secao}`)]);
 
+export const ehAncora = (ancora: string): boolean => ANCORAS.has(ancora);
+
 /**
  * O endereço do outro idioma na mesma seção. O destino é sempre o início fixo do link, e a
  * âncora só entra se for uma das conhecidas.
  */
 export function comASecao(href: string, ancora: string): string {
   const [inicio = href] = href.split('#');
-  return ANCORAS.has(ancora) ? `${inicio}${ancora}` : inicio;
+  return ehAncora(ancora) ? `${inicio}${ancora}` : inicio;
 }
