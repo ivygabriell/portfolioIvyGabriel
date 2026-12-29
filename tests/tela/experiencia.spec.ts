@@ -306,8 +306,10 @@ test.describe('lado a lado, uma aberta por vez', () => {
     await conferirAberta(page, 0);
     // No alto da página, o mouse para onde a segunda porta vai chegar.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.mouse.move(doProjeto(LADO_A_LADO) * 0.8, 450);
     const segunda = portas(page).nth(1);
+    const caixa = await segunda.boundingBox();
+    if (!caixa) throw new Error('a segunda porta não está na página');
+    await page.mouse.move(caixa.x + caixa.width / 2, 450);
     await segunda.evaluate((porta) => {
       porta.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
@@ -445,6 +447,9 @@ test.describe('com o toque', () => {
   test('lado a lado, o toque abre a porta', async ({ page }) => {
     await alargar(page, LADO_A_LADO);
     await chegar(page);
+    // Enquanto a primeira cresce, ela passa por baixo do dedo. Se isso acontece entre o toque e o click,
+    // o click não é de nenhuma das duas, e nada abre.
+    await conferirAberta(page, 0);
 
     await botoes(page).nth(1).tap();
 
